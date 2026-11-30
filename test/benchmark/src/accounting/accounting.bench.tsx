@@ -18,7 +18,7 @@ import { SMOKE_SAMPLING } from '../_shared/sampling';
  *   through a DevTools command, and Chromium bills code that runs inside that command to
  *   `DevToolsCommandDuration`, which task time leaves out. So unless `send()` resumes in a task of
  *   its own, work a benchmark does right after an awaited call goes uncounted: 50ms of work measured
- *   as 0.4ms before that was fixed.
+ *   as under 1ms before that was fixed.
  * - **Work in a later task.** The ordinary case, which must keep reading its full length.
  *
  * A failure here means task time measured over `context.cdp` can't be trusted until it's fixed.
@@ -33,7 +33,7 @@ const taskTime = new ScalarMetric({
   format: { style: 'unit', unit: 'millisecond', maximumFractionDigits: 2 },
 });
 
-/** Main-thread task time since page load, less the renderer's own DevTools command handling. */
+/** Main-thread task time since `Performance.enable`, less the renderer's own DevTools command handling. */
 async function readTaskMs({ cdp }: BenchmarkContext): Promise<number> {
   await cdp.send('Performance.enable');
   const { metrics } = (await cdp.send('Performance.getMetrics')) as {
