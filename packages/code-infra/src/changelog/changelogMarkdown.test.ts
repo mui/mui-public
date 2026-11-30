@@ -1,7 +1,10 @@
+import { remark } from 'remark';
+import remarkMdx from 'remark-mdx';
 import { describe, expect, it } from 'vitest';
 import { createChange } from './__fixtures__/changes';
 import {
   bulletList,
+  escapeMdx,
   formatAuthor,
   formatDate,
   formatReference,
@@ -107,5 +110,75 @@ describe('formatSubHeader', () => {
         date: '2026-11-05T23:30:00.000Z',
       }),
     ).toBe('<!-- generated comparing v1.0.0...v1.1.0 -->\n\n_Nov 5, 2026_');
+  });
+});
+
+describe('escapeMdx', () => {
+  const format = (change: ReturnType<typeof createChange>) =>
+    joinWords(escapeMdx(change.title), `([${formatReference(change)}](${change.url}))`);
+
+  // What MDX reads the line as: the parser rejects JSX it can't read.
+  const parse = (markdown: string) => {
+    const [list] = remark().use(remarkMdx).parse(markdown).children;
+    const [item] = list.type === 'list' ? list.children : [];
+    const [paragraph] = item?.children ?? [];
+
+    return paragraph?.type === 'paragraph'
+      ? paragraph.children.map((node) =>
+          node.type === 'link'
+            ? { link: node.url }
+            : { [node.type]: 'value' in node && node.value },
+        )
+      : [];
+  };
+
+  it('shows a less-than sign as text', () => {
+    // mui/base-ui#3257
+    const change = createChange({
+      number: 3257,
+      title: 'Fix error about `props.ref` access in React <=18',
+      url: 'https://github.com/mui/base-ui/pull/3257',
+    });
+
+    expect(() => parse(bulletList([joinWords(change.title, '(#3257)')]))).toThrow();
+    expect(parse(bulletList([format(change)]))).toEqual([
+      { text: 'Fix error about ' },
+      { inlineCode: 'props.ref' },
+      { text: ' access in React <=18 (' },
+      { link: 'https://github.com/mui/base-ui/pull/3257' },
+      { text: ')' },
+    ]);
+  });
+
+  it('keeps a tag in a code span as code', () => {
+    // mui/base-ui#3318
+    const change = createChange({
+      number: 3318,
+      title: 'Prevent sticking after hover when pressing `<a>` tag',
+      url: 'https://github.com/mui/base-ui/pull/3318',
+    });
+
+    expect(parse(bulletList([format(change)]))).toEqual([
+      { text: 'Prevent sticking after hover when pressing ' },
+      { inlineCode: '<a>' },
+      { text: ' tag (' },
+      { link: 'https://github.com/mui/base-ui/pull/3318' },
+      { text: ')' },
+    ]);
+  });
+
+  it.each([
+    ['Accept {} and `{}`', [{ text: 'Accept {} and ' }, { inlineCode: '{}' }]],
+    ['Support <kbd> in <a href={x}>', [{ text: 'Support <kbd> in <a href={x}>' }]],
+    ['Keep \\`<a>\\` and \\{x\\}', [{ text: 'Keep `<a>` and {x}' }]],
+    ['An ``unclosed <span>`', [{ text: 'An ``unclosed <span>`' }]],
+  ])('shows %s as written', (title, nodes) => {
+    expect(parse(bulletList([escapeMdx(title)]))).toEqual(nodes);
+  });
+
+  it('leaves Markdown without them as it is', () => {
+    expect(escapeMdx('Fix **it** in [Docs](https://mui.com)')).toBe(
+      'Fix **it** in [Docs](https://mui.com)',
+    );
   });
 });

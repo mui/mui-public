@@ -547,9 +547,15 @@ export interface ChangelogData {
    */
   date: string;
   /**
-   * Oldest first.
+   * Oldest first, without the ones in `reverted`.
    */
   changes: ChangelogChange[];
+  /**
+   * Changes that a revert in the same release undoes, and those reverts, oldest first. A revert is
+   * a pull request whose body starts with `Reverts #123`. Users never got them, but their authors
+   * can still be credited.
+   */
+  reverted: ChangelogChange[];
   /**
    * Named packages in the working tree, sorted by path. Without a workspace, only the root package.
    */

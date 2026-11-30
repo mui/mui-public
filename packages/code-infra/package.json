@@ -144,8 +144,10 @@
     "remark-lint-no-undefined-references": "^5.0.2",
     "remark-lint-no-unused-definitions": "^4.0.2",
     "remark-lint-table-pipes": "^5.0.1",
+    "remark-mdx": "^3.1.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
+    "remark-stringify": "^11.0.0",
     "resolve-pkg-maps": "^1.0.0",
     "rolldown": "1.2.16",
     "semver": "^7.8.6",
@@ -187,7 +189,6 @@
     "get-port": "7.2.0",
     "prettier": "3.10.1",
     "remark": "15.0.1",
-    "remark-mdx": "3.1.1",
     "serve": "14.2.8",
     "stylelint": "18.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"

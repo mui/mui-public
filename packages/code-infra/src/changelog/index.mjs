@@ -27,6 +27,7 @@ export {
 } from './changelogGrouping.mjs';
 export {
   bulletList,
+  escapeMdx,
   formatAuthor,
   formatDate,
   formatReference,

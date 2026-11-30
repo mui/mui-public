@@ -38,7 +38,8 @@ const ASSOCIATIONS = {
 const BREAKING_CHANGE_LABELS = ['breaking', 'breaking change'];
 const CHERRY_PICK_LABEL = 'cherry-pick';
 const COPILOT = 'Copilot';
-const PULL_REFERENCE =
+
+export const PULL_REFERENCE =
   /(?:https:\/\/github\.com\/(?<urlOwner>[\w.-]+)\/(?<urlRepo>[\w.-]+)\/pull\/|(?:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+))?#)(?<number>\d+)/;
 // Unnamed, so that the pattern can be repeated.
 const ANY_PULL_REFERENCE = PULL_REFERENCE.source.replaceAll(/\(\?<\w+>/g, '(?:');

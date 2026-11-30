@@ -1,3 +1,8 @@
+import remarkMdx from 'remark-mdx';
+import remarkParse from 'remark-parse';
+import remarkStringify from 'remark-stringify';
+import { unified } from 'unified';
+
 /**
  * @typedef {import('./types.ts').ChangelogAuthor} ChangelogAuthor
  * @typedef {import('./types.ts').ChangelogChange} ChangelogChange
@@ -12,6 +17,9 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 });
+
+const markdownParser = unified().use(remarkParse);
+const mdxStringifier = unified().use(remarkStringify).use(remarkMdx);
 
 /**
  * Joins blocks with a blank line in between. Empty ones are left out. Blank lines inside a block,
@@ -60,6 +68,35 @@ export function bulletList(items) {
  */
 export function joinWords(...parts) {
   return parts.filter(Boolean).join(' ');
+}
+
+/**
+ * @param {import('mdast').Nodes} node
+ */
+function htmlToText(node) {
+  if (node.type === 'html') {
+    Object.assign(node, { type: 'text' });
+
+    return;
+  }
+
+  if ('children' in node) {
+    node.children.forEach(htmlToText);
+  }
+}
+
+/**
+ * Markdown that MDX reads the same, and not as JSX or expressions: `React <=18` stays text, and so
+ * does HTML, while `` `<a>` `` stays code. Markdown that is not MDX needs none of it.
+ *
+ * @param {string} markdown - Inline Markdown, such as the text of a title
+ * @returns {string}
+ */
+export function escapeMdx(markdown) {
+  const tree = markdownParser.parse(markdown);
+  htmlToText(tree);
+
+  return mdxStringifier.stringify(tree).trimEnd();
 }
 
 /**
