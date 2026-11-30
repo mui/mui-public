@@ -1,8 +1,3 @@
-import remarkMdx from 'remark-mdx';
-import remarkParse from 'remark-parse';
-import remarkStringify from 'remark-stringify';
-import { unified } from 'unified';
-
 /**
  * @typedef {import('./types.ts').ChangelogAuthor} ChangelogAuthor
  * @typedef {import('./types.ts').ChangelogChange} ChangelogChange
@@ -18,8 +13,12 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-const markdownParser = unified().use(remarkParse);
-const mdxStringifier = unified().use(remarkStringify).use(remarkMdx);
+const MDX_ESCAPES = new Map([
+  ['<', '&lt;'],
+  ['{', '&#123;'],
+]);
+
+const MDX_TOKEN = /\\[!-/:-@[-`{-~]|`+|[<{]/g;
 
 /**
  * Joins blocks with a blank line in between. Empty ones are left out. Blank lines inside a block,
@@ -71,32 +70,41 @@ export function joinWords(...parts) {
 }
 
 /**
- * @param {import('mdast').Nodes} node
- */
-function htmlToText(node) {
-  if (node.type === 'html') {
-    Object.assign(node, { type: 'text' });
-
-    return;
-  }
-
-  if ('children' in node) {
-    node.children.forEach(htmlToText);
-  }
-}
-
-/**
- * Markdown that MDX reads the same, and not as JSX or expressions: `React <=18` stays text, and so
- * does HTML, while `` `<a>` `` stays code. Markdown that is not MDX needs none of it.
+ * Text that MDX reads as written, and not as JSX or expressions: `<` and `{` become HTML
+ * entities, as in `React &lt;=18`. Code spans, where entities show as written, and backslash
+ * escapes are kept, so `` `<a>` `` stays code. Markdown that is not MDX needs none of it.
  *
- * @param {string} markdown - Inline Markdown, such as the text of a title
+ * @param {string} text - Inline Markdown, such as the text of a title
  * @returns {string}
  */
-export function escapeMdx(markdown) {
-  const tree = markdownParser.parse(markdown);
-  htmlToText(tree);
+export function escapeMdx(text) {
+  const token = new RegExp(MDX_TOKEN);
+  let escaped = '';
+  let index = 0;
 
-  return mdxStringifier.stringify(tree).trimEnd();
+  for (let match = token.exec(text); match; match = token.exec(text)) {
+    const [found] = match;
+    escaped += text.slice(index, match.index);
+    index = token.lastIndex;
+
+    if (!found.startsWith('`')) {
+      escaped += MDX_ESCAPES.get(found) ?? found;
+      continue;
+    }
+
+    // A code span closes on a run of as many backticks as opened it, or the run is literal.
+    const closing = new RegExp(`(?<!\`)${found}(?!\`)`, 'g');
+    closing.lastIndex = index;
+
+    if (closing.exec(text)) {
+      index = closing.lastIndex;
+      token.lastIndex = index;
+    }
+
+    escaped += text.slice(match.index, index);
+  }
+
+  return escaped + text.slice(index);
 }
 
 /**
