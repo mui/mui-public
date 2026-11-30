@@ -21,9 +21,6 @@ const MDX_ESCAPES = new Map([
   ['{', '&#123;'],
 ]);
 
-// Backslash escapes are matched to be kept: `\\<` is already text.
-const MDX_PROSE = /\\[!-/:-@[-`{-~]|[<{]/g;
-
 const markdownParser = unified().use(remarkParse);
 
 /**
@@ -96,6 +93,27 @@ function findProse(markdown, node) {
 }
 
 /**
+ * @param {string} prose
+ * @returns {string}
+ */
+function escapeProse(prose) {
+  let escaped = '';
+
+  for (let index = 0; index < prose.length; index += 1) {
+    // `\<` is already text, while the `<` of `\\<` is not.
+    if (prose[index] === '\\') {
+      escaped += prose.slice(index, index + 2);
+      index += 1;
+      continue;
+    }
+
+    escaped += MDX_ESCAPES.get(prose[index]) ?? prose[index];
+  }
+
+  return escaped;
+}
+
+/**
  * Markdown that MDX reads as written: `<` and `{` in text become HTML entities, as in
  * `React &lt;=18`, and HTML shows as text. Code spans, link destinations, backslash escapes and the
  * rest of the source stay as they are, so `` `<a>` `` stays code. Markdown that is not MDX needs
@@ -109,11 +127,7 @@ export function escapeMdx(markdown) {
   let index = 0;
 
   for (const { start, end } of findProse(markdown, markdownParser.parse(markdown))) {
-    const prose = markdown
-      .slice(start, end)
-      .replace(MDX_PROSE, (found) => MDX_ESCAPES.get(found) ?? found);
-
-    escaped += markdown.slice(index, start) + prose;
+    escaped += markdown.slice(index, start) + escapeProse(markdown.slice(start, end));
     index = end;
   }
 
