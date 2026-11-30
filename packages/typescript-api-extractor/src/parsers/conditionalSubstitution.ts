@@ -155,8 +155,9 @@ export function substituteConditionalExports(
     }
 
     // Only the outer condition is probed, but the companion is resolved at the whole
-    // constraint, so a conditional in a branch would be decided there without a check.
-    if (hasConditionalBranch(conditional, checker)) {
+    // constraint, so a conditional in a branch that doesn't distribute would be decided
+    // there once, without a check.
+    if (hasNonDistributiveBranch(conditional, checker)) {
       continue;
     }
     const testedParameters = getTestedTypeParameters(typeParameters, conditional, checker);
@@ -370,28 +371,39 @@ function getTestedTypeParameters(
 }
 
 /**
- * Whether a branch of a conditional is, or holds, another conditional.
+ * Whether a branch of a conditional is, or holds, a conditional that doesn't distribute, such
+ * as `[T] extends ['a'] ? A : B`. One that distributes, such as
+ * `Column extends { id: infer Id } ? … : never`, resolves each member of a union constraint
+ * on its own, so no branch is lost at the whole constraint.
  */
-function hasConditionalBranch(conditional: ts.ConditionalType, checker: ts.TypeChecker): boolean {
+function hasNonDistributiveBranch(
+  conditional: ts.ConditionalType,
+  checker: ts.TypeChecker,
+): boolean {
   const { trueType, falseType } = conditional.root.node;
   return [trueType, falseType].some(
     (branch) =>
-      containsConditionalSyntax(branch) ||
-      isOrHoldsConditional(checker.getTypeFromTypeNode(branch)),
+      hasNonDistributiveSyntax(branch, checker) ||
+      isOrHoldsNonDistributive(checker.getTypeFromTypeNode(branch)),
   );
 }
 
-function containsConditionalSyntax(node: ts.Node): boolean {
-  return (
-    ts.isConditionalTypeNode(node) || (ts.forEachChild(node, containsConditionalSyntax) ?? false)
-  );
+function hasNonDistributiveSyntax(node: ts.Node, checker: ts.TypeChecker): boolean {
+  if (ts.isConditionalTypeNode(node)) {
+    return (
+      isOrHoldsNonDistributive(checker.getTypeFromTypeNode(node)) ||
+      hasNonDistributiveSyntax(node.trueType, checker) ||
+      hasNonDistributiveSyntax(node.falseType, checker)
+    );
+  }
+  return ts.forEachChild(node, (child) => hasNonDistributiveSyntax(child, checker)) ?? false;
 }
 
-function isOrHoldsConditional(type: ts.Type): boolean {
-  return Boolean(
-    type.flags & ts.TypeFlags.Conditional ||
-    (type.isUnionOrIntersection() && type.types.some(isOrHoldsConditional)),
-  );
+function isOrHoldsNonDistributive(type: ts.Type): boolean {
+  if (type.flags & ts.TypeFlags.Conditional) {
+    return !(type as ts.ConditionalType).root.isDistributive;
+  }
+  return type.isUnionOrIntersection() && type.types.some(isOrHoldsNonDistributive);
 }
 
 /**

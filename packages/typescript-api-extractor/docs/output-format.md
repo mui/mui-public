@@ -212,7 +212,8 @@ export type Cell<Row, Columns extends readonly { id: string }[]> =
 Defaults are not used, since a caller can pass any other type argument. Aliases
 that forward their type parameters to such a conditional, also across files, are
 resolved the same way. Distributive conditions (a naked tested type parameter
-on the left), conditionals with another conditional in a branch, conditions with
+on the left), conditionals with a conditional that doesn't distribute (such as
+`[T] extends ['a'] ? A : B`) in a branch, conditions with
 a type the extractor can't read every type parameter of (an inline conditional,
 a mapped type or a signature), conditionals declared in dependencies, in
 `declare global` blocks or in `declare module 'name'` blocks, and exports that

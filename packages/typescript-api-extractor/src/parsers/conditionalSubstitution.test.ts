@@ -388,6 +388,22 @@ export type CellElement<Columns extends readonly { id: string }[]> =
   });
 });
 
+it('resolves a branch that distributes over the constraint', () => {
+  // As in Mosaic's `DataGridRowCell`: the branch distributes over each column.
+  expect(
+    showExports({
+      '/virtual/input.ts': `${isAny}
+
+type CellFromColumn<Row, Column> = Column extends { id: infer Id extends string }
+  ? { row: Row; columnId: Id }
+  : never;
+
+export type Cell<Row, Columns extends readonly { id: string }[]> =
+  IsAny<Columns> extends true ? { row: Row; columnId: any } : CellFromColumn<Row, Columns[number]>;`,
+    }),
+  ).toEqual({ Cell: 'Cell<Row, Columns>: { row: Row; columnId: string }' });
+});
+
 it('keeps the union when the chosen branch holds another conditional', () => {
   expect(
     showExports({
