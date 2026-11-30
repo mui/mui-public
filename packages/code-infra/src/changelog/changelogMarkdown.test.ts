@@ -125,8 +125,8 @@ describe('escapeMdx', () => {
 
     return paragraph?.type === 'paragraph'
       ? paragraph.children.map((node) =>
-          node.type === 'link'
-            ? { link: node.url }
+          node.type === 'link' || node.type === 'image'
+            ? { [node.type]: node.url, ...(node.type === 'image' && { alt: node.alt }) }
             : { [node.type]: 'value' in node && node.value },
         )
       : [];
@@ -172,8 +172,29 @@ describe('escapeMdx', () => {
     ['Support <kbd> in <a href={x}>', [{ text: 'Support <kbd> in <a href={x}>' }]],
     ['Keep \\`<a>\\` and \\{x\\}', [{ text: 'Keep `<a>` and {x}' }]],
     ['An ``unclosed <span>`', [{ text: 'An ``unclosed <span>`' }]],
+    // MDX has no autolinks.
+    ['See <https://mui.com>', [{ text: 'See <https://mui.com>' }]],
   ])('shows %s as written', (title, nodes) => {
     expect(parse(bulletList([escapeMdx(title)]))).toEqual(nodes);
+  });
+
+  it('keeps link destinations', () => {
+    const escaped = escapeMdx('See [a<b](<https://mui.com/a b>) and [c](https://mui.com/{id})');
+
+    expect(escaped).toBe('See [a&lt;b](<https://mui.com/a b>) and [c](https://mui.com/{id})');
+    expect(parse(bulletList([escaped]))).toEqual([
+      { text: 'See ' },
+      { link: 'https://mui.com/a b' },
+      { text: ' and ' },
+      { link: 'https://mui.com/{id}' },
+    ]);
+  });
+
+  it('escapes the alt text of images', () => {
+    const escaped = escapeMdx('![a<b ![c{d}](inner.png)](x.png)');
+
+    expect(escaped).toBe('![a&lt;b ![c&#123;d}](inner.png)](x.png)');
+    expect(parse(bulletList([escaped]))).toEqual([{ image: 'x.png', alt: 'a<b c{d}' }]);
   });
 
   it('leaves Markdown without them as it is', () => {

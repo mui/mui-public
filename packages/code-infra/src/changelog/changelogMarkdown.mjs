@@ -1,3 +1,6 @@
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+
 /**
  * @typedef {import('./types.ts').ChangelogAuthor} ChangelogAuthor
  * @typedef {import('./types.ts').ChangelogChange} ChangelogChange
@@ -18,7 +21,10 @@ const MDX_ESCAPES = new Map([
   ['{', '&#123;'],
 ]);
 
-const MDX_TOKEN = /\\[!-/:-@[-`{-~]|`+|[<{]/g;
+// Backslash escapes are matched to be kept: `\\<` is already text.
+const MDX_PROSE = /\\[!-/:-@[-`{-~]|[<{]/g;
+
+const markdownParser = unified().use(remarkParse);
 
 /**
  * Joins blocks with a blank line in between. Empty ones are left out. Blank lines inside a block,
@@ -70,41 +76,79 @@ export function joinWords(...parts) {
 }
 
 /**
- * Text that MDX reads as written, and not as JSX or expressions: `<` and `{` become HTML
- * entities, as in `React &lt;=18`. Code spans, where entities show as written, and backslash
- * escapes are kept, so `` `<a>` `` stays code. Markdown that is not MDX needs none of it.
+ * The source ranges of a title that MDX would read as JSX or expressions: text, and HTML and
+ * autolinks, which MDX doesn't support.
  *
- * @param {string} text - Inline Markdown, such as the text of a title
+ * @param {string} markdown
+ * @param {import('mdast').Nodes} node
+ * @returns {{ start: number, end: number }[]}
+ */
+function findProse(markdown, node) {
+  const start = node.position?.start.offset ?? 0;
+  const end = node.position?.end.offset ?? 0;
+  const isAutolink = node.type === 'link' && markdown[start] === '<';
+
+  if (node.type === 'text' || node.type === 'html' || isAutolink) {
+    return [{ start, end }];
+  }
+
+  return 'children' in node ? node.children.flatMap((child) => findProse(markdown, child)) : [];
+}
+
+/**
+ * @param {import('mdast').Nodes} node
+ * @returns {number[]}
+ */
+function findImages(node) {
+  const own = node.type === 'image' ? [node.position?.start.offset ?? 0] : [];
+
+  return 'children' in node ? [...own, ...node.children.flatMap(findImages)] : own;
+}
+
+/**
+ * The tree of a title in which images are links: the alt text of an image has no positions, but
+ * MDX still reads JSX in it. Offsets stay the same.
+ *
+ * @param {string} markdown
+ */
+function parseProse(markdown) {
+  let source = markdown;
+  let tree = markdownParser.parse(source);
+
+  for (let images = findImages(tree); images.length > 0; images = findImages(tree)) {
+    for (const offset of images) {
+      source = `${source.slice(0, offset)} ${source.slice(offset + 1)}`;
+    }
+
+    tree = markdownParser.parse(source);
+  }
+
+  return tree;
+}
+
+/**
+ * Markdown that MDX reads as written: `<` and `{` in text become HTML entities, as in
+ * `React &lt;=18`, and HTML shows as text. Code spans, link destinations, backslash escapes and the
+ * rest of the source stay as they are, so `` `<a>` `` stays code. Markdown that is not MDX needs
+ * none of it.
+ *
+ * @param {string} markdown - Inline Markdown, such as the text of a title
  * @returns {string}
  */
-export function escapeMdx(text) {
-  const token = new RegExp(MDX_TOKEN);
+export function escapeMdx(markdown) {
   let escaped = '';
   let index = 0;
 
-  for (let match = token.exec(text); match; match = token.exec(text)) {
-    const [found] = match;
-    escaped += text.slice(index, match.index);
-    index = token.lastIndex;
+  for (const { start, end } of findProse(markdown, parseProse(markdown))) {
+    const prose = markdown
+      .slice(start, end)
+      .replace(MDX_PROSE, (found) => MDX_ESCAPES.get(found) ?? found);
 
-    if (!found.startsWith('`')) {
-      escaped += MDX_ESCAPES.get(found) ?? found;
-      continue;
-    }
-
-    // A code span closes on a run of as many backticks as opened it, or the run is literal.
-    const closing = new RegExp(`(?<!\`)${found}(?!\`)`, 'g');
-    closing.lastIndex = index;
-
-    if (closing.exec(text)) {
-      index = closing.lastIndex;
-      token.lastIndex = index;
-    }
-
-    escaped += text.slice(match.index, index);
+    escaped += markdown.slice(index, start) + prose;
+    index = end;
   }
 
-  return escaped + text.slice(index);
+  return escaped + markdown.slice(index);
 }
 
 /**
