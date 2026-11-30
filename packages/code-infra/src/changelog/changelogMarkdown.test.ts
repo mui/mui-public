@@ -125,8 +125,8 @@ describe('escapeMdx', () => {
 
     return paragraph?.type === 'paragraph'
       ? paragraph.children.map((node) =>
-          node.type === 'link' || node.type === 'image'
-            ? { [node.type]: node.url, ...(node.type === 'image' && { alt: node.alt }) }
+          node.type === 'link'
+            ? { link: node.url }
             : { [node.type]: 'value' in node && node.value },
         )
       : [];
@@ -188,13 +188,6 @@ describe('escapeMdx', () => {
       { text: ' and ' },
       { link: 'https://mui.com/{id}' },
     ]);
-  });
-
-  it('escapes the alt text of images', () => {
-    const escaped = escapeMdx('![a<b ![c{d}](inner.png)](x.png)');
-
-    expect(escaped).toBe('![a&lt;b ![c&#123;d}](inner.png)](x.png)');
-    expect(parse(bulletList([escaped]))).toEqual([{ image: 'x.png', alt: 'a<b c{d}' }]);
   });
 
   it('leaves Markdown without them as it is', () => {

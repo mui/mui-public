@@ -96,37 +96,6 @@ function findProse(markdown, node) {
 }
 
 /**
- * @param {import('mdast').Nodes} node
- * @returns {number[]}
- */
-function findImages(node) {
-  const own = node.type === 'image' ? [node.position?.start.offset ?? 0] : [];
-
-  return 'children' in node ? [...own, ...node.children.flatMap(findImages)] : own;
-}
-
-/**
- * The tree of a title in which images are links: the alt text of an image has no positions, but
- * MDX still reads JSX in it. Offsets stay the same.
- *
- * @param {string} markdown
- */
-function parseProse(markdown) {
-  let source = markdown;
-  let tree = markdownParser.parse(source);
-
-  for (let images = findImages(tree); images.length > 0; images = findImages(tree)) {
-    for (const offset of images) {
-      source = `${source.slice(0, offset)} ${source.slice(offset + 1)}`;
-    }
-
-    tree = markdownParser.parse(source);
-  }
-
-  return tree;
-}
-
-/**
  * Markdown that MDX reads as written: `<` and `{` in text become HTML entities, as in
  * `React &lt;=18`, and HTML shows as text. Code spans, link destinations, backslash escapes and the
  * rest of the source stay as they are, so `` `<a>` `` stays code. Markdown that is not MDX needs
@@ -139,7 +108,7 @@ export function escapeMdx(markdown) {
   let escaped = '';
   let index = 0;
 
-  for (const { start, end } of findProse(markdown, parseProse(markdown))) {
+  for (const { start, end } of findProse(markdown, markdownParser.parse(markdown))) {
     const prose = markdown
       .slice(start, end)
       .replace(MDX_PROSE, (found) => MDX_ESCAPES.get(found) ?? found);
