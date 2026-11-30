@@ -27,7 +27,6 @@ export {
 } from './changelogGrouping.mjs';
 export {
   bulletList,
-  escapeMdx,
   formatAuthor,
   formatDate,
   formatReference,
@@ -36,6 +35,7 @@ export {
   joinWords,
   section,
 } from './changelogMarkdown.mjs';
+export * as mdx from './mdx.mjs';
 export { mapPrefixes, matchPrefix, parseTitle } from './changelogTitle.mjs';
 // Moved to the git utilities, where the rest of the local git plumbing lives. Re-exported because
 // `@mui/internal-code-infra/changelog` is a published entry point and this was part of it.
