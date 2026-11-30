@@ -1,19 +1,13 @@
 import { remark } from 'remark';
 import remarkMdx from 'remark-mdx';
 import { describe, expect, it } from 'vitest';
-import { createChange } from './__fixtures__/changes';
 // eslint-disable-next-line import/extensions
-import { bulletList, formatReference, joinWords, mdx } from './index.mjs';
+import * as mdx from './index.mjs';
 
 describe('mdx.escape', () => {
-  const format = (change: ReturnType<typeof createChange>) =>
-    joinWords(mdx.escape(change.title), `([${formatReference(change)}](${change.url}))`);
-
   // What MDX reads the line as: the parser rejects JSX it can't read.
   const parse = (markdown: string) => {
-    const [list] = remark().use(remarkMdx).parse(markdown).children;
-    const [item] = list.type === 'list' ? list.children : [];
-    const [paragraph] = item?.children ?? [];
+    const [paragraph] = remark().use(remarkMdx).parse(markdown).children;
 
     return paragraph?.type === 'paragraph'
       ? paragraph.children.map((node) =>
@@ -26,14 +20,11 @@ describe('mdx.escape', () => {
 
   it('shows a less-than sign as text', () => {
     // mui/base-ui#3257
-    const change = createChange({
-      number: 3257,
-      title: 'Fix error about `props.ref` access in React <=18',
-      url: 'https://github.com/mui/base-ui/pull/3257',
-    });
+    const title = 'Fix error about `props.ref` access in React <=18';
+    const reference = '([#3257](https://github.com/mui/base-ui/pull/3257))';
 
-    expect(() => parse(bulletList([joinWords(change.title, '(#3257)')]))).toThrow();
-    expect(parse(bulletList([format(change)]))).toEqual([
+    expect(() => parse(`${title} ${reference}`)).toThrow();
+    expect(parse(`${mdx.escape(title)} ${reference}`)).toEqual([
       { text: 'Fix error about ' },
       { inlineCode: 'props.ref' },
       { text: ' access in React <=18 (' },
@@ -44,18 +35,10 @@ describe('mdx.escape', () => {
 
   it('keeps a tag in a code span as code', () => {
     // mui/base-ui#3318
-    const change = createChange({
-      number: 3318,
-      title: 'Prevent sticking after hover when pressing `<a>` tag',
-      url: 'https://github.com/mui/base-ui/pull/3318',
-    });
-
-    expect(parse(bulletList([format(change)]))).toEqual([
+    expect(parse(mdx.escape('Prevent sticking after hover when pressing `<a>` tag'))).toEqual([
       { text: 'Prevent sticking after hover when pressing ' },
       { inlineCode: '<a>' },
-      { text: ' tag (' },
-      { link: 'https://github.com/mui/base-ui/pull/3318' },
-      { text: ')' },
+      { text: ' tag' },
     ]);
   });
 
@@ -67,14 +50,14 @@ describe('mdx.escape', () => {
     // MDX has no autolinks.
     ['See <https://mui.com>', [{ text: 'See <https://mui.com>' }]],
   ])('shows %s as written', (title, nodes) => {
-    expect(parse(bulletList([mdx.escape(title)]))).toEqual(nodes);
+    expect(parse(mdx.escape(title))).toEqual(nodes);
   });
 
   it('keeps link destinations', () => {
     const escaped = mdx.escape('See [a<b](<https://mui.com/a b>) and [c](https://mui.com/{id})');
 
     expect(escaped).toBe('See [a&lt;b](<https://mui.com/a b>) and [c](https://mui.com/{id})');
-    expect(parse(bulletList([escaped]))).toEqual([
+    expect(parse(escaped)).toEqual([
       { text: 'See ' },
       { link: 'https://mui.com/a b' },
       { text: ' and ' },
