@@ -285,10 +285,13 @@ export function resolveGenericIndexedAccessType(
     return undefined;
   }
 
-  // A single member is what the object resolver reads anyway.
+  // A single member is what the object resolver reads anyway. Only plain objects lose
+  // properties to the checker's reading: a map of functions, like a store's selectors
+  // indexed by a key, gains nothing and costs a signature per member on every use.
   const baseConstraint = session.context.checker.getBaseConstraintOfType(type);
   if (
     !baseConstraint?.isUnion() ||
+    !baseConstraint.types.every(isPlainObjectMember) ||
     baseConstraint.types.some((member) => hasDependencyProperty(member, session))
   ) {
     return undefined;
@@ -311,6 +314,17 @@ function isKeyofOperand(typeNode: ts.TypeNode | undefined): boolean {
     parent !== undefined &&
     ts.isTypeOperatorNode(parent) &&
     parent.operator === ts.SyntaxKind.KeyOfKeyword
+  );
+}
+
+function isPlainObjectMember(member: ts.Type): boolean {
+  if (member.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)) {
+    return true;
+  }
+  return Boolean(
+    member.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection) &&
+    member.getCallSignatures().length === 0 &&
+    member.getConstructSignatures().length === 0,
   );
 }
 
