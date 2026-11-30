@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type ts from 'typescript';
 import { expect, it } from 'vitest';
 import { parseFromProgram } from '../../index';
@@ -326,6 +327,51 @@ export interface TagProps<K extends 'a' | 'button'> {
     { lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'] },
     true,
   );
+
+  expect(getProperty(tagProps.type, 'element').kind).not.toBe('union');
+});
+
+it('documents the props a component takes through a generic lookup', () => {
+  // Under the repository, so TypeScript resolves the installed React declarations.
+  const filePath = path.resolve(__dirname, 'generic-indexed-access-component.tsx');
+  const program = createInMemoryProgram(
+    filePath,
+    `import type * as React from 'react';
+${gaugeSource}
+export function Gauge<K extends GaugeKind>(
+  props: { id: string } & GaugeConfigs[K],
+): React.ReactElement | null {
+  return null;
+}`,
+    { jsx: 4 },
+  );
+  const [gauge] = JSON.parse(
+    JSON.stringify(parseFromProgram(filePath, program, { onWarning: () => {} })),
+  ).exports;
+
+  // Every member's props are documented. The component parser reads each intersection
+  // member as its own signature, so even `id` is optional, as it was before.
+  expect(
+    gauge.type.props.map((property: any) => `${property.name}${property.optional ? '?' : ''}`),
+  ).toEqual(['id?', 'kind?', 'startAngle?', 'nested?', 'thickness?']);
+});
+
+it('keeps the shared reading of a lookup map whose members are dependency intersections', () => {
+  // React's HTML entries are `DetailedHTMLProps<…>`, an intersection rather than an object.
+  const filePath = path.resolve(__dirname, 'generic-indexed-access-react.ts');
+  const program = createInMemoryProgram(
+    filePath,
+    `import type * as React from 'react';
+
+export interface TagProps<K extends 'a' | 'button'> {
+  element: React.JSX.IntrinsicElements[K];
+}`,
+  );
+  const [tagProps] = JSON.parse(
+    JSON.stringify(
+      parseFromProgram(filePath, program, { includeExternalTypes: true, onWarning: () => {} }),
+    ),
+  ).exports;
 
   expect(getProperty(tagProps.type, 'element').kind).not.toBe('union');
 });

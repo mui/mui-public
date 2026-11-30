@@ -315,7 +315,8 @@ function isKeyofOperand(typeNode: ts.TypeNode | undefined): boolean {
 }
 
 function hasDependencyProperty(member: ts.Type, session: TypeResolutionSession): boolean {
-  if (!(member.flags & ts.TypeFlags.Object)) {
+  // React's HTML props, `DetailedHTMLProps<…>`, are an intersection.
+  if (!(member.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) {
     return false;
   }
   return session.context.checker
