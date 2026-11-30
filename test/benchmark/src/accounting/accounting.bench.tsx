@@ -26,6 +26,9 @@ import { SMOKE_SAMPLING } from '../_shared/sampling';
  *   a task of its own, work that a benchmark does right after an awaited call (`mainThreadTime()`
  *   ends with one) goes uncounted: 50ms of work measured as under 1ms before that was fixed.
  * - **Work in a later task.** The ordinary case, which must keep reading its full length.
+ * - **An empty window.** It must read close to 0: work the window does itself, such as polling for an
+ *   idle thread, would add the same amount to every result and pull ratios between libraries
+ *   toward 1×. The other cases only bound a reading from below, so they wouldn't notice.
  * - **A second window.** It would run its wait for an idle thread inside the first one, so
  *   `mainThreadTime()` must reject it.
  *
@@ -35,6 +38,11 @@ import { SMOKE_SAMPLING } from '../_shared/sampling';
 const BUSY_MS = 50;
 /** What `BUSY_MS` of work may measure as, at the least, on a loaded machine. */
 const AT_LEAST_MS = 40;
+/**
+ * What a window with no work in it may measure as, at the most: its last reading's own round trip,
+ * about 0.15ms. Counting the polling for an idle thread as well read about 0.9ms.
+ */
+const EMPTY_AT_MOST_MS = 0.5;
 
 const taskTime = new ScalarMetric({
   name: 'accounting:task',
@@ -83,13 +91,33 @@ benchmark(
 );
 
 benchmark(
+  'Self-check · an empty window',
+  async (context) => {
+    await mainThreadTime(context);
+    const { taskMs } = await mainThreadTimeEnd(context);
+    if (taskMs > EMPTY_AT_MOST_MS) {
+      throw new Error(
+        `A window with no work in it measured ${taskMs.toFixed(2)}ms of task time: the window ` +
+          'counts work of its own, such as its polling for an idle thread.',
+      );
+    }
+    taskTime.record(taskMs);
+  },
+  SMOKE_SAMPLING,
+);
+
+benchmark(
   'Self-check · a second window is rejected',
   async (context) => {
     await mainThreadTime(context);
     let rejected = false;
     try {
       await mainThreadTime(context);
-    } catch {
+    } catch (error) {
+      // Only the overlap: an idle timeout, say, would throw as well.
+      if (!(error instanceof Error && error.message.includes('already open'))) {
+        throw error;
+      }
       rejected = true;
     } finally {
       await mainThreadTimeEnd(context);

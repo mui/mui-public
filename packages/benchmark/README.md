@@ -475,8 +475,9 @@ which costs the results precision.
 `mainThreadTime(context)` and `mainThreadTimeEnd(context)` from `@mui/internal-benchmark/page`
 measure the main thread's task time between them, read from Chromium's activity counters.
 `mainThreadTime()` waits for an idle thread first, so earlier work such as the mount isn't counted;
-`mainThreadTimeEnd()` waits for the thread to fall idle again, so trailing work is, and throws when the
-thread never goes quiet, such as under an endless animation. Task time counts the work of code that
+`mainThreadTimeEnd()` waits for the thread to fall idle again, so trailing work is. Each wait throws
+when the thread hasn't been quiet for 100ms within 5s, trailing work included: under an endless
+animation, or work that long, such as under heavy CPU throttling. Task time counts the work of code that
 draws outside React as well, which render durations don't see, so it compares any two implementations
 of an interaction. Nothing is recorded: record what `mainThreadTimeEnd()` returns.
 
@@ -494,8 +495,9 @@ reactBenchmark(
 );
 ```
 
-One window is open at a time: `mainThreadTime()` throws while one is, and a sample that leaves one
-open fails.
+One window is open at a time: `mainThreadTime()` throws while one is open or still opening, and a
+sample that leaves one open fails. Await `mainThreadTime()`: `mainThreadTimeEnd()` throws when it is
+called before the window has opened, which would then miss the work in it.
 
 ### Sampling
 
