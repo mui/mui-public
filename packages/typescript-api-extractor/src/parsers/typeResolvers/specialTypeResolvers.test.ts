@@ -303,7 +303,6 @@ export interface GaugeProps<K extends GaugeKind = GaugeKind> {
 });
 
 it('keeps the shared reading of a lookup map of functions', () => {
-  // Like a store's selectors indexed by a key: expanding it gains nothing.
   const [store] = parseGauge(`
 interface Selectors {
   disabled: (state: string) => boolean;

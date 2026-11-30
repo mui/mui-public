@@ -165,8 +165,8 @@ and an intersection (`(Config & Extra)[S | 'extra']`). A type alias of such an
 access keeps its name and type parameters.
 
 The checker's reading, one object with the properties every member shares, is
-kept when a member is not a plain object, such as a map of functions, when a
-member has properties declared in dependencies, such as React's
+kept when a member is not an object, or is a function, such as a store's
+selectors, or has properties declared in dependencies, such as React's
 `JSX.IntrinsicElements[T]`, and for the operand of `keyof`, which is replayed
 from the declaration's syntax.
 
