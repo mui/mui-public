@@ -8,6 +8,9 @@ import { getFullName } from './common';
 import { parseExport } from './exportParser';
 import { unwrapParenthesizedTypeNode } from './typeResolvers/typeOperatorTypeNodes';
 
+/** Branch shapes an export is named after, since they carry no name of their own. */
+const namedBranchKinds = new Set(['object', 'union', 'intersection', 'function', 'tuple', 'array']);
+
 /** One alias declaration to resolve, and the exports that document it. */
 interface Candidate {
   declaration: ts.TypeAliasDeclaration;
@@ -29,6 +32,8 @@ interface Candidate {
 interface Probe {
   name: string;
   declaration: ts.TypeAliasDeclaration;
+  /** The conditional the probe's condition is copied from. */
+  conditional: ts.ConditionalTypeNode;
   /** This declaration, then each alias it forwards to on the way to the conditional. */
   chain: ts.TypeAliasDeclaration[];
 }
@@ -90,7 +95,9 @@ export function substituteConditionalExports(
     conditional: ts.ConditionalTypeNode,
   ): Probe | undefined => {
     if (probes.has(declaration)) {
-      return probes.get(declaration);
+      // Another export can reach the same alias resolving to another conditional.
+      const cached = probes.get(declaration);
+      return cached?.conditional === conditional ? cached : undefined;
     }
     probes.set(declaration, undefined);
     if (isInAmbientModule(declaration)) {
@@ -118,7 +125,12 @@ export function substituteConditionalExports(
       return undefined;
     }
 
-    const probe: Probe = { name: writeAlias(declaration, condition), declaration, chain };
+    const probe: Probe = {
+      name: writeAlias(declaration, condition),
+      declaration,
+      conditional,
+      chain,
+    };
     probes.set(declaration, probe);
     return probe;
   };
@@ -142,8 +154,16 @@ export function substituteConditionalExports(
       continue;
     }
 
+    // Only the outer condition is probed, but the companion is resolved at the whole
+    // constraint, so a conditional in a branch would be decided there without a check.
+    if (hasConditionalBranch(conditional, checker)) {
+      continue;
+    }
     const testedParameters = getTestedTypeParameters(typeParameters, conditional, checker);
-    const probe = testedParameters.size > 0 && createProbe(declaration, conditional.root.node);
+    const probe =
+      testedParameters !== undefined &&
+      testedParameters.size > 0 &&
+      createProbe(declaration, conditional.root.node);
     if (!probe) {
       continue;
     }
@@ -278,11 +298,15 @@ export function substituteConditionalExports(
             exportTypeName.typeArguments ?? aliasTypeName?.typeArguments,
           )
         : aliasTypeName;
-      if (typeName) {
+      // A primitive, literal or named type, such as `string` or `Promise<string>`, is
+      // documented as itself: renaming it would erase its name or refer back to the alias.
+      if (namedBranchKinds.has(companionExport.type.kind) && typeName) {
         replacements.set(
           exportNode,
           exportNode.withType(withTypeName(companionExport.type, typeName)),
         );
+      } else {
+        replacements.set(exportNode, exportNode.withType(companionExport.type));
       }
     }
   }
@@ -320,23 +344,124 @@ function getProjectConditional(
  * @param typeParameters - Type parameters of the alias.
  * @param conditional - Conditional the alias resolves to.
  * @param checker - Checker of the program that owns the alias.
- * @returns The type parameters the condition refers to.
+ * @returns The type parameters the condition refers to, or `undefined` when the condition has
+ * a type the walk can't read fully. A type parameter it missed would be probed as `never`,
+ * which can make the checks agree on a branch other type arguments don't take.
  */
 function getTestedTypeParameters(
   typeParameters: ts.NodeArray<ts.TypeParameterDeclaration>,
   conditional: ts.ConditionalType,
   checker: ts.TypeChecker,
-): Set<ts.TypeParameterDeclaration> {
+): Set<ts.TypeParameterDeclaration> | undefined {
   // Both sides of the condition, but not the conditional's own alias arguments, which list
   // every type parameter of the alias.
   const referenced = new Set<ts.Type>();
   const visited = new Set<ts.Type>();
-  collectTypeParameters(conditional.checkType, checker, referenced, visited);
-  collectTypeParameters(conditional.extendsType, checker, referenced, visited);
+  if (
+    !collectTypeParameters(conditional.checkType, checker, referenced, visited) ||
+    !collectTypeParameters(conditional.extendsType, checker, referenced, visited)
+  ) {
+    return undefined;
+  }
 
   return new Set(
     typeParameters.filter((parameter) => referenced.has(checker.getTypeAtLocation(parameter.name))),
   );
+}
+
+/**
+ * Whether a branch of a conditional is, or holds, another conditional.
+ */
+function hasConditionalBranch(conditional: ts.ConditionalType, checker: ts.TypeChecker): boolean {
+  const { trueType, falseType } = conditional.root.node;
+  return [trueType, falseType].some(
+    (branch) =>
+      containsConditionalSyntax(branch) ||
+      isOrHoldsConditional(checker.getTypeFromTypeNode(branch)),
+  );
+}
+
+function containsConditionalSyntax(node: ts.Node): boolean {
+  return (
+    ts.isConditionalTypeNode(node) || (ts.forEachChild(node, containsConditionalSyntax) ?? false)
+  );
+}
+
+function isOrHoldsConditional(type: ts.Type): boolean {
+  return Boolean(
+    type.flags & ts.TypeFlags.Conditional ||
+    (type.isUnionOrIntersection() && type.types.some(isOrHoldsConditional)),
+  );
+}
+
+/**
+ * Adds the type parameters a type refers to.
+ *
+ * @returns Whether the walk could read the whole type.
+ */
+function collectTypeParameters(
+  type: ts.Type,
+  checker: ts.TypeChecker,
+  referenced: Set<ts.Type>,
+  visited: Set<ts.Type>,
+): boolean {
+  if (visited.has(type)) {
+    return true;
+  }
+  visited.add(type);
+  const collect = (inner: ts.Type) => collectTypeParameters(inner, checker, referenced, visited);
+
+  if (type.flags & ts.TypeFlags.TypeParameter) {
+    referenced.add(type);
+    return true;
+  }
+  // A named alias, such as `IsAny<Columns>`, only refers to what its arguments pass in.
+  if (type.aliasTypeArguments) {
+    return type.aliasTypeArguments.every(collect);
+  }
+  if (type.flags & ts.TypeFlags.Conditional) {
+    // An inline conditional's branches are only reachable through its syntax.
+    return false;
+  }
+  if (type.isUnionOrIntersection()) {
+    return type.types.every(collect);
+  }
+  if (type.flags & ts.TypeFlags.IndexedAccess) {
+    const indexedAccess = type as ts.IndexedAccessType;
+    return collect(indexedAccess.objectType) && collect(indexedAccess.indexType);
+  }
+  if (type.flags & ts.TypeFlags.Index) {
+    return collect((type as ts.IndexType).type);
+  }
+  if (type.flags & ts.TypeFlags.TemplateLiteral) {
+    return (type as ts.TemplateLiteralType).types.every(collect);
+  }
+  if (type.flags & ts.TypeFlags.StringMapping) {
+    return collect((type as ts.StringMappingType).type);
+  }
+  if (type.flags & ts.TypeFlags.Object) {
+    const objectFlags = (type as ts.ObjectType).objectFlags;
+    if (objectFlags & ts.ObjectFlags.Reference) {
+      return checker.getTypeArguments(type as ts.TypeReference).every(collect);
+    }
+    if (objectFlags & ts.ObjectFlags.Mapped) {
+      return false;
+    }
+    if (objectFlags & ts.ObjectFlags.Anonymous) {
+      return (
+        type.getCallSignatures().length === 0 &&
+        type.getConstructSignatures().length === 0 &&
+        checker
+          .getPropertiesOfType(type)
+          .every((property) => collect(checker.getTypeOfSymbol(property))) &&
+        checker
+          .getIndexInfosOfType(type)
+          .every((info) => collect(info.keyType) && collect(info.type))
+      );
+    }
+  }
+  // Literals, primitives, and named interfaces and classes refer to no type parameter.
+  return true;
 }
 
 function isFromDependency(sourceFile: ts.SourceFile, program: ts.Program): boolean {
@@ -344,51 +469,6 @@ function isFromDependency(sourceFile: ts.SourceFile, program: ts.Program): boole
     program.isSourceFileFromExternalLibrary(sourceFile) ||
     program.isSourceFileDefaultLibrary(sourceFile)
   );
-}
-
-function collectTypeParameters(
-  type: ts.Type,
-  checker: ts.TypeChecker,
-  referenced: Set<ts.Type>,
-  visited: Set<ts.Type>,
-): void {
-  if (visited.has(type)) {
-    return;
-  }
-  visited.add(type);
-
-  if (type.flags & ts.TypeFlags.TypeParameter) {
-    referenced.add(type);
-  }
-  if (type.flags & ts.TypeFlags.Conditional) {
-    const conditional = type as ts.ConditionalType;
-    collectTypeParameters(conditional.checkType, checker, referenced, visited);
-    collectTypeParameters(conditional.extendsType, checker, referenced, visited);
-  }
-  if (type.isUnionOrIntersection()) {
-    for (const member of type.types) {
-      collectTypeParameters(member, checker, referenced, visited);
-    }
-  }
-  if (type.flags & ts.TypeFlags.IndexedAccess) {
-    const indexedAccess = type as ts.IndexedAccessType;
-    collectTypeParameters(indexedAccess.objectType, checker, referenced, visited);
-    collectTypeParameters(indexedAccess.indexType, checker, referenced, visited);
-  }
-  if (type.flags & ts.TypeFlags.Index) {
-    collectTypeParameters((type as ts.IndexType).type, checker, referenced, visited);
-  }
-  for (const argument of type.aliasTypeArguments ?? []) {
-    collectTypeParameters(argument, checker, referenced, visited);
-  }
-  if (
-    type.flags & ts.TypeFlags.Object &&
-    (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference
-  ) {
-    for (const argument of checker.getTypeArguments(type as ts.TypeReference)) {
-      collectTypeParameters(argument, checker, referenced, visited);
-    }
-  }
 }
 
 function getTypeAliasDeclaration(

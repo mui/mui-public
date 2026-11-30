@@ -183,6 +183,27 @@ export interface Cell {
     ).toBe('ColumnData<string>');
   });
 
+  it('should keep named empty interfaces in an intersection', () => {
+    // A marker interface has no properties, but its name is what the reader needs.
+    const [tagged] = parseTestSources({
+      'index.ts': `
+export interface Marker {}
+
+export interface Tagged {
+  value: Marker & string;
+}
+`,
+    }).filter((exportNode) => exportNode.name === 'Tagged');
+    const value =
+      tagged.type.kind === 'object'
+        ? tagged.type.properties.find((property) => property.name === 'value')
+        : undefined;
+
+    expect(
+      value && formatType(value.type, { exportNames: ['Marker', 'Tagged'], typeNameMap: {} }),
+    ).toBe('Marker & string');
+  });
+
   it('should keep intersection members whose properties were not expanded', () => {
     // `Wide` has more properties than the parser expands, so it comes back without any. It
     // is not empty, so it must neither be dropped nor merged away.

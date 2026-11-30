@@ -370,3 +370,60 @@ export type Cell<Columns extends readonly { id: string }[]> = GlobalCell<Columns
     }),
   ).toEqual({ Cell: 'GlobalCell<Columns>: { columnId: string }' });
 });
+
+it('keeps the name of a branch that is a primitive or a named type', () => {
+  expect(
+    showExports({
+      '/virtual/input.ts': `${isAny}
+
+export type ColumnId<Columns extends readonly { id: string }[]> =
+  IsAny<Columns> extends true ? any : Columns[number]['id'];
+
+export type CellElement<Columns extends readonly { id: string }[]> =
+  IsAny<Columns> extends true ? any : Promise<string>;`,
+    }),
+  ).toEqual({
+    ColumnId: '-: string',
+    CellElement: 'Promise<string>: external',
+  });
+});
+
+it('keeps the union when the chosen branch holds another conditional', () => {
+  expect(
+    showExports({
+      '/virtual/input.ts': `${isAny}
+
+export type NestedDeferred<
+  Columns extends readonly { id: string }[] | readonly { key: number }[],
+> = IsAny<Columns> extends true
+  ? { any: true }
+  : [Columns] extends [readonly { id: string }[]]
+    ? { idBranch: true }
+    : { keyBranch: true };
+
+type Helper<T> = [T] extends [string] ? ([T] extends ['a'] ? { a: true } : { b: true }) : { c: true };
+
+export type Forwarded<T extends 'a' | 'b'> = Helper<T>;`,
+    }),
+  ).toEqual({
+    NestedDeferred: '-: { any: true } | { idBranch: true } | { keyBranch: true }',
+    Forwarded: '-: { a: true } | { b: true } | { c: true }',
+  });
+});
+
+it('keeps the union when the condition has a type the walk does not read', () => {
+  expect(
+    showExports({
+      '/virtual/input.ts': `// \`B\` only appears in a branch of a conditional inside the condition.
+export type Nested<A extends 'a' | 'b', B extends 'x' | 'y'> =
+  ([A] extends ['a'] ? B : 'x') extends 'x' ? { yes: true } : { no: true };
+
+// \`A\` is read, \`B\` isn't: probed as \`never\`, every check would take \`{ yes: true }\`.
+export type NestedInTuple<A extends 'a' | 'b', B extends 'x' | 'y'> =
+  [A, [A] extends ['a'] ? B : 'x'] extends [unknown, 'x'] ? { yes: true } : { no: true };`,
+    }),
+  ).toEqual({
+    Nested: '-: { yes: true } | { no: true }',
+    NestedInTuple: '-: { yes: true } | { no: true }',
+  });
+});

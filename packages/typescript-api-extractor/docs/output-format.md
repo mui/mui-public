@@ -189,9 +189,11 @@ to `never`, to each member of its constraint (`unknown` without one), so a
 `boolean` or named union of literals is checked member by member, and to the
 whole constraint, which is what the export is resolved at. When every check
 picks the same branch, the export is that branch with the constraints
-substituted. A condition that tells the whole union apart from its members, such
-as `IsUnion<K>` or `boolean extends Multiple`, stays a union. It keeps its name and type arguments, and untested type parameters
-stay generic. For a condition that only flips one way as the type argument
+substituted. The substituted export keeps its name and type arguments, and
+untested type parameters stay generic. A branch that is a primitive or a named
+type, such as `string` or `Promise<string>`, is documented as itself. A
+condition that tells the whole union apart from its members, such as
+`IsUnion<K>` or `boolean extends Multiple`, stays a union. For a condition that only flips one way as the type argument
 narrows, such as an `IsAny` guard, the branch holds for every type argument but
 `any`. A condition that isn't, such as an equality check against one literal of
 a `string` constraint, can pick the same branch for every check and another one
@@ -210,9 +212,11 @@ export type Cell<Row, Columns extends readonly { id: string }[]> =
 Defaults are not used, since a caller can pass any other type argument. Aliases
 that forward their type parameters to such a conditional, also across files, are
 resolved the same way. Distributive conditions (a naked tested type parameter
-on the left), conditionals declared in dependencies, in `declare global` blocks
-or in `declare module 'name'` blocks, and exports that also declare a value are
-left to the type resolvers. When a type generated for the checks doesn't
+on the left), conditionals with another conditional in a branch, conditions with
+a type the extractor can't read every type parameter of (an inline conditional,
+a mapped type or a signature), conditionals declared in dependencies, in
+`declare global` blocks or in `declare module 'name'` blocks, and exports that
+also declare a value are left to the type resolvers. When a type generated for the checks doesn't
 type-check, the exports that depend on it are left to the type resolvers too,
 with a `conditional-substitution-failed` warning naming the declaration it was
 generated for.
