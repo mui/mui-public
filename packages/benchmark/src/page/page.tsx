@@ -182,13 +182,15 @@ const send: CdpSend = async (method, params) => {
   if (!window.benchmarkCdp) {
     throw new Error('No CDP bridge: the runner must expose `benchmarkCdp` on this page.');
   }
-  const result = await window.benchmarkCdp(method, params);
-  // The runner delivers the result through a DevTools command, so the code that awaits it would
-  // otherwise run inside that command. Chromium bills it to `DevToolsCommandDuration` rather than to
-  // the page, and main-thread task time, which leaves that out, would miss whatever a benchmark does
-  // right after an awaited call.
-  await nextTask();
-  return result;
+  try {
+    return await window.benchmarkCdp(method, params);
+  } finally {
+    // The runner delivers the result, or the error, through a DevTools command, so the code that
+    // awaits it would otherwise run inside that command. Chromium bills it to
+    // `DevToolsCommandDuration` rather than to the page, and main-thread task time, which leaves
+    // that out, would miss whatever a benchmark does right after an awaited call.
+    await nextTask();
+  }
 };
 const cdp: BenchmarkCdp = { send };
 
