@@ -65,16 +65,27 @@ const IDLE_TIMEOUT_MS = 5000;
 /** Task time below which a poll counts as no work: what the polling itself runs. */
 const TASK_EPSILON_MS = 0.5;
 
+/** Two readings of an idle main thread. */
+interface IdleReadings {
+  /**
+   * The reading taken when the thread was last seen working, or the first one when it never was.
+   * Only the polling for the quiet stretch ran after it.
+   */
+  quietSince: Counters;
+  /** The last reading, at the end of the quiet stretch. */
+  latest: Counters;
+}
+
 /**
  * Resolves once the main thread's activity counters stop advancing for `IDLE_FOR_MS`. It waits out
  * trailing work that a paint or frame signal would miss: passive effects, deferred draws. Throws when
- * the thread never goes quiet, such as under an endless animation: a measurement taken then would
- * count unrelated work, or miss trailing work still running. Resolves with its last reading, taken
- * on the idle thread.
+ * the thread never goes quiet within `IDLE_TIMEOUT_MS`, counted from the start of the wait: a
+ * measurement taken then would count unrelated work, or miss trailing work still running.
  */
-async function waitForMainThreadIdle(cdp: BenchmarkCdp): Promise<Counters> {
+async function waitForMainThreadIdle(cdp: BenchmarkCdp): Promise<IdleReadings> {
   const start = performance.now();
   let previous = await readCounters(cdp);
+  let quietSince = previous;
   let stableSince = performance.now();
   let lastActivity = '';
   while (performance.now() - start < IDLE_TIMEOUT_MS) {
@@ -95,15 +106,18 @@ async function waitForMainThreadIdle(cdp: BenchmarkCdp): Promise<Counters> {
     previous = current;
     if (activity) {
       lastActivity = activity;
+      quietSince = current;
       stableSince = performance.now();
     } else if (performance.now() - stableSince >= IDLE_FOR_MS) {
-      return current;
+      return { quietSince, latest: current };
     }
   }
   throw new Error(
     `The main thread never went idle for ${IDLE_FOR_MS}ms within ${IDLE_TIMEOUT_MS}ms: its ` +
-      `${lastActivity} kept advancing. Something keeps running, such as an endless animation or a ` +
-      'timer, so a measurement would include unrelated work. Stop it in the benchmark.',
+      `${lastActivity} kept advancing. Either something keeps running, such as an endless ` +
+      'animation or a timer, which would put unrelated work in the measurement: stop it in the ' +
+      'benchmark. Or the work itself takes that long, such as under CPU throttling: measure a ' +
+      'shorter interaction, or throttle less.',
   );
 }
 
@@ -113,8 +127,12 @@ export interface MainThreadMeasurement {
   taskMs: number;
 }
 
-/** The window `mainThreadTime()` opened, until `mainThreadTimeEnd()` closes it. */
-let openWindow: { counters: Counters; openedAt: string } | null = null;
+/**
+ * The window `mainThreadTime()` opened, until `mainThreadTimeEnd()` closes it. Taken as soon as
+ * `mainThreadTime()` is called, so that a second call made while the first still waits for an idle
+ * thread is rejected too; `counters` is `null` until that wait is over.
+ */
+let openWindow: { counters: Counters | null; openedAt: string } | null = null;
 
 /**
  * Starts measuring what the main thread does, until `mainThreadTimeEnd()`. Waits for an idle thread
@@ -127,16 +145,26 @@ export async function mainThreadTime({ cdp }: { cdp: BenchmarkCdp }): Promise<vo
   if (openWindow) {
     throw new Error(
       'mainThreadTime() was called while a window is already open: its wait for an idle thread ' +
-        'and its CPU warm-up would land inside the open window. Close it with ' +
-        `mainThreadTimeEnd() first. The open window started at:\n${openWindow.openedAt}`,
+        'and its CPU warm-up would land inside the open window. Close it with mainThreadTimeEnd() ' +
+        `first, and await mainThreadTime() itself. The open window started at:\n${openWindow.openedAt}`,
     );
   }
-  const openedAt = new Error().stack?.split('\n').slice(2).join('\n') ?? '(unknown)';
-  await waitForMainThreadIdle(cdp);
-  // A reading of its own, after the warm-up: the spinning ends the task the reading is taken after.
-  warmUpCpu();
-  const counters = await readCounters(cdp);
-  openWindow = { counters, openedAt };
+  const slot: { counters: Counters | null; openedAt: string } = {
+    counters: null,
+    openedAt: new Error().stack?.split('\n').slice(2).join('\n') ?? '(unknown)',
+  };
+  openWindow = slot;
+  try {
+    await waitForMainThreadIdle(cdp);
+    // A reading of its own, after the warm-up: the spinning ends the task the reading is taken after.
+    warmUpCpu();
+    slot.counters = await readCounters(cdp);
+  } catch (error) {
+    if (openWindow === slot) {
+      openWindow = null;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -150,19 +178,29 @@ export async function mainThreadTimeEnd({
 }: {
   cdp: BenchmarkCdp;
 }): Promise<MainThreadMeasurement> {
-  const window = openWindow;
-  if (!window) {
+  const slot = openWindow;
+  if (!slot) {
     throw new Error('mainThreadTimeEnd() was called without a matching mainThreadTime().');
   }
   openWindow = null;
-  const after = await waitForMainThreadIdle(cdp);
-  return { taskMs: after.taskMs - window.counters.taskMs };
+  const start = slot.counters;
+  if (!start) {
+    // The window would open after the work it is meant to measure, which would then read as free.
+    throw new Error(
+      'mainThreadTimeEnd() was called before mainThreadTime() had opened its window: await ' +
+        `mainThreadTime(). The window was started at:\n${slot.openedAt}`,
+    );
+  }
+  // The reading from when the thread was last seen working, so that the polling for the quiet
+  // stretch after it isn't counted.
+  const { quietSince } = await waitForMainThreadIdle(cdp);
+  return { taskMs: quietSince.taskMs - start.taskMs };
 }
 
 /**
- * Closes a window a sample left open, and says where it was opened; `undefined` when none was.
- * The harness calls it after every sample, so that a forgotten window fails the sample it was
- * forgotten in rather than the next.
+ * Closes a window a sample left open, or still opening, and says where it was opened; `undefined`
+ * when there was none. The harness calls it after every sample, so that a forgotten window fails the
+ * sample it was forgotten in rather than the next.
  */
 export function discardOpenWindow(): string | undefined {
   if (!openWindow) {
