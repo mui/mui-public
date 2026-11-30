@@ -5,7 +5,7 @@ import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import CodeSkeleton from './CodeSkeleton';
-import { escapeHtmlId } from '../utils/dom';
+import { getFileAnchorId } from '../utils/dom';
 import type { DiffBlock } from '../lib/packageDiff/packageDiff';
 
 interface FileDiffProps {
@@ -14,7 +14,6 @@ interface FileDiffProps {
   blocks?: DiffBlock[];
   /** Set when the file couldn't be formatted and the diff shows its raw contents. */
   formatError?: string;
-  wrapLines?: boolean;
   loading?: boolean;
 }
 
@@ -22,10 +21,9 @@ const FileDiff = React.memo(function FileDiff({
   fileName,
   blocks,
   formatError,
-  wrapLines = false,
   loading,
 }: FileDiffProps) {
-  const fileId = `file-${escapeHtmlId(fileName)}`;
+  const fileId = getFileAnchorId(fileName);
 
   return (
     <Paper sx={{ overflow: 'hidden' }}>
@@ -97,9 +95,8 @@ const FileDiff = React.memo(function FileDiff({
             margin: 0,
             fontSize: '12px',
             lineHeight: '1.4',
-            overflow: wrapLines ? 'visible' : 'auto',
-            whiteSpace: wrapLines ? 'pre-wrap' : 'pre',
-            wordBreak: wrapLines ? 'break-all' : 'normal',
+            overflow: 'auto',
+            whiteSpace: 'pre',
           }}
         >
           <code>

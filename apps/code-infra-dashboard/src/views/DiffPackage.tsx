@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -14,7 +13,7 @@ import IconButton from '@mui/material/IconButton';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import { useFilteredItems, PLACEHOLDER } from '../hooks/useFilteredItems';
-import { escapeHtmlId, scrollToHash } from '../utils/dom';
+import { getFileAnchorId, scrollToHash } from '../utils/dom';
 import Heading from '../components/Heading';
 import FileDiff from '../components/FileDiff';
 import FileExplorer from '../components/FileExplorer';
@@ -27,6 +26,8 @@ import type { PackageDiffState } from '../lib/packageDiff/usePackageDiff';
 const EMPTY_FILES: ChangedFile[] = [];
 
 const SEARCH_PARAMS_CONFIG = {
+  package1: { defaultValue: '' },
+  package2: { defaultValue: '' },
   normalizeSyntax: { defaultValue: false, ...CODEC_BOOLEAN },
 };
 
@@ -66,7 +67,7 @@ const DiffContent = React.memo(function DiffContent({
       return;
     }
     const hash = window.location.hash.slice(1);
-    const target = files.find((file) => `file-${escapeHtmlId(file.path)}` === hash);
+    const target = files.find((file) => getFileAnchorId(file.path) === hash);
     if (!target || results?.has(target.path)) {
       scrolledRef.current = true;
       scrollToHash();
@@ -84,7 +85,7 @@ const DiffContent = React.memo(function DiffContent({
             .join('') ?? '',
       )
       .join('');
-  const canCopy = !streaming && Boolean(results) && filteredFiles.length > 0;
+  const canCopy = !streaming && filteredFiles.length > 0;
 
   const progress = diff?.total ? (diff.results.size / diff.total) * 100 : 0;
 
@@ -179,29 +180,22 @@ const DiffContent = React.memo(function DiffContent({
 });
 
 export default function DiffPackage() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const [package1Input, setPackage1Input] = React.useState(searchParams.get('package1') || '');
-  const [package2Input, setPackage2Input] = React.useState(searchParams.get('package2') || '');
+  const [{ package1: package1Spec, package2: package2Spec, normalizeSyntax }, setParams] =
+    useSearchParamsState(SEARCH_PARAMS_CONFIG, { replace: true });
+  const [package1Input, setPackage1Input] = React.useState(package1Spec);
+  const [package2Input, setPackage2Input] = React.useState(package2Spec);
   const [ignoreWhitespace, setIgnoreWhitespace] = React.useState(true);
 
-  // Sync input fields with URL parameters when they change. Re-seed the editable
-  // inputs during render whenever the searchParams reference changes (back/forward,
-  // shared link, programmatic router change, or after Compare). This is the
-  // documented "adjusting state during render when an input changes" pattern.
-  const [previousSearchParams, setPreviousSearchParams] = React.useState(searchParams);
-  if (previousSearchParams !== searchParams) {
-    setPreviousSearchParams(searchParams);
-    setPackage1Input(searchParams.get('package1') || '');
-    setPackage2Input(searchParams.get('package2') || '');
+  // Re-seed the editable inputs during render when the compared packages change (back/forward,
+  // shared link, or after Compare), the documented "adjusting state during render when an input
+  // changes" pattern. Other params, like the diff options, leave what's typed alone.
+  const [previousSpecs, setPreviousSpecs] = React.useState([package1Spec, package2Spec]);
+  if (previousSpecs[0] !== package1Spec || previousSpecs[1] !== package2Spec) {
+    setPreviousSpecs([package1Spec, package2Spec]);
+    setPackage1Input(package1Spec);
+    setPackage2Input(package2Spec);
   }
 
-  const package1Spec = searchParams.get('package1');
-  const package2Spec = searchParams.get('package2');
-  const [{ normalizeSyntax }, setParams] = useSearchParamsState(SEARCH_PARAMS_CONFIG, {
-    replace: true,
-  });
   const options = React.useMemo(
     () => ({ ignoreWhitespace, normalizeSyntax }),
     [ignoreWhitespace, normalizeSyntax],
@@ -226,10 +220,7 @@ export default function DiffPackage() {
       return;
     }
 
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('package1', pkg1Spec);
-    params.set('package2', pkg2Spec);
-    router.replace(`${pathname}?${params.toString()}`);
+    setParams({ package1: pkg1Spec, package2: pkg2Spec });
   });
 
   const onOptionsChange = useEventCallback((change: Partial<DiffOptions>) => {

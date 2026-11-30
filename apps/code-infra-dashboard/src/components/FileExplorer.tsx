@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 import { RichTreeViewPro } from '@mui/x-tree-view-pro/RichTreeViewPro';
 import { TreeItem, useTreeItemModel } from '@mui/x-tree-view-pro';
 import type { TreeItemProps } from '@mui/x-tree-view-pro';
-import { escapeHtmlId } from '../utils/dom';
+import { getFileAnchorId } from '../utils/dom';
 import type { ChangeType } from '../lib/packageDiff/packageDiff';
 
 interface TreeViewItem {
@@ -204,7 +204,7 @@ const FileExplorer = React.memo(function FileExplorer({
       // Only navigate for leaf items (files, not folders)
       const isFolder = folderIds.includes(itemId);
       if (!isFolder) {
-        window.location.hash = `#file-${escapeHtmlId(itemId)}`;
+        window.location.hash = `#${getFileAnchorId(itemId)}`;
       }
     },
     [folderIds],

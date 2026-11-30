@@ -112,6 +112,7 @@ async function extractTarGz(buffer: ArrayBuffer): Promise<FileContent[]> {
   const decompressed = pako.ungzip(uint8Array);
 
   const files: FileContent[] = [];
+  const decoder = new TextDecoder();
   let offset = 0;
 
   while (offset < decompressed.length) {
@@ -119,12 +120,13 @@ async function extractTarGz(buffer: ArrayBuffer): Promise<FileContent[]> {
       break;
     }
 
-    const header = decompressed.slice(offset, offset + 512);
-    const nameBytes = header.slice(0, 100);
-    const sizeBytes = header.slice(124, 136);
+    // Views into the archive, decoding copies what it needs
+    const header = decompressed.subarray(offset, offset + 512);
+    const nameBytes = header.subarray(0, 100);
+    const sizeBytes = header.subarray(124, 136);
 
-    const name = new TextDecoder().decode(nameBytes).split('\0')[0];
-    const sizeStr = new TextDecoder().decode(sizeBytes).split('\0')[0];
+    const name = decoder.decode(nameBytes).split('\0')[0];
+    const sizeStr = decoder.decode(sizeBytes).split('\0')[0];
     const size = parseInt(sizeStr.trim(), 8);
 
     if (!name || Number.isNaN(size)) {
@@ -135,8 +137,7 @@ async function extractTarGz(buffer: ArrayBuffer): Promise<FileContent[]> {
     offset += 512;
 
     if (size > 0) {
-      const content = decompressed.slice(offset, offset + size);
-      const contentStr = new TextDecoder().decode(content);
+      const contentStr = decoder.decode(decompressed.subarray(offset, offset + size));
 
       const cleanPath = name.replace(/^[^/]*\//, '');
       if (cleanPath && !cleanPath.endsWith('/')) {

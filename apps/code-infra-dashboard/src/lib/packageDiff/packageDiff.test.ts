@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPackageDiff } from './packageDiff';
-import type { DiffOptions, FileDiffResult } from './packageDiff';
+import type { ChangedFile, DiffOptions, FileDiffResult } from './packageDiff';
 import type { PackageContents } from '../packageDownload';
 
 function createPackage(version: string, files: Record<string, string>): PackageContents {
@@ -21,9 +21,14 @@ async function diffAll(
   oldPackage: PackageContents,
   newPackage: PackageContents,
   options: DiffOptions,
-): Promise<FileDiffResult[]> {
+): Promise<(ChangedFile & FileDiffResult)[]> {
   const diff = createPackageDiff(oldPackage, newPackage);
-  const results = await Promise.all(diff.files.map((file) => diff.diffFile(file, options)));
+  const results = await Promise.all(
+    diff.files.map(async (file) => {
+      const result = await diff.diffFile(file, options);
+      return result && { ...file, ...result };
+    }),
+  );
   return results.filter((result) => result !== null);
 }
 

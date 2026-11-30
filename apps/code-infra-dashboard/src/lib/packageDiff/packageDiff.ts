@@ -29,7 +29,7 @@ export interface ChangedFile {
   changeType: ChangeType;
 }
 
-export interface FileDiffResult extends ChangedFile {
+export interface FileDiffResult {
   blocks: DiffBlock[];
   /** Set when normalizing was requested but failed; the diff then shows the raw contents. */
   formatError?: string;
@@ -229,7 +229,7 @@ export function createPackageDiff(
 
   return {
     files,
-    async diffFile({ path, changeType }, options) {
+    async diffFile({ path }, options) {
       const oldFile = oldFiles.get(path);
       const newFile = newFiles.get(path);
       let oldContent = oldFile?.content ?? '';
@@ -253,8 +253,6 @@ export function createPackageDiff(
       }
 
       return {
-        path,
-        changeType,
         blocks: createDiffBlocks(
           path,
           oldContent,

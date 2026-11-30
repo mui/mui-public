@@ -242,7 +242,7 @@ function normalizeNode(node: Node, isDeclarationFile: boolean): Node {
         // In declaration files `import type` and `import` mean the same thing, as do the exports
         const kind = node.type === 'ImportDeclaration' ? 'importKind' : 'exportKind';
         node[kind] = 'value';
-        for (const specifier of node.specifiers as Node[]) {
+        for (const specifier of specifiers) {
           if (specifier[kind]) {
             specifier[kind] = 'value';
           }
@@ -283,7 +283,6 @@ function isNameOnly(parent: Node | null, key: string): boolean {
     case 'ImportSpecifier':
       return key === 'imported';
     case 'ExportSpecifier':
-      return key === 'exported';
     case 'ExportNamespaceSpecifier':
     case 'ExportAllDeclaration':
       return key === 'exported';
@@ -336,9 +335,13 @@ function walk(
       continue;
     }
     if (Array.isArray(value)) {
-      node[childKey] = value.map((child) =>
-        isNode(child) ? walk(child, visitor, node, childKey, ambient) : child,
-      );
+      // In place, most walks only read and a copy of every array adds up on large bundles
+      for (let index = 0; index < value.length; index += 1) {
+        const child = value[index];
+        if (isNode(child)) {
+          value[index] = walk(child, visitor, node, childKey, ambient);
+        }
+      }
     } else if (isNode(value)) {
       node[childKey] = walk(value, visitor, node, childKey, ambient);
     }
@@ -494,7 +497,7 @@ function renameBindings(program: Node): Map<string, number> {
         }
         return;
       }
-      if (node.type !== 'Identifier' || isNameOnly(parent, key) || !parent) {
+      if (node.type !== 'Identifier' || isNameOnly(parent, key)) {
         return;
       }
       const target = renames.get(node.name as string);
