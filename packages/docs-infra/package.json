@@ -124,7 +124,7 @@
     "@orama/orama": "^3.1.18",
     "@orama/plugin-qps": "^3.1.18",
     "@orama/stemmers": "^3.1.18",
-    "@pierre/highlights": "0.5.1",
+    "@pierre/highlights": "0.6.0",
     "@types/estree": "^1.0.11",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
