@@ -345,6 +345,7 @@ jobs:
           REVIEW_DEPTH: ${{ steps.progress.outputs.review_depth }}
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          CLAUDE_CONCLUSION: ${{ steps.claude.outputs.conclusion }}
         with:
           script: |
             const fs = require('fs');
@@ -436,10 +437,9 @@ jobs:
             const reason =
               finalMessage.split('\n', 1)[0].slice(0, 200).replace(/`/g, "'") ||
               (!produced && runResult?.subtype ? runResult.subtype : '');
-            // A skipped action run succeeds with no outputs.
-            const executionFile = process.env.EXECUTION_FILE;
-            const actionSkipped =
-              !stepFailed && (!executionFile || !fs.existsSync(executionFile));
+            // The action sets `conclusion` once Claude has run, so a successful step
+            // without it exited early (e.g. a fork PR without allow_fork_prs).
+            const actionSkipped = !stepFailed && !process.env.CLAUDE_CONCLUSION;
             const problem = actionSkipped
               ? "The Claude action skipped this run (see the step's warning, e.g. a fork PR)."
               : reason
