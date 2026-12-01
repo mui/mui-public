@@ -104,19 +104,31 @@ steps:
           '**/package-lock.json',
           '**/__fixtures__/**',
           '**/fixtures/**',
+          '**/__snapshots__/**',
+          '**/*.snap',
           '**/vendor/**',
         ];
 
         /** What precedes a comment's text on its line: the match only counts after one of these. */
         const COMMENT_START = /(^\s*(\*|#|<!--|\{?\/\*)|\/\/|\/\*|<!--|\s#\s)/;
 
+        /** A URL's `//` doesn't start a comment: prose with two links would otherwise count. */
+        const URL_SCHEME = /\b[a-z][\w+.-]*:\/\//gi;
+
         const LINK =
           /(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w./@-])([\w.-]+)\/([\w.-]+)#(\d+)\b/g;
 
         const REMOVAL = String.raw`\b(?:remove|drop|delete|revert|clean ?up|get rid of)\b`;
 
-        /** Unmarked "remove … when/after" mostly describes what the code does, not what is left to do. */
-        const UNMARKED_CONDITION = new RegExp(String.raw`${REMOVAL}.{0,60}\b(?:once|until)\b`, 'i');
+        /**
+         * Unmarked "remove … when/after" mostly describes what the code does, not what is left to do.
+         * Only an instruction counts: the verb starts the comment or a sentence ("Remove this once …"),
+         * not "then drop it once the drag ends".
+         */
+        const UNMARKED_CONDITION = new RegExp(
+          String.raw`((?:^|\/\/|\/\*|<!--|#|\*|[.;:!?])\s*)${REMOVAL}.{0,60}\b(?:once|until)\b`,
+          'i',
+        );
 
         /** Also `@todo`. Uppercase `TEMP` only: lowercase is the word for temporary files. */
         const MARKER = /@?\b(?:[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Hh][Aa][Cc][Kk]|XXX|[Ww][Oo][Rr][Kk][Aa][Rr][Oo][Uu][Nn][Dd]|TEMP(?:ORARY)?)\b/;
@@ -144,6 +156,10 @@ steps:
         const PR_ITEM = /^\s*[-*] \[( |x|X)\].*`id: ([^@`\s]+)@([0-9a-f]+)`/gm;
         const ITEM_ID = /`id: ([^@`\s]+)@([0-9a-f]+)`/g;
         const NOT_WORKAROUNDS = /^## Not workarounds\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
+
+        function inComment(textBefore) {
+          return COMMENT_START.test(textBefore.replace(URL_SCHEME, ''));
+        }
 
         function git(args) {
           return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -197,7 +213,7 @@ steps:
           const keys = [];
 
           for (const match of text.matchAll(LINK)) {
-            if (!COMMENT_START.test(text.slice(0, match.index))) {
+            if (!inComment(text.slice(0, match.index))) {
               continue;
             }
 
@@ -212,7 +228,7 @@ steps:
         function markedCondition(file, line, text) {
           const marker = MARKER.exec(text);
 
-          if (!marker || !COMMENT_START.test(text.slice(0, marker.index))) {
+          if (!marker || !inComment(text.slice(0, marker.index))) {
             return null;
           }
 
@@ -236,9 +252,9 @@ steps:
         }
 
         function unmarkedCondition(text) {
-          const conditionAt = text.search(UNMARKED_CONDITION);
+          const condition = UNMARKED_CONDITION.exec(text);
 
-          if (conditionAt === -1 || !COMMENT_START.test(text.slice(0, conditionAt))) {
+          if (!condition || !inComment(text.slice(0, condition.index + condition[1].length))) {
             return null;
           }
 
