@@ -59,7 +59,7 @@ export function parseSupportKeyRows(rows: RowDataPacket[]): SupportKeyRecord | n
 async function queryPurchasedSupportKey(supportKey: string): Promise<SupportKeyRecord | null> {
   /**
    * @deprecated Priority support has been discontinued, end-date of priority support
-   * for last customer: 2027-10-09. Do not migrate this to a new system or database. If
+   * for last customer: 2027-11-27. Do not migrate this to a new system or database. If
    * we need to discontinue the store MySQL, encrypt the existing keys and inline them
    * in this file for verification until deprecation.
    */
