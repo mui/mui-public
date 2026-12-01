@@ -33,6 +33,9 @@ import { prettyFormat } from './format';
 import { groupType, UNION, UNION_OR_INTERSECTION } from './precedence';
 import { formatTemplateLiteral } from './templateLiteral';
 
+/** Utilities whose empty result carries nothing worth naming in an intersection. */
+const emptyUtilityNames = new Set(['Omit', 'Pick']);
+
 export interface FormatTypeOptions {
   removeUndefined?: boolean;
   jsdocTags?: tae.DocumentationTag[];
@@ -298,8 +301,25 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
       }
     }
 
-    // Check if all members are object types - if so, merge them into a single object
-    const allAreObjects = type.types.every((t) => isObjectType(t));
+    // Anonymous empty objects and empty `Omit`/`Pick` results, like `Omit<T, keyof T>`, add
+    // nothing. When a single member is left the intersection is that member, so a named one
+    // reads as its name. An object whose properties were not expanded is not empty, and a
+    // named empty interface, like a marker, is kept for its name.
+    const contentfulMembers = type.types.filter(
+      (member) =>
+        !isObjectType(member) ||
+        (member.properties ?? []).length > 0 ||
+        member.indexSignature ||
+        member.propertiesOmitted ||
+        (member.typeName !== undefined && !emptyUtilityNames.has(member.typeName.name)),
+    );
+    if (contentfulMembers.length === 1 && contentfulMembers.length < type.types.length) {
+      return formatType(contentfulMembers[0], options);
+    }
+
+    // Check if all members are object types - if so, merge them into a single object. A member
+    // whose properties were not expanded has none to merge, so the intersection is kept as is.
+    const allAreObjects = type.types.every((t) => isObjectType(t) && !t.propertiesOmitted);
     if (allAreObjects) {
       // Merge all properties from all object types. When the same property
       // name appears in more than one member of the intersection (e.g. when an
