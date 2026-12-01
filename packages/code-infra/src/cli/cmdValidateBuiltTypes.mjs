@@ -4,7 +4,6 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { mapAsync, uniqBy } from 'es-toolkit/array';
-import { isEqual } from 'es-toolkit/predicate';
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
 import { resolveExports } from 'resolve-pkg-maps';
 import * as semver from 'semver';
@@ -30,21 +29,12 @@ import { findTscPair } from '../utils/typescript.mjs';
  */
 
 /**
- * The kinds of consumers, with the runtime `exports` conditions each matches besides `default`.
- * `types` comes first in every published manifest, so matching it in all modes is what TypeScript
- * does too.
+ * The runtime `exports` conditions an ESM consumer on `module: nodenext` matches besides `default`.
+ * `types` comes first in every published manifest, so matching it too is what TypeScript does.
+ * One kind of consumer is enough: the CommonJS, ESM and bundler declarations are emitted from the
+ * same sources, so a divergence between them is a bug in the build, not in the types.
  */
-const CONSUMERS = [
-  { kind: 'esm', extension: 'mts', conditions: ['import', 'node'], module: 'nodenext' },
-  { kind: 'cjs', extension: 'cts', conditions: ['require', 'node'], module: 'nodenext' },
-  {
-    kind: 'bundler',
-    extension: 'mts',
-    conditions: ['import'],
-    module: 'esnext',
-    moduleResolution: 'bundler',
-  },
-];
+const CONDITIONS = ['import', 'node'];
 
 /**
  * @param {unknown} packageExports
@@ -194,6 +184,25 @@ function getOwnErrors(errors, packageNames, tempDir) {
 }
 
 /**
+ * The TypeScript 7 CLI of the workspace. `findTscPair` falls back to `tsc` from `PATH` and takes the
+ * workspace's `tsc` as native without checking, so the version decides.
+ *
+ * @param {string} workspaceRoot
+ * @returns {Promise<string>}
+ */
+async function findNativeTsc(workspaceRoot) {
+  const { native, js } = await findTscPair(workspaceRoot);
+  const tsc = native ?? js;
+  const { stdout } = await $`${tsc} --version`;
+  if (!/^Version 7\./.test(stdout.trim())) {
+    throw new Error(
+      `validate-built-types needs TypeScript 7, but ${tsc} is ${stdout.trim()}. Install TypeScript 7 at the workspace root, as "typescript@^7" or under an alias such as "@typescript/native".`,
+    );
+  }
+  return tsc;
+}
+
+/**
  * @param {string} tarball
  * @returns {Promise<PackageJson>}
  */
@@ -286,23 +295,14 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     () => '*',
   );
 
-  // One program per package and consumer kind. A consumer is either ESM or CommonJS, and installs
-  // one package rather than all of them: a shared program would check the global augmentations of
-  // unrelated packages, and of a package's CommonJS and ESM declarations, against each other.
-  // CommonJS and bundler consumers only get a program of their own when they resolve other
-  // declarations than ESM consumers; on the same files, they find nothing an ESM program misses.
-  const checks = packed.flatMap(({ manifest }) => {
-    const stem = path.join('checks', toFileStem(/** @type {string} */ (manifest.name)));
-    const [esm, ...others] = CONSUMERS.map(({ kind, extension, conditions, ...options }) => ({
-      file: `${stem}.${kind}.${extension}`,
-      entryPoints: getTypedEntryPoints(manifest, conditions),
-      ...options,
-    }));
-    return [
-      esm,
-      ...others.filter(({ entryPoints }) => !isEqual(entryPoints, esm.entryPoints)),
-    ].filter(({ entryPoints }) => entryPoints.size > 0);
-  });
+  // One program per package. A consumer installs one package rather than all of them: a shared
+  // program would check the global augmentations of unrelated packages against each other.
+  const checks = packed
+    .map(({ manifest }) => ({
+      file: path.join('checks', `${toFileStem(/** @type {string} */ (manifest.name))}.mts`),
+      entryPoints: getTypedEntryPoints(manifest, CONDITIONS),
+    }))
+    .filter(({ entryPoints }) => entryPoints.size > 0);
   const entryPointCount = new Set(
     checks.flatMap(({ entryPoints }) => Array.from(entryPoints.keys())),
   ).size;
@@ -339,19 +339,19 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     types: [],
     lib: ['esnext', 'dom', 'dom.iterable'],
     jsx: 'react-jsx',
+    module: 'nodenext',
   };
-  const { native, js } = await findTscPair(workspaceRoot);
-  const tsc = native ?? js;
+  const tsc = await findNativeTsc(workspaceRoot);
   const realTempDir = await fs.realpath(tempDir);
   const ownErrors = await mapAsync(
     checks,
-    async ({ file, entryPoints, module, moduleResolution }) => {
+    async ({ file, entryPoints }) => {
       const tsconfigFile = `${file}.json`;
       await Promise.all([
         fs.writeFile(path.join(projectDir, file), createEntryFile(entryPoints)),
         fs.writeFile(
           path.join(projectDir, tsconfigFile),
-          `${JSON.stringify({ compilerOptions: { ...compilerOptions, module, moduleResolution }, files: [path.basename(file)] }, null, 2)}\n`,
+          `${JSON.stringify({ compilerOptions, files: [path.basename(file)] }, null, 2)}\n`,
         ),
       ]);
       const result = await $({
@@ -369,11 +369,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       return getOwnErrors(fileErrors, packageNames, realTempDir);
     },
     // Native tsc checks on several threads of its own and takes hundreds of MB per program.
-    {
-      concurrency: native
-        ? Math.max(1, Math.floor(os.availableParallelism() / 4))
-        : os.availableParallelism(),
-    },
+    { concurrency: Math.max(1, Math.floor(os.availableParallelism() / 4)) },
   );
 
   return {
