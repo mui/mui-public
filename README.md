@@ -113,7 +113,7 @@ Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site 
 
 The reusable [workaround fix workflow](./.github/workflows/todo-fix-workflow.md) resolves code comments that wait on work now done: a workaround for a linked GitHub issue that closed as completed or merged, or a `TODO` whose stated condition (`remove once …`) is met. A step before the agent finds the comments and resolves the linked issues' states; the agent checks that a fix is released and installed, removes the workaround, and runs the repository's CI checks. It opens one draft pull request with an item per linked issue, which later runs add to while it's open. Reviewers uncheck an item to decline it: the next run reverts it and later runs skip it until its comment changes. Items still waiting, and links that turned out to be references, go in an issue.
 
-Repositories call its compiled `todo-fix-workflow.lock.yml` on their own schedule, like [mui-public does monthly](./.github/workflows/todo-fix.yml), optionally with `max_items` and `exclude_paths`. It needs the same setup as the Dependabot fix workflow. After editing it, recompile it with `gh aw compile todo-fix-workflow`.
+Repositories call its compiled `todo-fix-workflow.lock.yml` on their own schedule, like [mui-public does monthly](./.github/workflows/todo-fix.yml), optionally with `max_items`. It needs the same setup as the Dependabot fix workflow. After editing it, recompile it with `gh aw compile todo-fix-workflow`.
 
 ## Versioning
 

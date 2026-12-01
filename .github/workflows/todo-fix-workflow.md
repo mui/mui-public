@@ -1,5 +1,5 @@
 ---
-description: Resolve code comments that wait on work now done, such as a fixed upstream issue, in one pull request.
+description: Remove workarounds whose linked upstream issue is fixed or whose TODO condition is met, in one pull request.
 # Reusable only; setup is in the README's "Agentic workflows" section.
 on:
   workflow_call:
@@ -8,10 +8,6 @@ on:
         description: The most linked issues or conditions resolved in one run.
         type: number
         default: 15
-      exclude_paths:
-        description: Git pathspec globs to leave out (such as `docs/data/**`), separated by whitespace.
-        type: string
-        default: ''
 # One run at a time per repository: a run that starts while another is still publishing would
 # propose the same items again, or push onto a branch that is about to move.
 concurrency:
@@ -77,7 +73,6 @@ steps:
   - name: Collect finished workarounds
     env:
       GH_TOKEN: ${{ github.token }}
-      EXCLUDE_PATHS: ${{ inputs.exclude_paths }}
       # The prompt below gives the pull request and the issue these titles.
       PR_TITLE: Resolve fixed workarounds
       ISSUE_TITLE: Workarounds blocked on upstream
@@ -87,7 +82,7 @@ steps:
       node --input-type=module <<'SCRIPT'
         // Collects the code comments that wait on something now done: a linked GitHub issue or pull request
         // that closed as completed or merged, or a removal condition the agent checks.
-        // Env: GH_TOKEN, GITHUB_REPOSITORY, EXCLUDE_PATHS, PR_TITLE, ISSUE_TITLE, OUT_FILE.
+        // Env: GH_TOKEN, GITHUB_REPOSITORY, PR_TITLE, ISSUE_TITLE, OUT_FILE.
         import { execFileSync } from 'node:child_process';
         import { createHash } from 'node:crypto';
         import { readFileSync, writeFileSync } from 'node:fs';
@@ -99,7 +94,7 @@ steps:
         const HASH_LENGTH = 8;
 
         /** Changelogs and release notes link issues as history, not as work left to do. */
-        const BUILT_IN_EXCLUDES = [
+        const EXCLUDES = [
           '**/CHANGELOG*',
           '**/CHANGES*',
           '**/RELEASE*',
@@ -118,18 +113,32 @@ steps:
         const LINK =
           /(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w./@-])([\w.-]+)\/([\w.-]+)#(\d+)\b/g;
 
-        const REMOVAL = String.raw`\b(?:remove|drop|delete|revert|clean ?up|get rid of)\b.{0,60}`;
+        const REMOVAL = String.raw`\b(?:remove|drop|delete|revert|clean ?up|get rid of)\b`;
 
         /** Unmarked "remove … when/after" mostly describes what the code does, not what is left to do. */
-        const CONDITION = new RegExp(
-          String.raw`\b(?:TODO|FIXME|HACK|XXX)\b.{0,40}${REMOVAL}\b(?:when|after|once|until)\b|${REMOVAL}\b(?:once|until)\b`,
+        const UNMARKED_CONDITION = new RegExp(String.raw`${REMOVAL}.{0,60}\b(?:once|until)\b`, 'i');
+
+        /** Also `@todo`. Uppercase `TEMP` only: lowercase is the word for temporary files. */
+        const MARKER = /@?\b(?:[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Hh][Aa][Cc][Kk]|XXX|[Ww][Oo][Rr][Kk][Aa][Rr][Oo][Uu][Nn][Dd]|TEMP(?:ORARY)?)\b/;
+
+        const ACTION = String.raw`(?:${REMOVAL}|\b(?:re-?enable|enable|uncomment|restore|replace|undo|unpin|bump|upgrade|switch|migrate|simplify)\b)`;
+        const WAIT = String.raw`\b(?:when|after|once|until|as soon as|so (?:that )?(?:we|it) can)\b`;
+
+        /** After a marker, an action and what it waits for, in either order: "Enable when …", "Once … is stable, bump …". */
+        const MARKED_CONDITION = new RegExp(
+          String.raw`${ACTION}[\s\S]{0,80}?${WAIT}|${WAIT}[\s\S]{0,80}?${ACTION}`,
           'i',
         );
+
+        /** A marked comment's condition is often on its next lines. */
+        const MAX_COMMENT_LINES = 4;
+        const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/)|<!--|\{?\/\*)\s?/;
 
         const GREP_PATTERN = [
           'github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(issues|pull)/[0-9]+',
           '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+',
-          '(remove|drop|delete|revert|clean ?up|get rid of)\\b.{0,60}\\b(when|after|once|until)\\b',
+          '(remove|drop|delete|revert|clean ?up|get rid of)\\b.{0,60}\\b(once|until)\\b',
+          '\\b(todo|fixme|hack|xxx|workaround|temp|temporary)\\b',
         ].join('|');
 
         const PR_ITEM = /^\s*[-*] \[( |x|X)\].*`id: ([^@`\s]+)@([0-9a-f]+)`/gm;
@@ -151,9 +160,7 @@ steps:
         }
 
         function excludes() {
-          const custom = (process.env.EXCLUDE_PATHS ?? '').split(/\s+/).filter(Boolean);
-
-          return [...BUILT_IN_EXCLUDES, ...custom].map((glob) => `:(exclude,glob)${glob}`);
+          return EXCLUDES.map((glob) => `:(exclude,glob)${glob}`);
         }
 
         function grep() {
@@ -170,12 +177,16 @@ steps:
 
         const fileCache = new Map();
 
-        function context(file, line) {
+        function fileLines(file) {
           if (!fileCache.has(file)) {
             fileCache.set(file, readFileSync(file, 'utf8').split('\n'));
           }
 
-          const lines = fileCache.get(file);
+          return fileCache.get(file);
+        }
+
+        function context(file, line) {
+          const lines = fileLines(file);
           const start = Math.max(0, line - 1 - CONTEXT_LINES);
 
           return lines.slice(start, line + CONTEXT_LINES).join('\n');
@@ -197,6 +208,43 @@ steps:
           return keys;
         }
 
+        /** The comment from its marker on, with the comment lines that follow it, when it states a condition. */
+        function markedCondition(file, line, text) {
+          const marker = MARKER.exec(text);
+
+          if (!marker || !COMMENT_START.test(text.slice(0, marker.index))) {
+            return null;
+          }
+
+          const parts = [text.slice(marker.index).trim()];
+          const lines = fileLines(file);
+          let next = line;
+
+          for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
+            const continuation = COMMENT_LINE.exec(lines[next]);
+
+            if (!continuation || MARKER.test(lines[next])) {
+              break;
+            }
+
+            parts.push(lines[next].slice(continuation[0].length).trim());
+          }
+
+          const block = parts.join(' ');
+
+          return MARKED_CONDITION.test(block) ? { text: block, lastLine: next } : null;
+        }
+
+        function unmarkedCondition(text) {
+          const conditionAt = text.search(UNMARKED_CONDITION);
+
+          if (conditionAt === -1 || !COMMENT_START.test(text.slice(0, conditionAt))) {
+            return null;
+          }
+
+          return text.trim();
+        }
+
         function findComments() {
           const byKey = new Map();
 
@@ -207,6 +255,9 @@ steps:
 
             byKey.get(key).push(comment);
           };
+
+          /** The last line of each file's latest marked comment, whose lines are part of its item. */
+          const coveredUntil = new Map();
 
           for (const row of grep().split('\n')) {
             const match = /^(.+?):(\d+):(.*)$/.exec(row);
@@ -226,13 +277,21 @@ steps:
               continue;
             }
 
-            const conditionAt = text.search(CONDITION);
-
-            if (conditionAt === -1 || !COMMENT_START.test(text.slice(0, conditionAt))) {
+            if (line <= (coveredUntil.get(file) ?? 0)) {
               continue;
             }
 
-            add(`condition:${hash([`${file}:${text}`])}`, comment);
+            const marked = markedCondition(file, line, text);
+
+            if (marked) {
+              coveredUntil.set(file, marked.lastLine);
+            }
+
+            const condition = marked?.text ?? unmarkedCondition(text);
+
+            if (condition) {
+              add(`condition:${hash([`${file}:${condition}`])}`, { ...comment, text: condition });
+            }
           }
 
           return [...byKey].map(([key, comments]) => ({
@@ -551,7 +610,8 @@ wait is over and resolve them in one pull request. Read the repository's own ins
     duplicate (`duplicateOf`), or merged. `closedAt` is when; `closedBy` is the pull request or
     commit that closed it, when there is one.
   - `kind: condition`: a comment that names its own condition (`remove once Rolldown keeps …`,
-    `TODO React 17: remove …`). Check the condition yourself.
+    `TODO: enable when …`, `TODO: uncomment once …`), with the comment lines that follow it. Check
+    the condition yourself.
 - `openPullRequest`: this workflow's open pull request, with its branch (fetched locally, without
   history) and its items, `checked` or not. Items already in it are left out of `candidates`.
 - `trackingIssue`: this workflow's issue, open or closed, when there is one.
