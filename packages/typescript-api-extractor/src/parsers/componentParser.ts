@@ -208,7 +208,14 @@ function squashComponentProps(callSignatures: CallSignature[], context: ParserCo
       }
 
       if (propsParameter.type instanceof IntersectionNode) {
-        return propsParameter.type.types.filter((type) => type instanceof ObjectNode);
+        // A member can be a union, such as a generic lookup `Configs[K]` resolved to its
+        // members, whose props are those of each member.
+        return propsParameter.type.types.flatMap((type) => {
+          if (type instanceof ObjectNode) {
+            return [type];
+          }
+          return type instanceof UnionNode ? unwrapUnionType(type) : [];
+        });
       }
 
       return undefined;
