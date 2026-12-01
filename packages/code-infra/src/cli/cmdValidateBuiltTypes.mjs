@@ -98,13 +98,11 @@ function getTypedEntryPoints(packageJson, conditions) {
 }
 
 /**
- * @param {EntryPoints} entryPoints
+ * @param {string} specifier
  * @returns {string}
  */
-function createEntryFile(entryPoints) {
-  return `${Array.from(entryPoints.keys())
-    .map((specifier, index) => `import type * as entry${index} from '${specifier}';`)
-    .join('\n')}\nexport {};\n`;
+function createEntryFile(specifier) {
+  return `import type * as entry from '${specifier}';\nexport {};\n`;
 }
 
 /**
@@ -229,7 +227,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
   const projectDir = path.join(tempDir, 'project');
   await Promise.all([
     fs.mkdir(tarballDir, { recursive: true }),
-    fs.mkdir(path.join(projectDir, 'checks'), { recursive: true }),
+    fs.mkdir(projectDir, { recursive: true }),
   ]);
 
   // Packed like @mui/internal-benchmark's `packWorkspace`, so each tarball is what `pnpm publish`
@@ -295,17 +293,16 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     () => '*',
   );
 
-  // One program per package. A consumer installs one package rather than all of them: a shared
-  // program would check the global augmentations of unrelated packages against each other.
-  const checks = packed
-    .map(({ manifest }) => ({
-      file: path.join('checks', `${toFileStem(/** @type {string} */ (manifest.name))}.mts`),
-      entryPoints: getTypedEntryPoints(manifest, CONDITIONS),
-    }))
-    .filter(({ entryPoints }) => entryPoints.size > 0);
-  const entryPointCount = new Set(
-    checks.flatMap(({ entryPoints }) => Array.from(entryPoints.keys())),
-  ).size;
+  // One program per entry point, as a consumer may import just that one. Module augmentations are
+  // global to a program: one loaded by another entry point would hide a missing one in this one.
+  const checks = packed.flatMap(({ manifest }) => {
+    const stem = toFileStem(/** @type {string} */ (manifest.name));
+    return Array.from(getTypedEntryPoints(manifest, CONDITIONS).keys(), (specifier, index) => ({
+      file: path.join('checks', stem, `${index}.mts`),
+      specifier,
+    }));
+  });
+  const entryPointCount = checks.length;
   if (entryPointCount === 0) {
     throw new Error(
       `No entry points with types found in ${packed.length} packages. Build the packages first.`,
@@ -345,10 +342,11 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
   const realTempDir = await fs.realpath(tempDir);
   const ownErrors = await mapAsync(
     checks,
-    async ({ file, entryPoints }) => {
+    async ({ file, specifier }) => {
       const tsconfigFile = `${file}.json`;
+      await fs.mkdir(path.join(projectDir, path.dirname(file)), { recursive: true });
       await Promise.all([
-        fs.writeFile(path.join(projectDir, file), createEntryFile(entryPoints)),
+        fs.writeFile(path.join(projectDir, file), createEntryFile(specifier)),
         fs.writeFile(
           path.join(projectDir, tsconfigFile),
           `${JSON.stringify({ compilerOptions, files: [path.basename(file)] }, null, 2)}\n`,
@@ -357,7 +355,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       const result = await $({
         cwd: projectDir,
         reject: false,
-      })`${tsc} -p ${tsconfigFile} --pretty false`;
+      })`${tsc} -p ${tsconfigFile} --pretty false --singleThreaded`;
       const fileErrors = parseTypeScriptErrors(result.stdout);
       // Errors in third-party declarations also fail tsc, but a failure without any error in a
       // file means tsc didn't check the program at all.
@@ -368,8 +366,10 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       }
       return getOwnErrors(fileErrors, packageNames, realTempDir);
     },
-    // Native tsc checks on several threads of its own and takes hundreds of MB per program.
-    { concurrency: Math.max(1, Math.floor(os.availableParallelism() / 4)) },
+    // Many small programs keep every logical CPU busy with one single-threaded tsc each, at about
+    // 500 MB per program. Multi-threaded tsc at a quarter of the concurrency took 1.7x as long on
+    // MUI X's 497 entry points.
+    { concurrency: os.availableParallelism() },
   );
 
   return {
