@@ -245,6 +245,9 @@ jobs:
           anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           anthropic_workspace_id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           github_token: ${{ github.token }}
+          # v1.0.290 defaults this to "false", skipping all fork PRs. Safe: PR code is
+          # never executed, the gate requires write access and tools are read-only.
+          allow_fork_prs: 'true'
           # Soft turn budget. --max-turns (below) is a hard backstop: hitting it kills
           # the run with error_max_turns and returns NOTHING. To avoid that, a PostToolBatch
           # hook injects a running turn count into the agent's context; the prompt tells
@@ -433,9 +436,15 @@ jobs:
             const reason =
               finalMessage.split('\n', 1)[0].slice(0, 200).replace(/`/g, "'") ||
               (!produced && runResult?.subtype ? runResult.subtype : '');
-            const problem = reason
-              ? `The review run failed: \`${reason}\``
-              : 'The review finished without producing a report.';
+            // A skipped action run succeeds with no outputs.
+            const executionFile = process.env.EXECUTION_FILE;
+            const actionSkipped =
+              !stepFailed && (!executionFile || !fs.existsSync(executionFile));
+            const problem = actionSkipped
+              ? "The Claude action skipped this run (see the step's warning, e.g. a fork PR)."
+              : reason
+                ? `The review run failed: \`${reason}\``
+                : 'The review finished without producing a report.';
 
             // A review that arrived despite a failed step overran the turn budget or hit a
             // post-completion error; it is worth publishing, but not silently.
