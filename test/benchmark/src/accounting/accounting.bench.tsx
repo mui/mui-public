@@ -41,11 +41,11 @@ const BUSY_MS = 50;
 /** What `BUSY_MS` of work may measure as, at the least, on a loaded machine. */
 const AT_LEAST_MS = 40;
 /**
- * What a window with no work in it may measure as, at the most: its last reading's own round trip,
- * 0.1–0.2ms. Counting the polling for an idle thread as well read 0.6–0.9ms.
+ * What a window with no work in it may measure as, at the most: above its last reading's own round
+ * trip, and below what counting the polling for an idle thread as well reads.
  */
 const EMPTY_AT_MOST_MS = 0.35;
-/** Empty windows a sample tries before failing: a stray task read 1.2ms and 3.7ms in one on CI. */
+/** Empty windows a sample tries before failing, since a stray task can land in any one of them. */
 const EMPTY_WINDOWS = 3;
 
 const taskTime = new ScalarMetric({
