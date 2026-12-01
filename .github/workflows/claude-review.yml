@@ -115,7 +115,7 @@ jobs:
       MAX_TURNS: ${{ inputs.max-turns || 200 }}
       # Keep the model family/version in one place so the action invocation and published
       # review metadata cannot drift apart.
-      REVIEW_MODEL: opus-5
+      REVIEW_MODEL: opus-5-5
       # This controls Claude's token/reasoning intensity independently of the review
       # depth selected for the skill in the trigger comment.
       REASONING_EFFORT: high
