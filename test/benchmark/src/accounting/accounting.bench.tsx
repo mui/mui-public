@@ -30,7 +30,7 @@ import { SMOKE_SAMPLING } from '../_shared/sampling';
  *   idle thread, would add the same amount to every result and pull ratios between libraries
  *   toward 1×. The other cases only bound a reading from below, so they wouldn't notice. Such work
  *   shows up in every window, while a stray task of the browser's own, such as a garbage
- *   collection, lands in one now and then: so the smallest of a few windows is what's checked.
+ *   collection, lands in one now and then: so it fails only when a few windows in a row read high.
  * - **A second window.** It would run its wait for an idle thread inside the first one, so
  *   `mainThreadTime()` must reject it.
  *
@@ -45,10 +45,7 @@ const AT_LEAST_MS = 40;
  * 0.1–0.2ms. Counting the polling for an idle thread as well read 0.6–0.9ms.
  */
 const EMPTY_AT_MOST_MS = 0.35;
-/**
- * Empty windows per sample, of which the smallest is checked. A stray task read 1.2ms and 3.7ms in
- * single windows on CI, so one window alone would fail the run now and then.
- */
+/** Empty windows a sample tries before failing: a stray task read 1.2ms and 3.7ms in one on CI. */
 const EMPTY_WINDOWS = 3;
 
 const taskTime = new ScalarMetric({
@@ -101,21 +98,22 @@ benchmark(
   'Self-check · an empty window',
   async (context) => {
     const readings: number[] = [];
-    for (let index = 0; index < EMPTY_WINDOWS; index += 1) {
+    while (readings.length < EMPTY_WINDOWS) {
       // eslint-disable-next-line no-await-in-loop
       await mainThreadTime(context);
       // eslint-disable-next-line no-await-in-loop
-      readings.push((await mainThreadTimeEnd(context)).taskMs);
+      const { taskMs } = await mainThreadTimeEnd(context);
+      if (taskMs <= EMPTY_AT_MOST_MS) {
+        taskTime.record(taskMs);
+        return;
+      }
+      readings.push(taskMs);
     }
-    const taskMs = Math.min(...readings);
-    if (taskMs > EMPTY_AT_MOST_MS) {
-      throw new Error(
-        `${EMPTY_WINDOWS} windows with no work in them measured at least ${taskMs.toFixed(2)}ms ` +
-          `of task time (${readings.map((reading) => `${reading.toFixed(2)}ms`).join(', ')}): ` +
-          'the window counts work of its own, such as its polling for an idle thread.',
-      );
-    }
-    taskTime.record(taskMs);
+    throw new Error(
+      `Windows with no work in them measured ` +
+        `${readings.map((reading) => `${reading.toFixed(2)}ms`).join(', ')} of task time: the ` +
+        'window counts work of its own, such as its polling for an idle thread.',
+    );
   },
   SMOKE_SAMPLING,
 );
