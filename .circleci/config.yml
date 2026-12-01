@@ -107,7 +107,7 @@ jobs:
           command: pnpm release:build
       - run:
           name: Validate built types
-          command: pnpm code-infra validate-built-types
+          command: pnpm code-infra validate-built-types --isolate '**'
       - code-infra/upload-size-snapshot
 
   test_benchmark:

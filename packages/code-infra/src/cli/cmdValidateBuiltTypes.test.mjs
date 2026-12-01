@@ -170,4 +170,74 @@ describe('validate-built-types', { timeout: 120_000 }, () => {
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('✅ 1 entry points of 1 packages type-check for consumers.');
   });
+
+  describe('--isolate', () => {
+    /**
+     * A package whose root entry point loads an augmentation that its `models` entry point relies
+     * on without loading it.
+     */
+    async function createAugmentedWorkspace() {
+      const root = await createRoot();
+      const pkgDir = await writePackage(root, 'packages/f', {
+        name: '@test/f',
+        version: '1.0.0',
+        type: 'module',
+        exports: {
+          '.': { types: './index.d.ts', default: './index.js' },
+          './models': { types: './models.d.ts', default: './models.js' },
+        },
+        files: ['*.d.ts', '*.js'],
+      });
+      await Promise.all([
+        fs.writeFile(path.join(pkgDir, 'registry.d.ts'), 'export interface Registry {}\n'),
+        fs.writeFile(
+          path.join(pkgDir, 'augmentation.d.ts'),
+          "export {};\ndeclare module './registry.js' {\n  interface Registry {\n    extra: string;\n  }\n}\n",
+        ),
+        fs.writeFile(
+          path.join(pkgDir, 'index.d.ts'),
+          "import './augmentation.js';\nexport type { Registry } from './registry.js';\n",
+        ),
+        fs.writeFile(
+          path.join(pkgDir, 'models.d.ts'),
+          "import type { Registry } from './registry.js';\nexport type Extra = Registry['extra'];\n",
+        ),
+        fs.writeFile(path.join(pkgDir, 'index.js'), 'export {};\n'),
+        fs.writeFile(path.join(pkgDir, 'models.js'), 'export {};\n'),
+      ]);
+      return root;
+    }
+
+    it('misses an augmentation another entry point loads when the package shares one program', async () => {
+      const root = await createAugmentedWorkspace();
+
+      const result = await validate(root);
+
+      expect(result.code).toBe(0);
+      expect(result.stdout).toContain('✅ 2 entry points of 1 packages type-check for consumers.');
+    });
+
+    it('reports an augmentation an isolated entry point relies on without loading it', async () => {
+      const root = await createAugmentedWorkspace();
+
+      const result = await validate(root, '--isolate', '@test/f/*');
+
+      expect(result.code).toBe(1);
+      expect(result.stdout).toContain('Checked 1 entry points on their own.');
+      expect(result.stderr).toContain(
+        `@test/f/models.d.ts: TS2339 Property 'extra' does not exist on type 'Registry'.`,
+      );
+    });
+
+    it('fails when a glob matches no entry point', async () => {
+      const root = await createWorkspace({ declareA: true });
+
+      const result = await validate(root, '--isolate', '@test/missing/*');
+
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain(
+        '❌ No entry point matches @test/missing/*: remove it from --isolate.',
+      );
+    });
+  });
 });

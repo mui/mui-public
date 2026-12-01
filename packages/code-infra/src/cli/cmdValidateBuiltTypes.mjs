@@ -5,6 +5,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { mapAsync, uniqBy } from 'es-toolkit/array';
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
+import { minimatch } from 'minimatch';
 import { resolveExports } from 'resolve-pkg-maps';
 import * as semver from 'semver';
 import { stringify } from 'yaml';
@@ -89,11 +90,13 @@ function getTypedEntryPoints(packageJson) {
 }
 
 /**
- * @param {string} specifier
+ * @param {string[]} specifiers
  * @returns {string}
  */
-function createEntryFile(specifier) {
-  return `import type * as entry from '${specifier}';\nexport {};\n`;
+function createEntryFile(specifiers) {
+  return `${specifiers
+    .map((specifier, index) => `import type * as entry${index} from '${specifier}';`)
+    .join('\n')}\nexport {};\n`;
 }
 
 /**
@@ -188,9 +191,10 @@ async function readPackedManifest(tarball) {
  * @param {Object} options
  * @param {string} options.workspaceRoot
  * @param {string} options.tempDir An empty directory outside the workspace.
- * @returns {Promise<{ errors: TypeScriptError[], entryPointCount: number, packageCount: number }>}
+ * @param {string[]} options.isolate Globs of entry point specifiers to also check on their own.
+ * @returns {Promise<{ errors: TypeScriptError[], entryPointCount: number, isolated: string[], packageCount: number }>}
  */
-async function validateBuiltTypes({ workspaceRoot, tempDir }) {
+async function validateBuiltTypes({ workspaceRoot, tempDir, isolate }) {
   const packages = await getWorkspacePackages({ cwd: workspaceRoot, publicOnly: true });
   if (packages.length === 0) {
     throw new Error('No public packages found.');
@@ -265,16 +269,31 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     () => '*',
   );
 
-  // One program per entry point, as a consumer may import just that one. Module augmentations are
-  // global to a program: one loaded by another entry point would hide a missing one in this one.
-  const checks = packed.flatMap(({ manifest }) => {
-    const stem = toFileStem(/** @type {string} */ (manifest.name));
-    return getTypedEntryPoints(manifest).map((specifier, index) => ({
-      file: path.join('checks', `${stem}.${index}.mts`),
-      specifier,
-    }));
-  });
-  if (checks.length === 0) {
+  // One program per package: a consumer installs one package rather than all of them, and a shared
+  // program would check the global augmentations of unrelated packages against each other.
+  // Module augmentations and other globals, such as `export as namespace React`, are global to a
+  // program, so one entry point can hide another's missing one. The entry points that `isolate`
+  // matches get a program of their own as well.
+  const entryPoints = packed.map(({ manifest }) => ({
+    stem: toFileStem(/** @type {string} */ (manifest.name)),
+    specifiers: getTypedEntryPoints(manifest),
+  }));
+  const isolated = entryPoints.flatMap(({ specifiers }) =>
+    specifiers.filter((specifier) => isolate.some((glob) => minimatch(specifier, glob))),
+  );
+  const checks = entryPoints.flatMap(({ stem, specifiers }) => [
+    ...(specifiers.length > 0 ? [{ file: path.join('checks', `${stem}.mts`), specifiers }] : []),
+    ...specifiers.flatMap((specifier, index) =>
+      isolated.includes(specifier)
+        ? [{ file: path.join('checks', `${stem}.${index}.mts`), specifiers: [specifier] }]
+        : [],
+    ),
+  ]);
+  const entryPointCount = entryPoints.reduce(
+    (count, { specifiers }) => count + specifiers.length,
+    0,
+  );
+  if (entryPointCount === 0) {
     throw new Error(
       `No entry points with types found in ${packed.length} packages. Build the packages first.`,
     );
@@ -313,10 +332,10 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
   const realTempDir = await fs.realpath(tempDir);
   const ownErrors = await mapAsync(
     checks,
-    async ({ file, specifier }) => {
+    async ({ file, specifiers }) => {
       const tsconfigFile = `${file}.json`;
       await Promise.all([
-        fs.writeFile(path.join(projectDir, file), createEntryFile(specifier)),
+        fs.writeFile(path.join(projectDir, file), createEntryFile(specifiers)),
         fs.writeFile(
           path.join(projectDir, tsconfigFile),
           `${JSON.stringify({ compilerOptions, files: [path.basename(file)] }, null, 2)}\n`,
@@ -336,9 +355,9 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       }
       return getOwnErrors(fileErrors, packageNames, realTempDir);
     },
-    // Many small programs keep every logical CPU busy with one single-threaded tsc each. Multi-threaded
-    // tsc at a quarter of the concurrency took 1.7x as long on MUI X's 497 entry points. A program
-    // takes up to about 500 MB, so a container's memory limit can allow fewer than its CPUs.
+    // One single-threaded tsc per logical CPU: on MUI X's 497 entry points checked on their own, it was
+    // 1.7x as fast as multi-threaded tsc at a quarter of the concurrency. A program takes up to about
+    // 500 MB, so a container's memory limit can allow fewer than its CPUs.
     {
       concurrency: Math.max(
         1,
@@ -352,7 +371,8 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
 
   return {
     errors: uniqBy(ownErrors.flat(), (error) => `${error.file}\0${error.code}\0${error.message}`),
-    entryPointCount: checks.length,
+    entryPointCount,
+    isolated,
     packageCount: packed.length,
   };
 }
@@ -361,6 +381,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
  * @typedef {Object} Args
  * @property {boolean} keep
  * @property {string[]} [expectError]
+ * @property {string[]} [isolate]
  */
 
 export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
@@ -380,8 +401,15 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         default: [],
         description:
           'A path in a package, such as `@scope/pkg/subdir`, whose declarations are known to fail. Errors in files under it are not reported, and the check fails once there are none. Repeatable.',
+      })
+      .option('isolate', {
+        type: 'string',
+        array: true,
+        default: [],
+        description:
+          "A glob of entry points, such as `@scope/pkg-pro/*`, to also type-check each in a program of its own, so another entry point's module augmentations or globals can't hide what it fails to load. Repeatable.",
       }),
-  handler: async ({ keep, expectError = [] }) => {
+  handler: async ({ keep, expectError = [], isolate = [] }) => {
     const workspaceRoot = await findWorkspaceDir(process.cwd());
     if (!workspaceRoot) {
       throw new Error('Workspace directory not found');
@@ -389,10 +417,20 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'code-infra-built-types-'));
     let failed = false;
     try {
-      const { errors, entryPointCount, packageCount } = await validateBuiltTypes({
+      const { errors, entryPointCount, isolated, packageCount } = await validateBuiltTypes({
         workspaceRoot,
         tempDir,
+        isolate,
       });
+      for (const glob of isolate) {
+        if (!isolated.some((specifier) => minimatch(specifier, glob))) {
+          failed = true;
+          console.error(`❌ No entry point matches ${glob}: remove it from --isolate.`);
+        }
+      }
+      if (isolated.length > 0) {
+        console.log(`Checked ${isolated.length} entry points on their own.`);
+      }
       // Errors are matched by the file they are in rather than by entry point: declarations can
       // fail only next to another entry point's, such as conflicting module augmentations.
       const expectedPaths = expectError.map((expected) => expected.replace(/\/+$/, ''));
