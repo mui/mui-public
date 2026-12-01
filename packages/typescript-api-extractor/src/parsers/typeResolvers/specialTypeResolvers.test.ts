@@ -302,6 +302,20 @@ export interface GaugeProps<K extends GaugeKind = GaugeKind> {
   ]);
 });
 
+it('keeps the shared reading of a lookup map of functions', () => {
+  const [store] = parseGauge(`
+interface Selectors {
+  disabled: (state: string) => boolean;
+  label: (state: string) => string;
+}
+
+export interface Store<Key extends keyof Selectors> {
+  select: Selectors[Key];
+}`);
+
+  expect(getProperty(store.type, 'select').kind).not.toBe('union');
+});
+
 it('keeps the shared reading of a keyof operand replayed from an alias body', () => {
   const [arcProps] = parseGauge(`
 type KeyedGauge<K extends GaugeKind> = { keys: keyof GaugeConfigs[K]; config: GaugeConfigs[K] };

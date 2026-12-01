@@ -285,11 +285,14 @@ export function resolveGenericIndexedAccessType(
     return undefined;
   }
 
-  // A single member is what the object resolver reads anyway.
+  // A single member is what the object resolver reads anyway. Only object members lose
+  // properties to the checker's reading; functions, such as a store's selectors, gain nothing.
   const baseConstraint = session.context.checker.getBaseConstraintOfType(type);
   if (
     !baseConstraint?.isUnion() ||
-    baseConstraint.types.some((member) => hasDependencyProperty(member, session))
+    baseConstraint.types.some(
+      (member) => !isObjectWithoutSignatures(member) || hasDependencyProperty(member, session),
+    )
   ) {
     return undefined;
   }
@@ -314,11 +317,19 @@ function isKeyofOperand(typeNode: ts.TypeNode | undefined): boolean {
   );
 }
 
-function hasDependencyProperty(member: ts.Type, session: TypeResolutionSession): boolean {
-  // React's HTML props, `DetailedHTMLProps<…>`, are an intersection.
-  if (!(member.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) {
-    return false;
+function isObjectWithoutSignatures(member: ts.Type): boolean {
+  if (member.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)) {
+    return true;
   }
+  // React's HTML props, `DetailedHTMLProps<…>`, are an intersection.
+  return (
+    (member.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) !== 0 &&
+    member.getCallSignatures().length === 0 &&
+    member.getConstructSignatures().length === 0
+  );
+}
+
+function hasDependencyProperty(member: ts.Type, session: TypeResolutionSession): boolean {
   return session.context.checker
     .getPropertiesOfType(member)
     .some((property) => property.declarations?.every(isNodeModulesDeclaration) ?? false);
