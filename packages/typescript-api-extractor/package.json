@@ -33,7 +33,7 @@
     "typescript": "^5.8 || ^6.0"
   },
   "devDependencies": {
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   }
 }

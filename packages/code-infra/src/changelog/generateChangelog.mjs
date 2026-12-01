@@ -1,6 +1,7 @@
 import { getWorkspacePackages } from '../utils/pnpm.mjs';
 import { buildSections } from './buildSections.mjs';
 import { categorizeCommits } from './categorizeCommits.mjs';
+import { findCanceled } from './changelogReverts.mjs';
 import { fetchCommitsBetweenRefs } from './fetchChangelogs.mjs';
 import { filterCommits } from './filterCommits.mjs';
 import { extractContributorsFromAllCommits, renderChangelog } from './renderChangelog.mjs';
@@ -50,7 +51,16 @@ export async function generateChangelog(options) {
     config.filter?.excludeCommitByAuthors,
   );
 
-  const categories = categorizeCommits(commits, config.categorization);
+  const canceled = findCanceled(
+    allCommits.map(({ prNumber, html_url: url, prBody: body }) => ({
+      number: prNumber,
+      url,
+      body,
+    })),
+  );
+
+  const listed = commits.filter(({ prNumber }) => !canceled.has(prNumber));
+  const categories = categorizeCommits(listed, config.categorization);
   const unsortedSections = buildSections(categories, config.categorization, packageVersions);
   const sections = sortSections(unsortedSections, config.categorization);
   const markdown = renderChangelog(sections, config, options, contributors);

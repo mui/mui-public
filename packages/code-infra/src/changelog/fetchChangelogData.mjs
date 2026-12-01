@@ -9,6 +9,7 @@ import { getCurrentGitSha, getRepositoryInfo } from '../utils/git.mjs';
 import { getWorkspacePackages } from '../utils/pnpm.mjs';
 import { createOctokit } from './octokit.mjs';
 import { fetchChangelogChanges } from './changelogChanges.mjs';
+import { splitReverted } from './changelogReverts.mjs';
 import { findPreviousVersionTag } from './changelogTags.mjs';
 
 /**
@@ -67,7 +68,7 @@ async function collectData(options, controller) {
     options.lastRelease ?? (await findPreviousVersionTag({ cwd, remote, sha: releaseSha }));
   const previousSha = (await getCommit(octokit, repository, previousRef, signal)).sha;
 
-  const changes = await fetchChangelogChanges({
+  const fetched = await fetchChangelogChanges({
     octokit,
     repository,
     previousSha,
@@ -76,6 +77,8 @@ async function collectData(options, controller) {
     excludeBots: options.excludeBots,
     controller,
   });
+
+  const { changes, reverted } = splitReverted(fetched);
 
   const packages = await readPackages(cwd, previousSha);
   const taggedVersion = isLocalHead ? null : semver.valid(releaseRef);
@@ -95,6 +98,7 @@ async function collectData(options, controller) {
     version,
     date: new Date(date).toISOString(),
     changes,
+    reverted,
     packages: packages.flatMap(({ name, ...pkg }) => (name === null ? [] : [{ name, ...pkg }])),
   };
 }
