@@ -57,6 +57,12 @@ export function parseSupportKeyRows(rows: RowDataPacket[]): SupportKeyRecord | n
  * failures are never reported to the customer as an invalid key.
  */
 async function queryPurchasedSupportKey(supportKey: string): Promise<SupportKeyRecord | null> {
+  /**
+   * @deprecated Priority support has been discontinued, end-date of priority support
+   * for last customer: 2027-10-09. Do not migrate this to a new system or database. If
+   * we need to discontinue the store MySQL, encrypt the existing keys and inline them
+   * in this file for verification until deprecation.
+   */
   return queryStoreDatabase(async (connection) => {
     const [rows] = await connection.execute<RowDataPacket[]>(SUPPORT_KEY_QUERY, [supportKey]);
     return parseSupportKeyRows(rows);
