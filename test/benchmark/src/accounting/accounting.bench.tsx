@@ -28,7 +28,9 @@ import { SMOKE_SAMPLING } from '../_shared/sampling';
  * - **Work in a later task.** The ordinary case, which must keep reading its full length.
  * - **An empty window.** It must read close to 0: work the window does itself, such as polling for an
  *   idle thread, would add the same amount to every result and pull ratios between libraries
- *   toward 1×. The other cases only bound a reading from below, so they wouldn't notice.
+ *   toward 1×. The other cases only bound a reading from below, so they wouldn't notice. Such work
+ *   shows up in every window, while a stray task of the browser's own, such as a garbage
+ *   collection, lands in one now and then: so the smallest of a few windows is what's checked.
  * - **A second window.** It would run its wait for an idle thread inside the first one, so
  *   `mainThreadTime()` must reject it.
  *
@@ -40,9 +42,14 @@ const BUSY_MS = 50;
 const AT_LEAST_MS = 40;
 /**
  * What a window with no work in it may measure as, at the most: its last reading's own round trip,
- * about 0.15ms. Counting the polling for an idle thread as well read about 0.9ms.
+ * 0.1–0.2ms. Counting the polling for an idle thread as well read 0.6–0.9ms.
  */
-const EMPTY_AT_MOST_MS = 0.5;
+const EMPTY_AT_MOST_MS = 0.35;
+/**
+ * Empty windows per sample, of which the smallest is checked. A stray task read 1.2ms and 3.7ms in
+ * single windows on CI, so one window alone would fail the run now and then.
+ */
+const EMPTY_WINDOWS = 3;
 
 const taskTime = new ScalarMetric({
   name: 'accounting:task',
@@ -93,12 +100,19 @@ benchmark(
 benchmark(
   'Self-check · an empty window',
   async (context) => {
-    await mainThreadTime(context);
-    const { taskMs } = await mainThreadTimeEnd(context);
+    const readings: number[] = [];
+    for (let index = 0; index < EMPTY_WINDOWS; index += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await mainThreadTime(context);
+      // eslint-disable-next-line no-await-in-loop
+      readings.push((await mainThreadTimeEnd(context)).taskMs);
+    }
+    const taskMs = Math.min(...readings);
     if (taskMs > EMPTY_AT_MOST_MS) {
       throw new Error(
-        `A window with no work in it measured ${taskMs.toFixed(2)}ms of task time: the window ` +
-          'counts work of its own, such as its polling for an idle thread.',
+        `${EMPTY_WINDOWS} windows with no work in them measured at least ${taskMs.toFixed(2)}ms ` +
+          `of task time (${readings.map((reading) => `${reading.toFixed(2)}ms`).join(', ')}): ` +
+          'the window counts work of its own, such as its polling for an idle thread.',
       );
     }
     taskTime.record(taskMs);
