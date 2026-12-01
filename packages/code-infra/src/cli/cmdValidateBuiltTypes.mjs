@@ -9,7 +9,7 @@ import { resolveExports } from 'resolve-pkg-maps';
 import * as semver from 'semver';
 import { stringify } from 'yaml';
 import { getWorkspacePackages, readPackageJson, writePackageJson } from '../utils/pnpm.mjs';
-import { findTscPair } from '../utils/typescript.mjs';
+import { findNativeTsc } from '../utils/typescript.mjs';
 
 /**
  * @typedef {import('./packageJson').PackageJson} PackageJson
@@ -21,11 +21,6 @@ import { findTscPair } from '../utils/typescript.mjs';
  *   to the consumer project.
  * @property {string} code
  * @property {string} message
- */
-
-/**
- * @typedef {Map<string, string>} EntryPoints Import specifier to the declaration file it resolves
- *   to.
  */
 
 /**
@@ -58,21 +53,20 @@ function resolveTarget(packageExports, subpath, conditions) {
 }
 
 /**
- * Lists the modules consumers can import types from under `conditions`. Glob subpaths are skipped:
+ * Lists the specifiers consumers can import types from. Glob subpaths are skipped:
  * `code-infra build` expands them into concrete entries. Entry points without a runtime target,
  * such as code-infra's `build-env`, are left out: nothing imports them.
  *
  * @param {PackageJson} packageJson A published manifest.
- * @param {string[]} conditions
- * @returns {EntryPoints}
+ * @returns {string[]}
  */
-function getTypedEntryPoints(packageJson, conditions) {
+function getTypedEntryPoints(packageJson) {
   const name = /** @type {string} */ (packageJson.name);
   const types = packageJson.types ?? packageJson.typings;
   const packageExports =
     packageJson.exports ?? (types ? { types, default: packageJson.main ?? './index.js' } : null);
   if (!packageExports) {
-    return new Map();
+    return [];
   }
   const subpaths =
     typeof packageExports === 'object' &&
@@ -82,19 +76,16 @@ function getTypedEntryPoints(packageJson, conditions) {
           .filter((key) => !key.includes('*'))
           .map((key) => key.slice(2))
       : [''];
-  /** @type {EntryPoints} */
-  const entryPoints = new Map();
-  for (const subpath of subpaths) {
-    const declarations = resolveTarget(packageExports, subpath, ['types', ...conditions]);
-    if (
-      declarations &&
-      /\.d\.[cm]?ts$/.test(declarations) &&
-      resolveTarget(packageExports, subpath, conditions)
-    ) {
-      entryPoints.set(subpath ? `${name}/${subpath}` : name, declarations);
-    }
-  }
-  return entryPoints;
+  return subpaths
+    .filter((subpath) => {
+      const declarations = resolveTarget(packageExports, subpath, ['types', ...CONDITIONS]);
+      return (
+        declarations &&
+        /\.d\.[cm]?ts$/.test(declarations) &&
+        resolveTarget(packageExports, subpath, CONDITIONS)
+      );
+    })
+    .map((subpath) => (subpath ? `${name}/${subpath}` : name));
 }
 
 /**
@@ -182,25 +173,6 @@ function getOwnErrors(errors, packageNames, tempDir) {
 }
 
 /**
- * The TypeScript 7 CLI of the workspace. `findTscPair` falls back to `tsc` from `PATH` and takes the
- * workspace's `tsc` as native without checking, so the version decides.
- *
- * @param {string} workspaceRoot
- * @returns {Promise<string>}
- */
-async function findNativeTsc(workspaceRoot) {
-  const { native, js } = await findTscPair(workspaceRoot);
-  const tsc = native ?? js;
-  const { stdout } = await $`${tsc} --version`;
-  if (!/^Version 7\./.test(stdout.trim())) {
-    throw new Error(
-      `validate-built-types needs TypeScript 7, but ${tsc} is ${stdout.trim()}. Install TypeScript 7 at the workspace root, as "typescript@^7" or under an alias such as "@typescript/native".`,
-    );
-  }
-  return tsc;
-}
-
-/**
  * @param {string} tarball
  * @returns {Promise<PackageJson>}
  */
@@ -227,7 +199,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
   const projectDir = path.join(tempDir, 'project');
   await Promise.all([
     fs.mkdir(tarballDir, { recursive: true }),
-    fs.mkdir(projectDir, { recursive: true }),
+    fs.mkdir(path.join(projectDir, 'checks'), { recursive: true }),
   ]);
 
   // Packed like @mui/internal-benchmark's `packWorkspace`, so each tarball is what `pnpm publish`
@@ -297,13 +269,12 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
   // global to a program: one loaded by another entry point would hide a missing one in this one.
   const checks = packed.flatMap(({ manifest }) => {
     const stem = toFileStem(/** @type {string} */ (manifest.name));
-    return Array.from(getTypedEntryPoints(manifest, CONDITIONS).keys(), (specifier, index) => ({
-      file: path.join('checks', stem, `${index}.mts`),
+    return getTypedEntryPoints(manifest).map((specifier, index) => ({
+      file: path.join('checks', `${stem}.${index}.mts`),
       specifier,
     }));
   });
-  const entryPointCount = checks.length;
-  if (entryPointCount === 0) {
+  if (checks.length === 0) {
     throw new Error(
       `No entry points with types found in ${packed.length} packages. Build the packages first.`,
     );
@@ -344,7 +315,6 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     checks,
     async ({ file, specifier }) => {
       const tsconfigFile = `${file}.json`;
-      await fs.mkdir(path.join(projectDir, path.dirname(file)), { recursive: true });
       await Promise.all([
         fs.writeFile(path.join(projectDir, file), createEntryFile(specifier)),
         fs.writeFile(
@@ -366,15 +336,23 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       }
       return getOwnErrors(fileErrors, packageNames, realTempDir);
     },
-    // Many small programs keep every logical CPU busy with one single-threaded tsc each, at about
-    // 500 MB per program. Multi-threaded tsc at a quarter of the concurrency took 1.7x as long on
-    // MUI X's 497 entry points.
-    { concurrency: os.availableParallelism() },
+    // Many small programs keep every logical CPU busy with one single-threaded tsc each. Multi-threaded
+    // tsc at a quarter of the concurrency took 1.7x as long on MUI X's 497 entry points. A program
+    // takes up to about 500 MB, so a container's memory limit can allow fewer than its CPUs.
+    {
+      concurrency: Math.max(
+        1,
+        Math.min(
+          os.availableParallelism(),
+          Math.floor((process.constrainedMemory() || os.totalmem()) / 700e6),
+        ),
+      ),
+    },
   );
 
   return {
     errors: uniqBy(ownErrors.flat(), (error) => `${error.file}\0${error.code}\0${error.message}`),
-    entryPointCount,
+    entryPointCount: checks.length,
     packageCount: packed.length,
   };
 }
