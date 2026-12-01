@@ -33,6 +33,10 @@
       "types": "./build/remark/config.d.mts",
       "default": "./src/remark/config.mjs"
     },
+    "./mdx": {
+      "types": "./build/mdx/index.d.mts",
+      "default": "./src/mdx/index.mjs"
+    },
     "./prettier": {
       "types": "./build/prettier.d.mts",
       "default": "./src/prettier.mjs"

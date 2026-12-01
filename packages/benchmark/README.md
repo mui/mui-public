@@ -126,6 +126,12 @@ benchmark(
 A setting a case changes this way, such as CPU throttling, stays on the tab for later samples and for
 the other cases sampled in it, those of a `compare()` too: a case that changes one sets it every time.
 
+Every `cdp.send()` resolves in a task of its own. The runner delivers a result through a DevTools
+command, and Chromium bills code that runs inside one to `DevToolsCommandDuration` rather than to the
+page, so main-thread task time (`TaskDuration` less `DevToolsCommandDuration`) would otherwise miss
+whatever a case does right after an awaited call. `test/benchmark/src/accounting` checks this on every
+run.
+
 ### Scoping which renders are measured
 
 By default a benchmark records every React render and paint, from the mount through the whole interaction. To measure only part of an interaction — or to exclude the mount — pause and resume recording from the interaction callback:
@@ -464,6 +470,35 @@ Run it with at least 3 logical CPUs (vCPUs in CI); it warns with fewer. On 2, V8
 compilers are starved, so how fast the same code runs depends on how its compilation happened to go,
 which costs the results precision.
 
+#### Measuring the main thread
+
+`mainThreadTime(context)` and `mainThreadTimeEnd(context)` from `@mui/internal-benchmark/page`
+measure the main thread's task time between them, read from Chromium's activity counters.
+`mainThreadTime()` waits for an idle thread first, so earlier work such as the mount isn't counted;
+`mainThreadTimeEnd()` waits for the thread to fall idle again, so trailing work is. Each wait throws
+when the thread hasn't been quiet for 100ms within 5s, trailing work included: under an endless
+animation, or work that long, such as under heavy CPU throttling. Task time counts the work of code that
+draws outside React as well, which render durations don't see, so it compares any two implementations
+of an interaction. Nothing is recorded: record what `mainThreadTimeEnd()` returns.
+
+```tsx
+const interactionTask = new ScalarMetric({ name: 'task:interaction', alarm: {} });
+
+reactBenchmark(
+  'zoom',
+  () => <Chart />,
+  async (context) => {
+    await mainThreadTime(context);
+    await zoom(context);
+    interactionTask.record((await mainThreadTimeEnd(context)).taskMs);
+  },
+);
+```
+
+One window is open at a time: `mainThreadTime()` throws while one is open or still opening, and a
+sample that leaves one open fails. Await `mainThreadTime()`: `mainThreadTimeEnd()` throws when it is
+called before the window has opened, which would then miss the work in it.
+
 ### Sampling
 
 How many rounds a benchmark is measured for adapts to its results, the way tachometer's
@@ -624,5 +659,6 @@ built-in one rather than replacing it, which would drop the `--expose-gc` the fo
 - `ElementTiming` — invisible marker component for paint timing (renders a `<span>` tracked by the Element Timing API)
 - `ScalarMetric` — record a continuous custom measurement (with a `console.time`-style timing helper)
 - `DiscreteMetric` — record a discrete custom count
+- `mainThreadTime` / `mainThreadTimeEnd` (`@mui/internal-benchmark/page`) — main-thread task time between them (see [Measuring the main thread](#measuring-the-main-thread))
 - `createBenchmarkVitestConfig` — create a Vitest config with browser benchmarking defaults
 - `BenchmarkReporter` — Vitest reporter that collects and outputs benchmark results
