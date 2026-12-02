@@ -1465,6 +1465,38 @@ describe('highlightTypesMeta', () => {
       }
     });
 
+    it('required children union wrapped by prettier: shortType is split like other long unions', async () => {
+      const types: TypesMeta[] = [
+        {
+          type: 'component',
+          name: 'Button',
+          data: {
+            name: 'Button',
+            props: {
+              children: {
+                typeText:
+                  '((state: Some.Very.Long.State.Name) => React.ReactNode) | React.ReactNode | null',
+                required: true,
+              },
+            },
+            dataAttributes: {},
+            cssVariables: {},
+          } as ComponentTypeMeta,
+        },
+      ];
+
+      const result = await highlightTypesMeta(types);
+
+      const component = result[0];
+      expect(component.type).toBe('component');
+      if (component.type === 'component') {
+        const prop = component.data.props.children;
+
+        expect(extractText(prop.type)).toContain('\n');
+        expect(JSON.stringify(prop.shortType)).toContain('"tagName":"br"');
+      }
+    });
+
     it('children: shortType=undefined, type=full text, detailedType=undefined (never expanded)', async () => {
       const types: TypesMeta[] = [
         {

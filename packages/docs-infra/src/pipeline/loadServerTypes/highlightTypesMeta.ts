@@ -1117,7 +1117,7 @@ async function highlightPropertyMeta(
     // A wrapped type can't be shown in a single-line cell: collapsing its line breaks
     // leaves stray spaces inside brackets. Provide the unwrapped form as the short type.
     if (!shortType && formattedTypeText.includes('\n')) {
-      shortType = shortTypeInput;
+      shortType = await formatInlineTypeAsHast(shortTypeInputText, shortTypeUnionPrintWidth);
     }
     type = wrapInlineTypeInPre(await formatInlineTypeAsHast(formattedTypeText));
   }
@@ -1210,7 +1210,7 @@ async function highlightClassPropertyMeta(
   }
   // See highlightPropertyMeta: a wrapped type needs an unwrapped short type.
   if (!shortType && formattedTypeText.includes('\n')) {
-    shortType = shortTypeInput;
+    shortType = await formatInlineTypeAsHast(shortTypeInputText, shortTypeUnionPrintWidth);
   }
   const type = wrapInlineTypeInPre(await formatInlineTypeAsHast(formattedTypeText));
 
