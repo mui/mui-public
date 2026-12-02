@@ -3,11 +3,9 @@
 // that closed as completed, as a duplicate, or merged, or a removal condition the agent checks.
 // Env: GH_TOKEN, GITHUB_REPOSITORY, BATCH_TITLE, LINK_TITLE, ISSUE_TITLE, MAX_LINK_PRS,
 // MAX_OPEN_LINK_PRS, OUT_FILE.
-// One file, so the workflow downloads only this one; tests import its exports without running it.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const APP_AUTHOR = 'app/code-infra-auditor';
 const GRAPHQL_URL = 'https://api.github.com/graphql';
@@ -167,7 +165,7 @@ function unmarkedCondition(text) {
  * @param {string} grepOutput
  * @param {(file: string) => string} readFile The file's current text.
  */
-export function findItems(grepOutput, readFile) {
+function findItems(grepOutput, readFile) {
   const linesByFile = new Map();
   const fileLines = (file) => {
     if (!linesByFile.has(file)) {
@@ -318,7 +316,7 @@ function linkPullRequests(prs, linkTitle) {
  * @param {number} input.maxLinkPrs
  * @param {number} input.maxOpenLinkPrs
  */
-export function selectCandidates({
+function selectCandidates({
   items,
   linkNodes,
   pullRequests,
@@ -516,74 +514,64 @@ async function resolveLinks(keys) {
   return new Map(resolved.flat());
 }
 
-async function main() {
-  const pullRequests = gh([
-    'pr',
-    'list',
-    '--repo',
-    process.env.GITHUB_REPOSITORY,
-    '--state',
-    'all',
-    '--author',
-    APP_AUTHOR,
-    '--limit',
-    String(PR_LIST_LIMIT),
-    '--json',
-    'number,state,title,url,headRefName,body',
-  ]);
+const pullRequests = gh([
+  'pr',
+  'list',
+  '--repo',
+  process.env.GITHUB_REPOSITORY,
+  '--state',
+  'all',
+  '--author',
+  APP_AUTHOR,
+  '--limit',
+  String(PR_LIST_LIMIT),
+  '--json',
+  'number,state,title,url,headRefName,body',
+]);
 
-  const issues = gh([
-    'issue',
-    'list',
-    '--repo',
-    process.env.GITHUB_REPOSITORY,
-    '--state',
-    'all',
-    '--author',
-    APP_AUTHOR,
-    '--search',
-    `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
-    '--limit',
-    '10',
-    '--json',
-    'number,state,title,url,body',
-  ]);
+const issues = gh([
+  'issue',
+  'list',
+  '--repo',
+  process.env.GITHUB_REPOSITORY,
+  '--state',
+  'all',
+  '--author',
+  APP_AUTHOR,
+  '--search',
+  `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
+  '--limit',
+  '10',
+  '--json',
+  'number,state,title,url,body',
+]);
 
-  const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
-  const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
+const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
+const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
 
-  const output = selectCandidates({
-    items,
-    linkNodes: await resolveLinks(linkKeys),
-    pullRequests,
-    issues,
-    titles: {
-      batch: process.env.BATCH_TITLE,
-      link: process.env.LINK_TITLE,
-      issue: process.env.ISSUE_TITLE,
-    },
-    maxLinkPrs: Number(process.env.MAX_LINK_PRS),
-    maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
-  });
+const output = selectCandidates({
+  items,
+  linkNodes: await resolveLinks(linkKeys),
+  pullRequests,
+  issues,
+  titles: {
+    batch: process.env.BATCH_TITLE,
+    link: process.env.LINK_TITLE,
+    issue: process.env.ISSUE_TITLE,
+  },
+  maxLinkPrs: Number(process.env.MAX_LINK_PRS),
+  maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
+});
 
-  writeFileSync(process.env.OUT_FILE, `${JSON.stringify(output, null, 2)}\n`);
+writeFileSync(process.env.OUT_FILE, `${JSON.stringify(output, null, 2)}\n`);
 
-  const { candidates, skipped, openPullRequest, openLinkPullRequests, linkSlots } = output;
-  const links = candidates.filter((item) => item.kind === 'link').length;
+const { candidates, skipped, openPullRequest, openLinkPullRequests, linkSlots } = output;
+const links = candidates.filter((item) => item.kind === 'link').length;
 
-  console.log(`Candidates: ${links} finished links, ${candidates.length - links} conditions`);
+console.log(`Candidates: ${links} finished links, ${candidates.length - links} conditions`);
 
-  console.log(`Skipped: ${JSON.stringify(skipped)}`);
+console.log(`Skipped: ${JSON.stringify(skipped)}`);
 
-  console.log(
-    `Open batch pull request: ${openPullRequest ? `#${openPullRequest.number}` : 'none'}`,
-  );
+console.log(`Open batch pull request: ${openPullRequest ? `#${openPullRequest.number}` : 'none'}`);
 
-  console.log(`Open link pull requests: ${openLinkPullRequests.length}, new allowed: ${linkSlots}`);
-}
-
-// Node resolves symlinks in import.meta.url but not in argv: without realpath, a run from a
-// symlinked directory would skip main() and exit 0 with no output.
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main();
-}
+console.log(`Open link pull requests: ${openLinkPullRequests.length}, new allowed: ${linkSlots}`);
