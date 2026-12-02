@@ -291,17 +291,23 @@ Don't add a sign-off or attribution line to any pull request.
 ## Issue
 
 Keep one issue open, titled exactly `Workarounds blocked on upstream` (the prefix is added for
-you): later runs read it back. Two sections, each a list in the batch pull request's format without
-checkboxes, or `None.` when empty:
+you): it is this workflow's overview, and later runs read it back. Three sections, in this order,
+or `None.` when empty:
 
+- `## In progress`: every open pull request of this workflow after this run, from
+  `openPullRequest` and `openLinkPullRequests` plus the ones this run opened, one line each:
+  `- <pull request link>: <what it removes>`, with the batch pull request's item count.
 - `## Blocked`: what each waits for now, and what was tried.
 - `## Not workarounds`: why each is a reference. Later runs skip these until their comments change.
+
+"Blocked" and "Not workarounds" are lists in the batch pull request's format without checkboxes.
 
 **When `trackingIssue` is set**, call `update_issue` with its number, `operation: replace` (the
 default appends, and later runs read back only the first "Not workarounds" section), the full new
 body and the status open: keep the "Not workarounds" entries whose comments are still in the
-repository, and replace "Blocked" with this run's. Skip the call when the body and the status wouldn't change.
-**Otherwise**, call `create_issue`, even when both sections are empty.
+repository, and replace "In progress" and "Blocked" with this run's. Skip the call when the body
+and the status wouldn't change.
+**Otherwise**, call `create_issue`, even when every section is empty.
 
 When nothing changed, call `noop` with a short reason.
 
