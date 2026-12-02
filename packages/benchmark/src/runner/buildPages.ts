@@ -53,12 +53,12 @@ function backupPathOf(outputDir: string, file: string): string {
   return path.join(outputDir, `${file}.orig`);
 }
 
-/**
- * Sets one of the repository's files aside, over any copy a killed run left. A file the repository
- * doesn't have is left alone.
- */
+/** Saves the current file, or clears a leftover backup if the file is absent. */
 async function setAside(repoRoot: string, outputDir: string, file: string): Promise<void> {
-  await tryCopy(path.join(repoRoot, file), backupPathOf(outputDir, file));
+  const backup = backupPathOf(outputDir, file);
+  if (!(await tryCopy(path.join(repoRoot, file), backup))) {
+    await rm(backup, { force: true });
+  }
 }
 
 /** Restores the files saved before the first ref, if the workspace has been pinned. */
