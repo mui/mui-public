@@ -2,7 +2,7 @@
 
 import * as path from 'node:path';
 import { createRequire } from 'node:module';
-import { constants, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import chalk from 'chalk';
 import { execa } from 'execa';
@@ -34,17 +34,14 @@ function packedPins(packages: PackedPackage[]): Record<string, string> {
 const MANIFEST = 'pnpm-workspace.yaml';
 const LOCKFILE = 'pnpm-lock.yaml';
 
-/**
- * Copies `from` to `to`, and says whether it did: not when `from` doesn't exist, nor when `to`
- * already does and `mode` is `COPYFILE_EXCL`.
- */
-async function tryCopy(from: string, to: string, mode?: number): Promise<boolean> {
+/** Copies `from` to `to`, and says whether it did: not when `from` doesn't exist. */
+async function tryCopy(from: string, to: string): Promise<boolean> {
   try {
-    await copyFile(from, to, mode);
+    await copyFile(from, to);
     return true;
   } catch (error) {
     const { code } = error as NodeJS.ErrnoException;
-    if (code === 'ENOENT' || code === 'EEXIST') {
+    if (code === 'ENOENT') {
       return false;
     }
     throw error;
@@ -57,11 +54,11 @@ function backupPathOf(outputDir: string, file: string): string {
 }
 
 /**
- * Sets one of the repository's files aside, unless an earlier ref of the run already did: that copy
- * is the original. A file the repository doesn't have is left alone.
+ * Sets one of the repository's files aside, over any copy a killed run left. A file the repository
+ * doesn't have is left alone.
  */
 async function setAside(repoRoot: string, outputDir: string, file: string): Promise<void> {
-  await tryCopy(path.join(repoRoot, file), backupPathOf(outputDir, file), constants.COPYFILE_EXCL);
+  await tryCopy(path.join(repoRoot, file), backupPathOf(outputDir, file));
 }
 
 /** Restores the files saved before the first ref, if the workspace has been pinned. */
@@ -121,10 +118,10 @@ export async function restoreWorkspace(repoRoot: string, outputDir: string): Pro
   }
   console.log(chalk.cyan('\nRestoring the repository install…'));
   await installWorkspace(repoRoot);
-  // Removed only once the install is back, so an interrupted restore is retried by the next run.
-  await Promise.all(
-    [LOCKFILE, MANIFEST].map((file) => rm(backupPathOf(outputDir, file), { force: true })),
-  );
+  // Removed only once the install is back, so an interrupted restore is retried by the next run. The
+  // manifest first: while its copy remains, a missing lockfile copy means there was no lockfile.
+  await rm(backupPathOf(outputDir, MANIFEST), { force: true });
+  await rm(backupPathOf(outputDir, LOCKFILE), { force: true });
 }
 
 /**
