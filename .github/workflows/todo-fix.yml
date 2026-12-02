@@ -1,11 +1,11 @@
 name: Workaround fix
 
-# Runs the reusable workaround fix workflow against this repo, monthly or by hand. The setup it needs
+# Runs the reusable workaround fix workflow against this repo, weekly or by hand. The setup it needs
 # is in the README's "Agentic workflows" section.
 
 on:
   schedule:
-    - cron: '37 4 3 * *' # monthly, on the 3rd at 04:37 UTC
+    - cron: '37 4 * * 1' # weekly, Monday 04:37 UTC
   workflow_dispatch:
 
 permissions: {}
@@ -16,10 +16,10 @@ jobs:
     permissions:
       actions: read
       checks: read
-      contents: write # push the fix branch
+      contents: write # push the fix branches
       id-token: write # Anthropic WIF
       issues: write # tracking issue
-      pull-requests: write # draft fix PR
+      pull-requests: write # draft fix PRs
     uses: ./.github/workflows/todo-fix-workflow.lock.yml
     # Reusable workflows only get secrets the caller passes. These resolve to the code-infra-auditor
     # environment's secrets, because the jobs that use them run in that environment.

@@ -1,11 +1,19 @@
 ---
-description: Remove workarounds whose linked upstream issue is fixed or whose TODO condition is met, in one pull request.
+description: Remove workarounds whose linked upstream issue is fixed, a pull request each, and those whose TODO condition is met, in one batch pull request.
 # Reusable only; setup is in the README's "Agentic workflows" section.
 on:
   workflow_call:
     inputs:
-      max_items:
-        description: The most linked issues or conditions resolved in one run.
+      max_link_prs:
+        description: The most pull requests for fixed links opened in one run, up to 9.
+        type: number
+        default: 5
+      max_open_link_prs:
+        description: No new link pull request is opened while this many are open.
+        type: number
+        default: 10
+      max_condition_items:
+        description: The most TODO conditions resolved in the batch pull request in one run.
         type: number
         default: 15
 # One run at a time per repository: a run that starts while another is still publishing would
@@ -41,7 +49,7 @@ inlined-imports: true
 # pointing outside those folders (github/gh-aw#80360).
 checkout:
   pull-request: false
-  # The open batch pull request's branch (see safe-outputs below), so the run can add to it.
+  # This workflow's pull request branches (see safe-outputs below), so the run can add to the batch.
   fetch: ['code-infra-auditor/*']
 tools:
   # Seconds per tool call, Bash included.
@@ -73,16 +81,20 @@ steps:
   - name: Collect finished workarounds
     env:
       GH_TOKEN: ${{ github.token }}
-      # The prompt below gives the pull request and the issue these titles.
-      PR_TITLE: Resolve fixed workarounds
+      # The prompt below gives the pull requests and the issue these titles.
+      BATCH_TITLE: Resolve fixed workarounds
+      LINK_TITLE: 'Remove workaround for '
       ISSUE_TITLE: Workarounds blocked on upstream
+      MAX_LINK_PRS: ${{ inputs.max_link_prs }}
+      MAX_OPEN_LINK_PRS: ${{ inputs.max_open_link_prs }}
       OUT_FILE: /tmp/gh-aw/agent/todo-fix.json
     run: |
       mkdir -p /tmp/gh-aw/agent
       node --input-type=module <<'SCRIPT'
         // Collects the code comments that wait on something now done: a linked GitHub issue or pull request
         // that closed as completed or merged, or a removal condition the agent checks.
-        // Env: GH_TOKEN, GITHUB_REPOSITORY, PR_TITLE, ISSUE_TITLE, OUT_FILE.
+        // Env: GH_TOKEN, GITHUB_REPOSITORY, BATCH_TITLE, LINK_TITLE, ISSUE_TITLE, MAX_LINK_PRS,
+        // MAX_OPEN_LINK_PRS, OUT_FILE.
         import { execFileSync } from 'node:child_process';
         import { createHash } from 'node:crypto';
         import { readFileSync, writeFileSync } from 'node:fs';
@@ -92,6 +104,10 @@ steps:
         const GRAPHQL_BATCH = 50;
         const CONTEXT_LINES = 3;
         const HASH_LENGTH = 8;
+        const PR_LIST_LIMIT = 1000;
+
+        /** The safe-outputs `create-pull-request` max, less the batch pull request. */
+        const LINK_PR_LIMIT = 9;
 
         /** Changelogs and release notes link issues as history, not as work left to do. */
         const EXCLUDES = [
@@ -131,7 +147,8 @@ steps:
         );
 
         /** Also `@todo`. Uppercase `TEMP` only: lowercase is the word for temporary files. */
-        const MARKER = /@?\b(?:[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Hh][Aa][Cc][Kk]|XXX|[Ww][Oo][Rr][Kk][Aa][Rr][Oo][Uu][Nn][Dd]|TEMP(?:ORARY)?)\b/;
+        const MARKER =
+          /@?\b(?:[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Hh][Aa][Cc][Kk]|XXX|[Ww][Oo][Rr][Kk][Aa][Rr][Oo][Uu][Nn][Dd]|TEMP(?:ORARY)?)\b/;
 
         const ACTION = String.raw`(?:${REMOVAL}|\b(?:re-?enable|enable|uncomment|restore|replace|undo|unpin|bump|upgrade|switch|migrate|simplify)\b)`;
         const WAIT = String.raw`\b(?:when|after|once|until|as soon as|so (?:that )?(?:we|it) can)\b`;
@@ -155,6 +172,7 @@ steps:
 
         const PR_ITEM = /^\s*[-*] \[( |x|X)\].*`id: ([^@`\s]+)@([0-9a-f]+)`/gm;
         const ITEM_ID = /`id: ([^@`\s]+)@([0-9a-f]+)`/g;
+        const LINK_ID = /`id: [^@`\s]+@([0-9a-f]+)`/;
         const NOT_WORKAROUNDS = /^## Not workarounds\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
 
         function inComment(textBefore) {
@@ -306,7 +324,7 @@ steps:
             const condition = marked?.text ?? unmarkedCondition(text);
 
             if (condition) {
-              add(`condition:${hash([`${file}:${condition}`])}`, { ...comment, text: condition });
+              add(`condition:${hash([condition])}`, { ...comment, text: condition });
             }
           }
 
@@ -408,8 +426,8 @@ steps:
           return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
         }
 
-        function batchPullRequests() {
-          const prs = gh([
+        function pullRequests() {
+          return gh([
             'pr',
             'list',
             '--repo',
@@ -418,25 +436,47 @@ steps:
             'all',
             '--author',
             APP_AUTHOR,
-            '--search',
-            `in:title "${process.env.PR_TITLE}"`,
             '--limit',
-            '100',
+            String(PR_LIST_LIMIT),
             '--json',
             'number,state,title,url,headRefName,body',
-          ]).filter((pr) => pr.title.endsWith(process.env.PR_TITLE));
+          ]);
+        }
 
-          return prs.map((pr) => ({
-            number: pr.number,
-            state: pr.state,
-            url: pr.url,
-            branch: pr.headRefName,
-            items: [...(pr.body ?? '').matchAll(PR_ITEM)].map(([, mark, key, itemHash]) => ({
-              key,
-              hash: itemHash,
-              checked: mark !== ' ',
-            })),
-          }));
+        function batchPullRequests(prs) {
+          return prs
+            .filter((pr) => pr.title.endsWith(process.env.BATCH_TITLE))
+            .map((pr) => ({
+              number: pr.number,
+              state: pr.state,
+              url: pr.url,
+              branch: pr.headRefName,
+              items: [...(pr.body ?? '').matchAll(PR_ITEM)].map(([, mark, key, itemHash]) => ({
+                key,
+                hash: itemHash,
+                checked: mark !== ' ',
+              })),
+            }));
+        }
+
+        /** One pull request per link, titled `… <LINK_TITLE><owner/repo#number>`. */
+        function linkPullRequests(prs) {
+          return prs.flatMap((pr) => {
+            const at = pr.title.indexOf(process.env.LINK_TITLE);
+
+            if (at === -1) {
+              return [];
+            }
+
+            const key = pr.title
+              .slice(at + process.env.LINK_TITLE.length)
+              .trim()
+              .toLowerCase();
+
+            const [, itemHash] = LINK_ID.exec(pr.body ?? '') ?? [];
+
+            return [{ number: pr.number, state: pr.state, url: pr.url, key, hash: itemHash }];
+          });
         }
 
         function trackingIssue() {
@@ -468,18 +508,31 @@ steps:
           return { number: issue.number, state: issue.state, url: issue.url, notWorkarounds };
         }
 
-        const prs = batchPullRequests();
-        const openPullRequest = prs.find((pr) => pr.state === 'OPEN') ?? null;
-        const inOpenPullRequest = new Set(openPullRequest?.items.map((item) => item.key));
+        const allPullRequests = pullRequests();
+        const batches = batchPullRequests(allPullRequests);
+        const linkPrs = linkPullRequests(allPullRequests);
 
-        /** Unchecked items, and every item of a pull request closed without merging. */
-        const declined = new Set(
-          prs.flatMap((pr) =>
+        const openPullRequest = batches.find((pr) => pr.state === 'OPEN') ?? null;
+        const openLinkPullRequests = linkPrs.filter((pr) => pr.state === 'OPEN');
+
+        const inOpenPullRequest = new Set([
+          ...(openPullRequest?.items.map((item) => item.key) ?? []),
+          ...openLinkPullRequests.map((pr) => pr.key),
+        ]);
+
+        /** Unchecked batch items, and every item of a pull request closed without merging. */
+        const declined = new Set([
+          ...batches.flatMap((pr) =>
             pr.items
               .filter((item) => !item.checked || pr.state === 'CLOSED')
               .map((item) => `${item.key}@${item.hash}`),
           ),
-        );
+          ...linkPrs.filter((pr) => pr.state === 'CLOSED').map((pr) => `${pr.key}@${pr.hash}`),
+        ]);
+
+        const maxLinkPrs = Math.min(Number(process.env.MAX_LINK_PRS), LINK_PR_LIMIT);
+        const openSlots = Number(process.env.MAX_OPEN_LINK_PRS) - openLinkPullRequests.length;
+        const linkSlots = Math.max(0, Math.min(maxLinkPrs, openSlots));
 
         const tracking = trackingIssue();
         const notWorkarounds = new Set(tracking?.notWorkarounds);
@@ -536,6 +589,8 @@ steps:
         candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
 
         const output = {
+          linkSlots,
+          openLinkPullRequests: openLinkPullRequests.map(({ number, url, key }) => ({ number, url, key })),
           openPullRequest,
           trackingIssue: tracking && { number: tracking.number, state: tracking.state, url: tracking.url },
           skipped,
@@ -551,6 +606,8 @@ steps:
         console.log(`Skipped: ${JSON.stringify(skipped)}`);
 
         console.log(`Open batch pull request: ${openPullRequest ? `#${openPullRequest.number}` : 'none'}`);
+
+        console.log(`Open link pull requests: ${openLinkPullRequests.length}, new allowed: ${linkSlots}`);
       SCRIPT
 safe-outputs:
   # The jobs that publish the outputs use the Code Infra - Auditor App: PRs opened with GITHUB_TOKEN
@@ -564,7 +621,8 @@ safe-outputs:
     client-id: ${{ secrets.CODE_INFRA_AUDITOR_CLIENT_ID }}
     private-key: ${{ secrets.CODE_INFRA_AUDITOR_PRIVATE_KEY }}
   create-pull-request:
-    max: 1
+    # gh-aw's limit: up to 9 link pull requests (the collect step's limit) and the batch.
+    max: 10
     title-prefix: '[code-infra] '
     labels: ['type: enhancement']
     draft: true
@@ -576,7 +634,7 @@ safe-outputs:
     allowed-files: ['**']
     protected-files:
       policy: blocked
-  # Later runs add to the open pull request. These checks, which don't look at the author, reject
+  # Later runs add to the open batch pull request, never to link ones. These checks, which don't look at the author, reject
   # any without the workflow's exact title and its label, which only people with triage access can
   # add.
   push-to-pull-request-branch:
@@ -612,7 +670,8 @@ safe-outputs:
 
 Code comments in this repository (`${{ github.repository }}`) wait on work done elsewhere: a
 workaround for an upstream bug, a `TODO` to remove once a version is dropped. Find the ones whose
-wait is over and resolve them in one pull request. Read the repository's own instructions
+wait is over and resolve them: a pull request for each fixed link, and one batch pull request for
+the met conditions. Read the repository's own instructions
 (`AGENTS.md`/`CLAUDE.md`) first; they override anything here.
 
 ## Input
@@ -628,17 +687,24 @@ wait is over and resolve them in one pull request. Read the repository's own ins
   - `kind: condition`: a comment that names its own condition (`remove once Rolldown keeps …`,
     `TODO: enable when …`, `TODO: uncomment once …`), with the comment lines that follow it. Check
     the condition yourself.
-- `openPullRequest`: this workflow's open pull request, with its branch (fetched locally, without
-  history) and its items, `checked` or not. Items already in it are left out of `candidates`.
+- `linkSlots`: how many link pull requests this run may open.
+- `openLinkPullRequests`: this workflow's open link pull requests. Their links are left out of
+  `candidates`.
+- `openPullRequest`: this workflow's open batch pull request, with its branch (fetched locally,
+  without history) and its items, `checked` or not. Items already in it are left out of
+  `candidates`.
 - `trackingIssue`: this workflow's issue, open or closed, when there is one.
 
-The collect step left out links still open or closed as not planned, items a person declined in an
-earlier pull request, and items the issue lists as not workarounds, each until its comments change.
+The collect step left out links still open or closed as not planned, items a person declined (a
+link pull request closed without merging, an unchecked or closed batch item), and items the issue
+lists as not workarounds, each until its comments change.
 
 ## Decide each item
 
-Work through `candidates` in order, until ${{ inputs.max_items }} items are resolved in the pull
-request or none are left. For each item, read the comments and the code they are about, then decide:
+Work through `candidates` in order: `link` items until `linkSlots` link pull requests are opened,
+`condition` items until ${{ inputs.max_condition_items }} are resolved in the batch pull request.
+Links come first; when time runs short, leave the remaining conditions to the next run. For each
+item, read the comments and the code they are about, then decide:
 
 - **Not a workaround:** the link or condition is a reference, not something waiting (`Motivated by …`,
   `See … for details`, a test case named after the issue it covers, a comment describing what the
@@ -666,13 +732,32 @@ Items you can't decide go under "Blocked" with the question a person must answer
 Run the checks the repository's CI runs, as its CI configuration (`.circleci/config.yml`,
 `.github/workflows/`) and `package.json` scripts define them: formatting, linting, type checking and
 unit tests, scoped to what changed where the scripts allow it. Leave browser, end-to-end, visual
-regression and bundle size jobs to CI. Validate each item on its own when it touches code, and once
-more with all of them together. An item that fails and can't be fixed within its scope is reverted
+regression and bundle size jobs to CI. Validate each link pull request on its own. In the batch,
+validate each item on its own when it touches code, and once more with all of them together. An item that fails and can't be fixed within its scope is reverted
 and recorded as blocked, with the failure. State exactly what you ran; CI runs the rest.
 
-## Pull request
+## Link pull requests
 
-One commit per item, its message naming the item's `key`.
+For each resolved `link` item, call `create_pull_request` from its own branch off the default
+branch, named `todo-fix/<owner>-<repo>-<number>`, titled exactly `Remove workaround for <key>` (the
+prefix is added for you), with one commit. The description:
+
+```md
+**<what was removed or changed>**: <link>
+
+<why it's done, with the evidence: the release and the installed version>
+
+`id: <key>@<hash>`
+```
+
+Keep the `id` exactly as written: later runs recognize the pull request by it. Then add that closing
+it without merging declines the change until the comments change, and end with the validation
+actually run. Never push to an open link pull request.
+
+## Batch pull request
+
+Resolved `condition` items go in one pull request, one commit per item, its message naming the
+item's `key`.
 
 **When `openPullRequest` is set**, work on its branch: `git switch` to it, then
 `git merge origin/<default branch>`, resolving conflicts or reverting the items that conflict.
@@ -691,17 +776,19 @@ reverts it and later runs won't propose it again until its comments change. Then
 checked:
 
 ```md
-- [x] **<what was removed or changed>**: <link> <why it's done, with the evidence: the release and the installed version, or the file that shows the condition met> `id: <key>@<hash>`
+- [x] **<what was removed or changed>**: <the condition, and the file that shows it met> `id: <key>@<hash>`
 ```
 
 Keep the `id` exactly as written: later runs read the checkboxes by it. End with the validation
-actually run. Don't add a sign-off or attribution line.
+actually run.
+
+Don't add a sign-off or attribution line to any pull request.
 
 ## Issue
 
 When there's at least one blocked or not-workaround item, keep one issue titled exactly
 `Workarounds blocked on upstream` (the prefix is added for you), with two sections, each a list in
-the pull request's format without checkboxes:
+the batch pull request's format without checkboxes:
 
 - `## Blocked`: what each waits for now, and what was tried.
 - `## Not workarounds`: why each is a reference. Later runs skip these until their comments change.
