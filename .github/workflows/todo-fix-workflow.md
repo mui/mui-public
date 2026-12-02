@@ -49,6 +49,9 @@ inlined-imports: true
 # pointing outside those folders (github/gh-aw#80360).
 checkout:
   pull-request: false
+  # Full history: the batch branch is merged with the default branch and its declined items'
+  # commits are reverted, and the push bundles commits on top of what the remote already has.
+  fetch-depth: 0
   # This workflow's pull request branches (see safe-outputs below), so the run can add to the batch.
   fetch: ['code-infra-auditor/*']
 tools:
@@ -88,14 +91,16 @@ steps:
       MAX_LINK_PRS: ${{ inputs.max_link_prs }}
       MAX_OPEN_LINK_PRS: ${{ inputs.max_open_link_prs }}
       OUT_FILE: /tmp/gh-aw/agent/todo-fix.json
-      # The script at the commit this workflow runs from: a calling repository's checkout doesn't
-      # contain it. `job.workflow_*` name the called workflow, not the caller.
-      SCRIPT_URL: https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/scripts/todoFix/collect.mjs
+      # The scripts at the commit this workflow runs from: a calling repository's checkout doesn't
+      # contain them. `job.workflow_*` name the called workflow, not the caller.
+      SCRIPTS_URL: https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/scripts/todoFix
     run: |
       set -euo pipefail
-      mkdir -p /tmp/gh-aw/agent
-      curl -fsSL --retry 3 "$SCRIPT_URL" -o /tmp/gh-aw/todo-fix-collect.mjs
-      node /tmp/gh-aw/todo-fix-collect.mjs
+      mkdir -p /tmp/gh-aw/agent /tmp/gh-aw/todo-fix
+      for script in collect.mjs items.mjs; do
+        curl -fsSL --retry 3 "$SCRIPTS_URL/$script" -o "/tmp/gh-aw/todo-fix/$script"
+      done
+      node /tmp/gh-aw/todo-fix/collect.mjs
 safe-outputs:
   # The jobs that publish the outputs use the Code Infra - Auditor App: PRs opened with GITHUB_TOKEN
   # don't trigger GitHub Actions, and MUI repositories require Actions checks. Its credentials are
@@ -116,11 +121,15 @@ safe-outputs:
     # MUI repositories only allow new branches under listed prefixes; their "Disallow new branches"
     # rulesets exempt this one.
     branch-prefix: code-infra-auditor/
-    # Workarounds live anywhere, but never in gh-aw's protected set (CI configuration, agent
-    # instructions, package manifests), which is blocked.
+    # Workarounds live anywhere but gh-aw's protected set (CI configuration, agent instructions,
+    # docs like README.md), which is blocked; the collect step skips it. Package manifests are in
+    # that set too, but dependency overrides are workarounds, and removing one updates the lockfile.
     allowed-files: ['**']
     protected-files:
       policy: blocked
+      exclude:
+        - package.json
+        - pnpm-lock.yaml
   # Later runs add to the open batch pull request, never to link ones. These checks, which don't look at the author, reject
   # any without the workflow's exact title and its label, which only people with triage access can
   # add.
@@ -135,6 +144,9 @@ safe-outputs:
     signed-commits: false
     protected-files:
       policy: blocked
+      exclude:
+        - package.json
+        - pnpm-lock.yaml
   update-pull-request:
     target: '*'
     required-title-prefix: '[code-infra] Resolve fixed workarounds'
@@ -178,8 +190,8 @@ the met conditions. Read the repository's own instructions
 - `linkSlots`: how many link pull requests this run may open.
 - `openLinkPullRequests`: this workflow's open link pull requests. Their links are left out of
   `candidates`.
-- `openPullRequest`: this workflow's open batch pull request, with its branch (fetched locally,
-  without history) and its items, `checked` or not. Items already in it are left out of
+- `openPullRequest`: this workflow's open batch pull request, with its branch (fetched locally
+  with full history) and its items, `checked` or not. Items already in it are left out of
   `candidates`.
 - `trackingIssue`: this workflow's issue, with its current `body`, when there is one.
 
@@ -210,10 +222,17 @@ item, read the comments and the code they are about, then decide:
     would be without the workaround. When the workaround can't go entirely, keep what is still
     needed and update the comment to say why. Don't rewrite anything else.
 - **Blocked:** the work finished but this repository can't use it yet: the fix isn't released, needs
-  a new major, or the condition isn't met; or removing the workaround fails validation. Record it
+  a new major, or the condition isn't met; or removing the workaround fails validation, or needs a
+  change to a protected file. Record it
   under "Blocked" in the issue, with what it waits for now.
 
 Items you can't decide go under "Blocked" with the question a person must answer.
+
+The pull request outputs refuse any change to a protected file: anything under a top-level
+dot-folder (`.github/`, `.circleci/`, …), lockfiles other than `pnpm-lock.yaml`, `CODEOWNERS`, and
+any `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `DESIGN.md`, `AGENTS.md` or
+`CLAUDE.md`. `package.json` and `pnpm-lock.yaml` are allowed. A batch item that touches a protected
+file would sink the whole batch: never commit one; record it as blocked, naming the file.
 
 ## Validate
 
@@ -281,8 +300,9 @@ checkboxes, or `None.` when empty:
 - `## Blocked`: what each waits for now, and what was tried.
 - `## Not workarounds`: why each is a reference. Later runs skip these until their comments change.
 
-**When `trackingIssue` is set**, call `update_issue` with its number, the full new body and the
-status open: keep the "Not workarounds" entries whose comments are still in the repository, and
+**When `trackingIssue` is set**, call `update_issue` with its number, `operation: replace` (the
+default appends, and later runs read back only the first "Not workarounds" section), the full new
+body and the status open: keep the "Not workarounds" entries whose comments are still in the repository, and
 replace "Blocked" with this run's. Skip the call when the body and the status wouldn't change.
 **Otherwise**, call `create_issue`, even when both sections are empty.
 

@@ -1,91 +1,16 @@
 /* eslint-disable no-console -- the summary belongs in the CI log. */
 // Collects the code comments that wait on something now done: a linked GitHub issue or pull request
-// that closed as completed or merged, or a removal condition the agent checks.
+// that closed as completed, as a duplicate, or merged, or a removal condition the agent checks.
 // Env: GH_TOKEN, GITHUB_REPOSITORY, BATCH_TITLE, LINK_TITLE, ISSUE_TITLE, MAX_LINK_PRS,
 // MAX_OPEN_LINK_PRS, OUT_FILE.
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { EXCLUDES, GREP_PATTERN, findItems, selectCandidates } from './items.mjs';
 
 const APP_AUTHOR = 'app/code-infra-auditor';
 const GRAPHQL_URL = 'https://api.github.com/graphql';
 const GRAPHQL_BATCH = 50;
-const CONTEXT_LINES = 3;
-const HASH_LENGTH = 8;
 const PR_LIST_LIMIT = 1000;
-
-/** The safe-outputs `create-pull-request` max, less the batch pull request. */
-const LINK_PR_LIMIT = 9;
-
-/** Changelogs and release notes link issues as history, not as work left to do. */
-const EXCLUDES = [
-  '**/CHANGELOG*',
-  '**/CHANGES*',
-  '**/RELEASE*',
-  '**/*.lock.yml',
-  '**/pnpm-lock.yaml',
-  '**/yarn.lock',
-  '**/package-lock.json',
-  '**/__fixtures__/**',
-  '**/fixtures/**',
-  '**/__snapshots__/**',
-  '**/*.snap',
-  '**/vendor/**',
-];
-
-/** What precedes a comment's text on its line: the match only counts after one of these. */
-const COMMENT_START = /(^\s*(\*|#|<!--|\{?\/\*)|\/\/|\/\*|<!--|\s#\s)/;
-
-/** A URL's `//` doesn't start a comment: prose with two links would otherwise count. */
-const URL_SCHEME = /\b[a-z][\w+.-]*:\/\//gi;
-
-const LINK =
-  /(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w./@-])([\w.-]+)\/([\w.-]+)#(\d+)\b/g;
-
-const REMOVAL = String.raw`\b(?:remove|drop|delete|revert|clean ?up|get rid of)\b`;
-
-/**
- * Unmarked "remove … when/after" mostly describes what the code does, not what is left to do.
- * Only an instruction counts: the verb starts the comment or a sentence ("Remove this once …"),
- * not "then drop it once the drag ends".
- */
-const UNMARKED_CONDITION = new RegExp(
-  String.raw`((?:^|\/\/|\/\*|<!--|#|\*|[.;:!?])\s*)${REMOVAL}.{0,60}\b(?:once|until)\b`,
-  'i',
-);
-
-/** Also `@todo`. Uppercase `TEMP` only: lowercase is the word for temporary files. */
-const MARKER =
-  /@?\b(?:[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Hh][Aa][Cc][Kk]|XXX|[Ww][Oo][Rr][Kk][Aa][Rr][Oo][Uu][Nn][Dd]|TEMP(?:ORARY)?)\b/;
-
-const ACTION = String.raw`(?:${REMOVAL}|\b(?:re-?enable|enable|uncomment|restore|replace|undo|unpin|bump|upgrade|switch|migrate|simplify)\b)`;
-const WAIT = String.raw`\b(?:when|after|once|until|as soon as|so (?:that )?(?:we|it) can)\b`;
-
-/** After a marker, an action and what it waits for, in either order: "Enable when …", "Once … is stable, bump …". */
-const MARKED_CONDITION = new RegExp(
-  String.raw`${ACTION}[\s\S]{0,80}?${WAIT}|${WAIT}[\s\S]{0,80}?${ACTION}`,
-  'i',
-);
-
-/** A marked comment's condition is often on its next lines. */
-const MAX_COMMENT_LINES = 4;
-const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/)|<!--|\{?\/\*)\s?/;
-
-const GREP_PATTERN = [
-  'github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(issues|pull)/[0-9]+',
-  '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+',
-  '(remove|drop|delete|revert|clean ?up|get rid of)\\b.{0,60}\\b(once|until)\\b',
-  '\\b(todo|fixme|hack|xxx|workaround|temp|temporary)\\b',
-].join('|');
-
-const PR_ITEM = /^\s*[-*] \[( |x|X)\].*`id: ([^@`\s]+)@([0-9a-f]+)`/gm;
-const ITEM_ID = /`id: ([^@`\s]+)@([0-9a-f]+)`/g;
-const LINK_ID = /`id: [^@`\s]+@([0-9a-f]+)`/;
-const NOT_WORKAROUNDS = /^## Not workarounds\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
-
-function inComment(textBefore) {
-  return COMMENT_START.test(textBefore.replace(URL_SCHEME, ''));
-}
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -95,19 +20,11 @@ function gh(args) {
   return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 }
 
-function hash(texts) {
-  const normalized = texts.map((text) => text.trim().replace(/\s+/g, ' ')).sort();
-
-  return createHash('sha256').update(normalized.join('\n')).digest('hex').slice(0, HASH_LENGTH);
-}
-
-function excludes() {
-  return EXCLUDES.map((glob) => `:(exclude,glob)${glob}`);
-}
-
 function grep() {
+  const excludes = EXCLUDES.map((glob) => `:(exclude,glob)${glob}`);
+
   try {
-    return git(['grep', '-nIiP', GREP_PATTERN, '--', '.', ...excludes()]);
+    return git(['grep', '-nIiP', GREP_PATTERN, '--', '.', ...excludes]);
   } catch (error) {
     if (error.status === 1) {
       return '';
@@ -115,135 +32,6 @@ function grep() {
 
     throw error;
   }
-}
-
-const fileCache = new Map();
-
-function fileLines(file) {
-  if (!fileCache.has(file)) {
-    fileCache.set(file, readFileSync(file, 'utf8').split('\n'));
-  }
-
-  return fileCache.get(file);
-}
-
-function context(file, line) {
-  const lines = fileLines(file);
-  const start = Math.max(0, line - 1 - CONTEXT_LINES);
-
-  return lines.slice(start, line + CONTEXT_LINES).join('\n');
-}
-
-/** Links on the line that sit inside a comment, as `owner/repo#number` keys. */
-function linksIn(text) {
-  const keys = [];
-
-  for (const match of text.matchAll(LINK)) {
-    if (!inComment(text.slice(0, match.index))) {
-      continue;
-    }
-
-    const [owner, repo, number] = match[1] ? match.slice(1, 4) : match.slice(4, 7);
-    keys.push(`${owner}/${repo.replace(/\.git$/, '')}#${number}`.toLowerCase());
-  }
-
-  return keys;
-}
-
-/** The comment from its marker on, with the comment lines that follow it, when it states a condition. */
-function markedCondition(file, line, text) {
-  const marker = MARKER.exec(text);
-
-  if (!marker || !inComment(text.slice(0, marker.index))) {
-    return null;
-  }
-
-  const parts = [text.slice(marker.index).trim()];
-  const lines = fileLines(file);
-  let next = line;
-
-  for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
-    const continuation = COMMENT_LINE.exec(lines[next]);
-
-    if (!continuation || MARKER.test(lines[next])) {
-      break;
-    }
-
-    parts.push(lines[next].slice(continuation[0].length).trim());
-  }
-
-  const block = parts.join(' ');
-
-  return MARKED_CONDITION.test(block) ? { text: block, lastLine: next } : null;
-}
-
-function unmarkedCondition(text) {
-  const condition = UNMARKED_CONDITION.exec(text);
-
-  if (!condition || !inComment(text.slice(0, condition.index + condition[1].length))) {
-    return null;
-  }
-
-  return text.trim();
-}
-
-function findComments() {
-  const byKey = new Map();
-
-  const add = (key, comment) => {
-    if (!byKey.has(key)) {
-      byKey.set(key, []);
-    }
-
-    byKey.get(key).push(comment);
-  };
-
-  /** The last line of each file's latest marked comment, whose lines are part of its item. */
-  const coveredUntil = new Map();
-
-  for (const row of grep().split('\n')) {
-    const match = /^(.+?):(\d+):(.*)$/.exec(row);
-
-    if (!match) {
-      continue;
-    }
-
-    const [, file, lineText, text] = match;
-    const line = Number(lineText);
-    const comment = { file, line, text: text.trim() };
-
-    const keys = linksIn(text);
-
-    if (keys.length > 0) {
-      keys.forEach((key) => add(key, comment));
-      continue;
-    }
-
-    if (line <= (coveredUntil.get(file) ?? 0)) {
-      continue;
-    }
-
-    const marked = markedCondition(file, line, text);
-
-    if (marked) {
-      coveredUntil.set(file, marked.lastLine);
-    }
-
-    const condition = marked?.text ?? unmarkedCondition(text);
-
-    if (condition) {
-      add(`condition:${hash([condition])}`, { ...comment, text: condition });
-    }
-  }
-
-  return [...byKey].map(([key, comments]) => ({
-    key,
-    hash: hash(comments.map((comment) => comment.text)),
-    comments: comments.map((comment) => ({
-      ...comment,
-      context: context(comment.file, comment.line),
-    })),
-  }));
 }
 
 const ISSUE_FIELDS = `
@@ -275,10 +63,17 @@ async function graphql(query) {
     throw new Error(`GraphQL: HTTP ${response.status} ${await response.text()}`);
   }
 
-  // Partial data: a renamed, deleted or private repository fails its own alias only.
-  const { data } = await response.json();
+  const { data, errors = [] } = await response.json();
 
-  return data ?? {};
+  // A renamed, deleted or private repository fails its own alias only. Anything else, such as a
+  // rate limit or timeout with 200 status, would otherwise read as every link still open.
+  const fatal = errors.filter((error) => error.type !== 'NOT_FOUND');
+
+  if (!data || fatal.length > 0) {
+    throw new Error(`GraphQL: ${JSON.stringify(fatal.length > 0 ? fatal : errors)}`);
+  }
+
+  return data;
 }
 
 async function resolveBatch(batch) {
@@ -307,221 +102,58 @@ async function resolveLinks(keys) {
   return new Map(resolved.flat());
 }
 
-/** `done` when the linked work finished, with when and what closed it; otherwise why it waits. */
-function status(node) {
-  if (!node) {
-    return { done: false, reason: 'unresolved' };
-  }
-
-  if ('merged' in node) {
-    if (node.merged) {
-      return { done: true, closedAt: node.mergedAt };
-    }
-
-    return { done: false, reason: node.state === 'OPEN' ? 'open' : 'notPlanned' };
-  }
-
-  if (node.state === 'OPEN') {
-    return { done: false, reason: 'open' };
-  }
-
-  const event = node.timelineItems.nodes[0] ?? {};
-
-  if (node.stateReason === 'DUPLICATE') {
-    return { done: true, closedAt: node.closedAt, duplicateOf: event.duplicateOf ?? null };
-  }
-
-  if (node.stateReason !== 'COMPLETED') {
-    return { done: false, reason: 'notPlanned' };
-  }
-
-  return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
-}
-
-function pullRequests() {
-  return gh([
-    'pr',
-    'list',
-    '--repo',
-    process.env.GITHUB_REPOSITORY,
-    '--state',
-    'all',
-    '--author',
-    APP_AUTHOR,
-    '--limit',
-    String(PR_LIST_LIMIT),
-    '--json',
-    'number,state,title,url,headRefName,body',
-  ]);
-}
-
-function batchPullRequests(prs) {
-  return prs
-    .filter((pr) => pr.title.endsWith(process.env.BATCH_TITLE))
-    .map((pr) => ({
-      number: pr.number,
-      state: pr.state,
-      url: pr.url,
-      branch: pr.headRefName,
-      items: [...(pr.body ?? '').matchAll(PR_ITEM)].map(([, mark, key, itemHash]) => ({
-        key,
-        hash: itemHash,
-        checked: mark !== ' ',
-      })),
-    }));
-}
-
-/** One pull request per link, titled `… <LINK_TITLE><owner/repo#number>`. */
-function linkPullRequests(prs) {
-  return prs.flatMap((pr) => {
-    const at = pr.title.indexOf(process.env.LINK_TITLE);
-
-    if (at === -1) {
-      return [];
-    }
-
-    const key = pr.title
-      .slice(at + process.env.LINK_TITLE.length)
-      .trim()
-      .toLowerCase();
-
-    const [, itemHash] = LINK_ID.exec(pr.body ?? '') ?? [];
-
-    return [{ number: pr.number, state: pr.state, url: pr.url, key, hash: itemHash }];
-  });
-}
-
-function trackingIssue() {
-  const [issue] = gh([
-    'issue',
-    'list',
-    '--repo',
-    process.env.GITHUB_REPOSITORY,
-    '--state',
-    'all',
-    '--author',
-    APP_AUTHOR,
-    '--search',
-    `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
-    '--limit',
-    '10',
-    '--json',
-    'number,state,title,url,body',
-  ]).filter((candidate) => candidate.title.endsWith(process.env.ISSUE_TITLE));
-
-  if (!issue) {
-    return null;
-  }
-
-  const section = NOT_WORKAROUNDS.exec(issue.body ?? '')?.[1] ?? '';
-  const ids = [...section.matchAll(ITEM_ID)];
-  const notWorkarounds = ids.map(([, key, itemHash]) => `${key}@${itemHash}`);
-
-  return {
-    number: issue.number,
-    state: issue.state,
-    url: issue.url,
-    body: issue.body,
-    notWorkarounds,
-  };
-}
-
-const allPullRequests = pullRequests();
-const batches = batchPullRequests(allPullRequests);
-const linkPrs = linkPullRequests(allPullRequests);
-
-const openPullRequest = batches.find((pr) => pr.state === 'OPEN') ?? null;
-const openLinkPullRequests = linkPrs.filter((pr) => pr.state === 'OPEN');
-
-const inOpenPullRequest = new Set([
-  ...(openPullRequest?.items.map((item) => item.key) ?? []),
-  ...openLinkPullRequests.map((pr) => pr.key),
+const pullRequests = gh([
+  'pr',
+  'list',
+  '--repo',
+  process.env.GITHUB_REPOSITORY,
+  '--state',
+  'all',
+  '--author',
+  APP_AUTHOR,
+  '--limit',
+  String(PR_LIST_LIMIT),
+  '--json',
+  'number,state,title,url,headRefName,body',
 ]);
 
-/** Unchecked batch items, and every item of a pull request closed without merging. */
-const declined = new Set([
-  ...batches.flatMap((pr) =>
-    pr.items
-      .filter((item) => !item.checked || pr.state === 'CLOSED')
-      .map((item) => `${item.key}@${item.hash}`),
-  ),
-  ...linkPrs.filter((pr) => pr.state === 'CLOSED').map((pr) => `${pr.key}@${pr.hash}`),
+const issues = gh([
+  'issue',
+  'list',
+  '--repo',
+  process.env.GITHUB_REPOSITORY,
+  '--state',
+  'all',
+  '--author',
+  APP_AUTHOR,
+  '--search',
+  `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
+  '--limit',
+  '10',
+  '--json',
+  'number,state,title,url,body',
 ]);
 
-const maxLinkPrs = Math.min(Number(process.env.MAX_LINK_PRS), LINK_PR_LIMIT);
-const openSlots = Number(process.env.MAX_OPEN_LINK_PRS) - openLinkPullRequests.length;
-const linkSlots = Math.max(0, Math.min(maxLinkPrs, openSlots));
+const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
+const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
 
-const tracking = trackingIssue();
-const notWorkarounds = new Set(tracking?.notWorkarounds);
-
-const found = findComments();
-const linkKeys = found.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
-const states = await resolveLinks(linkKeys);
-
-const skipped = {
-  open: 0,
-  notPlanned: 0,
-  unresolved: 0,
-  declined: 0,
-  inOpenPullRequest: 0,
-  notWorkaround: 0,
-};
-
-const candidates = [];
-
-for (const item of found) {
-  if (inOpenPullRequest.has(item.key)) {
-    skipped.inOpenPullRequest += 1;
-    continue;
-  }
-
-  if (declined.has(`${item.key}@${item.hash}`)) {
-    skipped.declined += 1;
-    continue;
-  }
-
-  if (notWorkarounds.has(`${item.key}@${item.hash}`)) {
-    skipped.notWorkaround += 1;
-    continue;
-  }
-
-  if (item.key.startsWith('condition:')) {
-    candidates.push({ kind: 'condition', ...item });
-    continue;
-  }
-
-  const node = states.get(item.key);
-  const result = status(node);
-
-  if (!result.done) {
-    skipped[result.reason] += 1;
-    continue;
-  }
-
-  const { done, ...when } = result;
-  candidates.push({ kind: 'link', ...item, url: node.url, title: node.title, ...when });
-}
-
-// Longest-finished first; conditions, which have no date, last.
-candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
-
-const output = {
-  linkSlots,
-  openLinkPullRequests: openLinkPullRequests.map(({ number, url, key }) => ({ number, url, key })),
-  openPullRequest,
-  trackingIssue: tracking && {
-    number: tracking.number,
-    state: tracking.state,
-    url: tracking.url,
-    body: tracking.body,
+const output = selectCandidates({
+  items,
+  linkNodes: await resolveLinks(linkKeys),
+  pullRequests,
+  issues,
+  titles: {
+    batch: process.env.BATCH_TITLE,
+    link: process.env.LINK_TITLE,
+    issue: process.env.ISSUE_TITLE,
   },
-  skipped,
-  candidates,
-};
+  maxLinkPrs: Number(process.env.MAX_LINK_PRS),
+  maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
+});
 
 writeFileSync(process.env.OUT_FILE, `${JSON.stringify(output, null, 2)}\n`);
 
+const { candidates, skipped, openPullRequest, openLinkPullRequests, linkSlots } = output;
 const links = candidates.filter((item) => item.kind === 'link').length;
 
 console.log(`Candidates: ${links} finished links, ${candidates.length - links} conditions`);
