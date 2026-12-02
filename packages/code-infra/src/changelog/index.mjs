@@ -14,8 +14,6 @@
  * @typedef {import('./types.ts').MarkdownInline} MarkdownInline
  */
 
-export { generateChangelog } from './generateChangelog.mjs';
-export * from './loadChangelogConfig.mjs';
 export * from './fetchChangelogs.mjs';
 export { fetchChangelogData } from './fetchChangelogData.mjs';
 export {
