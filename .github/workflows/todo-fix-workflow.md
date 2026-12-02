@@ -147,7 +147,8 @@ safe-outputs:
   update-issue:
     target: '*'
     required-title-prefix: '[code-infra] Workarounds blocked on upstream'
-    # Fields the agent may change; the title stays, later runs find the issue by it.
+    # Fields the agent may change; the title stays, later runs find the issue by it. Status reopens
+    # the issue when a person closed it.
     body:
     status:
     max: 1
@@ -180,7 +181,7 @@ the met conditions. Read the repository's own instructions
 - `openPullRequest`: this workflow's open batch pull request, with its branch (fetched locally,
   without history) and its items, `checked` or not. Items already in it are left out of
   `candidates`.
-- `trackingIssue`: this workflow's issue, open or closed, when there is one.
+- `trackingIssue`: this workflow's issue, with its current `body`, when there is one.
 
 The collect step left out links still open or closed as not planned, items a person declined (a
 link pull request closed without merging, an unchecked or closed batch item), and items the issue
@@ -273,17 +274,17 @@ Don't add a sign-off or attribution line to any pull request.
 
 ## Issue
 
-When there's at least one blocked or not-workaround item, keep one issue titled exactly
-`Workarounds blocked on upstream` (the prefix is added for you), with two sections, each a list in
-the batch pull request's format without checkboxes:
+Keep one issue open, titled exactly `Workarounds blocked on upstream` (the prefix is added for
+you): later runs read it back. Two sections, each a list in the batch pull request's format without
+checkboxes, or `None.` when empty:
 
 - `## Blocked`: what each waits for now, and what was tried.
 - `## Not workarounds`: why each is a reference. Later runs skip these until their comments change.
 
-**When `trackingIssue` is set**, call `update_issue` with its number and the full new body: keep the
-"Not workarounds" entries whose comments are still in the repository, replace "Blocked" with this
-run's, and set the status to open when anything is blocked, closed otherwise. **Otherwise**, call
-`create_issue`.
+**When `trackingIssue` is set**, call `update_issue` with its number, the full new body and the
+status open: keep the "Not workarounds" entries whose comments are still in the repository, and
+replace "Blocked" with this run's. Skip the call when the body and the status wouldn't change.
+**Otherwise**, call `create_issue`, even when both sections are empty.
 
 When nothing changed, call `noop` with a short reason.
 

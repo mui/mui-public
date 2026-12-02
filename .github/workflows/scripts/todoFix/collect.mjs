@@ -417,7 +417,13 @@ function trackingIssue() {
   const ids = [...section.matchAll(ITEM_ID)];
   const notWorkarounds = ids.map(([, key, itemHash]) => `${key}@${itemHash}`);
 
-  return { number: issue.number, state: issue.state, url: issue.url, notWorkarounds };
+  return {
+    number: issue.number,
+    state: issue.state,
+    url: issue.url,
+    body: issue.body,
+    notWorkarounds,
+  };
 }
 
 const allPullRequests = pullRequests();
@@ -504,7 +510,12 @@ const output = {
   linkSlots,
   openLinkPullRequests: openLinkPullRequests.map(({ number, url, key }) => ({ number, url, key })),
   openPullRequest,
-  trackingIssue: tracking && { number: tracking.number, state: tracking.state, url: tracking.url },
+  trackingIssue: tracking && {
+    number: tracking.number,
+    state: tracking.state,
+    url: tracking.url,
+    body: tracking.body,
+  },
   skipped,
   candidates,
 };
