@@ -13,6 +13,7 @@ const APP_AUTHOR = 'app/code-infra-auditor';
 const GRAPHQL_URL = 'https://api.github.com/graphql';
 const GRAPHQL_BATCH = 50;
 const PR_LIST_LIMIT = 1000;
+const LINK_ERROR_TYPES = ['NOT_FOUND', 'FORBIDDEN'];
 const CONTEXT_LINES = 3;
 const HASH_LENGTH = 8;
 
@@ -23,7 +24,7 @@ const LINK_PR_LIMIT = 9;
  * Changelogs and release notes link issues as history, not as work left to do. Top-level dot-folders
  * and the gh-aw protected files that are no package manifest can't be changed by the safe outputs.
  */
-export const EXCLUDES = [
+const EXCLUDES = [
   '**/CHANGELOG*',
   '**/CHANGES*',
   '**/RELEASE*',
@@ -86,7 +87,7 @@ const MAX_COMMENT_LINES = 4;
 const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/)|<!--|\{?\/\*)\s?/;
 
 /** `git grep -P` pattern for the lines {@link findItems} looks at. */
-export const GREP_PATTERN = [
+const GREP_PATTERN = [
   'github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(issues|pull)/[0-9]+',
   '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+',
   '(remove|drop|delete|revert|clean ?up|get rid of)\\b.{0,60}\\b(once|until)\\b',
@@ -476,9 +477,11 @@ async function graphql(query) {
   const { data, errors = [] } = await response.json();
 
   // A renamed, deleted, private or access-restricted repository fails its own alias only, and
-  // that link reads as unresolved. An error without a path, such as a rate limit or timeout with
-  // 200 status, would otherwise read as every link unresolved.
-  const fatal = errors.filter((error) => !error.path?.length);
+  // that link reads as unresolved. Any other error, such as a rate limit or timeout with 200
+  // status, would otherwise silently skip the links it hit.
+  const fatal = errors.filter(
+    (error) => !error.path?.length || !LINK_ERROR_TYPES.includes(error.type),
+  );
 
   if (!data || fatal.length > 0) {
     throw new Error(`GraphQL: ${JSON.stringify(fatal.length > 0 ? fatal : errors)}`);
@@ -581,6 +584,6 @@ async function main() {
 
 // Node resolves symlinks in import.meta.url but not in argv: without realpath, a run from a
 // symlinked directory would skip main() and exit 0 with no output.
-if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await main();
 }
