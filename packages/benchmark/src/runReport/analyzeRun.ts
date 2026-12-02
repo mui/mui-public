@@ -124,7 +124,6 @@ export interface BenchmarkAnalysis {
   ranking?: Ranking;
 }
 
-/** Whether a ranked case can't be told apart from the one ranked just above it. */
 /** The confidence level of every interval. */
 export const CONFIDENCE = 0.99;
 
