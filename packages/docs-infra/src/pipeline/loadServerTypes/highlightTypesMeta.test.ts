@@ -1428,6 +1428,43 @@ describe('highlightTypesMeta', () => {
       }
     });
 
+    it('required generic wrapped by prettier: shortType=single line, type=multiline', async () => {
+      const typeText = 'CreateComboboxItemsOptions<Item, ComboboxPrimitiveValue>';
+      const types: TypesMeta[] = [
+        {
+          type: 'component',
+          name: 'Button',
+          data: {
+            name: 'Button',
+            props: {
+              options: {
+                typeText,
+                required: true,
+              },
+            },
+            dataAttributes: {},
+            cssVariables: {},
+          } as ComponentTypeMeta,
+        },
+      ];
+
+      const result = await highlightTypesMeta(types);
+
+      const component = result[0];
+      expect(component.type).toBe('component');
+      if (component.type === 'component') {
+        const prop = component.data.props.options;
+
+        // type: wrapped because it doesn't fit typePrintWidth
+        expect(extractText(prop.type)).toBe(
+          'CreateComboboxItemsOptions<\n  Item,\n  ComboboxPrimitiveValue\n>',
+        );
+
+        // shortType: the same type on a single line, for single-line cells
+        expect(extractText(prop.shortType!)).toBe(typeText);
+      }
+    });
+
     it('children: shortType=undefined, type=full text, detailedType=undefined (never expanded)', async () => {
       const types: TypesMeta[] = [
         {

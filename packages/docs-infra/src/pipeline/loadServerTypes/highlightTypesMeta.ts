@@ -1059,7 +1059,7 @@ async function highlightPropertyMeta(
   // If we stripped | undefined, we need a shortType so the UI shows the clean version
   const derivedShortType = getShortTypeFromHast(name, shortTypeInput);
   const shortTypeText = derivedShortType ?? (strippedUndefined ? shortTypeInputText : undefined);
-  const shortType = shortTypeText
+  let shortType = shortTypeText
     ? await formatInlineTypeAsHast(shortTypeText, shortTypeUnionPrintWidth)
     : undefined;
 
@@ -1113,6 +1113,11 @@ async function highlightPropertyMeta(
     let formattedTypeText = await prettyFormat(prop.typeText, undefined, typePrintWidth);
     if (formattedTypeText.endsWith(';')) {
       formattedTypeText = formattedTypeText.slice(0, -1);
+    }
+    // A wrapped type can't be shown in a single-line cell: collapsing its line breaks
+    // leaves stray spaces inside brackets. Provide the unwrapped form as the short type.
+    if (!shortType && formattedTypeText.includes('\n')) {
+      shortType = shortTypeInput;
     }
     type = wrapInlineTypeInPre(await formatInlineTypeAsHast(formattedTypeText));
   }
@@ -1169,7 +1174,7 @@ async function highlightClassPropertyMeta(
   // Derive shortType from the highlighted HAST structure
   const derivedShortType = getShortTypeFromHast(name, shortTypeInput);
   const shortTypeText = derivedShortType ?? (strippedUndefined ? shortTypeInputText : undefined);
-  const shortType = shortTypeText
+  let shortType = shortTypeText
     ? await formatInlineTypeAsHast(shortTypeText, shortTypeUnionPrintWidth)
     : undefined;
 
@@ -1202,6 +1207,10 @@ async function highlightClassPropertyMeta(
   let formattedTypeText = await prettyFormat(prop.typeText, undefined, typePrintWidth);
   if (formattedTypeText.endsWith(';')) {
     formattedTypeText = formattedTypeText.slice(0, -1);
+  }
+  // See highlightPropertyMeta: a wrapped type needs an unwrapped short type.
+  if (!shortType && formattedTypeText.includes('\n')) {
+    shortType = shortTypeInput;
   }
   const type = wrapInlineTypeInPre(await formatInlineTypeAsHast(formattedTypeText));
 
