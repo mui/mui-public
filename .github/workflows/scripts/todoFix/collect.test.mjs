@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findItems, selectCandidates } from './items.mjs';
+import { findItems, selectCandidates } from './collect.mjs';
 
 /** `git grep -n` output for every line of each file, and a reader over the same files. */
 function scan(files) {

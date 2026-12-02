@@ -91,16 +91,14 @@ steps:
       MAX_LINK_PRS: ${{ inputs.max_link_prs }}
       MAX_OPEN_LINK_PRS: ${{ inputs.max_open_link_prs }}
       OUT_FILE: /tmp/gh-aw/agent/todo-fix.json
-      # The scripts at the commit this workflow runs from: a calling repository's checkout doesn't
-      # contain them. `job.workflow_*` name the called workflow, not the caller.
-      SCRIPTS_URL: https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/scripts/todoFix
+      # The script at the commit this workflow runs from: a calling repository's checkout doesn't
+      # contain it. `job.workflow_*` name the called workflow, not the caller.
+      SCRIPT_URL: https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/scripts/todoFix/collect.mjs
     run: |
       set -euo pipefail
-      mkdir -p /tmp/gh-aw/agent /tmp/gh-aw/todo-fix
-      for script in collect.mjs items.mjs; do
-        curl -fsSL --retry 3 "$SCRIPTS_URL/$script" -o "/tmp/gh-aw/todo-fix/$script"
-      done
-      node /tmp/gh-aw/todo-fix/collect.mjs
+      mkdir -p /tmp/gh-aw/agent
+      curl -fsSL --retry 3 "$SCRIPT_URL" -o /tmp/gh-aw/todo-fix-collect.mjs
+      node /tmp/gh-aw/todo-fix-collect.mjs
 safe-outputs:
   # The jobs that publish the outputs use the Code Infra - Auditor App: PRs opened with GITHUB_TOKEN
   # don't trigger GitHub Actions, and MUI repositories require Actions checks. Its credentials are
@@ -223,8 +221,7 @@ item, read the comments and the code they are about, then decide:
     needed and update the comment to say why. Don't rewrite anything else.
 - **Blocked:** the work finished but this repository can't use it yet: the fix isn't released, needs
   a new major, or the condition isn't met; or removing the workaround fails validation, or needs a
-  change to a protected file. Record it
-  under "Blocked" in the issue, with what it waits for now.
+  change to a protected file. Record it under "Blocked" in the issue, with what it waits for now.
 
 Items you can't decide go under "Blocked" with the question a person must answer.
 
@@ -302,8 +299,8 @@ checkboxes, or `None.` when empty:
 
 **When `trackingIssue` is set**, call `update_issue` with its number, `operation: replace` (the
 default appends, and later runs read back only the first "Not workarounds" section), the full new
-body and the status open: keep the "Not workarounds" entries whose comments are still in the repository, and
-replace "Blocked" with this run's. Skip the call when the body and the status wouldn't change.
+body and the status open: keep the "Not workarounds" entries whose comments are still in the
+repository, and replace "Blocked" with this run's. Skip the call when the body and the status wouldn't change.
 **Otherwise**, call `create_issue`, even when both sections are empty.
 
 When nothing changed, call `noop` with a short reason.
