@@ -1,4 +1,4 @@
-import { analyzeRun, findRegressions, isTie } from './analyzeRun';
+import { analyzeRun, findRegressions } from './analyzeRun';
 import type { Change, Interval, Severity } from './analyzeRun';
 import type { BenchmarkRunReport, RunBenchmark } from './schema';
 
@@ -100,7 +100,7 @@ export function summarizeRun(report: BenchmarkRunReport): RunSummary {
                   variant: rankedCase.variant,
                   median: rankedCase.median,
                   ratio: rankedCase.ratio,
-                  tie: isTie(rankedCase),
+                  tie: rankedCase.tie,
                   ...(rankedCase.vsNext ? { relativeToNext: rankedCase.vsNext.relative } : {}),
                 })),
               },

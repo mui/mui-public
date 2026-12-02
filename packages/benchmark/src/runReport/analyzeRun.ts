@@ -106,6 +106,8 @@ export interface RankedCase {
    * the best case.
    */
   vsNext?: MetricComparison;
+  /** Whether it can't be told apart from the case ranked just above it. */
+  tie: boolean;
 }
 
 /** A `compare()`'s cases, best first, on its first metric. */
@@ -123,10 +125,6 @@ export interface BenchmarkAnalysis {
 }
 
 /** Whether a ranked case can't be told apart from the one ranked just above it. */
-export function isTie(rankedCase: RankedCase): boolean {
-  return rankedCase.vsNext?.change === 'undetected' || rankedCase.vsNext?.change === 'unchanged';
-}
-
 /** The confidence level of every interval. */
 export const CONFIDENCE = 0.99;
 
@@ -438,9 +436,10 @@ function rankingOf(benchmark: RunBenchmark, metrics: MetricAnalysis[]): Ranking 
     return undefined;
   }
   const higherIsBetter = first.definition.alarm?.direction === 'higherIsBetter';
+  const sign = higherIsBetter ? -1 : 1;
   const medianOf = (variant: string) => first.variants[variant].median;
-  const order = [...benchmark.variants].sort((left, right) =>
-    higherIsBetter ? medianOf(right) - medianOf(left) : medianOf(left) - medianOf(right),
+  const order = [...benchmark.variants].sort(
+    (left, right) => sign * (medianOf(left) - medianOf(right)),
   );
   const best = medianOf(order[0]);
   const side = (variant: string) => sideOf(benchmark, variant, first.metric);
@@ -453,13 +452,15 @@ function rankingOf(benchmark: RunBenchmark, metrics: MetricAnalysis[]): Ranking 
         ratio = higherIsBetter ? best / median : median / best;
       }
       const next = order[index - 1];
+      const vsNext = next
+        ? compareSamples(side(variant), side(next), first.definition, { alarm: null })
+        : undefined;
       return {
         variant,
         median,
         ratio,
-        vsNext: next
-          ? compareSamples(side(variant), side(next), first.definition, { alarm: null })
-          : undefined,
+        vsNext,
+        tie: vsNext?.change === 'undetected' || vsNext?.change === 'unchanged',
       };
     }),
   };

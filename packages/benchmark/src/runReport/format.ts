@@ -1,4 +1,4 @@
-import { CONFIDENCE, isTie, runPrecision, tCritical } from './analyzeRun';
+import { CONFIDENCE, runPrecision, tCritical } from './analyzeRun';
 import type {
   BenchmarkAnalysis,
   Change,
@@ -161,7 +161,6 @@ export interface BenchmarkTableColumn {
 export interface BenchmarkTableRow {
   /** What the row is about, unique in its table: a metric, or a ranking's case. */
   key: string;
-  metric: string;
   definition: RunMetricDefinition;
   cells: string[];
   /** The comparisons behind the row's `comparison` cells, in column order. */
@@ -192,13 +191,12 @@ function rankingTable(
     const { vsNext } = rankedCase;
     let versusNext = '';
     if (vsNext) {
-      versusNext = isTie(rankedCase)
+      versusNext = rankedCase.tie
         ? `tie with ${vsNext.against}`
         : `${formatPercent(vsNext.relative)} vs ${vsNext.against}`;
     }
     return {
       key: rankedCase.variant,
-      metric: ranking.metric,
       definition: first.definition,
       comparisons: [],
       cells: [
@@ -255,7 +253,6 @@ export function benchmarkTable(
   ];
   const rows = metrics.map(({ metric, definition, variants, comparisons }) => ({
     key: metric,
-    metric,
     definition,
     comparisons,
     cells: [
