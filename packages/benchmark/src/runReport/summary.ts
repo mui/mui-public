@@ -1,4 +1,4 @@
-import { analyzeRun, findRegressions } from './analyzeRun';
+import { analyzeRun, findRegressions, isFiniteInterval } from './analyzeRun';
 import type { Change, Interval, Severity } from './analyzeRun';
 import type { BenchmarkRunReport, RunBenchmark } from './schema';
 
@@ -46,11 +46,14 @@ export interface BenchmarkSummary {
     cases: Array<{
       variant: string;
       median: number;
-      /** How many times the best case's median it is; `null` when the best measured 0. */
+      /** How many times worse than the best case it is; `null` when either measured 0. */
       ratio: number | null;
       /** Whether it can't be told apart from the case ranked just above it. */
       tie: boolean;
-      /** Against the case ranked just above it, as a percentage of that case; absent for the best. */
+      /**
+       * Against the case ranked just above it, as a percentage of that case; absent for the best,
+       * and when that case measured 0.
+       */
       relativeToNext?: Interval;
     }>;
   };
@@ -101,7 +104,9 @@ export function summarizeRun(report: BenchmarkRunReport): RunSummary {
                   median: rankedCase.median,
                   ratio: rankedCase.ratio,
                   tie: rankedCase.tie,
-                  ...(rankedCase.vsNext ? { relativeToNext: rankedCase.vsNext.relative } : {}),
+                  ...(rankedCase.vsNext && isFiniteInterval(rankedCase.vsNext.relative)
+                    ? { relativeToNext: rankedCase.vsNext.relative }
+                    : {}),
                 })),
               },
             }

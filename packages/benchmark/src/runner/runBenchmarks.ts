@@ -163,7 +163,7 @@ export async function runBenchmarks(options: RunBenchmarksOptions): Promise<Benc
   }
 
   try {
-    // Pack both sides at once, each in its own checkout, while nothing is measured yet. Only their
+    // Pack every ref at once, each in its own checkout, while nothing is measured yet. Only their
     // builds take turns.
     const packing = await Promise.allSettled(
       refs.map(async (ref) => {
@@ -179,7 +179,7 @@ export async function runBenchmarks(options: RunBenchmarksOptions): Promise<Benc
         return packRef({ repoRoot, ref: ref.sha, outRoot: packedDir, buildCmd, signal });
       }),
     );
-    // Settled both before failing: one side's failure must not cut the other's cleanup short, or a
+    // Settled all before failing: one ref's failure must not cut another's cleanup short, or a
     // checkout outlives the run.
     const packedByRef = packing.map((result) => {
       if (result.status === 'rejected') {

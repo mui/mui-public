@@ -84,4 +84,26 @@ describe('summarizeRun', () => {
     });
     expect(summary.benchmarks[0].ranking?.cases[0]).not.toHaveProperty('relativeToNext');
   });
+
+  it('leaves out the percentage against a case that measured 0', () => {
+    const summary = summarizeRun({
+      ...report,
+      benchmarks: [
+        {
+          name: 'Libraries',
+          file: 'libs.bench.tsx',
+          kind: 'compare',
+          variants: ['ours', 'theirs'],
+          samples: { ours: { render: [1, 1.1, 0.9, 1] }, theirs: { render: [0, 0, 0, 0] } },
+        },
+      ],
+    });
+
+    expect(summary.benchmarks[0].ranking?.cases[1]).toMatchObject({
+      variant: 'ours',
+      ratio: null,
+      tie: false,
+    });
+    expect(summary.benchmarks[0].ranking?.cases[1]).not.toHaveProperty('relativeToNext');
+  });
 });

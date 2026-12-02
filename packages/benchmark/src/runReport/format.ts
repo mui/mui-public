@@ -1,4 +1,4 @@
-import { CONFIDENCE, runPrecision, tCritical } from './analyzeRun';
+import { CONFIDENCE, isFiniteInterval, runPrecision, tCritical } from './analyzeRun';
 import type {
   BenchmarkAnalysis,
   Change,
@@ -154,7 +154,10 @@ export interface BenchmarkTableColumn {
    * how precisely that comparison was pinned down.
    */
   kind: 'label' | 'value' | 'comparison' | 'precision';
-  /** For a `comparison` or `precision` column: which of a row's `comparisons` it shows. */
+  /**
+   * For a `comparison` or `precision` column: which of a row's `comparisons` it shows. Absent from a
+   * ranking's `comparison` column, whose cells are text alone.
+   */
   comparison?: number;
 }
 
@@ -169,8 +172,8 @@ export interface BenchmarkTableRow {
 
 /**
  * A `compare()`'s results as a ranking: per case, best first, each metric's median, how many times
- * the best case's it is on the ranking metric, and how it compares with the case ranked just above
- * it — `tie` where the two can't be told apart.
+ * worse than the best case it is on the ranking metric, and how it compares with the case ranked
+ * just above it — `tie` where it isn't confidently worse.
  */
 function rankingTable(
   { benchmark, metrics }: BenchmarkAnalysis,
@@ -185,15 +188,19 @@ function rankingTable(
       kind: 'value' as const,
     })),
     { header: '× best', kind: 'value' },
-    { header: 'vs next', kind: 'value' },
+    // Text alone, uncolored: every case that isn't a tie is worse than the one above it.
+    { header: 'vs next', kind: 'comparison' },
   ];
   const rows = ranking.cases.map((rankedCase) => {
     const { vsNext } = rankedCase;
     let versusNext = '';
-    if (vsNext) {
-      versusNext = rankedCase.tie
-        ? `tie with ${vsNext.against}`
-        : `${formatPercent(vsNext.relative)} vs ${vsNext.against}`;
+    if (rankedCase.tie && vsNext) {
+      versusNext = `tie with ${vsNext.against}`;
+    } else if (vsNext && isFiniteInterval(vsNext.relative)) {
+      versusNext = `${formatPercent(vsNext.relative)} vs ${vsNext.against}`;
+    } else if (vsNext) {
+      // The case above measured 0, which no percentage can be taken of.
+      versusNext = '—';
     }
     return {
       key: rankedCase.variant,

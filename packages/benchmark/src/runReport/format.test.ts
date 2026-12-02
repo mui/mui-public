@@ -108,14 +108,45 @@ describe('benchmarkTable', () => {
     ]);
   });
 
-  it('takes no ratio of a best case that measured 0', () => {
+  it('calls a case a tie when its interval contradicts the order', () => {
+    // A spike in two rounds of five raises the reference's mean above theirs, not its median.
+    const rounds = 50;
+    const ours = Array.from({ length: rounds }, (_, round) => (round % 5 < 3 ? 10 : 40));
+    const theirs = Array.from({ length: rounds }, () => 11);
+    const [analysis] = analyzeRun(
+      reportOf([compareOf({ ours: { render: ours }, theirs: { render: theirs } })]),
+    );
+    const { ranking } = analysis;
+
+    expect(ranking?.cases.map((rankedCase) => rankedCase.variant)).toEqual(['ours', 'theirs']);
+    expect(ranking?.cases[1].vsNext?.change).toBe('better');
+    expect(benchmarkTable(analysis).rows[1].cells.at(-1)).toBe('tie with ours');
+  });
+
+  it('takes no ratio or percentage against a case that measured 0', () => {
     const [analysis] = analyzeRun(
       reportOf([
         compareOf({ ours: { render: [1, 1.1, 0.9, 1] }, theirs: { render: [0, 0, 0, 0] } }),
       ]),
     );
 
-    expect(benchmarkTable(analysis).rows.map((row) => row.cells[2])).toEqual(['—', '—']);
+    expect(benchmarkTable(analysis).rows.map((row) => row.cells.slice(2))).toEqual([
+      ['—', ''],
+      ['—', '—'],
+    ]);
+  });
+
+  it('takes no ratio of a case that measured 0 when higher is better', () => {
+    const report = reportOf([
+      compareOf({ ours: { render: [1, 1.1, 0.9, 1] }, theirs: { render: [0, 0, 0, 0] } }),
+    ]);
+    report.metrics.render = { kind: 'scalar', alarm: { direction: 'higherIsBetter' } };
+    const [analysis] = analyzeRun(report);
+
+    expect(benchmarkTable(analysis).rows.map((row) => row.cells.slice(0, 3))).toEqual([
+      ['ours (reference)', '1', '1.00×'],
+      ['theirs', '0', '—'],
+    ]);
   });
 
   it('shows an unchanged comparison without an interval', () => {

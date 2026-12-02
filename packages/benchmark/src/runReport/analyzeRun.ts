@@ -26,6 +26,11 @@ export interface Interval {
   high: number;
 }
 
+/** Whether both bounds are numbers: a relative interval against a mean of 0 isn't. */
+export function isFiniteInterval({ low, high }: Interval): boolean {
+  return Number.isFinite(low) && Number.isFinite(high);
+}
+
 export interface SampleSummary {
   count: number;
   median: number;
@@ -97,8 +102,9 @@ export interface RankedCase {
   /** Its median on the ranking metric. */
   median: number;
   /**
-   * How many times the best case's median it is: 1 for the best, more for the rest. `null` when the
-   * best case measured 0, which no ratio can be taken of.
+   * How many times worse than the best case it is: 1 for the best, more for the rest. Its median
+   * over the best's, or the best's over its own when higher is better. `null` when either measured 0,
+   * which no ratio can be taken of.
    */
   ratio: number | null;
   /**
@@ -106,7 +112,11 @@ export interface RankedCase {
    * the best case.
    */
   vsNext?: MetricComparison;
-  /** Whether it can't be told apart from the case ranked just above it. */
+  /**
+   * Whether it isn't confidently worse than the case ranked just above it. That includes the paired
+   * interval contradicting the order, which comes from the medians: skewed samples can pull a case's
+   * mean and median apart.
+   */
   tie: boolean;
 }
 
@@ -447,7 +457,7 @@ function rankingOf(benchmark: RunBenchmark, metrics: MetricAnalysis[]): Ranking 
     cases: order.map((variant, index) => {
       const median = medianOf(variant);
       let ratio: number | null = null;
-      if (best !== 0) {
+      if (best !== 0 && median !== 0) {
         ratio = higherIsBetter ? best / median : median / best;
       }
       const next = order[index - 1];
@@ -459,7 +469,7 @@ function rankingOf(benchmark: RunBenchmark, metrics: MetricAnalysis[]): Ranking 
         median,
         ratio,
         vsNext,
-        tie: vsNext?.change === 'undetected' || vsNext?.change === 'unchanged',
+        tie: vsNext !== undefined && vsNext.change !== 'worse',
       };
     }),
   };

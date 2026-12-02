@@ -431,9 +431,10 @@ only one case needs inside that case, before the part it times: it then loads wh
 only.
 
 A `compare()` reports a ranking on its first metric: the cases best first, each with its medians, how
-many times the best case's median it is, and how it compares with the case ranked just above it — as
-a paired interval, or `tie` where the two can't be told apart. The reference is marked, not ranked
-first. Record the metric to rank by first.
+many times worse than the best case it is, and how it compares with the case ranked just above it — as
+a paired interval, or `tie` where it isn't confidently worse. The reference is marked, not ranked
+first. Record the metric to rank by first. The metric's alarm says which way is better: lower, unless
+its `direction` is `higherIsBetter`. Without an alarm, lower ranks first.
 
 ### How it measures
 
