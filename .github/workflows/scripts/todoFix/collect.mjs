@@ -67,9 +67,8 @@ const UNMARKED_CONDITION = new RegExp(
   'i',
 );
 
-/** Also `@todo`. Uppercase `TEMP` only: lowercase is the word for temporary files. */
-const MARKER =
-  /@?\b(?:[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Hh][Aa][Cc][Kk]|XXX|[Ww][Oo][Rr][Kk][Aa][Rr][Oo][Uu][Nn][Dd]|TEMP(?:ORARY)?)\b/;
+/** Also `@todo`. The captured words count in uppercase only: lowercase `temp` is the word for temporary files. */
+const MARKER = /@?\b(?:todo|fixme|hack|workaround|(xxx|temp(?:orary)?))\b/gi;
 
 const ACTION = String.raw`(?:${REMOVAL}|\b(?:re-?enable|enable|uncomment|restore|replace|undo|unpin|bump|upgrade|switch|migrate|simplify)\b)`;
 const WAIT = String.raw`\b(?:when|after|once|until|as soon as|so (?:that )?(?:we|it) can)\b`;
@@ -123,9 +122,15 @@ function linksIn(text) {
   return keys;
 }
 
+function findMarker(text) {
+  return [...text.matchAll(MARKER)].find(
+    ([, upperOnly]) => !upperOnly || upperOnly === upperOnly.toUpperCase(),
+  );
+}
+
 /** The comment from its marker on, with the comment lines that follow it, when it states a condition. */
 function markedCondition(lines, line, text) {
-  const marker = MARKER.exec(text);
+  const marker = findMarker(text);
 
   if (!marker || !inComment(text.slice(0, marker.index))) {
     return null;
@@ -137,7 +142,7 @@ function markedCondition(lines, line, text) {
   for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
     const continuation = COMMENT_LINE.exec(lines[next]);
 
-    if (!continuation || MARKER.test(lines[next])) {
+    if (!continuation || findMarker(lines[next])) {
       break;
     }
 
@@ -514,64 +519,70 @@ async function resolveLinks(keys) {
   return new Map(resolved.flat());
 }
 
-const pullRequests = gh([
-  'pr',
-  'list',
-  '--repo',
-  process.env.GITHUB_REPOSITORY,
-  '--state',
-  'all',
-  '--author',
-  APP_AUTHOR,
-  '--limit',
-  String(PR_LIST_LIMIT),
-  '--json',
-  'number,state,title,url,headRefName,body',
-]);
+async function main() {
+  const pullRequests = gh([
+    'pr',
+    'list',
+    '--repo',
+    process.env.GITHUB_REPOSITORY,
+    '--state',
+    'all',
+    '--author',
+    APP_AUTHOR,
+    '--limit',
+    String(PR_LIST_LIMIT),
+    '--json',
+    'number,state,title,url,headRefName,body',
+  ]);
 
-const issues = gh([
-  'issue',
-  'list',
-  '--repo',
-  process.env.GITHUB_REPOSITORY,
-  '--state',
-  'all',
-  '--author',
-  APP_AUTHOR,
-  '--search',
-  `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
-  '--limit',
-  '10',
-  '--json',
-  'number,state,title,url,body',
-]);
+  const issues = gh([
+    'issue',
+    'list',
+    '--repo',
+    process.env.GITHUB_REPOSITORY,
+    '--state',
+    'all',
+    '--author',
+    APP_AUTHOR,
+    '--search',
+    `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
+    '--limit',
+    '10',
+    '--json',
+    'number,state,title,url,body',
+  ]);
 
-const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
-const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
+  const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
+  const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
 
-const output = selectCandidates({
-  items,
-  linkNodes: await resolveLinks(linkKeys),
-  pullRequests,
-  issues,
-  titles: {
-    batch: process.env.BATCH_TITLE,
-    link: process.env.LINK_TITLE,
-    issue: process.env.ISSUE_TITLE,
-  },
-  maxLinkPrs: Number(process.env.MAX_LINK_PRS),
-  maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
-});
+  const output = selectCandidates({
+    items,
+    linkNodes: await resolveLinks(linkKeys),
+    pullRequests,
+    issues,
+    titles: {
+      batch: process.env.BATCH_TITLE,
+      link: process.env.LINK_TITLE,
+      issue: process.env.ISSUE_TITLE,
+    },
+    maxLinkPrs: Number(process.env.MAX_LINK_PRS),
+    maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
+  });
 
-writeFileSync(process.env.OUT_FILE, `${JSON.stringify(output, null, 2)}\n`);
+  writeFileSync(process.env.OUT_FILE, `${JSON.stringify(output, null, 2)}\n`);
 
-const { candidates, skipped, openPullRequest, openLinkPullRequests, linkSlots } = output;
-const links = candidates.filter((item) => item.kind === 'link').length;
+  const { candidates, skipped, openPullRequest, openLinkPullRequests, linkSlots } = output;
+  const links = candidates.filter((item) => item.kind === 'link').length;
 
-console.log(`Candidates: ${links} finished links, ${candidates.length - links} conditions`);
+  console.log(`Candidates: ${links} finished links, ${candidates.length - links} conditions`);
 
-console.log(`Skipped: ${JSON.stringify(skipped)}`);
+  console.log(`Skipped: ${JSON.stringify(skipped)}`);
 
-console.log(`Open batch pull request: ${openPullRequest ? `#${openPullRequest.number}` : 'none'}`);
+  console.log(
+    `Open batch pull request: ${openPullRequest ? `#${openPullRequest.number}` : 'none'}`,
+  );
 
-console.log(`Open link pull requests: ${openLinkPullRequests.length}, new allowed: ${linkSlots}`);
+  console.log(`Open link pull requests: ${openLinkPullRequests.length}, new allowed: ${linkSlots}`);
+}
+
+await main();
