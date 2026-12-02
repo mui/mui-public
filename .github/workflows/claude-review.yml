@@ -305,6 +305,11 @@ jobs:
             workflow, not you — your skill adds it only when it posts the comment itself,
             which it is not doing here.
 
+            Ending your turn ends this run. A subagent still running at that point is
+            lost and your message is published as the review, so never end your turn with
+            a status update such as "waiting on the subagent". Wait for every subagent you
+            launch to report back, then return the review.
+
             A `[TURN BUDGET]` counter is injected after each tool call, showing turns
             used and the soft limit. Finishing the review is the priority — once you reach
             the soft limit, stop investigating and return it. A concise review that lands
@@ -354,20 +359,44 @@ jobs:
             // messages whose last entry is the `result` summary. Carries both the cost/turn
             // stats and `.result`, the agent's final message (the review). Best effort — the
             // file is absent or half-written if the agent died, and this step must still publish.
-            const readResult = () => {
+            const readLog = () => {
               const file = process.env.EXECUTION_FILE;
               if (!file || !fs.existsSync(file)) {
-                return null;
+                return [];
               }
               try {
                 const log = JSON.parse(fs.readFileSync(file, 'utf8'));
-                const last = Array.isArray(log) ? log[log.length - 1] : null;
-                return last && last.type === 'result' ? last : null;
+                return Array.isArray(log) ? log : [];
               } catch (error) {
                 core.warning(`Could not read the execution result: ${error.message}`);
-                return null;
+                return [];
               }
             };
+
+            // Background tasks (subagents) the agent started but never heard back from.
+            // The agent can end its turn while one runs; the run then stops and `.result`
+            // holds an interim status line, not a review.
+            const countPending = (log) => {
+              const pending = new Set();
+              for (const entry of log) {
+                if (entry.type !== 'system') {
+                  continue;
+                }
+                if (entry.subtype === 'task_started' && entry.is_backgrounded) {
+                  pending.add(entry.task_id);
+                  continue;
+                }
+                if (entry.subtype === 'task_notification') {
+                  pending.delete(entry.task_id);
+                }
+              }
+              return pending.size;
+            };
+
+            const log = readLog();
+            const last = log[log.length - 1];
+            const runResult = last?.type === 'result' ? last : null;
+            const pendingTasks = countPending(log);
 
             const formatDuration = (ms) => {
               const seconds = Math.round(ms / 1000);
@@ -381,7 +410,6 @@ jobs:
               return [titleCase(family), version.join('.')].filter(Boolean).join(' ');
             };
 
-            const runResult = readResult();
             const facts = [
               `${formatModel(process.env.REVIEW_MODEL)} (${titleCase(process.env.REASONING_EFFORT)})`,
               `\`${process.env.REVIEW_DEPTH}\` review depth`,
@@ -416,7 +444,9 @@ jobs:
             // still excludes the `subtype: success` + `is_error` runs, which is the case
             // that publishing raw `.result` would otherwise turn into a fake review.
             const produced =
-              runResult?.subtype === 'success' && runResult.is_error !== true;
+              runResult?.subtype === 'success' &&
+              runResult.is_error !== true &&
+              pendingTasks === 0;
             const stepFailed = process.env.CLAUDE_OUTCOME !== 'success';
 
             const truncate = (value) => {
@@ -442,9 +472,11 @@ jobs:
             const actionSkipped = !stepFailed && !process.env.CLAUDE_CONCLUSION;
             const problem = actionSkipped
               ? "The Claude action skipped this run (see the step's warning, e.g. a fork PR)."
-              : reason
-                ? `The review run failed: \`${reason}\``
-                : 'The review finished without producing a report.';
+              : pendingTasks
+                ? `The review run ended with ${pendingTasks} subagent(s) still running, so no review was produced.`
+                : reason
+                  ? `The review run failed: \`${reason}\``
+                  : 'The review finished without producing a report.';
 
             // A review that arrived despite a failed step overran the turn budget or hit a
             // post-completion error; it is worth publishing, but not silently.
