@@ -178,10 +178,10 @@ export interface FetchChangelogDataOptions {
   includeDirectCommits?: boolean;
   /**
    * Bots whose changes are left out, as `app/<slug>` like in GitHub search, or as their login, such
-   * as `renovate[bot]`. A change is left out when the opener of its pull request is one of them,
-   * or its author is, unless it's a cherry-pick without the `dependencies` label: such a
-   * cherry-pick is credited to the author of the original pull request but kept, since someone
-   * chose to ship it. Pass `[]` to keep all.
+   * as `renovate[bot]`. A pull request is left out when one of them opened it and it has the
+   * `dependencies` label; a commit without a pull request, when one of them authored it.
+   * Cherry-picks opened by other bots are kept, credited to the author of the original pull
+   * request. Pass `[]` to keep all.
    * @default ['app/renovate', 'app/code-infra-renovate']
    */
   excludeBots?: string[];

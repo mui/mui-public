@@ -417,21 +417,14 @@ export async function fetchChangelogChanges({
 
     const pull = await findPullRequest(sha, subject);
     if (pull) {
-      if (isExcludedAccount(pull.user)) {
+      const isDependencyBump = pull.labels.some((label) => label.name === DEPENDENCIES_LABEL);
+      // Only the opener counts: a cherry-pick is credited to the original's bot author, but it
+      // shipped because someone chose to backport it.
+      if (isDependencyBump && isExcludedAccount(pull.user)) {
         return null;
       }
       const { author, openedBy, references } = await authors.fromPullRequest(pull);
       const isCreditedCherryPick = references.length > 0;
-      const isDependencyBump = pull.labels.some((label) => label.name === DEPENDENCIES_LABEL);
-      // A cherry-pick shipped because someone chose to backport it: it is credited to the
-      // original's bot author but must not be left out, unless it is a dependency bump.
-      if (
-        (!isCreditedCherryPick || isDependencyBump) &&
-        author?.isBot &&
-        excluded.has(author.login ?? '')
-      ) {
-        return null;
-      }
       const ownReference = `#${pull.number}`;
       const title = subject.endsWith(`(${ownReference})`) ? subject : pull.title;
       return {
