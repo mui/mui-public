@@ -91,8 +91,10 @@ steps:
       MAX_LINK_PRS: ${{ inputs.max_link_prs }}
       MAX_OPEN_LINK_PRS: ${{ inputs.max_open_link_prs }}
       OUT_FILE: /tmp/gh-aw/agent/todo-fix.json
-      # The script at the commit this workflow runs from: a calling repository's checkout doesn't
-      # contain it. `job.workflow_*` name the called workflow, not the caller.
+      # Kept in its own file so it can be written, linted and reviewed as code; inlined here it would
+      # bury the workflow. Fetched at the commit this workflow runs from, because a calling
+      # repository's checkout doesn't contain it. `job.workflow_*` name the called workflow, not the
+      # caller.
       SCRIPT_URL: https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/scripts/todoFix/collect.mjs
     run: |
       set -euo pipefail
