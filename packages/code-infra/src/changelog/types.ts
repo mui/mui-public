@@ -140,6 +140,19 @@ export interface ChangelogData {
   packages: ChangelogPackage[];
 }
 
+export interface ChangelogProgress {
+  /**
+   * `'Listing commits'`, then `'Fetching pull requests'`.
+   */
+  phase: string;
+  /**
+   * Commits listed, or commits whose pull request is resolved, so far. Never goes down within a
+   * phase, and equals `total` at the end of it.
+   */
+  count: number;
+  total: number;
+}
+
 export interface FetchChangelogDataOptions {
   /**
    * A directory of the released workspace.
@@ -186,6 +199,12 @@ export interface FetchChangelogDataOptions {
    * @default ['app/renovate', 'app/code-infra-renovate']
    */
   excludeBots?: string[];
+  /**
+   * Called after each page of commits is listed and after each commit's pull request is resolved,
+   * including commits that are left out. The collector itself prints nothing. An error thrown by
+   * the callback stops the collection and is thrown by `fetchChangelogData`.
+   */
+  onProgress?: (progress: ChangelogProgress) => void;
   /**
    * GitHub client. Defaults to one authenticated as the developer running it.
    */

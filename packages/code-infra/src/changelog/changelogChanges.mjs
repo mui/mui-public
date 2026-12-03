@@ -7,6 +7,7 @@ import { getRateLimitRetryTime } from '../utils/github.mjs';
  * @typedef {import('./types.ts').GitHubRepository} GitHubRepository
  * @typedef {import('./types.ts').ChangelogAuthor} ChangelogAuthor
  * @typedef {import('./types.ts').ChangelogChange} ChangelogChange
+ * @typedef {import('./types.ts').ChangelogProgress} ChangelogProgress
  * @typedef {Awaited<ReturnType<Octokit['repos']['compareCommitsWithBasehead']>>['data']['commits'][number]} Commit
  */
 
@@ -326,6 +327,7 @@ function stripTrailingReferences(title, references, stripCredits) {
  * @param {boolean} options.includeDirectCommits
  * @param {string[]} [options.excludeBots] - Bots whose changes are left out, as `app/<slug>` or login
  * @param {AbortController} options.controller - Aborted when a request fails
+ * @param {(progress: ChangelogProgress) => void} [options.onProgress]
  * @returns {Promise<ChangelogChange[]>}
  */
 export async function fetchChangelogChanges({
@@ -336,6 +338,7 @@ export async function fetchChangelogChanges({
   includeDirectCommits,
   excludeBots = ['app/renovate', 'app/code-infra-renovate'],
   controller,
+  onProgress,
 }) {
   const { signal } = controller;
   const excluded = new Set(
@@ -361,6 +364,7 @@ export async function fetchChangelogChanges({
     for await (const { data } of /** @type {AsyncIterable<any>} */ (pages)) {
       commits.push(...data.commits);
       total = data.total_commits;
+      onProgress?.({ phase: 'Listing commits', count: commits.length, total });
     }
     if (commits.length !== total) {
       throw new Error(`GitHub listed ${commits.length} of the ${total} commits in the release.`);
@@ -469,12 +473,18 @@ export async function fetchChangelogChanges({
     };
   }
 
+  const commits = await listCommits();
+  let resolved = 0;
   const changes = await mapAsync(
-    await listCommits(),
+    commits,
     async (commit) => {
       signal.throwIfAborted();
       try {
-        return await toChange(commit);
+        const change = await toChange(commit);
+        signal.throwIfAborted();
+        resolved += 1;
+        onProgress?.({ phase: 'Fetching pull requests', count: resolved, total: commits.length });
+        return change;
       } catch (error) {
         // Immediately, or the next queued commit still gets to make its request.
         controller.abort(error);
