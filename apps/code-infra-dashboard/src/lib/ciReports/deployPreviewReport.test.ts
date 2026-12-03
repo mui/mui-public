@@ -34,6 +34,7 @@ describe('generateDeployPreviewReport', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.clearAllMocks();
   });
@@ -133,22 +134,58 @@ describe('generateDeployPreviewReport', () => {
     );
   });
 
-  it('should map non-markdown doc changes for mui-x', async () => {
+  it('should use the exported MUI X routes and keep distinct demo fragments in the links and QR codes', async () => {
+    const markdown = 'docs/data/charts/accessibility/accessibility.md';
+    const demoDir = 'docs/data/charts/accessibility/demos/keyboard-navigation';
+    const activation =
+      'docs/data/charts/accessibility/demos/keyboard-activation/KeyboardActivation.tsx';
+    const chat = 'docs/data/chat/basics/layout/layout.md';
+    const page = '/x/react-charts/accessibility/';
+    const routes = {
+      [chat]: '/x/react-chat/basics/layout/',
+      [markdown]: page,
+      [`${demoDir}/KeyboardNavigation.tsx`]: `${page}#KeyboardNavigation.tsx`,
+      [`${demoDir}/client.ts`]: `${page}#KeyboardNavigation.tsx`,
+      [activation]: `${page}#KeyboardActivation.tsx`,
+    };
+    const fetchManifest = vi.fn().mockResolvedValue(Response.json({ commit: 'abc123', routes }));
+    vi.stubGlobal('fetch', fetchManifest);
     mockOctokit.pulls.listFiles.mockResolvedValue({
-      data: [
-        {
-          filename: 'docs/data/data-grid/filtering/BasicFilteringGrid.tsx',
-          status: 'modified',
-        },
-      ],
+      data: Object.keys(routes).map((filename) => ({ filename, status: 'modified' })),
     });
 
     const report = await generateDeployPreviewReport(reportOptions('mui/mui-x', 42));
-
-    const pageUrl =
-      'https://deploy-preview-42--material-ui-x.netlify.app/x/react-data-grid/filtering/';
-    expect(report?.content).toContain(`<a href="${pageUrl}">`);
+    const origin = 'https://deploy-preview-42--material-ui-x.netlify.app';
+    expect(fetchManifest.mock.calls[0][0].href).toBe(`${origin}/x/preview-routes.json`);
+    const expected = [...new Set(Object.values(routes))].map((route) => origin + route);
+    const links = [...report!.content.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1]);
+    expect(links).toEqual(expected);
+    const qrTargets = [...report!.content.matchAll(/<img src="([^"]+)"/g)].map((match) =>
+      new URL(match[1].replaceAll('&amp;', '&')).searchParams.get('url'),
+    );
+    expect(qrTargets).toEqual(expected);
   });
+
+  it.each([
+    () => new Response(null, { status: 404 }),
+    () =>
+      Response.json({ commit: 'previous-head', routes: { 'docs/data/pages.ts': '/x/old-page/' } }),
+    () => Response.json({ commit: 'abc123', routes: { 'docs/data/pages.ts': '//example.com/' } }),
+    () => Response.json({ commit: 'abc123', routes: { 'docs/data/pages.ts': '/x/../outside/' } }),
+  ])(
+    'should fall back to the preview root without a matching route from this deploy',
+    async (response) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response()));
+      mockOctokit.pulls.listFiles.mockResolvedValue({
+        data: [{ filename: 'docs/data/pages.ts', status: 'modified' }],
+      });
+      const report = await generateDeployPreviewReport(reportOptions('mui/mui-x', 42));
+      expect(report?.content).toContain(
+        '<a href="https://deploy-preview-42--material-ui-x.netlify.app/">',
+      );
+      expect(report?.content).not.toContain('docs/data/pages.ts');
+    },
+  );
 
   it('should embed a verifiable signed QR code URL', async () => {
     const report = await generateDeployPreviewReport(reportOptions('mui/material-ui', 42));
@@ -172,6 +209,25 @@ describe('generateDeployPreviewReport', () => {
     const report = await generateDeployPreviewReport(reportOptions('mui/material-ui', 42));
 
     expect(report?.content).not.toContain('buttons.md');
+  });
+
+  it('should find a changed doc beyond the first page of files', async () => {
+    mockOctokit.pulls.listFiles
+      .mockResolvedValueOnce({
+        data: Array.from({ length: 100 }, (_, i) => ({
+          filename: `docs/data/removed-${i}.md`,
+          status: 'removed',
+        })),
+      })
+      .mockResolvedValueOnce({
+        data: [{ filename: 'docs/data/material/components/buttons/buttons.md', status: 'added' }],
+      });
+
+    const report = await generateDeployPreviewReport(reportOptions('mui/material-ui', 42));
+    expect(report?.content).toContain(
+      'https://deploy-preview-42--material-ui.netlify.app/material-ui/react-button/',
+    );
+    expect(mockOctokit.pulls.listFiles.mock.calls.map(([params]) => params.page)).toEqual([1, 2]);
   });
 
   it('should cap the number of doc links', async () => {
