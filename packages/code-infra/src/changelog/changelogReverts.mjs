@@ -42,7 +42,7 @@ function getRevertedNumber({ url, body }) {
  * @param {readonly RevertCandidate[]} pulls - In the order of their commits, oldest first
  * @returns {Set<number>}
  */
-export function findCanceled(pulls) {
+function findCanceled(pulls) {
   const numbers = new Set(pulls.map((pull) => pull.number));
   /** @type {Set<number>} */
   const canceled = new Set();
