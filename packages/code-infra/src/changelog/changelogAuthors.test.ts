@@ -338,12 +338,17 @@ describe('excluded bots', () => {
   }
 
   it('are Renovate by default', async () => {
-    expect(await fetchTitles(undefined)).toEqual(['Pull request 3', 'Pull request 4', 'Tidy it']);
+    expect(await fetchTitles(undefined)).toEqual([
+      'Pull request 2',
+      'Pull request 3',
+      'Pull request 4',
+      'Tidy it',
+    ]);
   });
 
-  it('leave out what they authored or opened', async () => {
+  it('leave out what they opened or authored, except cherry-picks of what they authored', async () => {
     expect(await fetchTitles(['app/renovate', 'code-infra-renovate[bot]', 'app/backport'])).toEqual(
-      ['Pull request 3', 'Tidy it'],
+      ['Pull request 2', 'Pull request 3', 'Tidy it'],
     );
   });
 
@@ -356,5 +361,47 @@ describe('excluded bots', () => {
       'Lock it',
       'Tidy it',
     ]);
+  });
+});
+
+describe('cherry-picks of excluded bots', () => {
+  async function fetchChanges(pull: PullFixture, originals: PullFixture[] = []) {
+    const github = createGitHub({
+      commits: [{ message: `Bump it (#${pull.number})`, pulls: [pull] }],
+      pulls: originals,
+    });
+    return (await fetchDummyRelease(github, { excludeBots: undefined })).changes;
+  }
+
+  it('keeps a cherry-pick of a pull request an excluded bot opened, credited to that bot', async () => {
+    const changes = await fetchChanges(
+      {
+        number: 1,
+        login: 'github-actions[bot]',
+        labels: ['cherry-pick'],
+        body: 'Cherry-pick of #2',
+      },
+      [{ number: 2, login: 'code-infra-renovate[bot]' }],
+    );
+
+    expect(changes).toMatchObject([
+      {
+        pullRequest: { number: 1, openedBy: { login: 'github-actions[bot]', isBot: true } },
+        author: { login: 'code-infra-renovate[bot]', isBot: true },
+      },
+    ]);
+  });
+
+  it('still leaves out a pull request an excluded bot opened', async () => {
+    expect(await fetchChanges({ number: 1, login: 'code-infra-renovate[bot]' })).toEqual([]);
+  });
+
+  it('still leaves out a cherry-pick an excluded bot opened', async () => {
+    const changes = await fetchChanges(
+      { number: 1, login: 'renovate[bot]', labels: ['cherry-pick'], body: 'Cherry-pick of #2' },
+      [{ number: 2, login: 'octocat' }],
+    );
+
+    expect(changes).toEqual([]);
   });
 });

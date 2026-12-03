@@ -420,12 +420,14 @@ export async function fetchChangelogChanges({
         return null;
       }
       const { author, openedBy, references } = await authors.fromPullRequest(pull);
-      if (author?.isBot && excluded.has(author.login ?? '')) {
+      const isCreditedCherryPick = references.length > 0;
+      // A cherry-pick shipped because someone chose to backport it, even when the original is a
+      // dependency bump: it is credited to the original's bot author but must not be left out.
+      if (!isCreditedCherryPick && author?.isBot && excluded.has(author.login ?? '')) {
         return null;
       }
       const ownReference = `#${pull.number}`;
       const title = subject.endsWith(`(${ownReference})`) ? subject : pull.title;
-      const isCreditedCherryPick = references.length > 0;
       return {
         title: stripTrailingReferences(title, [ownReference, ...references], isCreditedCherryPick),
         message,
