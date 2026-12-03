@@ -114,7 +114,7 @@ safe-outputs:
     # gh-aw's limit: up to 9 link pull requests (the collect step's limit) and the batch.
     max: 10
     title-prefix: '[code-infra] '
-    labels: ['type: enhancement']
+    labels: ['type: enhancement', 'scope: code-infra']
     draft: true
     # MUI repositories only allow new branches under listed prefixes; their "Disallow new branches"
     # rulesets exempt this one.
