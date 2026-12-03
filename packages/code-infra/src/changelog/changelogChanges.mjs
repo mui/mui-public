@@ -37,6 +37,7 @@ const ASSOCIATIONS = {
 
 const BREAKING_CHANGE_LABELS = ['breaking', 'breaking change'];
 const CHERRY_PICK_LABEL = 'cherry-pick';
+const DEPENDENCIES_LABEL = 'dependencies';
 const COPILOT = 'Copilot';
 
 export const PULL_REFERENCE =
@@ -421,9 +422,14 @@ export async function fetchChangelogChanges({
       }
       const { author, openedBy, references } = await authors.fromPullRequest(pull);
       const isCreditedCherryPick = references.length > 0;
-      // A cherry-pick shipped because someone chose to backport it, even when the original is a
-      // dependency bump: it is credited to the original's bot author but must not be left out.
-      if (!isCreditedCherryPick && author?.isBot && excluded.has(author.login ?? '')) {
+      const isDependencyBump = pull.labels.some((label) => label.name === DEPENDENCIES_LABEL);
+      // A cherry-pick shipped because someone chose to backport it: it is credited to the
+      // original's bot author but must not be left out, unless it is a dependency bump.
+      if (
+        (!isCreditedCherryPick || isDependencyBump) &&
+        author?.isBot &&
+        excluded.has(author.login ?? '')
+      ) {
         return null;
       }
       const ownReference = `#${pull.number}`;

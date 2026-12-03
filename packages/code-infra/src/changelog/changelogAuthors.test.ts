@@ -392,6 +392,34 @@ describe('cherry-picks of excluded bots', () => {
     ]);
   });
 
+  it('leaves out a cherry-pick of a pull request an excluded bot opened when it bumps dependencies', async () => {
+    const changes = await fetchChanges(
+      {
+        number: 1,
+        login: 'github-actions[bot]',
+        labels: ['docs', 'dependencies', 'cherry-pick'],
+        body: 'Cherry-pick of #2',
+      },
+      [{ number: 2, login: 'code-infra-renovate[bot]' }],
+    );
+
+    expect(changes).toEqual([]);
+  });
+
+  it('keeps a cherry-pick of a pull request a person opened when it bumps dependencies', async () => {
+    const changes = await fetchChanges(
+      {
+        number: 1,
+        login: 'github-actions[bot]',
+        labels: ['dependencies', 'cherry-pick'],
+        body: 'Cherry-pick of #2',
+      },
+      [{ number: 2, login: 'octocat' }],
+    );
+
+    expect(changes).toMatchObject([{ author: { login: 'octocat' } }]);
+  });
+
   it('still leaves out a pull request an excluded bot opened', async () => {
     expect(await fetchChanges({ number: 1, login: 'code-infra-renovate[bot]' })).toEqual([]);
   });
