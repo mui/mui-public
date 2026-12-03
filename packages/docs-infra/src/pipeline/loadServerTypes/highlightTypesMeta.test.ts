@@ -86,6 +86,20 @@ function extractText(hast: HastField | Record<string, unknown>): string {
   return getHastTextContent(expectHastRoot(hast));
 }
 
+/** Like `extractText`, but renders `<br>` elements as newlines. */
+function extractTextWithLineBreaks(hast: HastField | Record<string, unknown>): string {
+  const visit = (node: any): string => {
+    if (node.type === 'text') {
+      return node.value;
+    }
+    if (node.type === 'element' && node.tagName === 'br') {
+      return '\n';
+    }
+    return (node.children ?? []).map(visit).join('');
+  };
+  return visit(expectHastRoot(hast));
+}
+
 /** Narrow a HastField (or returnValue union) to HastRoot — throws otherwise. */
 function expectHastRoot(field: HastField | Record<string, unknown>): HastRoot {
   if (typeof field !== 'object' || field === null || !('type' in field) || field.type !== 'root') {
@@ -1492,8 +1506,15 @@ describe('highlightTypesMeta', () => {
       if (component.type === 'component') {
         const prop = component.data.props.children;
 
-        expect(extractText(prop.type)).toContain('\n');
-        expect(JSON.stringify(prop.shortType)).toContain('"tagName":"br"');
+        // type: wrapped by prettier, one union member per line
+        expect(extractText(prop.type)).toBe(
+          '| ((state: Some.Very.Long.State.Name) => React.ReactNode)\n| React.ReactNode\n| null',
+        );
+
+        // shortType: one union member per line, separated by <br> elements
+        expect(extractTextWithLineBreaks(prop.shortType!)).toBe(
+          '| ((state: Some.Very.Long.State.Name) => React.ReactNode) \n|  React.ReactNode \n|  null',
+        );
       }
     });
 
