@@ -422,6 +422,18 @@ describe('pull requests of excluded bots', () => {
     expect(changes).toEqual([]);
   });
 
+  it('keeps a dependency bump an excluded bot opened when someone asked to cherry-pick it', async () => {
+    const changes = await fetchChanges({
+      number: 1,
+      login: 'code-infra-renovate[bot]',
+      labels: ['docs', 'dependencies', 'needs cherry-pick', 'v9.x'],
+    });
+
+    expect(changes).toMatchObject([
+      { pullRequest: { number: 1 }, author: { login: 'code-infra-renovate[bot]', isBot: true } },
+    ]);
+  });
+
   it('keeps a pull request an excluded bot opened without the dependencies label', async () => {
     const changes = await fetchChanges({ number: 1, login: 'renovate[bot]' });
 

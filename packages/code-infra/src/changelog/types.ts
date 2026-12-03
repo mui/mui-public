@@ -179,7 +179,8 @@ export interface FetchChangelogDataOptions {
   /**
    * Bots whose changes are left out, as `app/<slug>` like in GitHub search, or as their login, such
    * as `renovate[bot]`. A pull request is left out when one of them opened it and it has the
-   * `dependencies` label; a commit without a pull request, when one of them authored it.
+   * `dependencies` label but not `needs cherry-pick`; a commit without a pull request, when one of
+   * them authored it.
    * Cherry-picks opened by other bots are kept, credited to the author of the original pull
    * request. Pass `[]` to keep all.
    * @default ['app/renovate', 'app/code-infra-renovate']

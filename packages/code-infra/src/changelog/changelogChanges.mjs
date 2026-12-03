@@ -38,6 +38,7 @@ const ASSOCIATIONS = {
 const BREAKING_CHANGE_LABELS = ['breaking', 'breaking change'];
 const CHERRY_PICK_LABEL = 'cherry-pick';
 const DEPENDENCIES_LABEL = 'dependencies';
+const NEEDS_CHERRY_PICK_LABEL = 'needs cherry-pick';
 const COPILOT = 'Copilot';
 
 export const PULL_REFERENCE =
@@ -417,10 +418,15 @@ export async function fetchChangelogChanges({
 
     const pull = await findPullRequest(sha, subject);
     if (pull) {
-      const isDependencyBump = pull.labels.some((label) => label.name === DEPENDENCIES_LABEL);
+      const labels = pull.labels.map((label) => label.name);
       // Only the opener counts: a cherry-pick is credited to the original's bot author, but it
-      // shipped because someone chose to backport it.
-      if (isDependencyBump && isExcludedAccount(pull.user)) {
+      // shipped because someone chose to backport it. That choice, `needs cherry-pick` on the
+      // original, keeps the original too, so both branches list the change.
+      if (
+        labels.includes(DEPENDENCIES_LABEL) &&
+        !labels.includes(NEEDS_CHERRY_PICK_LABEL) &&
+        isExcludedAccount(pull.user)
+      ) {
         return null;
       }
       const { author, openedBy, references } = await authors.fromPullRequest(pull);
