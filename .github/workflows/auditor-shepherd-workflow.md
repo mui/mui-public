@@ -73,7 +73,7 @@ mcp-servers:
     url: https://mcp.circleci.com/v1/mcp
     headers:
       Authorization: Bearer ${{ secrets.CIRCLECI_READ_TOKEN }}
-    allowed: [get_job, get_job_logs, list_job_tests, list_flaky_tests]
+    allowed: [get_job_logs, list_job_tests, list_flaky_tests]
 network:
   allowed: [defaults, node]
 jobs:
@@ -227,7 +227,13 @@ jobs:
               // that still hasn't reported once the timeout has passed: its CI never ran.
               const failed = checks
                 .filter((check) => check.bucket === 'fail' || check.bucket === 'cancel')
-                .map(({ name, bucket, url }) => ({ name, bucket, url }));
+                .map(({ name, bucket, url }) => ({
+                  name,
+                  bucket,
+                  url,
+                  // The job ID CircleCI's MCP tools take.
+                  circleciJob: url?.match(/^https:\/\/app\.circleci\.com\/workflow\/[\w-]+\/job\/([\w-]+)/)?.[1],
+                }));
               if (Date.now() - Date.parse(commit.committedDate) > timeoutMs) {
                 failed.push(...missing.map((name) => ({ name, bucket: 'missing' })));
               }
@@ -347,9 +353,8 @@ steps:
       # The agent's sandbox mounts the tool cache but not the home directory, where pnpm goes by
       # default. The PATH entry the action adds carries over into the sandbox.
       dest: ${{ runner.tool_cache }}/pnpm
-  # Failure logs of GitHub Actions checks are fetched here, so the agent doesn't spend turns on them;
-  # CircleCI's it reads through the MCP server. The pull request's own diff comes from GitHub: the depth-1 branches don't share
-  # history.
+  # Failure logs of GitHub Actions checks are fetched here, so the agent doesn't spend turns on
+  # them. The pull request's own diff comes from GitHub: the depth-1 branches don't share history.
   - name: Collect the failing pull request
     env:
       GH_TOKEN: ${{ github.token }}
@@ -362,9 +367,9 @@ steps:
       printf '%s\n' "$FAILING" > "$out/failing-pr.json"
       gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
         || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > "$out/pr.diff"
-      jq -r '.failed[] | [.name, .url // ""] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
-        log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
+      jq -r '.failed[] | [.name, .url] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
         if [[ "$url" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
+          log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
           gh run view "${BASH_REMATCH[1]}" --repo "$GITHUB_REPOSITORY" --job "${BASH_REMATCH[2]}" \
               --log-failed 2>/dev/null | tail -n 400 > "$log" || true
         fi
@@ -414,10 +419,10 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
   link: its CI didn't run.
 - `/tmp/gh-aw/agent/pr.diff`: what the pull request changes.
 - `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing GitHub Actions check's failed log.
-  A CircleCI check's log you read with the `circleci` tools: `get_job_logs` takes the job ID at the
-  end of its link (`https://app.circleci.com/workflow/<workflow ID>/job/<job ID>`), and
-  `list_job_tests` lists its failing tests, and `list_flaky_tests` the project's known flaky ones.
-  Reproduce a check that has no log, such as one that never reported.
+  A failing CircleCI check has its job ID as `circleciJob`: read its log with the `circleci` tool
+  `get_job_logs` (`tail_lines: 400`), its failing tests with `list_job_tests`; `list_flaky_tests`
+  lists the project's known flaky ones. Reproduce a check that has no log, such as one that never
+  reported.
 
 ## Find the cause
 
