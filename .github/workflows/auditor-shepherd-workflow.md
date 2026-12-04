@@ -12,6 +12,10 @@ on:
         description: Fix attempts per pull request before it's left to a person.
         type: number
         default: 3
+      check_timeout_minutes:
+        description: Minutes after its last commit before a required check that never reported counts as failing.
+        type: number
+        default: 120
   # Hours without an open auditor pull request stop at this search.
   skip-if-no-match: 'is:pr is:open author:app/code-infra-auditor'
 # One run at a time per repository, so two runs never work on the same pull request.
@@ -82,6 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REVIEWER_TEAM: ${{ inputs.reviewer_team }}
           MAX_ATTEMPTS: ${{ inputs.max_attempts }}
+          CHECK_TIMEOUT_MINUTES: ${{ inputs.check_timeout_minutes }}
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
@@ -100,27 +105,42 @@ jobs:
               return 1
             fi
           }
+          # The checks the base branch's rulesets require. Those not reported yet, such as CircleCI's
+          # before its pipeline starts, are missing from the pull request's checks.
+          required_of() {
+            gh api "repos/$repo/rules/branches/$1" \
+              --jq '[.[] | select(.type == "required_status_checks")
+                | .parameters.required_status_checks[].context] | unique'
+          }
           gh pr list --repo "$repo" --state open --author app/code-infra-auditor \
-              --limit 100 --json number,isDraft,headRefName,headRefOid,createdAt,comments,commits \
+              --limit 100 --json number,isDraft,baseRefName,headRefName,headRefOid,createdAt,comments \
             | jq -c 'sort_by(.createdAt)[]' \
             | while IFS= read -r pr; do
                 checks=$(checks_of "$(jq -r .number <<< "$pr")")
-                jq -c --argjson checks "$checks" '. + {checks: $checks}' <<< "$pr"
+                required=$(required_of "$(jq -r .baseRefName <<< "$pr")")
+                pushed=$(gh api "repos/$repo/commits/$(jq -r .headRefOid <<< "$pr")" --jq .commit.committer.date)
+                jq -c --argjson checks "$checks" --argjson required "$required" --arg pushed "$pushed" \
+                  '. + {checks: $checks, required: $required, pushed: $pushed}' <<< "$pr"
               done \
-            | jq -s --argjson max "$MAX_ATTEMPTS" --argjson now "$(date +%s)" '
+            | jq -s --argjson max "$MAX_ATTEMPTS" --argjson timeout "$CHECK_TIMEOUT_MINUTES" \
+                --argjson now "$(date +%s)" '
                 # A cancelled check blocks the pull request like a failing one.
                 def blocking: .bucket == "fail" or .bucket == "cancel";
                 # The record job comments once per fix attempt, naming the commit.
                 def attempted: [.comments[] | select(.author.login == "github-actions")
                   | .body | scan("auditor-shepherd: ([0-9a-f]{40})") | .[0]] | unique;
-                # Checks from outside GitHub Actions, such as CircleCI's, only report once their
-                # pipeline starts, a few minutes after a push.
-                def settled: $now - (.commits[-1].committedDate | fromdate) > 900;
+                # Required checks not reported yet. Once the last commit is older than the timeout,
+                # they block the pull request too: their CI never ran.
+                def missing: [.checks[].name] as $names
+                  | [.required[] | select(. as $name | $names | index($name) | not)];
+                def timed_out: $now - (.pushed | fromdate) > $timeout * 60;
+                def failed: [.checks[] | select(blocking) | {name, bucket, url: .link}]
+                  + if timed_out then [missing[] | {name: ., bucket: "missing"}] else [] end;
                 def status:
                   if (.checks | length > 0) and all(.checks[]; .bucket == "pass" or .bucket == "skipping")
-                    and settled then
+                    and (missing | length == 0) then
                     (if .isDraft then "passing draft" else "passing" end)
-                  elif any(.checks[]; blocking) then
+                  elif failed | length > 0 then
                     (.headRefOid as $sha
                       | if attempted | index($sha) != null then "tried"
                         elif (attempted | length) >= $max then "exhausted"
@@ -139,7 +159,7 @@ jobs:
                     ready: [.[] | select(.status == "passing draft") | .number],
                     failing: (first(.[] | select(.status == "fixable")
                       | {number, branch: .headRefName, sha: .headRefOid,
-                         failed: [.checks[] | select(blocking) | {name, bucket, url: .link}]}) // null),
+                         failed: failed}) // null),
                     log: [.[] | "#\(.number): \($messages[.status])"]
                   }' > decisions.json
           jq -r '.log[]' decisions.json
@@ -277,7 +297,8 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
 
 - `/tmp/gh-aw/agent/failing-pr.json`: the pull request's `number`, `branch` (fetched locally,
   without history), head commit `sha`, and its failing or cancelled checks (`failed`), with their
-  names, `bucket` and links.
+  names, `bucket` and links. A required check that never reported has `bucket` `missing` and no
+  link: its CI didn't run.
 - `/tmp/gh-aw/agent/pr.diff`: what the pull request changes.
 - `/tmp/gh-aw/agent/logs/`: the failed log of each failing GitHub Actions check. Other checks, such
   as CircleCI jobs, have no log here: reproduce them.
