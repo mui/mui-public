@@ -106,8 +106,8 @@ jobs:
             const maxAttempts = Number(process.env.MAX_ATTEMPTS);
             const timeoutMs = Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000;
 
-            // The auditors' open pull requests, each with its latest commit's checks and the comments
-            // that record fix attempts.
+            // The auditors' open pull requests, each with its latest commit's checks and the commits
+            // whose `auditor-shepherd` status records a fix attempt.
             const { search } = await github.graphql(
               `query ($search: String!) {
                 search(query: $search, type: ISSUE, first: 50) {
@@ -120,7 +120,10 @@ jobs:
                       baseRefName
                       headRefName
                       headRefOid
-                      comments(last: 100) { nodes { author { login } body } }
+                      attempts: commits(last: 100) { nodes { commit {
+                        oid
+                        status { context(name: "auditor-shepherd") { state } }
+                      } } }
                       commits(last: 1) { nodes { commit {
                         committedDate
                         statusCheckRollup { contexts(first: 100) { nodes {
@@ -156,6 +159,10 @@ jobs:
             function checksOf(commit) {
               const latest = new Map();
               for (const context of commit.statusCheckRollup?.contexts.nodes ?? []) {
+                // The shepherd's own record of a fix attempt.
+                if (context.context === 'auditor-shepherd') {
+                  continue;
+                }
                 const check =
                   context.__typename === 'CheckRun'
                     ? {
@@ -195,18 +202,13 @@ jobs:
               return requiredByBase.get(base);
             }
 
-            // The commits the record job's comments name, one per fix attempt.
+            // The commits the record job marked with an `auditor-shepherd` status, one per fix attempt.
             function attemptedCommitsOf(pullRequest) {
-              const attempted = new Set();
-              for (const comment of pullRequest.comments.nodes) {
-                if (comment.author?.login !== 'github-actions') {
-                  continue;
-                }
-                for (const match of comment.body.matchAll(/auditor-shepherd: ([0-9a-f]{40})/g)) {
-                  attempted.add(match[1]);
-                }
-              }
-              return attempted;
+              return new Set(
+                pullRequest.attempts.nodes
+                  .filter(({ commit }) => commit.status?.context)
+                  .map(({ commit }) => commit.oid),
+              );
             }
 
             async function decide(pullRequest) {
@@ -316,36 +318,25 @@ jobs:
   # Records the attempt once the agent job ran, whatever its outcome, so a run skipped before it (by
   # the daily AI credit limit, for one) leaves the commit to a later run. A failure in its setup
   # steps counts too: an agent that fails without output would otherwise be retried every hour. A
-  # comment, as auditors rewrite their pull requests' descriptions; earlier ones are hidden as
-  # outdated.
+  # commit status rather than a comment: it links the run from the pull request's checks without
+  # notifying anyone, and auditors rewrite their pull requests' descriptions.
   record_attempt:
     needs: [shepherd, agent, detection]
     detection-gate: status-only
     if: always() && needs.agent.result != 'skipped'
     runs-on: ubuntu-slim
     permissions:
-      issues: write
-      pull-requests: write
+      statuses: write
     steps:
       - name: Record the fix attempt
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ needs.shepherd.outputs.number }}
           SHA: ${{ needs.shepherd.outputs.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          set -euo pipefail
-          gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json comments --jq '.comments[]
-              | select(.author.login == "github-actions" and (.body | contains("auditor-shepherd: "))
-                and (.isMinimized | not)) | .id' \
-            | while IFS= read -r id; do
-                gh api graphql -f id="$id" -f query='mutation($id: ID!) {
-                  minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { clientMutationId } }' \
-                  > /dev/null
-              done
-          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$(printf \
-            'The auditor shepherd [looked into the failing checks](%s) of %s.\n\n<!-- auditor-shepherd: %s -->' \
-            "$RUN_URL" "$SHA" "$SHA")"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=auditor-shepherd \
+            -f description='The auditor shepherd looked into the failing checks' -f target_url="$RUN_URL" \
+            --silent
 steps:
   - name: Set up pnpm
     uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -378,6 +369,9 @@ steps:
       find "$out/logs" -type f -empty -delete
       ls "$out/logs"
 safe-outputs:
+  # No run-status comments, such as one per pushed commit: the agent only comments when a person
+  # needs to act.
+  activation-comments: false
   # The jobs that publish the outputs use the Code Infra - Auditor App: pushes with GITHUB_TOKEN
   # don't trigger GitHub Actions, and MUI repositories require Actions checks.
   github-app:
@@ -450,14 +444,15 @@ checks, add suppression comments, or edit CI configuration. When a change can't 
 that, revert that part of the pull request instead and say so. Rerun the failing command to confirm
 it passes, and Prettier on the files you changed.
 
-Commit on the branch, then call `push_to_pull_request_branch`. Keep every commit already on the
-branch.
+Commit on the branch, with a message that says what failed and how you fixed it, then call
+`push_to_pull_request_branch`. Keep every commit already on the branch.
 
 ## Report
 
-Call `add_comment`: per check, what failed and why, and what you changed or why you
-changed nothing. When nothing was caused by the pull request, still report, so a person can rerun
-or look into it, and don't push.
+Call `add_comment` only when a person needs to act: a failure the pull request didn't cause (don't
+push then, so a person can rerun or look into it), one you couldn't fix, or a part you reverted.
+Per check, say what failed, why, and what you did. A fix that needed no judgment, such as a lint
+error, gets no comment: its commit message is the record.
 
 ## Guardrails
 
