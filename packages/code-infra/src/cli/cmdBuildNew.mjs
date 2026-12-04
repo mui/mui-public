@@ -420,6 +420,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
           dtsExportsPlugin(),
           // https://github.com/sxzz/rolldown-plugin-dts/issues/300
           dtsNamespacesPlugin(),
+          // https://github.com/sxzz/rolldown-plugin-dts/issues/395
           dtsLibReferencesPlugin(),
           options.plugins,
         ],

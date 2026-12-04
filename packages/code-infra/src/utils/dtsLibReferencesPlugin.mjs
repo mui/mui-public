@@ -9,7 +9,7 @@ const LIB_REFERENCE = /^\/\s*<reference\s+lib\s*=/;
 /**
  * rolldown-plugin-dts drops `/// <reference lib="…" />` directives above imports and re-exports.
  * This moves each to the top of its module's declarations, as tsc emits it. Remove this plugin
- * once rolldown-plugin-dts keeps them.
+ * once rolldown-plugin-dts keeps them: https://github.com/sxzz/rolldown-plugin-dts/issues/395
  * @returns {import('tsdown').Rolldown.Plugin}
  */
 export function dtsLibReferencesPlugin() {
