@@ -82,100 +82,210 @@ jobs:
     steps:
       - name: Mark passing pull requests ready, pick a failing one
         id: scan
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          GH_TOKEN: ${{ github.token }}
           REVIEWER_TEAM: ${{ inputs.reviewer_team }}
           MAX_ATTEMPTS: ${{ inputs.max_attempts }}
           CHECK_TIMEOUT_MINUTES: ${{ inputs.check_timeout_minutes }}
-        run: |
-          set -euo pipefail
-          repo="$GITHUB_REPOSITORY"
-          errors=$(mktemp)
-          # Every check of a pull request, the latest run of each. gh exits non-zero while one fails or is
-          # pending; only output that isn't JSON is an error, except before any check has reported.
-          checks_of() {
-            local checks
-            checks=$(gh pr checks "$1" --repo "$repo" --json name,bucket,link 2> "$errors") || true
-            if jq -e 'type == "array"' <<< "$checks" > /dev/null 2>&1; then
-              printf '%s' "$checks"
-            elif grep -q 'no checks reported' "$errors"; then
-              printf '[]'
-            else
-              cat "$errors" >&2
-              return 1
-            fi
-          }
-          # The checks the base branch's rulesets require. Those not reported yet, such as CircleCI's
-          # before its pipeline starts, are missing from the pull request's checks.
-          required_of() {
-            gh api "repos/$repo/rules/branches/$1" \
-              --jq '[.[] | select(.type == "required_status_checks")
-                | .parameters.required_status_checks[].context] | unique'
-          }
-          gh pr list --repo "$repo" --state open --author app/code-infra-auditor \
-              --limit 100 --json number,isDraft,baseRefName,headRefName,headRefOid,createdAt,comments \
-            | jq -c 'sort_by(.createdAt)[]' \
-            | while IFS= read -r pr; do
-                checks=$(checks_of "$(jq -r .number <<< "$pr")")
-                required=$(required_of "$(jq -r .baseRefName <<< "$pr")")
-                pushed=$(gh api "repos/$repo/commits/$(jq -r .headRefOid <<< "$pr")" --jq .commit.committer.date)
-                jq -c --argjson checks "$checks" --argjson required "$required" --arg pushed "$pushed" \
-                  '. + {checks: $checks, required: $required, pushed: $pushed}' <<< "$pr"
-              done \
-            | jq -s --argjson max "$MAX_ATTEMPTS" --argjson timeout "$CHECK_TIMEOUT_MINUTES" \
-                --argjson now "$(date +%s)" '
-                # A cancelled check blocks the pull request like a failing one.
-                def blocking: .bucket == "fail" or .bucket == "cancel";
-                # The record job comments once per fix attempt, naming the commit.
-                def attempted: [.comments[] | select(.author.login == "github-actions")
-                  | .body | scan("auditor-shepherd: ([0-9a-f]{40})") | .[0]] | unique;
-                # Required checks not reported yet. Once the last commit is older than the timeout,
-                # they block the pull request too: their CI never ran.
-                def missing: [.checks[].name] as $names
-                  | [.required[] | select(. as $name | $names | index($name) | not)];
-                def timed_out: $now - (.pushed | fromdate) > $timeout * 60;
-                def failed: [.checks[] | select(blocking) | {name, bucket, url: .link}]
-                  + if timed_out then [missing[] | {name: ., bucket: "missing"}] else [] end;
-                def status:
-                  if (.checks | length > 0) and all(.checks[]; .bucket == "pass" or .bucket == "skipping")
-                    and (missing | length == 0) then
-                    (if .isDraft then "passing draft" else "passing" end)
-                  elif failed | length > 0 then
-                    (.headRefOid as $sha
-                      | if attempted | index($sha) != null then "tried"
-                        elif (attempted | length) >= $max then "exhausted"
-                        else "fixable" end)
-                  else "pending" end;
-                {
-                  "passing draft": "checks pass, marking it ready",
-                  passing: "ready, checks pass",
-                  tried: "checks fail, already attempted at this commit",
-                  exhausted: "checks fail, out of fix attempts",
-                  fixable: "checks fail",
-                  pending: "checks pending"
-                } as $messages
-                | map(. + {status: status})
-                | {
-                    ready: [.[] | select(.status == "passing draft") | .number],
-                    failing: (first(.[] | select(.status == "fixable")
-                      | {number, branch: .headRefName, sha: .headRefOid,
-                         failed: failed}) // null),
-                    log: [.[] | "#\(.number): \($messages[.status])"]
-                  }' > decisions.json
-          jq -r '.log[]' decisions.json
-          for number in $(jq -r '.ready[]' decisions.json); do
-            gh pr ready "$number" --repo "$repo" || { echo "::warning::Couldn't mark #$number ready"; continue; }
-            # Code owners are requested when a pull request becomes ready; the team may not be requestable
-            # with this token, which doesn't fail the run.
-            gh pr edit "$number" --repo "$repo" --add-reviewer "mui/$REVIEWER_TEAM" \
-              || echo "::warning::Couldn't request a review from mui/$REVIEWER_TEAM on #$number"
-          done
-          failing=$(jq -c '.failing // empty' decisions.json)
-          if [ -n "$failing" ]; then
-            echo "#$(jq -r .number <<< "$failing"): handing it to the agent"
-            jq -r '"number=\(.number)\nsha=\(.sha)"' <<< "$failing" >> "$GITHUB_OUTPUT"
-          fi
-          echo "failing=$failing" >> "$GITHUB_OUTPUT"
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const maxAttempts = Number(process.env.MAX_ATTEMPTS);
+            const timeoutMs = Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000;
+
+            // The auditors' open pull requests, each with its latest commit's checks and the comments
+            // that record fix attempts.
+            const { search } = await github.graphql(
+              `query ($search: String!) {
+                search(query: $search, type: ISSUE, first: 50) {
+                  nodes {
+                    ... on PullRequest {
+                      id
+                      number
+                      isDraft
+                      createdAt
+                      baseRefName
+                      headRefName
+                      headRefOid
+                      comments(last: 100) { nodes { author { login } body } }
+                      commits(last: 1) { nodes { commit {
+                        committedDate
+                        statusCheckRollup { contexts(first: 100) { nodes {
+                          __typename
+                          ... on CheckRun { name status conclusion startedAt detailsUrl }
+                          ... on StatusContext { context state createdAt targetUrl }
+                        } } }
+                      } } }
+                    }
+                  }
+                }
+              }`,
+              { search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor` },
+            );
+
+            // The buckets `gh pr checks` uses; any other state is pending.
+            const buckets = {
+              SUCCESS: 'pass',
+              SKIPPED: 'skipping',
+              NEUTRAL: 'skipping',
+              CANCELLED: 'cancel',
+              ...Object.fromEntries(
+                ['FAILURE', 'ERROR', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].map((state) => [state, 'fail']),
+              ),
+            };
+            const bucketOf = (state) => buckets[state] ?? 'pending';
+
+            // Check runs and commit statuses alike, the latest of each name. A run that hasn't
+            // started yet is the latest.
+            function checksOf(commit) {
+              const latest = new Map();
+              for (const context of commit.statusCheckRollup?.contexts.nodes ?? []) {
+                const check =
+                  context.__typename === 'CheckRun'
+                    ? {
+                        name: context.name,
+                        bucket: bucketOf(
+                          context.status === 'COMPLETED' ? context.conclusion : context.status,
+                        ),
+                        url: context.detailsUrl,
+                        at: context.startedAt ?? '9999',
+                      }
+                    : {
+                        name: context.context,
+                        bucket: bucketOf(context.state),
+                        url: context.targetUrl,
+                        at: context.createdAt,
+                      };
+                if (!latest.has(check.name) || check.at > latest.get(check.name).at) {
+                  latest.set(check.name, check);
+                }
+              }
+              return [...latest.values()];
+            }
+
+            // The checks the base branch's rulesets require. One not reported yet, such as CircleCI's
+            // before its pipeline starts, is missing from the pull request's checks.
+            const requiredByBase = new Map();
+            async function requiredChecksOf(base) {
+              if (!requiredByBase.has(base)) {
+                const rules = await github.paginate('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
+                  owner,
+                  repo,
+                  branch: base,
+                });
+                const required = rules
+                  .filter((rule) => rule.type === 'required_status_checks')
+                  .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context));
+                requiredByBase.set(base, new Set(required));
+              }
+              return requiredByBase.get(base);
+            }
+
+            // The commits the record job's comments name, one per fix attempt.
+            function attemptedCommitsOf(pullRequest) {
+              const attempted = new Set();
+              for (const comment of pullRequest.comments.nodes) {
+                if (comment.author?.login !== 'github-actions') {
+                  continue;
+                }
+                for (const match of comment.body.matchAll(/auditor-shepherd: ([0-9a-f]{40})/g)) {
+                  attempted.add(match[1]);
+                }
+              }
+              return attempted;
+            }
+
+            async function decide(pullRequest) {
+              const commit = pullRequest.commits.nodes[0].commit;
+              const checks = checksOf(commit);
+              const reported = new Set(checks.map((check) => check.name));
+              const missing = [...(await requiredChecksOf(pullRequest.baseRefName))].filter(
+                (name) => !reported.has(name),
+              );
+              if (
+                checks.length > 0 &&
+                missing.length === 0 &&
+                checks.every((check) => check.bucket === 'pass' || check.bucket === 'skipping')
+              ) {
+                return { status: pullRequest.isDraft ? 'passing draft' : 'passing' };
+              }
+              // A cancelled check blocks the pull request like a failing one. So does a required check
+              // that still hasn't reported once the timeout has passed: its CI never ran.
+              const failed = checks
+                .filter((check) => check.bucket === 'fail' || check.bucket === 'cancel')
+                .map(({ name, bucket, url }) => ({ name, bucket, url }));
+              if (Date.now() - Date.parse(commit.committedDate) > timeoutMs) {
+                failed.push(...missing.map((name) => ({ name, bucket: 'missing' })));
+              }
+              if (failed.length === 0) {
+                return { status: 'pending' };
+              }
+              const attempted = attemptedCommitsOf(pullRequest);
+              if (attempted.has(pullRequest.headRefOid)) {
+                return { status: 'tried' };
+              }
+              if (attempted.size >= maxAttempts) {
+                return { status: 'exhausted' };
+              }
+              return { status: 'fixable', failed };
+            }
+
+            const messages = {
+              'passing draft': 'checks pass, marking it ready',
+              passing: 'ready, checks pass',
+              tried: 'checks fail, already attempted at this commit',
+              exhausted: 'checks fail, out of fix attempts',
+              fixable: 'checks fail',
+              pending: 'checks pending',
+            };
+            let failing = null;
+            const pullRequests = search.nodes.sort((left, right) =>
+              left.createdAt.localeCompare(right.createdAt),
+            );
+            for (const pullRequest of pullRequests) {
+              const { status, failed } = await decide(pullRequest);
+              core.info(`#${pullRequest.number}: ${messages[status]}`);
+              if (status === 'passing draft') {
+                try {
+                  await github.graphql(
+                    `mutation ($id: ID!) {
+                      markPullRequestReadyForReview(input: { pullRequestId: $id }) { clientMutationId }
+                    }`,
+                    { id: pullRequest.id },
+                  );
+                } catch (error) {
+                  core.warning(`Couldn't mark #${pullRequest.number} ready: ${error.message}`);
+                  continue;
+                }
+                // Code owners are requested when a pull request becomes ready; the team may not be
+                // requestable with this token, which doesn't fail the run.
+                try {
+                  await github.rest.pulls.requestReviewers({
+                    owner,
+                    repo,
+                    pull_number: pullRequest.number,
+                    team_reviewers: [process.env.REVIEWER_TEAM],
+                  });
+                } catch {
+                  core.warning(
+                    `Couldn't request a review from mui/${process.env.REVIEWER_TEAM} on #${pullRequest.number}`,
+                  );
+                }
+              } else if (status === 'fixable' && !failing) {
+                failing = {
+                  number: pullRequest.number,
+                  branch: pullRequest.headRefName,
+                  sha: pullRequest.headRefOid,
+                  failed,
+                };
+              }
+            }
+            if (failing) {
+              core.info(`#${failing.number}: handing it to the agent`);
+              core.setOutput('number', failing.number);
+              core.setOutput('sha', failing.sha);
+            }
+            core.setOutput('failing', failing ? JSON.stringify(failing) : '');
   # The rest of the workflow, the agent's included, only runs for a failing pull request.
   activation:
     needs: [shepherd]
