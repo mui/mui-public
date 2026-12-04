@@ -109,6 +109,12 @@ The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.m
 
 Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site Audit `project_id` and the site paths they build (`include_paths`, `exclude_paths`). It needs the same setup as the Dependabot fix workflow, plus an `AHREFS_API_KEY` secret in the `code-infra-auditor` environment, which the caller passes along. Each run costs about 550 Ahrefs API units. After editing it, recompile it with `gh aw compile ahrefs-audit-workflow`.
 
+### Auditor shepherd
+
+The auditors open their pull requests as drafts, as the Code Infra - Auditor App. The reusable [auditor shepherd](./.github/workflows/auditor-shepherd-workflow.md) looks after the App's pull requests: a plain job marks a draft ready and requests a review once every check the branch's rulesets require has reported and all its checks pass, and when one fails or is cancelled, an agent reproduces the failure, and fixes what the pull request's own changes caused. It comments only when a person needs to act, such as on a failure the pull request didn't cause; each attempt is an `auditor-shepherd` commit status linking the run. A required check that hasn't reported two hours after the last commit (`check_timeout_minutes`) counts as failing. The agent only runs when a pull request fails, once per commit and three times per pull request at most (`max_attempts`).
+
+Repositories call its compiled `auditor-shepherd-workflow.lock.yml` hourly, like [mui-public does](./.github/workflows/auditor-shepherd.yml), with the team to request reviews from (`reviewer_team`). It needs the same setup as the Dependabot fix workflow, plus a `CIRCLECI_READ_TOKEN` secret in the `code-infra-auditor` environment: a read-only CircleCI personal API token, for the agent to read CircleCI's failure logs. After editing it, recompile it with `gh aw compile auditor-shepherd-workflow`.
+
 ## Versioning
 
 Steps:
