@@ -52,33 +52,39 @@ export async function generateDeployPreviewReport(
   const [owner, repoSegment] = repo.split('/');
   const octokit = getOctokit();
 
-  const docLinksByUrl = new Map<string, string>(); // full URL (including fragment) -> first matching filename
-  for (let page = 1; docLinksByUrl.size < MAX_DOC_LINKS; page += 1) {
-    // eslint-disable-next-line no-await-in-loop -- Stop fetching as soon as the comment is full.
-    const { data: files } = await octokit.pulls.listFiles({
-      owner,
-      repo: repoSegment,
-      pull_number: prNumber,
-      per_page: 100,
-      page,
-    });
+  // Page URL without the fragment -> full URL -> first matching filename.
+  const linksByPage = new Map<string, Map<string, string>>();
+  const filePages = octokit.paginate.iterator(octokit.rest.pulls.listFiles, {
+    owner,
+    repo: repoSegment,
+    pull_number: prNumber,
+    per_page: 100,
+  });
+  for await (const { data: files } of filePages) {
     for (const file of files) {
       const docPath = file.status === 'removed' ? null : formatDocPath(file.filename);
       if (docPath) {
-        const url = new URL(docPath, previewUrl).toString();
-        if (!docLinksByUrl.has(url)) {
-          docLinksByUrl.set(url, file.filename);
+        const url = new URL(docPath, previewUrl).href;
+        const pageUrl = url.split('#')[0];
+        const pageLinks = linksByPage.get(pageUrl) ?? new Map<string, string>();
+        if (!pageLinks.has(url)) {
+          pageLinks.set(url, file.filename);
         }
-        if (docLinksByUrl.size === MAX_DOC_LINKS) {
-          break;
-        }
+        linksByPage.set(pageUrl, pageLinks);
       }
     }
-    if (files.length < 100) {
+    if (linksByPage.size >= MAX_DOC_LINKS) {
       break;
     }
   }
-  const docLinks = [...docLinksByUrl].map(([url, filePath]) => ({ filePath, url }));
+  // Link each page once before a second fragment of the same page.
+  const linksPerPage = [...linksByPage.values()].map((pageLinks) => [...pageLinks]);
+  const docLinks = [
+    ...linksPerPage.map(([firstLink]) => firstLink),
+    ...linksPerPage.flatMap(([, ...otherLinks]) => otherLinks),
+  ]
+    .slice(0, MAX_DOC_LINKS)
+    .map(([url, filePath]) => ({ filePath, url }));
 
   let markdown = `## ${DEPLOY_PREVIEW_SECTION_TITLE}\n\n`;
 

@@ -17,6 +17,7 @@ import { DASHBOARD_ORIGIN, repositories } from '@/constants';
 import { repoSchema } from '@/lib/ciReports/schemas';
 
 const syncPrCommentSchema = z.object({
+  /** Set by the post-deploy job: the PR comes from its verified `pull/<number>/head` ref. */
   deployPreview: z.boolean().optional(),
   repo: repoSchema.optional(),
 });
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!pr || pr.state !== 'open') {
-    // No PR found for this branch — not an error, just nothing to do
+    // No open PR for this build — not an error, just nothing to do
     return NextResponse.json({ success: true, skipped: true });
   }
 

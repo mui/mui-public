@@ -36,7 +36,7 @@ export async function getPreviewRouteFormatter(manifestUrl: URL, commitSha: stri
     return (filePath: string) => {
       const route = manifest.data.routes[filePath];
       // The manifest is PR-controlled. Only sign links into this preview.
-      if (typeof route !== 'string' || !route.startsWith(pagePrefix) || /[\\\s]/.test(route)) {
+      if (typeof route !== 'string' || !route.startsWith(pagePrefix)) {
         return null;
       }
       const target = new URL(route, manifestUrl);

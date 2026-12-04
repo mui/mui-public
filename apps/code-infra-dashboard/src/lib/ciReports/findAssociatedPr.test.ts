@@ -6,45 +6,39 @@ import type { OidcVerificationResult } from './oidcAuth';
 
 afterEach(() => vi.restoreAllMocks());
 
-it.each([
-  ['mui/mui-x', true, 'refs/heads/pull/42/head'],
-  ['contributor/mui-x', false, 'refs/pull/42/head'],
-])('resolves a deployed preview checkout from %s', async (sourceRepo, isTrusted, ref) => {
-  const claims: OidcVerificationResult = {
-    provider: 'circleci',
-    sourceRepo,
-    isTrusted,
-    ref,
-    branch: null,
-    rawClaims: {},
-  };
+function untrustedBuild(sourceRepo: string, ref: string): OidcVerificationResult {
+  return { provider: 'circleci', sourceRepo, isTrusted: false, ref, branch: null, rawClaims: {} };
+}
+
+function mockPullRequest(headRepo: string) {
   const fetchPr = vi
     .fn()
-    .mockResolvedValue(
-      Response.json({ number: 42, head: { repo: { full_name: 'contributor/mui-x' } } }),
-    );
+    .mockResolvedValue(Response.json({ number: 42, head: { repo: { full_name: headRepo } } }));
   vi.spyOn(github, 'getOctokit').mockReturnValue(new Octokit({ request: { fetch: fetchPr } }));
-  const options = { targetRepo: 'mui/mui-x', includePreviewRef: true };
-  expect((await findAssociatedPr(claims, options))?.number).toBe(42);
+  return fetchPr;
+}
+
+it('reads the PR of the post-deploy job from its own repo, also with a fork head', async () => {
+  const fetchPr = mockPullRequest('contributor/mui-x');
+  const pr = await findAssociatedPr(untrustedBuild('mui/mui-x', 'refs/heads/pull/42/head'), {
+    targetRepo: 'mui/material-ui',
+    includePreviewRef: true,
+  });
+  expect(pr?.number).toBe(42);
   expect(fetchPr.mock.calls[0][0]).toBe('https://api.github.com/repos/mui/mui-x/pulls/42');
 });
 
-it('checks the head repository of a fork preview', async () => {
-  const fetchPr = vi
-    .fn()
-    .mockResolvedValue(Response.json({ head: { repo: { full_name: 'another/mui-x' } } }));
-  vi.spyOn(github, 'getOctokit').mockReturnValue(new Octokit({ request: { fetch: fetchPr } }));
-  await expect(
-    findAssociatedPr(
-      {
-        provider: 'circleci',
-        sourceRepo: 'contributor/mui-x',
-        isTrusted: false,
-        ref: 'refs/heads/pull/42/head',
-        branch: null,
-        rawClaims: {},
-      },
-      { targetRepo: 'mui/mui-x', includePreviewRef: true },
-    ),
-  ).rejects.toThrow('does not match');
+it('ignores the post-deploy checkout without includePreviewRef', async () => {
+  mockPullRequest('contributor/mui-x');
+  const build = untrustedBuild('mui/mui-x', 'refs/heads/pull/42/head');
+  expect(await findAssociatedPr(build, { targetRepo: 'mui/mui-x' })).toBeNull();
+});
+
+it.each([
+  ['a fork build', 'contributor/mui-x', { targetRepo: 'mui/mui-x', includePreviewRef: true }],
+  ['an upload from a mui org pull request ref', 'mui/mui-x', { targetRepo: 'mui/mui-x' }],
+])('checks the head repository of %s', async (name, sourceRepo, options) => {
+  mockPullRequest('another/mui-x');
+  const build = untrustedBuild(sourceRepo, 'refs/heads/pull/42');
+  await expect(findAssociatedPr(build, options)).rejects.toThrow('does not match');
 });
