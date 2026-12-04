@@ -69,7 +69,7 @@ jobs:
   shepherd:
     needs: [pre_activation]
     if: needs.pre_activation.outputs.activated == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       checks: read
       statuses: read
@@ -112,7 +112,7 @@ jobs:
                         committedDate
                         statusCheckRollup { contexts(first: 100) { nodes {
                           __typename
-                          ... on CheckRun { name status conclusion startedAt detailsUrl }
+                          ... on CheckRun { name conclusion startedAt detailsUrl }
                           ... on StatusContext { context state createdAt targetUrl }
                         } } }
                       } } }
@@ -123,15 +123,18 @@ jobs:
               { search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor` },
             );
 
-            // The buckets `gh pr checks` uses; any other state is pending.
+            // A check's conclusion or state; any other, such as a check run without a conclusion yet,
+            // is pending. A skipped check passes.
             const buckets = {
               SUCCESS: 'pass',
-              SKIPPED: 'skipping',
-              NEUTRAL: 'skipping',
+              SKIPPED: 'pass',
+              NEUTRAL: 'pass',
               CANCELLED: 'cancel',
-              ...Object.fromEntries(
-                ['FAILURE', 'ERROR', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].map((state) => [state, 'fail']),
-              ),
+              FAILURE: 'fail',
+              ERROR: 'fail',
+              TIMED_OUT: 'fail',
+              ACTION_REQUIRED: 'fail',
+              STARTUP_FAILURE: 'fail',
             };
             const bucketOf = (state) => buckets[state] ?? 'pending';
 
@@ -144,9 +147,7 @@ jobs:
                   context.__typename === 'CheckRun'
                     ? {
                         name: context.name,
-                        bucket: bucketOf(
-                          context.status === 'COMPLETED' ? context.conclusion : context.status,
-                        ),
+                        bucket: bucketOf(context.conclusion),
                         url: context.detailsUrl,
                         at: context.startedAt ?? '9999',
                       }
@@ -205,7 +206,7 @@ jobs:
               if (
                 checks.length > 0 &&
                 missing.length === 0 &&
-                checks.every((check) => check.bucket === 'pass' || check.bucket === 'skipping')
+                checks.every((check) => check.bucket === 'pass')
               ) {
                 return { status: pullRequest.isDraft ? 'passing draft' : 'passing' };
               }
@@ -301,9 +302,8 @@ jobs:
   record_attempt:
     needs: [shepherd, agent, detection]
     detection-gate: status-only
-    # The agent only runs for a failing pull request.
     if: always() && needs.agent.result != 'skipped'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       issues: write
       pull-requests: write
@@ -334,13 +334,6 @@ steps:
       # The agent's sandbox mounts the tool cache but not the home directory, where pnpm goes by
       # default. The PATH entry the action adds carries over into the sandbox.
       dest: ${{ runner.tool_cache }}/pnpm
-  - name: Set up Node.js
-    uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-    with:
-      node-version-file: package.json
-      # The agent runs pnpm in this job; don't let it modify dependency caches that later
-      # workflows might restore.
-      package-manager-cache: false
   # Failure logs of GitHub Actions checks are fetched here, so the agent doesn't spend turns on them;
   # CircleCI's it can't reach, and reproduces. The pull request's own diff comes from GitHub: the
   # depth-1 branches don't share history.
@@ -348,13 +341,13 @@ steps:
     env:
       GH_TOKEN: ${{ github.token }}
       FAILING: ${{ needs.shepherd.outputs.failing }}
+      NUMBER: ${{ needs.shepherd.outputs.number }}
     run: |
       set -euo pipefail
       out=/tmp/gh-aw/agent
       mkdir -p "$out/logs"
       printf '%s\n' "$FAILING" > "$out/failing-pr.json"
-      number=$(jq -r .number "$out/failing-pr.json")
-      gh pr diff "$number" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
+      gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
         || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > "$out/pr.diff"
       jq -r '.failed[] | [.name, .url] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
         if [[ "$url" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then

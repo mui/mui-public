@@ -1,5 +1,5 @@
-# gh-aw-metadata: {"schema_version":"v4","frontmatter_hash":"059e723500144654b6ca79d1b8671e47fbaf662c7771d17753ea20b12e6399a4","body_hash":"484b3bfab31615015aeae68a5f0e4f8a6bc1d44ca835cf6c386d60532376cda6","compiler_version":"v1.4.6","strict":true,"agent_id":"claude","agent_model":"claude-opus-5-5","engine_versions":{"claude":"2.1.332"}}
-# gh-aw-manifest: {"version":1,"secrets":["CODE_INFRA_AUDITOR_CLIENT_ID","CODE_INFRA_AUDITOR_PRIVATE_KEY","COPILOT_GITHUB_TOKEN","GH_AW_CI_TRIGGER_TOKEN","GH_AW_DEFAULT_OTLP_ENDPOINT","GH_AW_DEFAULT_OTLP_HEADERS","GH_AW_GITHUB_MCP_SERVER_TOKEN","GH_AW_GITHUB_TOKEN","GITHUB_TOKEN"],"actions":[{"repo":"actions/checkout","sha":"3d3c42e5aac5ba805825da76410c181273ba90b1","version":"v7.0.1"},{"repo":"actions/create-github-app-token","sha":"f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc","version":"v3.4.0"},{"repo":"actions/download-artifact","sha":"9000827ccba6bdab643e8b6fd33ac0654aef8333","version":"v8.0.2"},{"repo":"actions/github-script","sha":"3a2844b7e9c422d3c10d287c895573f7108da1b3","version":"v9.0.0"},{"repo":"actions/setup-node","sha":"8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce","version":"v7.2.0"},{"repo":"actions/setup-node","sha":"949feb2413d6458794dcd2491c4babbbce0c15c1","version":"v7.1.0"},{"repo":"actions/upload-artifact","sha":"cf430e030ddbb5b0abf93d22962f4752f3646cd9","version":"v7.0.2"},{"repo":"github/gh-aw-actions/setup","sha":"a2b1229fe98b05bde43bbab67d4985650da08514","version":"v1.4.6"},{"repo":"pnpm/action-setup","sha":"73e46992e05b19abd31f2f3c20e0e7370d762115","version":"v6.1.1"}],"containers":[{"image":"ghcr.io/github/gh-aw-firewall/agent:0.29.22","digest":"sha256:f5829ed92ec390e9c88c9d393556a16f0442c124c0d6b9c713e7544cb0efa5ad","pinned_image":"ghcr.io/github/gh-aw-firewall/agent:0.29.22@sha256:f5829ed92ec390e9c88c9d393556a16f0442c124c0d6b9c713e7544cb0efa5ad"},{"image":"ghcr.io/github/gh-aw-firewall/api-proxy:0.29.22","digest":"sha256:02149f4ed8b9c0bae954932745f2d16e8c5bd2b37adec5f788344806cd063dca","pinned_image":"ghcr.io/github/gh-aw-firewall/api-proxy:0.29.22@sha256:02149f4ed8b9c0bae954932745f2d16e8c5bd2b37adec5f788344806cd063dca"},{"image":"ghcr.io/github/gh-aw-firewall/cli-proxy:0.29.22","digest":"sha256:7b8ef50c5221824a425fbfabafb50767c5a4e6b0197a0fce6085fd9f7e97b5b7","pinned_image":"ghcr.io/github/gh-aw-firewall/cli-proxy:0.29.22@sha256:7b8ef50c5221824a425fbfabafb50767c5a4e6b0197a0fce6085fd9f7e97b5b7"},{"image":"ghcr.io/github/gh-aw-firewall/squid:0.29.22","digest":"sha256:cf4dd8944eb5b389adcf49f42de0e884f46e07d63afc5824543e7c9ab8ddb882","pinned_image":"ghcr.io/github/gh-aw-firewall/squid:0.29.22@sha256:cf4dd8944eb5b389adcf49f42de0e884f46e07d63afc5824543e7c9ab8ddb882"},{"image":"ghcr.io/github/gh-aw-mcpg:v0.5.16","digest":"sha256:cd50cfae3acce5985985aee3964902c9358dcc809f1b68b8168cfe29b761b059","pinned_image":"ghcr.io/github/gh-aw-mcpg:v0.5.16@sha256:cd50cfae3acce5985985aee3964902c9358dcc809f1b68b8168cfe29b761b059"},{"image":"ghcr.io/github/gh-aw-node","digest":"sha256:1ee08ba84b321ff231ca905b73e6e7da8f5fd177bcc6433a56631fce2b5a0f2f","pinned_image":"ghcr.io/github/gh-aw-node@sha256:1ee08ba84b321ff231ca905b73e6e7da8f5fd177bcc6433a56631fce2b5a0f2f"},{"image":"ghcr.io/github/github-mcp-server:v2.3.0","digest":"sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6","pinned_image":"ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6"}],"mcp_servers":[{"name":"safeoutputs","tools":["add_comment","noop","push_to_pull_request_branch","report_incomplete","report_missing_data","report_missing_tool"]}],"threat_detection":{"mode":"enabled"},"admission":false,"agent_metadata":{}}
+# gh-aw-metadata: {"schema_version":"v4","frontmatter_hash":"c962f5758e8e71737fb3a315ad3454a1d71b93fe042d61a02c1121b838c69d00","body_hash":"484b3bfab31615015aeae68a5f0e4f8a6bc1d44ca835cf6c386d60532376cda6","compiler_version":"v1.4.6","strict":true,"agent_id":"claude","agent_model":"claude-opus-5-5","engine_versions":{"claude":"2.1.332"}}
+# gh-aw-manifest: {"version":1,"secrets":["CODE_INFRA_AUDITOR_CLIENT_ID","CODE_INFRA_AUDITOR_PRIVATE_KEY","COPILOT_GITHUB_TOKEN","GH_AW_CI_TRIGGER_TOKEN","GH_AW_DEFAULT_OTLP_ENDPOINT","GH_AW_DEFAULT_OTLP_HEADERS","GH_AW_GITHUB_MCP_SERVER_TOKEN","GH_AW_GITHUB_TOKEN","GITHUB_TOKEN"],"actions":[{"repo":"actions/checkout","sha":"3d3c42e5aac5ba805825da76410c181273ba90b1","version":"v7.0.1"},{"repo":"actions/create-github-app-token","sha":"f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc","version":"v3.4.0"},{"repo":"actions/download-artifact","sha":"9000827ccba6bdab643e8b6fd33ac0654aef8333","version":"v8.0.2"},{"repo":"actions/github-script","sha":"3a2844b7e9c422d3c10d287c895573f7108da1b3","version":"v9.0.0"},{"repo":"actions/setup-node","sha":"8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce","version":"v7.2.0"},{"repo":"actions/upload-artifact","sha":"cf430e030ddbb5b0abf93d22962f4752f3646cd9","version":"v7.0.2"},{"repo":"github/gh-aw-actions/setup","sha":"a2b1229fe98b05bde43bbab67d4985650da08514","version":"v1.4.6"},{"repo":"pnpm/action-setup","sha":"73e46992e05b19abd31f2f3c20e0e7370d762115","version":"v6.1.1"}],"containers":[{"image":"ghcr.io/github/gh-aw-firewall/agent:0.29.22","digest":"sha256:f5829ed92ec390e9c88c9d393556a16f0442c124c0d6b9c713e7544cb0efa5ad","pinned_image":"ghcr.io/github/gh-aw-firewall/agent:0.29.22@sha256:f5829ed92ec390e9c88c9d393556a16f0442c124c0d6b9c713e7544cb0efa5ad"},{"image":"ghcr.io/github/gh-aw-firewall/api-proxy:0.29.22","digest":"sha256:02149f4ed8b9c0bae954932745f2d16e8c5bd2b37adec5f788344806cd063dca","pinned_image":"ghcr.io/github/gh-aw-firewall/api-proxy:0.29.22@sha256:02149f4ed8b9c0bae954932745f2d16e8c5bd2b37adec5f788344806cd063dca"},{"image":"ghcr.io/github/gh-aw-firewall/cli-proxy:0.29.22","digest":"sha256:7b8ef50c5221824a425fbfabafb50767c5a4e6b0197a0fce6085fd9f7e97b5b7","pinned_image":"ghcr.io/github/gh-aw-firewall/cli-proxy:0.29.22@sha256:7b8ef50c5221824a425fbfabafb50767c5a4e6b0197a0fce6085fd9f7e97b5b7"},{"image":"ghcr.io/github/gh-aw-firewall/squid:0.29.22","digest":"sha256:cf4dd8944eb5b389adcf49f42de0e884f46e07d63afc5824543e7c9ab8ddb882","pinned_image":"ghcr.io/github/gh-aw-firewall/squid:0.29.22@sha256:cf4dd8944eb5b389adcf49f42de0e884f46e07d63afc5824543e7c9ab8ddb882"},{"image":"ghcr.io/github/gh-aw-mcpg:v0.5.16","digest":"sha256:cd50cfae3acce5985985aee3964902c9358dcc809f1b68b8168cfe29b761b059","pinned_image":"ghcr.io/github/gh-aw-mcpg:v0.5.16@sha256:cd50cfae3acce5985985aee3964902c9358dcc809f1b68b8168cfe29b761b059"},{"image":"ghcr.io/github/gh-aw-node","digest":"sha256:1ee08ba84b321ff231ca905b73e6e7da8f5fd177bcc6433a56631fce2b5a0f2f","pinned_image":"ghcr.io/github/gh-aw-node@sha256:1ee08ba84b321ff231ca905b73e6e7da8f5fd177bcc6433a56631fce2b5a0f2f"},{"image":"ghcr.io/github/github-mcp-server:v2.3.0","digest":"sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6","pinned_image":"ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6"}],"mcp_servers":[{"name":"safeoutputs","tools":["add_comment","noop","push_to_pull_request_branch","report_incomplete","report_missing_data","report_missing_tool"]}],"threat_detection":{"mode":"enabled"},"admission":false,"agent_metadata":{}}
 # This file was automatically generated by gh-aw (v1.4.6). DO NOT EDIT. To debug this workflow, load the skill at https://github.com/github/gh-aw/blob/main/debug.md
 #
 #    ___                   _   _
@@ -44,7 +44,6 @@
 #   - actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
 #   - actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
 #   - actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-#   - actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
 #   - actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 #   - github/gh-aw-actions/setup@a2b1229fe98b05bde43bbab67d4985650da08514 # v1.4.6
 #   - pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -703,16 +702,12 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           dest: ${{ runner.tool_cache }}/pnpm
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
       - env:
           FAILING: ${{ needs.shepherd.outputs.failing }}
           GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.shepherd.outputs.number }}
         name: Collect the failing pull request
-        run: "set -euo pipefail\nout=/tmp/gh-aw/agent\nmkdir -p \"$out/logs\"\nprintf '%s\\n' \"$FAILING\" > \"$out/failing-pr.json\"\nnumber=$(jq -r .number \"$out/failing-pr.json\")\ngh pr diff \"$number\" --repo \"$GITHUB_REPOSITORY\" > \"$out/pr.diff\" \\\n  || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > \"$out/pr.diff\"\njq -r '.failed[] | [.name, .url] | @tsv' \"$out/failing-pr.json\" | while IFS=$'\\t' read -r name url; do\n  if [[ \"$url\" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then\n    log=\"$out/logs/${name//[^A-Za-z0-9._-]/_}-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}.log\"\n    gh run view \"${BASH_REMATCH[1]}\" --repo \"$GITHUB_REPOSITORY\" --job \"${BASH_REMATCH[2]}\" \\\n        --log-failed 2>/dev/null | tail -n 400 > \"$log\" || true\n  fi\ndone\nls \"$out/logs\""
+        run: "set -euo pipefail\nout=/tmp/gh-aw/agent\nmkdir -p \"$out/logs\"\nprintf '%s\\n' \"$FAILING\" > \"$out/failing-pr.json\"\ngh pr diff \"$NUMBER\" --repo \"$GITHUB_REPOSITORY\" > \"$out/pr.diff\" \\\n  || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > \"$out/pr.diff\"\njq -r '.failed[] | [.name, .url] | @tsv' \"$out/failing-pr.json\" | while IFS=$'\\t' read -r name url; do\n  if [[ \"$url\" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then\n    log=\"$out/logs/${name//[^A-Za-z0-9._-]/_}-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}.log\"\n    gh run view \"${BASH_REMATCH[1]}\" --repo \"$GITHUB_REPOSITORY\" --job \"${BASH_REMATCH[2]}\" \\\n        --log-failed 2>/dev/null | tail -n 400 > \"$log\" || true\n  fi\ndone\nls \"$out/logs\""
 
       - name: Configure Git credentials
         env:
@@ -2344,7 +2339,7 @@ jobs:
       - detection
       - shepherd
     if: always() && needs.agent.result != 'skipped'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     # Permissions for the record_attempt job (workflow permissions default to none).
     permissions:
       issues: write # Create or update issues and comments.
@@ -2600,7 +2595,7 @@ jobs:
     name: shepherd
     needs: pre_activation
     if: needs.pre_activation.outputs.activated == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     # Permissions for the shepherd job (workflow permissions default to none).
     permissions:
       checks: read # Read check runs for workflow context.
@@ -2653,7 +2648,7 @@ jobs:
                         committedDate
                         statusCheckRollup { contexts(first: 100) { nodes {
                           __typename
-                          ... on CheckRun { name status conclusion startedAt detailsUrl }
+                          ... on CheckRun { name conclusion startedAt detailsUrl }
                           ... on StatusContext { context state createdAt targetUrl }
                         } } }
                       } } }
@@ -2664,15 +2659,18 @@ jobs:
               { search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor` },
             );
 
-            // The buckets `gh pr checks` uses; any other state is pending.
+            // A check's conclusion or state; any other, such as a check run without a conclusion yet,
+            // is pending. A skipped check passes.
             const buckets = {
               SUCCESS: 'pass',
-              SKIPPED: 'skipping',
-              NEUTRAL: 'skipping',
+              SKIPPED: 'pass',
+              NEUTRAL: 'pass',
               CANCELLED: 'cancel',
-              ...Object.fromEntries(
-                ['FAILURE', 'ERROR', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].map((state) => [state, 'fail']),
-              ),
+              FAILURE: 'fail',
+              ERROR: 'fail',
+              TIMED_OUT: 'fail',
+              ACTION_REQUIRED: 'fail',
+              STARTUP_FAILURE: 'fail',
             };
             const bucketOf = (state) => buckets[state] ?? 'pending';
 
@@ -2685,9 +2683,7 @@ jobs:
                   context.__typename === 'CheckRun'
                     ? {
                         name: context.name,
-                        bucket: bucketOf(
-                          context.status === 'COMPLETED' ? context.conclusion : context.status,
-                        ),
+                        bucket: bucketOf(context.conclusion),
                         url: context.detailsUrl,
                         at: context.startedAt ?? '9999',
                       }
@@ -2746,7 +2742,7 @@ jobs:
               if (
                 checks.length > 0 &&
                 missing.length === 0 &&
-                checks.every((check) => check.bucket === 'pass' || check.bucket === 'skipping')
+                checks.every((check) => check.bucket === 'pass')
               ) {
                 return { status: pullRequest.isDraft ? 'passing draft' : 'passing' };
               }
