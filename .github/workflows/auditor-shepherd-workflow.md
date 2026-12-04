@@ -13,7 +13,7 @@ on:
         type: number
         default: 3
   # Hours without an open auditor pull request stop at this search.
-  skip-if-no-match: 'is:pr is:open label:auditor author:app/code-infra-auditor'
+  skip-if-no-match: 'is:pr is:open author:app/code-infra-auditor'
 # One run at a time per repository, so two runs never work on the same pull request.
 concurrency:
   group: auditor-shepherd-${{ github.repository }}
@@ -100,21 +100,25 @@ jobs:
               return 1
             fi
           }
-          gh pr list --repo "$repo" --state open --author app/code-infra-auditor --label auditor \
-              --limit 100 --json number,isDraft,headRefName,headRefOid,createdAt,comments \
+          gh pr list --repo "$repo" --state open --author app/code-infra-auditor \
+              --limit 100 --json number,isDraft,headRefName,headRefOid,createdAt,comments,commits \
             | jq -c 'sort_by(.createdAt)[]' \
             | while IFS= read -r pr; do
                 checks=$(checks_of "$(jq -r .number <<< "$pr")")
                 jq -c --argjson checks "$checks" '. + {checks: $checks}' <<< "$pr"
               done \
-            | jq -s --argjson max "$MAX_ATTEMPTS" '
+            | jq -s --argjson max "$MAX_ATTEMPTS" --argjson now "$(date +%s)" '
                 # A cancelled check blocks the pull request like a failing one.
                 def blocking: .bucket == "fail" or .bucket == "cancel";
                 # The record job comments once per fix attempt, naming the commit.
                 def attempted: [.comments[] | select(.author.login == "github-actions")
-                  | .body | scan("auditor-shepherd: ([0-9a-f]{40})") | .[0]];
+                  | .body | scan("auditor-shepherd: ([0-9a-f]{40})") | .[0]] | unique;
+                # Checks from outside GitHub Actions, such as CircleCI's, only report once their
+                # pipeline starts, a few minutes after a push.
+                def settled: $now - (.commits[-1].committedDate | fromdate) > 900;
                 def status:
-                  if (.checks | length > 0) and all(.checks[]; .bucket == "pass" or .bucket == "skipping") then
+                  if (.checks | length > 0) and all(.checks[]; .bucket == "pass" or .bucket == "skipping")
+                    and settled then
                     (if .isDraft then "passing draft" else "passing" end)
                   elif any(.checks[]; blocking) then
                     (.headRefOid as $sha
@@ -156,9 +160,14 @@ jobs:
   activation:
     needs: [shepherd]
     if: needs.shepherd.outputs.failing != ''
-  # Records the attempt once the agent ran, whatever its outcome, so a run skipped before it (by
-  # the daily AI credit limit, for one) leaves the commit to a later run. A comment, as auditors
-  # rewrite their pull requests' descriptions; earlier ones are hidden as outdated.
+  # Its push and comment target the pull request the scan picked.
+  safe_outputs:
+    needs: [shepherd]
+  # Records the attempt once the agent job ran, whatever its outcome, so a run skipped before it (by
+  # the daily AI credit limit, for one) leaves the commit to a later run. A failure in its setup
+  # steps counts too: an agent that fails without output would otherwise be retried every hour. A
+  # comment, as auditors rewrite their pull requests' descriptions; earlier ones are hidden as
+  # outdated.
   record_attempt:
     needs: [shepherd, agent, detection]
     detection-gate: status-only
@@ -215,7 +224,8 @@ steps:
       mkdir -p "$out/logs"
       printf '%s\n' "$FAILING" > "$out/failing-pr.json"
       number=$(jq -r .number "$out/failing-pr.json")
-      gh pr diff "$number" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff"
+      gh pr diff "$number" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
+        || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > "$out/pr.diff"
       jq -r '.failed[] | [.name, .url] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
         if [[ "$url" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
           log="$out/logs/${name//[^A-Za-z0-9._-]/_}-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}.log"
@@ -237,11 +247,10 @@ safe-outputs:
     private-key: ${{ secrets.CODE_INFRA_AUDITOR_PRIVATE_KEY }}
   # Links to CI providers (CircleCI) in the report aren't redacted.
   allowed-domains: [default-safe-outputs]
-  # Only to auditor pull requests: the agent names the pull request, and these checks, which don't
-  # look at the author, reject any without the `auditor` label (adding labels needs triage access).
+  # Only to the pull request the scan picked, which the auditors' App must have opened.
   push-to-pull-request-branch:
-    target: '*'
-    required-labels: [auditor]
+    target: ${{ needs.shepherd.outputs.number }}
+    required-author: app/code-infra-auditor
     max: 1
     if-no-changes: ignore
     # Dependency fixes change manifests and the lockfile, which the protected set otherwise blocks.
@@ -252,8 +261,7 @@ safe-outputs:
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
   add-comment:
-    target: '*'
-    required-labels: [auditor]
+    target: ${{ needs.shepherd.outputs.number }}
     max: 1
     # Only the latest report stays in view.
     hide-older-comments: true
@@ -276,12 +284,15 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
 
 ## Find the cause
 
-Switch to the branch (`git switch <branch>`) and install its dependencies
-(`pnpm install --frozen-lockfile`).
+Switch to the branch (`git switch <branch>`). When its head isn't `sha`, the branch moved since
+the checks ran: report that and stop. Install its dependencies with `pnpm install --frozen-lockfile`.
+When that fails because the lockfile doesn't match the manifests, that's a failure to fix: run
+`pnpm install`, then `pnpm dedupe`.
 
 For each failing check, find the command it runs (the CI configuration, such as
 `.circleci/config.yml` or `.github/workflows/`, names it), run it, or its part that covers the
-changed files, and read the failure. Then decide:
+changed files, and read the failure. Browser tests (Playwright, `test:browser`) can't run here: say so in the
+report instead of trying. Then decide:
 
 - **Caused by the pull request:** the failure is in or because of what it changed (a lint or format
   error on a changed line, a type error, a broken link it introduced, a test of what it changed).
@@ -297,12 +308,12 @@ checks, add suppression comments, or edit CI configuration. When a change can't 
 that, revert that part of the pull request instead and say so. Rerun the failing command to confirm
 it passes, and Prettier on the files you changed.
 
-Commit on the branch, then call `push_to_pull_request_branch` with its number. Keep every commit
-already on the branch.
+Commit on the branch, then call `push_to_pull_request_branch`. Keep every commit already on the
+branch.
 
 ## Report
 
-Call `add_comment` with its number: per check, what failed and why, and what you changed or why you
+Call `add_comment`: per check, what failed and why, and what you changed or why you
 changed nothing. When nothing was caused by the pull request, still report, so a person can rerun
 or look into it, and don't push.
 
