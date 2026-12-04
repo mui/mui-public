@@ -7,6 +7,7 @@
  * @typedef {import('./types.ts').ChangelogData} ChangelogData
  * @typedef {import('./types.ts').ChangelogChange} ChangelogChange
  * @typedef {import('./types.ts').ChangelogAuthor} ChangelogAuthor
+ * @typedef {import('./types.ts').ChangelogProgress} ChangelogProgress
  * @typedef {import('./types.ts').ChangelogPackage} ChangelogPackage
  * @typedef {import('./types.ts').ChangelogTitle} ChangelogTitle
  * @typedef {import('./types.ts').ChangelogCredits} ChangelogCredits

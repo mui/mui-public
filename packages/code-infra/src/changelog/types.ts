@@ -140,6 +140,19 @@ export interface ChangelogData {
   packages: ChangelogPackage[];
 }
 
+export interface ChangelogProgress {
+  /**
+   * `'Listing commits'`, then `'Fetching pull requests'`.
+   */
+  phase: string;
+  /**
+   * Commits listed, or commits whose pull request is resolved, so far. Never goes down within a
+   * phase, and equals `total` at the end of it.
+   */
+  count: number;
+  total: number;
+}
+
 export interface FetchChangelogDataOptions {
   /**
    * A directory of the released workspace.
@@ -178,11 +191,20 @@ export interface FetchChangelogDataOptions {
   includeDirectCommits?: boolean;
   /**
    * Bots whose changes are left out, as `app/<slug>` like in GitHub search, or as their login, such
-   * as `renovate[bot]`. A change is left out when its author or the opener of its pull request is
-   * one of them. Pass `[]` to keep all.
+   * as `renovate[bot]`. A pull request is left out when one of them opened it and it has the
+   * `dependencies` label but not `needs cherry-pick`; a commit without a pull request, when one of
+   * them authored it.
+   * Cherry-picks opened by other bots are kept, credited to the author of the original pull
+   * request. Pass `[]` to keep all.
    * @default ['app/renovate', 'app/code-infra-renovate']
    */
   excludeBots?: string[];
+  /**
+   * Called after each page of commits is listed and after each commit's pull request is resolved,
+   * including commits that are left out. The collector itself prints nothing. An error thrown by
+   * the callback stops the collection and is thrown by `fetchChangelogData`.
+   */
+  onProgress?: (progress: ChangelogProgress) => void;
   /**
    * GitHub client. Defaults to one authenticated as the developer running it.
    */

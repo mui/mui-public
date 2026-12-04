@@ -10,7 +10,10 @@ import type { DummyGitHub } from './github';
 /** The changelog data of v1.1.0 of `mui/test`, without a checkout. */
 export async function fetchDummyRelease(
   { octokit }: DummyGitHub,
-  options: Pick<FetchChangelogDataOptions, 'includeDirectCommits' | 'excludeBots'> = {},
+  options: Pick<
+    FetchChangelogDataOptions,
+    'includeDirectCommits' | 'excludeBots' | 'onProgress'
+  > = {},
 ) {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'changelog-dummy-'));
   onTestFinished(() => fs.rm(cwd, { recursive: true, force: true }));
