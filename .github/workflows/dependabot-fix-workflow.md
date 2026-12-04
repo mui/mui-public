@@ -123,8 +123,7 @@ safe-outputs:
     # One batch of non-major fixes plus up to two major-version fixes per run.
     max: 3
     title-prefix: '[security] '
-    # `auditor` marks the pull requests the auditor shepherd looks after.
-    labels: [dependencies, security, auditor]
+    labels: [dependencies, security]
     draft: true
     # MUI repositories only allow new branches under listed prefixes; their "Disallow new branches"
     # rulesets exempt this one.
