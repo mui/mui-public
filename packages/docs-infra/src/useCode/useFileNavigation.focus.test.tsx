@@ -36,7 +36,7 @@ const ENHANCERS = [
 it.each(['enhanced', 'stored'])(
   'preserves %s collapsed focus counts for transformed source',
   async (counts) => {
-    const parseSource = await createParseSource(['source.ts', 'source.js']);
+    const parseSource = await createParseSource();
 
     const transforms = await transformSource(TYPESCRIPT, FILE_NAME, [
       {
