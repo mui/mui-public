@@ -86,7 +86,9 @@ jobs:
     permissions:
       checks: read
       statuses: read
-      # Marking pull requests ready and requesting reviews.
+      # Marking pull requests ready, which GitHub also gates on contents: write, and requesting
+      # reviews.
+      contents: write
       pull-requests: write
     outputs:
       failing: ${{ steps.scan.outputs.failing }}
