@@ -78,6 +78,7 @@ jobs:
     outputs:
       failing: ${{ steps.scan.outputs.failing }}
       number: ${{ steps.scan.outputs.number }}
+      branch: ${{ steps.scan.outputs.branch }}
       sha: ${{ steps.scan.outputs.sha }}
     steps:
       - name: Mark passing pull requests ready, pick a failing one
@@ -285,6 +286,7 @@ jobs:
               core.info(`#${failing.number}: handing it to the agent`);
               core.setOutput('number', failing.number);
               core.setOutput('sha', failing.sha);
+              core.setOutput('branch', failing.branch);
             }
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
   # The rest of the workflow, the agent's included, only runs for a failing pull request.
@@ -334,14 +336,15 @@ steps:
       # The agent's sandbox mounts the tool cache but not the home directory, where pnpm goes by
       # default. The PATH entry the action adds carries over into the sandbox.
       dest: ${{ runner.tool_cache }}/pnpm
-  # Failure logs of GitHub Actions checks are fetched here, so the agent doesn't spend turns on them;
-  # CircleCI's it can't reach, and reproduces. The pull request's own diff comes from GitHub: the
-  # depth-1 branches don't share history.
+  # Failure logs of GitHub Actions and CircleCI checks are fetched here, so the agent doesn't spend
+  # turns on them. The pull request's own diff comes from GitHub: the depth-1 branches don't share
+  # history.
   - name: Collect the failing pull request
     env:
       GH_TOKEN: ${{ github.token }}
       FAILING: ${{ needs.shepherd.outputs.failing }}
       NUMBER: ${{ needs.shepherd.outputs.number }}
+      BRANCH: ${{ needs.shepherd.outputs.branch }}
     run: |
       set -euo pipefail
       out=/tmp/gh-aw/agent
@@ -349,13 +352,28 @@ steps:
       printf '%s\n' "$FAILING" > "$out/failing-pr.json"
       gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
         || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > "$out/pr.diff"
-      jq -r '.failed[] | [.name, .url] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
+      # A CircleCI link names the job by ID. The branch's recent builds give its number, and its
+      # failed steps' output is the log. Only public projects serve them without a token.
+      circleci_log() {
+        local project="https://circleci.com/api/v1.1/project/gh/$GITHUB_REPOSITORY" number
+        number=$(curl -fsS "$project/tree/$(jq -rn --arg branch "$BRANCH" '$branch | @uri')?limit=100&shallow=true" \
+          | jq -r --arg id "$1" 'first(.[] | select(.workflows.job_id == $id) | .build_num) // empty')
+        [ -n "$number" ] || return 1
+        curl -fsS "$project/$number" \
+          | jq -r '.steps[].actions[] | select(.failed == true) | .output_url' \
+          | while IFS= read -r output; do curl -fsS "$output" | jq -r '.[].message'; done
+      }
+      jq -r '.failed[] | [.name, .url // ""] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
+        log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
         if [[ "$url" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
-          log="$out/logs/${name//[^A-Za-z0-9._-]/_}-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}.log"
           gh run view "${BASH_REMATCH[1]}" --repo "$GITHUB_REPOSITORY" --job "${BASH_REMATCH[2]}" \
               --log-failed 2>/dev/null | tail -n 400 > "$log" || true
+        elif [[ "$url" =~ app\.circleci\.com/workflow/[0-9a-f-]+/job/([0-9a-f-]+) ]]; then
+          circleci_log "${BASH_REMATCH[1]}" 2>/dev/null | tail -n 400 > "$log" || true
         fi
       done
+      # A log that couldn't be fetched leaves an empty file.
+      find "$out/logs" -type f -empty -delete
       ls "$out/logs"
 safe-outputs:
   # The jobs that publish the outputs use the Code Infra - Auditor App: pushes with GITHUB_TOKEN
@@ -403,8 +421,8 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
   names, `bucket` and links. A required check that never reported has `bucket` `missing` and no
   link: its CI didn't run.
 - `/tmp/gh-aw/agent/pr.diff`: what the pull request changes.
-- `/tmp/gh-aw/agent/logs/`: the failed log of each failing GitHub Actions check. Other checks, such
-  as CircleCI jobs, have no log here: reproduce them.
+- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing check's failed log, from GitHub
+  Actions and, in public repositories, CircleCI. A check without a log here you reproduce.
 
 ## Find the cause
 
