@@ -1,4 +1,5 @@
 import type { BenchmarkCdp } from '../cdp';
+import { warmUpCpu } from './warmUpCpu';
 
 // What the main thread did over a stretch of a benchmark, read from Chromium's activity counters over
 // the DevTools Protocol (`Performance.getMetrics`). It counts the work of code that draws outside
@@ -135,16 +136,17 @@ let openWindow: { counters: Counters | null; openedAt: string } | null = null;
 
 /**
  * Starts measuring what the main thread does, until `mainThreadTimeEnd()`. Waits for an idle thread
- * first, so that earlier work, such as the mount, isn't counted.
+ * first, so that earlier work, such as the mount, isn't counted, and warms the CPU up after that
+ * wait when the pages warm up, so that what follows doesn't start on an idled core.
  *
- * One window at a time: a second one would run its own wait inside the first.
+ * One window at a time: a second one would run its own wait and warm-up inside the first.
  */
 export async function mainThreadTime({ cdp }: { cdp: BenchmarkCdp }): Promise<void> {
   if (openWindow) {
     throw new Error(
       'mainThreadTime() was called while a window is already open: its wait for an idle thread ' +
-        'would land inside the open window. Close it with mainThreadTimeEnd() first, and await ' +
-        `mainThreadTime() itself. The open window started at:\n${openWindow.openedAt}`,
+        'and its CPU warm-up would land inside the open window. Close it with mainThreadTimeEnd() ' +
+        `first, and await mainThreadTime() itself. The open window started at:\n${openWindow.openedAt}`,
     );
   }
   const slot: { counters: Counters | null; openedAt: string } = {
@@ -153,8 +155,10 @@ export async function mainThreadTime({ cdp }: { cdp: BenchmarkCdp }): Promise<vo
   };
   openWindow = slot;
   try {
-    // The last reading: the quiet stretch's polling is over by then, so none of it is counted.
-    slot.counters = (await waitForMainThreadIdle(cdp)).latest;
+    await waitForMainThreadIdle(cdp);
+    // A reading of its own, after the warm-up: the spinning ends the task the reading is taken after.
+    warmUpCpu();
+    slot.counters = await readCounters(cdp);
   } catch (error) {
     if (openWindow === slot) {
       openWindow = null;
