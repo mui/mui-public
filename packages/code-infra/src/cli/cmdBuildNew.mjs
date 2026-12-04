@@ -17,6 +17,7 @@ import { getVersionEnvVariables } from '../utils/babel.mjs';
 import { babelPlugin } from '../utils/babelPlugin.mjs';
 import { cjsSourcesPlugin } from '../utils/cjsSourcesPlugin.mjs';
 import { dtsExportsPlugin } from '../utils/dtsExportsPlugin.mjs';
+import { dtsLibReferencesPlugin } from '../utils/dtsLibReferencesPlugin.mjs';
 import { dtsNamespacesPlugin } from '../utils/dtsNamespacesPlugin.mjs';
 import { jsNamespacesPlugin } from '../utils/jsNamespacesPlugin.mjs';
 import { fileUrlEntriesPlugin } from '../utils/fileUrlEntriesPlugin.mjs';
@@ -419,6 +420,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
           dtsExportsPlugin(),
           // https://github.com/sxzz/rolldown-plugin-dts/issues/300
           dtsNamespacesPlugin(),
+          dtsLibReferencesPlugin(),
           options.plugins,
         ],
         external: [PACKAGE_IMPORTS, OXC_SHARED_HELPERS],
