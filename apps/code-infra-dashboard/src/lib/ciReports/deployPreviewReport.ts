@@ -40,7 +40,11 @@ export async function generateDeployPreviewReport(
   const previewUrl = `https://deploy-preview-${prNumber}--${siteId}.netlify.app/`;
   const config = typeof rawConfig === 'object' ? rawConfig : undefined;
   const formatDocPath = config?.routeManifest
-    ? await getPreviewRouteFormatter(new URL(config.routeManifest, previewUrl), options.commitSha)
+    ? await getPreviewRouteFormatter(
+        new URL(config.routeManifest, previewUrl),
+        options.commitSha,
+        config.formatDocPath,
+      )
     : config?.formatDocPath;
 
   if (!formatDocPath) {

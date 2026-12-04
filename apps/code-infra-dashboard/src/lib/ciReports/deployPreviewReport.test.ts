@@ -187,6 +187,24 @@ describe('generateDeployPreviewReport', () => {
     expect(linksOf(report!.content)).toEqual(expected);
   });
 
+  it('should keep the legacy MUI X deep links when the preview has no route map', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    mockChangedFiles([
+      { filename: 'docs/data/charts/accessibility/accessibility.md', status: 'modified' },
+      {
+        filename: 'docs/data/charts/accessibility/demos/keyboard-navigation/KeyboardNavigation.tsx',
+        status: 'modified',
+      },
+    ]);
+
+    const report = await generateDeployPreviewReport(reportOptions('mui/mui-x', 42));
+
+    expect(linksOf(report!.content)).toEqual([
+      `${MUI_X_PREVIEW}/x/react-charts/accessibility/`,
+      `${MUI_X_PREVIEW}/x/react-charts/accessibility/demos/keyboard-navigation/`,
+    ]);
+  });
+
   const pageRoute = { 'docs/data/pages.ts': '/x/page/' };
   it.each([
     [
@@ -197,7 +215,7 @@ describe('generateDeployPreviewReport', () => {
     ],
     [
       'an error status',
-      () => Response.json({ commit: 'abc123', routes: pageRoute }, { status: 404 }),
+      () => Response.json({ commit: 'abc123', routes: pageRoute }, { status: 503 }),
     ],
     ['a body that is not JSON', () => new Response('<!doctype html>')],
     [
@@ -210,6 +228,10 @@ describe('generateDeployPreviewReport', () => {
         }),
     ],
     ['an older deploy', () => Response.json({ commit: 'previous-head', routes: pageRoute })],
+    [
+      'a current map without the changed file',
+      () => Response.json({ commit: 'abc123', routes: {} }),
+    ],
     [
       'a route to another origin',
       () => Response.json({ commit: 'abc123', routes: { 'docs/data/pages.ts': '//example.com/' } }),

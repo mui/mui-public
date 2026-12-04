@@ -111,6 +111,22 @@ export const repositories = new Map<string, Repository>(
           netlifyDocs: {
             siteId: 'material-ui-x',
             routeManifest: '/x/preview-routes.json',
+            formatDocPath: (filePath) => {
+              if (
+                !filePath.startsWith('docs/data/') ||
+                !/\.(md|mdx|jsx?|tsx?|json)$/.test(filePath)
+              ) {
+                return null;
+              }
+              return filePath
+                .replace('docs/data', 'x')
+                .replace(/\/[^/]+$/, '/')
+                .replace('data-grid/', 'react-data-grid/')
+                .replace('date-pickers/', 'react-date-pickers/')
+                .replace('charts/', 'react-charts/')
+                .replace('scheduler/', 'react-scheduler/')
+                .replace('tree-view/', 'react-tree-view/');
+            },
           },
         },
       },
