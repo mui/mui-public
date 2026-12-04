@@ -449,10 +449,12 @@ Commit on the branch, with a message that says what failed and how you fixed it,
 
 ## Report
 
-Call `add_comment` only when a person needs to act: a failure the pull request didn't cause (don't
-push then, so a person can rerun or look into it), one you couldn't fix, or a part you reverted.
-Per check, say what failed, why, and what you did. A fix that needed no judgment, such as a lint
-error, gets no comment: its commit message is the record.
+Call `add_comment` only when a person needs to act or to know: a failure the pull request didn't
+cause (don't push then, so a person can rerun or look into it), one you couldn't fix, or a change
+that departs from what the pull request set out to do, such as a part you reverted or a behavior
+you changed. Per check, say what failed, why, and what you did. A fix that keeps the pull request's
+intent and needed no judgment, such as a lint error, gets no comment: its commit message is the
+record.
 
 ## Guardrails
 
