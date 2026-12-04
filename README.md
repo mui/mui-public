@@ -109,6 +109,12 @@ The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.m
 
 Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site Audit `project_id` and the site paths they build (`include_paths`, `exclude_paths`). It needs the same setup as the Dependabot fix workflow, plus an `AHREFS_API_KEY` secret in the `code-infra-auditor` environment, which the caller passes along. Each run costs about 550 Ahrefs API units. After editing it, recompile it with `gh aw compile ahrefs-audit-workflow`.
 
+### Fixed workarounds
+
+The reusable [workaround fix workflow](./.github/workflows/todo-fix-workflow.md) resolves code comments that wait on work now done: a workaround for a linked GitHub issue that closed as completed or as a duplicate, or a pull request that merged, or a `TODO` whose stated condition (`remove once …`) is met. A step before the agent finds the comments and resolves the linked issues' states; the agent checks that a fix is released and installed, removes the workaround, and runs the repository's CI checks. Each fixed link gets a draft pull request of its own; closing one unmerged declines it until its comment changes. Met conditions go in one batch pull request, which later runs add to while it's open; reviewers uncheck an item to decline it, and the next run reverts it. An issue gives the overview: open pull requests, items still waiting, and links that turned out to be references.
+
+Repositories call its compiled `todo-fix-workflow.lock.yml` on their own schedule, like [mui-public does weekly](./.github/workflows/todo-fix.yml), optionally with `max_link_prs`, `max_open_link_prs` and `max_condition_items`. It needs the same setup as the Dependabot fix workflow. After editing it, recompile it with `gh aw compile todo-fix-workflow`.
+
 ## Versioning
 
 Steps:
