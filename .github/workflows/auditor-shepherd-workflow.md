@@ -49,6 +49,12 @@ timeout-minutes: 60
 # Compile the prompt into the lock file: when another repository calls this workflow, its checkout
 # doesn't contain it.
 inlined-imports: true
+# The Code Infra - Auditor App's credentials and the CircleCI token are secrets of a
+# `code-infra-auditor` environment in the repository the workflow runs against, restricted to the
+# default branch, so a workflow pushed to any other branch can't read them.
+environment:
+  name: code-infra-auditor
+  deployment: false
 checkout:
   # Never runs on pull requests. Also skips gh-aw's agent-folder snapshot, which fails on symlinks
   # pointing outside those folders (github/gh-aw#80360).
@@ -61,6 +67,13 @@ tools:
   github:
     mode: gh-proxy
     toolsets: [default]
+mcp-servers:
+  # CircleCI's failure logs. The gateway holds the token, outside the agent's sandbox.
+  circleci:
+    url: https://mcp.circleci.com/v1/mcp
+    headers:
+      Authorization: Bearer ${{ secrets.CIRCLECI_READ_TOKEN }}
+    allowed: [get_job, get_job_logs, list_job_tests, list_flaky_tests]
 network:
   allowed: [defaults, node]
 jobs:
@@ -78,7 +91,6 @@ jobs:
     outputs:
       failing: ${{ steps.scan.outputs.failing }}
       number: ${{ steps.scan.outputs.number }}
-      branch: ${{ steps.scan.outputs.branch }}
       sha: ${{ steps.scan.outputs.sha }}
     steps:
       - name: Mark passing pull requests ready, pick a failing one
@@ -286,7 +298,6 @@ jobs:
               core.info(`#${failing.number}: handing it to the agent`);
               core.setOutput('number', failing.number);
               core.setOutput('sha', failing.sha);
-              core.setOutput('branch', failing.branch);
             }
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
   # The rest of the workflow, the agent's included, only runs for a failing pull request.
@@ -336,15 +347,14 @@ steps:
       # The agent's sandbox mounts the tool cache but not the home directory, where pnpm goes by
       # default. The PATH entry the action adds carries over into the sandbox.
       dest: ${{ runner.tool_cache }}/pnpm
-  # Failure logs of GitHub Actions and CircleCI checks are fetched here, so the agent doesn't spend
-  # turns on them. The pull request's own diff comes from GitHub: the depth-1 branches don't share
+  # Failure logs of GitHub Actions checks are fetched here, so the agent doesn't spend turns on them;
+  # CircleCI's it reads through the MCP server. The pull request's own diff comes from GitHub: the depth-1 branches don't share
   # history.
   - name: Collect the failing pull request
     env:
       GH_TOKEN: ${{ github.token }}
       FAILING: ${{ needs.shepherd.outputs.failing }}
       NUMBER: ${{ needs.shepherd.outputs.number }}
-      BRANCH: ${{ needs.shepherd.outputs.branch }}
     run: |
       set -euo pipefail
       out=/tmp/gh-aw/agent
@@ -352,24 +362,11 @@ steps:
       printf '%s\n' "$FAILING" > "$out/failing-pr.json"
       gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
         || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > "$out/pr.diff"
-      # A CircleCI link names the job by ID. The branch's recent builds give its number, and its
-      # failed steps' output is the log. Only public projects serve them without a token.
-      circleci_log() {
-        local project="https://circleci.com/api/v1.1/project/gh/$GITHUB_REPOSITORY" number
-        number=$(curl -fsS "$project/tree/$(jq -rn --arg branch "$BRANCH" '$branch | @uri')?limit=100&shallow=true" \
-          | jq -r --arg id "$1" 'first(.[] | select(.workflows.job_id == $id) | .build_num) // empty')
-        [ -n "$number" ] || return 1
-        curl -fsS "$project/$number" \
-          | jq -r '.steps[].actions[] | select(.failed == true) | .output_url' \
-          | while IFS= read -r output; do curl -fsS "$output" | jq -r '.[].message'; done
-      }
       jq -r '.failed[] | [.name, .url // ""] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
         log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
         if [[ "$url" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
           gh run view "${BASH_REMATCH[1]}" --repo "$GITHUB_REPOSITORY" --job "${BASH_REMATCH[2]}" \
               --log-failed 2>/dev/null | tail -n 400 > "$log" || true
-        elif [[ "$url" =~ app\.circleci\.com/workflow/[0-9a-f-]+/job/([0-9a-f-]+) ]]; then
-          circleci_log "${BASH_REMATCH[1]}" 2>/dev/null | tail -n 400 > "$log" || true
         fi
       done
       # A log that couldn't be fetched leaves an empty file.
@@ -377,12 +374,7 @@ steps:
       ls "$out/logs"
 safe-outputs:
   # The jobs that publish the outputs use the Code Infra - Auditor App: pushes with GITHUB_TOKEN
-  # don't trigger GitHub Actions, and MUI repositories require Actions checks. Its credentials are
-  # secrets of a `code-infra-auditor` environment in the repository the workflow runs against,
-  # restricted to the default branch, so a workflow pushed to any other branch can't read them.
-  environment:
-    name: code-infra-auditor
-    deployment: false
+  # don't trigger GitHub Actions, and MUI repositories require Actions checks.
   github-app:
     client-id: ${{ secrets.CODE_INFRA_AUDITOR_CLIENT_ID }}
     private-key: ${{ secrets.CODE_INFRA_AUDITOR_PRIVATE_KEY }}
@@ -421,8 +413,11 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
   names, `bucket` and links. A required check that never reported has `bucket` `missing` and no
   link: its CI didn't run.
 - `/tmp/gh-aw/agent/pr.diff`: what the pull request changes.
-- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing check's failed log, from GitHub
-  Actions and, in public repositories, CircleCI. A check without a log here you reproduce.
+- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing GitHub Actions check's failed log.
+  A CircleCI check's log you read with the `circleci` tools: `get_job_logs` takes the job ID at the
+  end of its link (`https://app.circleci.com/workflow/<workflow ID>/job/<job ID>`), and
+  `list_job_tests` lists its failing tests, and `list_flaky_tests` the project's known flaky ones.
+  Reproduce a check that has no log, such as one that never reported.
 
 ## Find the cause
 
