@@ -156,4 +156,25 @@ describe('Pre editor - browser', () => {
     await waitFor(() => expect(document.activeElement).toBe(textarea));
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
+
+  it('places the caret at the clicked position when the editor mounts', async () => {
+    const source = 'const a = 1;\nconst b = 2;\nconst c = 3;';
+
+    const { container } = render(
+      <div className="source-layout">
+        <style>{`.source-layout pre { margin: 0; font: 13px/${LINE_HEIGHT}px monospace; }`}</style>
+        <Pre fileName="App.tsx" setSource={() => {}} editActivation="interaction">
+          {source}
+        </Pre>
+      </div>,
+    );
+
+    await userEvent.click(container.querySelector('pre')!, {
+      position: { x: 2, y: LINE_HEIGHT * 2.5 },
+    });
+
+    const textarea = await screen.findByRole<HTMLTextAreaElement>('textbox');
+    await waitFor(() => expect(document.activeElement).toBe(textarea));
+    expect(textarea.selectionStart).toBe(source.indexOf('const c'));
+  });
 });
