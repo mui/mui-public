@@ -125,9 +125,13 @@ export function CodeEditor({
     () => validateProjection(source, sourceProjection),
     [source, sourceProjection],
   );
-  const [value, setValue] = React.useState(() =>
-    getEditorValue(source, editableProjection, expanded),
+
+  const sourceValue = React.useMemo(
+    () => getEditorValue(source, editableProjection, expanded),
+    [source, editableProjection, expanded],
   );
+
+  const [value, setValue] = React.useState(sourceValue);
   const deferredValue = React.useDeferredValue(value);
   const [highlighted, setHighlighted] = React.useState<{
     source: string;
@@ -140,17 +144,25 @@ export function CodeEditor({
     [highlighted],
   );
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const prefixRef = React.useRef(
-    editableProjection ? source.slice(0, editableProjection.start) : '',
-  );
-  const suffixRef = React.useRef(editableProjection ? source.slice(editableProjection.end) : '');
+  const editorRef = React.useRef<React.ComponentRef<typeof Editor>>(null);
+
+  const original = React.useRef<{ source: string; projection?: EditableSourceProjection }>({
+    source,
+    projection: editableProjection,
+  });
   const lastEmittedSourceRef = React.useRef<string | null>(null);
+  const projected = !expanded && Boolean(editableProjection);
+
   const previousIdentityRef = React.useRef({
     fileName,
-    displayFileName,
-    expanded,
-    sourceProjection: editableProjection,
+    parseFileName,
+    projected,
+    value: sourceValue,
   });
+
+  const parserPending = !parseSource && Boolean(loadSourceParser);
+  const grammarPending = Boolean(parseSource && grammarScope && !grammarsReady);
+  const showFallback = Boolean(fallback) && (parserPending || grammarPending);
 
   React.useLayoutEffect(() => {
     const textarea = rootRef.current?.querySelector('textarea');
@@ -160,30 +172,40 @@ export function CodeEditor({
     textarea.tabIndex = -1;
     textarea.setAttribute('aria-label', fileName ? `Edit ${fileName}` : 'Edit code');
     onReady?.(textarea);
-  }, [fileName, onReady]);
+  }, [fileName, onReady, showFallback]);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const previous = previousIdentityRef.current;
-    const identityChanged =
-      previous.fileName !== fileName ||
-      previous.displayFileName !== displayFileName ||
-      previous.expanded !== expanded ||
-      previous.sourceProjection !== editableProjection;
-    previousIdentityRef.current = {
-      fileName,
-      displayFileName,
-      expanded,
-      sourceProjection: editableProjection,
-    };
 
-    if (!identityChanged && source === lastEmittedSourceRef.current) {
-      return;
+    const scopeChanged =
+      previous.fileName !== fileName ||
+      previous.parseFileName !== parseFileName ||
+      previous.projected !== projected;
+
+    previousIdentityRef.current = { fileName, parseFileName, projected, value: sourceValue };
+    original.current = { source, projection: editableProjection };
+
+    if (scopeChanged && editorRef.current) {
+      const textarea = rootRef.current?.querySelector('textarea');
+      const selectionStart = Math.min(textarea?.selectionStart ?? 0, sourceValue.length);
+      const selectionEnd = Math.min(textarea?.selectionEnd ?? selectionStart, sourceValue.length);
+
+      // A projected undo record would replace the entire file after expanding.
+      editorRef.current.session = {
+        history: {
+          stack: [{ value: sourceValue, selectionStart, selectionEnd, timestamp: 0 }],
+          offset: 0,
+        },
+      };
     }
 
-    prefixRef.current = editableProjection ? source.slice(0, editableProjection.start) : '';
-    suffixRef.current = editableProjection ? source.slice(editableProjection.end) : '';
-    setValue(getEditorValue(source, editableProjection, expanded));
-  }, [source, editableProjection, expanded, fileName, displayFileName]);
+    if (
+      scopeChanged ||
+      (previous.value !== sourceValue && source !== lastEmittedSourceRef.current)
+    ) {
+      setValue(sourceValue);
+    }
+  }, [source, sourceValue, editableProjection, projected, fileName, parseFileName]);
 
   React.useEffect(() => {
     if ((!parseSourceAsync && !parseSource) || !grammarsReady) {
@@ -236,10 +258,12 @@ export function CodeEditor({
       setValue(nextValue);
       const indentation = !expanded ? editableProjection?.indentation : undefined;
       const canonicalValue = restoreProjectionIndentation(nextValue, indentation);
+      const initial = original.current;
+      const projected = !expanded && initial.projection;
+      const prefix = projected ? initial.source.slice(0, projected.start) : '';
+      const suffix = projected ? initial.source.slice(projected.end) : '';
       const nextSource =
-        !expanded && editableProjection
-          ? `${prefixRef.current}${canonicalValue}${suffixRef.current}`
-          : canonicalValue;
+        !expanded && editableProjection ? `${prefix}${canonicalValue}${suffix}` : canonicalValue;
       lastEmittedSourceRef.current = nextSource;
 
       const textarea = rootRef.current?.querySelector('textarea');
@@ -257,7 +281,7 @@ export function CodeEditor({
       );
       const sourcePosition =
         !expanded && editableProjection
-          ? prefixRef.current.length + canonicalSelectionStart
+          ? prefix.length + canonicalSelectionStart
           : canonicalSelectionStart;
       const caretLine = getCaretLine(nextSource, sourcePosition);
       React.startTransition(() => {
@@ -319,15 +343,14 @@ export function CodeEditor({
     [expanded, editableProjection, onBoundary, onExit],
   );
 
-  const parserPending = !parseSource && Boolean(loadSourceParser);
-  const grammarPending = Boolean(parseSource && grammarScope && !grammarsReady);
-  if (fallback && (parserPending || grammarPending)) {
+  if (showFallback) {
     return fallback;
   }
 
   return (
     <div ref={rootRef} className="editable-code-editor">
       <Editor
+        ref={editorRef}
         value={value}
         onValueChange={handleValueChange}
         highlight={(currentValue) => {
