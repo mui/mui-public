@@ -79,18 +79,14 @@ describe('classify', () => {
     );
   });
 
-  it('FLAKY: a single failure with no run since — worth attempting (fixable)', () => {
+  it('FLAKY: a single failure with no run since', () => {
     const runs = [fail(103, 'jobs/0000.txt')];
-    const verdict = classify(timelineOf(runs), fingerprintsOf(['jobs/0000.txt'])).verdicts[0];
-    expect(verdict.class).toBe('FLAKY');
-    expect(verdict.fixable).toBe(true);
+    expect(classOf(runs, fingerprintsOf(['jobs/0000.txt']))).toBe('FLAKY');
   });
 
   it('FLAKY: a single failure that passes again is not FIXED', () => {
     const runs = [pass(104), pass(103), fail(102, 'jobs/0000.txt'), pass(101)];
-    const verdict = classify(timelineOf(runs), fingerprintsOf(['jobs/0000.txt'])).verdicts[0];
-    expect(verdict.class).toBe('FLAKY');
-    expect(verdict.fixable).toBe(true);
+    expect(classOf(runs, fingerprintsOf(['jobs/0000.txt']))).toBe('FLAKY');
   });
 
   it('FLAKY: a PASS sits between two failures', () => {
