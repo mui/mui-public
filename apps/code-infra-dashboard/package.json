@@ -1,7 +1,7 @@
 {
   "private": true,
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1178.0",
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -22,9 +22,9 @@
     "diff": "^9.0.0",
     "etag": "^2.0.0",
     "iron-session": "^9.1.1",
-    "jose": "^6.2.18",
-    "mysql2": "^3.24.6",
-    "next": "16.4.6",
+    "jose": "^6.2.19",
+    "mysql2": "^3.26.1",
+    "next": "16.5.0",
     "pako": "^3.0.3",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
@@ -42,7 +42,7 @@
     "@types/react-dom": "19.3.0",
     "@types/semver": "7.8.0",
     "@types/ssh2": "1.15.6",
-    "baseline-browser-mapping": "2.11.40",
+    "baseline-browser-mapping": "2.11.42",
     "typescript": "7.0.2"
   },
   "scripts": {
