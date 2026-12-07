@@ -567,7 +567,11 @@ jobs:
             # A runaway diff isn't a minimal fix — refuse it rather than open a noisy PR. The patch
             # may touch any file: safety is that a fix branch's CI reaches no important secrets and
             # a person reviews the PR. (git apply --cached --check below validates it applies.)
-            files=$(git -C repo apply --numstat "$dir/fix.patch" | wc -l)
+            if ! numstat=$(git -C repo apply --numstat "$dir/fix.patch"); then
+              drop "$n" "the patch is malformed" "$title"
+              continue
+            fi
+            files=$(printf '%s' "$numstat" | grep -c '' || true)
             if [ "$files" -gt 25 ]; then
               drop "$n" "the patch touches $files files, too many for a minimal fix" "$title"
               continue
@@ -617,21 +621,36 @@ jobs:
           # -R is required: gh runs from the workspace root, not the checkout, so it can't infer
           # the repo from the working directory.
           gh label create ci-flake-fix --force -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
+          # A fix that fails to open is recorded in no-fix.txt for the report, and the rest still
+          # open; the step fails at the end so the run shows it.
+          failed=0
+          not_opened() {
+            echo "$2"
+            printf 'The proposed fix "%s" was not opened: %s.\n' "$(cat "$1/pr-title.txt")" "$2" >> "$PWD/publish-input/no-fix.txt"
+            failed=1
+          }
           stamp=$(date -u +%Y%m%d-%H%M%S)
           for out in "$RUNNER_TEMP"/fixes/*/; do
             n=$(basename "$out")
             branch="ci-flake-fix/$stamp-$n"
             # The token appears only here, on the push, and is never stored in the checkout.
-            git -C repo push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-              "$(cat "$out/commit"):refs/heads/$branch"
-            url=$(gh pr create --draft --label ci-flake-fix -R "$GITHUB_REPOSITORY" --head "$branch" --base "$DEFAULT_BRANCH" \
-              --title "$(cat "$out/pr-title.txt")" --body-file "$out/pr-body.md")
+            if ! git -C repo push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+              "$(cat "$out/commit"):refs/heads/$branch"; then
+              not_opened "$out" "its branch could not be pushed"
+              continue
+            fi
+            if ! url=$(gh pr create --draft --label ci-flake-fix -R "$GITHUB_REPOSITORY" --head "$branch" --base "$DEFAULT_BRANCH" \
+              --title "$(cat "$out/pr-title.txt")" --body-file "$out/pr-body.md"); then
+              not_opened "$out" "the pull request could not be created"
+              continue
+            fi
             # The report step links each fix by the url file next to its commit.
             printf '%s\n' "$url" > "$out/url"
 
             # Label the PR, best-effort — a repo missing either label still keeps its PR.
             gh pr edit "$url" --add-label 'scope: code-infra' --add-label 'type: regression' || true
           done
+          exit "$failed"
 
       - name: Post the report to the tracking issue
         if: ${{ always() }}
