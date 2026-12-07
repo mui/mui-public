@@ -108,8 +108,10 @@ jobs:
             const maxAttempts = Number(process.env.MAX_ATTEMPTS);
             const timeoutMs = Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000;
 
-            // The auditors' open pull requests, each with its latest commit's checks and the commits
-            // whose `auditor-shepherd` status records a fix attempt.
+            // The auditors' open pull requests, each with its latest commit's checks, whether it was
+            // ever marked ready or turned back into a draft, and its recent commits: their authors and
+            // the `auditor-shepherd` statuses that record fix attempts. An auditor's pull request has a
+            // few commits of its own plus at most one per attempt, well within 20.
             const { search } = await github.graphql(
               `query ($search: String!) {
                 search(query: $search, type: ISSUE, first: 50) {
@@ -122,15 +124,26 @@ jobs:
                       baseRefName
                       headRefName
                       headRefOid
-                      attempts: commits(last: 100) { nodes { commit {
+                      draftChanges: timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT]) {
+                        totalCount
+                      }
+                      history: commits(last: 20) { nodes { commit {
                         oid
+                        parents { totalCount }
+                        authors(first: 1) { nodes { user { login } } }
                         status { context(name: "auditor-shepherd") { state } }
                       } } }
                       commits(last: 1) { nodes { commit {
                         committedDate
                         statusCheckRollup { contexts(first: 100) { nodes {
                           __typename
-                          ... on CheckRun { name conclusion startedAt detailsUrl }
+                          ... on CheckRun {
+                            name
+                            conclusion
+                            startedAt
+                            detailsUrl
+                            checkSuite { workflowRun { databaseId workflow { name } } }
+                          }
                           ... on StatusContext { context state createdAt targetUrl }
                         } } }
                       } } }
@@ -156,8 +169,9 @@ jobs:
             };
             const bucketOf = (state) => buckets[state] ?? 'pending';
 
-            // Check runs and commit statuses alike, the latest of each name. A run that hasn't
-            // started yet is the latest.
+            // Check runs and commit statuses alike, the latest of each name per workflow: two
+            // workflows can run jobs of the same name, such as a real one and a no-op stand-in, and
+            // either failing fails the check. A run that hasn't started yet is the latest.
             function checksOf(commit) {
               const latest = new Map();
               for (const context of commit.statusCheckRollup?.contexts.nodes ?? []) {
@@ -165,6 +179,7 @@ jobs:
                 if (context.context === 'auditor-shepherd') {
                   continue;
                 }
+                const run = context.checkSuite?.workflowRun;
                 const check =
                   context.__typename === 'CheckRun'
                     ? {
@@ -172,6 +187,8 @@ jobs:
                         bucket: bucketOf(context.conclusion),
                         url: context.detailsUrl,
                         at: context.startedAt ?? '9999',
+                        workflow: run?.workflow.name,
+                        run: run?.databaseId,
                       }
                     : {
                         name: context.context,
@@ -179,8 +196,9 @@ jobs:
                         url: context.targetUrl,
                         at: context.createdAt,
                       };
-                if (!latest.has(check.name) || check.at > latest.get(check.name).at) {
-                  latest.set(check.name, check);
+                const key = JSON.stringify([check.workflow, check.name]);
+                if (!latest.has(key) || check.at > latest.get(key).at) {
+                  latest.set(key, check);
                 }
               }
               return [...latest.values()];
@@ -207,10 +225,21 @@ jobs:
             // The commits the record job marked with an `auditor-shepherd` status, one per fix attempt.
             function attemptedCommitsOf(pullRequest) {
               return new Set(
-                pullRequest.attempts.nodes
+                pullRequest.history.nodes
                   .filter(({ commit }) => commit.status?.context)
                   .map(({ commit }) => commit.oid),
               );
+            }
+
+            // A person who pushed to the pull request took it over: the shepherd would treat their work
+            // in progress as the pull request's own. The auditors and the agent commit as the App, a
+            // `[bot]` account; the agent's co-author trailer names a person's account, so only the
+            // main author counts. Merge commits, such as from GitHub's "Update branch", don't count.
+            function takenOver(pullRequest) {
+              return pullRequest.history.nodes.some(({ commit }) => {
+                const login = commit.authors.nodes[0]?.user?.login;
+                return commit.parents.totalCount === 1 && login && !login.endsWith('[bot]');
+              });
             }
 
             async function decide(pullRequest) {
@@ -225,14 +254,22 @@ jobs:
                 missing.length === 0 &&
                 checks.every((check) => check.bucket === 'pass')
               ) {
-                return { status: pullRequest.isDraft ? 'passing draft' : 'passing' };
+                return { status: 'passing' };
               }
-              // A cancelled check blocks the pull request like a failing one. So does a required check
-              // that still hasn't reported once the timeout has passed: its CI never ran.
+              // A cancelled check blocks the pull request like a failing one, unless a job of its
+              // workflow run failed: a failing matrix job cancels its siblings. A required check that
+              // still hasn't reported once the timeout has passed blocks it too: its CI never ran.
+              const failedRuns = new Set(
+                checks.filter((check) => check.bucket === 'fail' && check.run).map((check) => check.run),
+              );
               const failed = checks
-                .filter((check) => check.bucket === 'fail' || check.bucket === 'cancel')
-                .map(({ name, bucket, url }) => ({
+                .filter(
+                  (check) =>
+                    check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run)),
+                )
+                .map(({ name, workflow, bucket, url }) => ({
                   name,
+                  workflow,
                   bucket,
                   url,
                   // The job ID CircleCI's MCP tools take.
@@ -243,6 +280,9 @@ jobs:
               }
               if (failed.length === 0) {
                 return { status: 'pending' };
+              }
+              if (takenOver(pullRequest)) {
+                return { status: 'taken over' };
               }
               const attempted = attemptedCommitsOf(pullRequest);
               if (attempted.has(pullRequest.headRefOid)) {
@@ -255,8 +295,8 @@ jobs:
             }
 
             const messages = {
-              'passing draft': 'checks pass, marking it ready',
-              passing: 'ready, checks pass',
+              passing: 'checks pass',
+              'taken over': 'checks fail, a person pushed to it',
               tried: 'checks fail, already attempted at this commit',
               exhausted: 'checks fail, out of fix attempts',
               fixable: 'checks fail',
@@ -268,8 +308,15 @@ jobs:
             );
             for (const pullRequest of pullRequests) {
               const { status, failed } = await decide(pullRequest);
-              core.info(`#${pullRequest.number}: ${messages[status]}`);
-              if (status === 'passing draft') {
+              // A draft goes to review once its checks pass, or once the shepherd is out of attempts so
+              // it doesn't sit unnoticed, but only once: never after a person turned it back into a
+              // draft.
+              const ready =
+                (status === 'passing' || status === 'exhausted') &&
+                pullRequest.isDraft &&
+                pullRequest.draftChanges.totalCount === 0;
+              core.info(`#${pullRequest.number}: ${messages[status]}${ready ? ', marking it ready' : ''}`);
+              if (ready) {
                 try {
                   await github.graphql(
                     `mutation ($id: ID!) {
@@ -358,13 +405,18 @@ steps:
       out=/tmp/gh-aw/agent
       mkdir -p "$out/logs"
       printf '%s\n' "$FAILING" > "$out/failing-pr.json"
-      gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff" \
-        || echo 'GitHub does not serve this diff; compare the branch with the default branch.' > "$out/pr.diff"
+      # GitHub serves no diff past 300 files or 20,000 lines; the list of changed files stands in.
+      if ! gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff"; then
+        gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --paginate \
+          --jq '.[] | "\(.status)\t\(.filename)"' > "$out/pr-files.txt"
+        echo 'GitHub does not serve this diff; pr-files.txt lists the changed files.' > "$out/pr.diff"
+      fi
+      # A job's log is served once the job completes, while the rest of its run may still be going.
       jq -r '.failed[] | [.name, .url] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
-        if [[ "$url" =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
+        if [[ "$url" =~ /actions/runs/[0-9]+/job/([0-9]+) ]]; then
           log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
-          gh run view "${BASH_REMATCH[1]}" --repo "$GITHUB_REPOSITORY" --job "${BASH_REMATCH[2]}" \
-              --log-failed 2>/dev/null | tail -n 400 > "$log" || true
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/${BASH_REMATCH[1]}/logs" 2>/dev/null \
+            | tail -n 400 > "$log" || true
         fi
       done
       # A log that couldn't be fetched leaves an empty file.
@@ -411,10 +463,13 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
 
 - `/tmp/gh-aw/agent/failing-pr.json`: the pull request's `number`, `branch` (fetched locally,
   without history), head commit `sha`, and its failing or cancelled checks (`failed`), with their
-  names, `bucket` and links. A required check that never reported has `bucket` `missing` and no
-  link: its CI didn't run.
-- `/tmp/gh-aw/agent/pr.diff`: what the pull request changes.
-- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing GitHub Actions check's failed log.
+  names, `workflow`, `bucket` and links. A required check that never reported has `bucket` `missing`
+  and no link: its CI didn't run.
+- `/tmp/gh-aw/agent/pr.diff`: what the pull request changes. When GitHub doesn't serve the diff
+  because it's too large, `/tmp/gh-aw/agent/pr-files.txt` lists the changed files and their status
+  instead. Don't diff the branch with the default branch: they share no history here, so that also
+  shows everything the default branch changed since, as if the pull request had undone it.
+- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing GitHub Actions check's log.
   A failing CircleCI check has its job ID as `circleciJob`: read its log with the `circleci` tool
   `get_job_logs` (`tail_lines: 400`), its failing tests with `list_job_tests`; `list_flaky_tests`
   lists the project's known flaky ones. Reproduce a check that has no log, such as one that never
@@ -447,14 +502,15 @@ that, revert that part of the pull request instead and say so. Rerun the failing
 it passes, and Prettier on the files you changed.
 
 Commit on the branch, with a message that says what failed and how you fixed it, then call
-`push_to_pull_request_branch`. Keep every commit already on the branch.
+`push_to_pull_request_branch`. Keep every commit already on the branch. A push reruns every check,
+so push a fix even when other checks failed for reasons the pull request didn't cause.
 
 ## Report
 
 Call `add_comment` only when a person needs to act or to know: a failure the pull request didn't
-cause (don't push then, so a person can rerun or look into it), one you couldn't fix, or a change
-that departs from what the pull request set out to do, such as a part you reverted or a behavior
-you changed. Per check, say what failed, why, and what you did. A fix that keeps the pull request's
+cause (when that's the only failure, don't push, so a person can rerun or look into it), one you
+couldn't fix, or a change that departs from what the pull request set out to do, such as a part you
+reverted or a behavior you changed. Per check, say what failed, why, and what you did. A fix that keeps the pull request's
 intent and needed no judgment, such as a lint error, gets no comment: its commit message is the
 record.
 
