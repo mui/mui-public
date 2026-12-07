@@ -310,16 +310,34 @@ describe('excluded bots', () => {
   const github = () =>
     createGitHub({
       commits: [
-        { message: 'Bump it', pulls: [{ number: 1, login: 'renovate[bot]' }] },
+        {
+          message: 'Bump it',
+          pulls: [{ number: 1, login: 'renovate[bot]', labels: ['dependencies'] }],
+        },
         {
           message: 'Bump it on v1',
-          pulls: [{ number: 2, login: 'github-actions[bot]', body: 'Cherry-pick of #10' }],
+          pulls: [
+            {
+              number: 2,
+              login: 'github-actions[bot]',
+              labels: ['dependencies'],
+              body: 'Cherry-pick of #10',
+            },
+          ],
         },
         { message: 'Fix it', pulls: [{ number: 3, login: 'octocat' }] },
         {
           message: 'Fix it on v1',
-          pulls: [{ number: 4, login: 'backport[bot]', body: 'Cherry-pick of #11' }],
+          pulls: [
+            {
+              number: 4,
+              login: 'backport[bot]',
+              labels: ['dependencies'],
+              body: 'Cherry-pick of #11',
+            },
+          ],
         },
+        { message: 'Configure it', pulls: [{ number: 5, login: 'renovate[bot]' }] },
         { message: 'Lock it', login: 'code-infra-renovate[bot]' },
         { message: 'Tidy it', login: 'octocat' },
       ],
@@ -338,12 +356,18 @@ describe('excluded bots', () => {
   }
 
   it('are Renovate by default', async () => {
-    expect(await fetchTitles(undefined)).toEqual(['Pull request 3', 'Pull request 4', 'Tidy it']);
+    expect(await fetchTitles(undefined)).toEqual([
+      'Pull request 2',
+      'Pull request 3',
+      'Pull request 4',
+      'Pull request 5',
+      'Tidy it',
+    ]);
   });
 
-  it('leave out what they authored or opened', async () => {
+  it('leave out the dependency bumps they opened and the commits they authored', async () => {
     expect(await fetchTitles(['app/renovate', 'code-infra-renovate[bot]', 'app/backport'])).toEqual(
-      ['Pull request 3', 'Tidy it'],
+      ['Pull request 2', 'Pull request 3', 'Pull request 5', 'Tidy it'],
     );
   });
 
@@ -353,8 +377,80 @@ describe('excluded bots', () => {
       'Pull request 2',
       'Pull request 3',
       'Pull request 4',
+      'Pull request 5',
       'Lock it',
       'Tidy it',
     ]);
+  });
+});
+
+describe('pull requests of excluded bots', () => {
+  async function fetchChanges(pull: PullFixture, originals: PullFixture[] = []) {
+    const github = createGitHub({
+      commits: [{ message: `Bump it (#${pull.number})`, pulls: [pull] }],
+      pulls: originals,
+    });
+    return (await fetchDummyRelease(github, { excludeBots: undefined })).changes;
+  }
+
+  it('keeps a cherry-pick of a dependency bump an excluded bot opened, credited to that bot', async () => {
+    const changes = await fetchChanges(
+      {
+        number: 1,
+        login: 'github-actions[bot]',
+        labels: ['docs', 'dependencies', 'cherry-pick'],
+        body: 'Cherry-pick of #2',
+      },
+      [{ number: 2, login: 'code-infra-renovate[bot]', labels: ['dependencies'] }],
+    );
+
+    expect(changes).toMatchObject([
+      {
+        pullRequest: { number: 1, openedBy: { login: 'github-actions[bot]', isBot: true } },
+        author: { login: 'code-infra-renovate[bot]', isBot: true },
+      },
+    ]);
+  });
+
+  it('leaves out a dependency bump an excluded bot opened', async () => {
+    const changes = await fetchChanges({
+      number: 1,
+      login: 'code-infra-renovate[bot]',
+      labels: ['dependencies'],
+    });
+
+    expect(changes).toEqual([]);
+  });
+
+  it('keeps a dependency bump an excluded bot opened when someone asked to cherry-pick it', async () => {
+    const changes = await fetchChanges({
+      number: 1,
+      login: 'code-infra-renovate[bot]',
+      labels: ['docs', 'dependencies', 'needs cherry-pick', 'v9.x'],
+    });
+
+    expect(changes).toMatchObject([
+      { pullRequest: { number: 1 }, author: { login: 'code-infra-renovate[bot]', isBot: true } },
+    ]);
+  });
+
+  it('keeps a pull request an excluded bot opened without the dependencies label', async () => {
+    const changes = await fetchChanges({ number: 1, login: 'renovate[bot]' });
+
+    expect(changes).toMatchObject([{ pullRequest: { number: 1 } }]);
+  });
+
+  it('leaves out a cherry-pick of a dependency bump an excluded bot opened itself', async () => {
+    const changes = await fetchChanges(
+      {
+        number: 1,
+        login: 'renovate[bot]',
+        labels: ['dependencies', 'cherry-pick'],
+        body: 'Cherry-pick of #2',
+      },
+      [{ number: 2, login: 'octocat' }],
+    );
+
+    expect(changes).toEqual([]);
   });
 });
