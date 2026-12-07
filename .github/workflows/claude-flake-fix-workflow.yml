@@ -346,8 +346,8 @@ jobs:
               node ${{ runner.temp }}/classify.mjs ${{ runner.temp }}/flake-data/timeline.json ${{ runner.temp }}/flake-out/fingerprints.json ${{ runner.temp }}/flake-out/verdict.json
             That writes verdict.json — a `verdicts` array, most-worth-fixing first. Each entry has
             its class read from the shape of its job's timeline — STRUCTURAL (failing repeatedly, no
-            pass since), UNCONFIRMED (a single failure — too little to tell a real break from a
-            one-off), FLAKY (fails and passes, up to now), FIXED (recovered), or EXTERNAL (your tag)
+            pass since), FLAKY (fails and passes, or failed only once), FIXED (a streak that
+            recovered), or EXTERNAL (your tag)
             — a `fixable` flag (everything but FIXED and EXTERNAL), and its evidence: lastPass (the
             newest pass before the first failure, or null), first/last seen (each with its commit
             sha and subject), failure count, and lastSeen.url (the last occurrence) and lastSeen.log.
@@ -359,15 +359,13 @@ jobs:
             footer (the workflow appends the footer). Render it as two 2-column tables — the marker,
             then the problem on a single line linking its last occurrence.
 
-            Live problems first (🔴 still failing, 🟡 flaky, 🟠 unconfirmed — a single failure, real or a
-            one-off). A problem an OPEN fix PR in prs.json already
+            Live problems first (🔴 still failing, 🟡 flaky). A problem an OPEN fix PR in prs.json already
             covers stays here too, linking that PR inline as "fix: <PR>".
 
             | | |
             | - | - |
             | 🔴 | **<short name>** — <one plain sentence>. Still failing, <how often>. [last occurrence](<url>) |
             | 🟡 | **<short name>** — <one plain sentence>. Flaky, <how often>. [last occurrence](<url>) |
-            | 🟠 | **<short name>** — <one plain sentence>. One failure so far. [last occurrence](<url>) |
 
             Then a collapsed section for the rest: 🟢 recovered, 🔧 a problem whose fix PR has already
             MERGED (link it "fix merged <PR>"), ⚪ not ours. Use the prs.json state to tell an open fix
@@ -417,8 +415,7 @@ jobs:
                - A bug in external code → stop; it belongs in the report, not a patch.
             5. Check your confidence. Go ahead only if you understand the cause and your change
                addresses it. If the cause stays unclear or the fix is a guess, stop; a race counts as
-               understood only once step 3 confirmed it. Hold an UNCONFIRMED target (a single
-               failure) to a higher bar: fix it only when the cause is unmistakable.
+               understood only once step 3 confirmed it.
             6. Make the right change: the one that removes the root cause, written the way a
                maintainer would write it, not the narrowest edit that turns CI green. Never skip,
                delete, or weaken a test to make it pass. For a race, make a test force the failing
