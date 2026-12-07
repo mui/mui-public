@@ -63,7 +63,7 @@
     "test:copy": "rm -rf build && node bin/code-infra.mjs copy-files --glob \"src/cli/*.mjs\" --glob \"src/eslint/**/*.mjs:esm\""
   },
   "dependencies": {
-    "@argos-ci/core": "7.1.0",
+    "@argos-ci/core": "6.11.0",
     "@babel/cli": "^8.1.5",
     "@babel/core": "^8.1.5",
     "@babel/helper-compilation-targets": "^8.1.5",
