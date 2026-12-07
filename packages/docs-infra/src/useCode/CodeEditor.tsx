@@ -160,6 +160,10 @@ export function CodeEditor({
     value: sourceValue,
   });
 
+  const parserPending = !parseSource && Boolean(loadSourceParser);
+  const grammarPending = Boolean(parseSource && grammarScope && !grammarsReady);
+  const showFallback = Boolean(fallback) && (parserPending || grammarPending);
+
   React.useLayoutEffect(() => {
     const textarea = rootRef.current?.querySelector('textarea');
     if (!textarea) {
@@ -168,7 +172,7 @@ export function CodeEditor({
     textarea.tabIndex = -1;
     textarea.setAttribute('aria-label', fileName ? `Edit ${fileName}` : 'Edit code');
     onReady?.(textarea);
-  }, [fileName, onReady]);
+  }, [fileName, onReady, showFallback]);
 
   React.useLayoutEffect(() => {
     const previous = previousIdentityRef.current;
@@ -339,9 +343,7 @@ export function CodeEditor({
     [expanded, editableProjection, onBoundary, onExit],
   );
 
-  const parserPending = !parseSource && Boolean(loadSourceParser);
-  const grammarPending = Boolean(parseSource && grammarScope && !grammarsReady);
-  if (fallback && (parserPending || grammarPending)) {
+  if (showFallback) {
     return fallback;
   }
 
