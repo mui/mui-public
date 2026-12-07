@@ -3,7 +3,6 @@
 import * as React from 'react';
 import EditorImport from 'react-simple-code-editor';
 import type { EditableSourceProjection, HastRoot } from '../CodeHighlighter/types';
-import { ensureGrammars } from '../pipeline/parseSource/grammarCache';
 import { useGrammarsReady } from '../CodeHighlighter/useGrammarsReady';
 import { useCodeContext, useDemandSourceParser } from '../CodeProvider/CodeContext';
 import { hastToJsx } from '../pipeline/hastUtils';
@@ -19,15 +18,8 @@ function resolveEditor(editor: EditorComponent | { default: EditorComponent }): 
 
 const Editor = resolveEditor(EditorImport);
 
-type EditorSource = string | (() => string);
-
-function readSource(source: EditorSource) {
-  return typeof source === 'string' ? source : source();
-}
-
 export interface CodeEditorProps {
-  source: EditorSource;
-  sourceHighlight?: React.ReactNode;
+  source: string;
   sourceProjection?: EditableSourceProjection;
   expanded?: boolean;
   fileName?: string;
@@ -35,7 +27,7 @@ export interface CodeEditorProps {
   language?: string;
   className?: string;
   fallback?: React.ReactNode;
-  setSource?: SetSource;
+  setSource: SetSource;
   onActivate?: () => void;
   onBoundary?: () => void;
   onExit?: () => void;
@@ -43,12 +35,12 @@ export interface CodeEditorProps {
 }
 
 function getEditorValue(
-  source: EditorSource,
+  source: string,
   sourceProjection: EditableSourceProjection | undefined,
   expanded: boolean,
 ): string {
   if (expanded || !sourceProjection) {
-    return readSource(source);
+    return source;
   }
   const indentationLength = sourceProjection.indentation?.length ?? 0;
   return stripLeadingPerLine(sourceProjection.source, indentationLength, indentationLength);
@@ -110,7 +102,6 @@ function validateProjection(
 export function CodeEditor({
   source,
   sourceProjection,
-  sourceHighlight,
   expanded = false,
   fileName,
   displayFileName,
@@ -123,28 +114,15 @@ export function CodeEditor({
   onExit,
   onReady,
 }: CodeEditorProps) {
-  const parser = useCodeContext();
-  const { ensureParseSourceWorker, loadSourceParser, parseSource, parseSourceAsync } = parser;
-  const parserRef = React.useRef(parser);
-  React.useLayoutEffect(() => {
-    parserRef.current = parser;
-  }, [parser]);
-  const precomputed = sourceHighlight !== undefined;
-
-  const [edit, setEdit] = React.useState<{
-    value: string;
-    file: string;
-    language: string | undefined;
-    expanded: boolean;
-  } | null>(null);
+  const { ensureParseSourceWorker, loadSourceParser, parseSource, parseSourceAsync } =
+    useCodeContext();
   const parseFileName = displayFileName ?? fileName ?? 'code.txt';
   const grammarScope = resolveGrammarScope(parseFileName, language);
   const grammarScopes = React.useMemo(() => (grammarScope ? [grammarScope] : []), [grammarScope]);
-  const grammarsReady = useGrammarsReady(grammarScopes, !precomputed && Boolean(loadSourceParser));
-  useDemandSourceParser(loadSourceParser, !precomputed && !parseSource);
+  const grammarsReady = useGrammarsReady(grammarScopes, Boolean(loadSourceParser));
+  useDemandSourceParser(loadSourceParser, !parseSource);
   const editableProjection = React.useMemo(
-    () =>
-      typeof source === 'string' ? validateProjection(source, sourceProjection) : sourceProjection,
+    () => validateProjection(source, sourceProjection),
     [source, sourceProjection],
   );
 
@@ -167,13 +145,11 @@ export function CodeEditor({
   );
   const rootRef = React.useRef<HTMLDivElement>(null);
   const editorRef = React.useRef<React.ComponentRef<typeof Editor>>(null);
-  const inputId = React.useId();
 
-  const original = React.useRef<{
-    source: EditorSource;
-    projection?: EditableSourceProjection;
-    text?: string;
-  }>({ source, projection: editableProjection });
+  const original = React.useRef<{ source: string; projection?: EditableSourceProjection }>({
+    source,
+    projection: editableProjection,
+  });
   const lastEmittedSourceRef = React.useRef<string | null>(null);
   const projected = !expanded && Boolean(editableProjection);
 
@@ -228,7 +204,7 @@ export function CodeEditor({
   }, [source, sourceValue, editableProjection, projected, fileName, parseFileName]);
 
   React.useEffect(() => {
-    if (precomputed || (!parseSourceAsync && !parseSource) || !grammarsReady) {
+    if ((!parseSourceAsync && !parseSource) || !grammarsReady) {
       return undefined;
     }
 
@@ -263,7 +239,6 @@ export function CodeEditor({
     void highlight();
     return () => abortController.abort();
   }, [
-    precomputed,
     deferredValue,
     parseFileName,
     language,
@@ -274,78 +249,15 @@ export function CodeEditor({
     parseSourceAsync,
   ]);
 
-  React.useEffect(() => {
-    if (
-      !edit ||
-      edit.file !== parseFileName ||
-      edit.language !== language ||
-      edit.expanded !== expanded
-    ) {
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    const highlightEdit = async () => {
-      const runtime = parserRef.current;
-      const scopes = grammarScope ? [grammarScope] : [];
-
-      const worker =
-        (scopes.length ? await runtime.ensureParseSourceWorker?.(scopes) : undefined) ??
-        runtime.parseSourceAsync;
-
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      let hast;
-
-      if (worker) {
-        hast = await worker(edit.value, parseFileName, language, controller.signal);
-      } else {
-        if (runtime.loadSourceParser && scopes.length) {
-          await ensureGrammars(scopes);
-        }
-
-        const parse = runtime.parseSource ?? (await runtime.loadSourceParser?.());
-
-        if (!parse || controller.signal.aborted) {
-          return;
-        }
-
-        hast = parse(edit.value, parseFileName, language);
-      }
-
-      if (!controller.signal.aborted) {
-        React.startTransition(() =>
-          setHighlighted({ source: edit.value, fileName: parseFileName, language, hast }),
-        );
-      }
-    };
-
-    void highlightEdit().catch(() => {});
-
-    return () => controller.abort();
-  }, [edit, parseFileName, grammarScope, language, expanded]);
-
   const handleValueChange = React.useCallback(
     (nextValue: string) => {
-      if (!setSource) {
-        return;
-      }
       setValue(nextValue);
-
-      if (precomputed) {
-        onActivate?.();
-        setEdit({ value: nextValue, file: parseFileName, language, expanded });
-      }
       const indentation = !expanded ? editableProjection?.indentation : undefined;
       const canonicalValue = restoreProjectionIndentation(nextValue, indentation);
       const initial = original.current;
       const projected = !expanded && initial.projection;
-      const complete = projected ? (initial.text ??= readSource(initial.source)) : '';
-      const prefix = projected ? complete.slice(0, projected.start) : '';
-      const suffix = projected ? complete.slice(projected.end) : '';
+      const prefix = projected ? initial.source.slice(0, projected.start) : '';
+      const suffix = projected ? initial.source.slice(projected.end) : '';
       const nextSource =
         !expanded && editableProjection ? `${prefix}${canonicalValue}${suffix}` : canonicalValue;
       lastEmittedSourceRef.current = nextSource;
@@ -389,16 +301,7 @@ export function CodeEditor({
         );
       });
     },
-    [
-      expanded,
-      editableProjection,
-      setSource,
-      fileName,
-      precomputed,
-      onActivate,
-      parseFileName,
-      language,
-    ],
+    [expanded, editableProjection, setSource, fileName],
   );
 
   const handleKeyDown = React.useCallback(
@@ -438,8 +341,7 @@ export function CodeEditor({
 
   const parserPending = !parseSource && Boolean(loadSourceParser);
   const grammarPending = Boolean(parseSource && grammarScope && !grammarsReady);
-
-  if (!precomputed && fallback && (parserPending || grammarPending)) {
+  if (fallback && (parserPending || grammarPending)) {
     return fallback;
   }
 
@@ -447,30 +349,17 @@ export function CodeEditor({
     <div ref={rootRef} className="editable-code-editor">
       <Editor
         ref={editorRef}
-        textareaId={inputId}
-        readOnly={!setSource}
-        ignoreTabKey={!setSource}
         value={value}
         onValueChange={handleValueChange}
         highlight={(currentValue) => {
           let content: React.ReactNode;
-
-          const edited =
-            edit?.value === currentValue &&
-            edit.file === parseFileName &&
-            edit.language === language &&
-            edit.expanded === expanded;
-
-          if (precomputed && !edited) {
-            return sourceHighlight;
-          }
           if (
             highlighted?.source === currentValue &&
             highlighted.fileName === parseFileName &&
             highlighted.language === language
           ) {
             content = highlightedNode;
-          } else if (!precomputed && parseSource && grammarsReady) {
+          } else if (parseSource && grammarsReady) {
             content = hastToJsx(parseSource(currentValue, parseFileName, language));
           } else {
             content = currentValue;
@@ -484,11 +373,6 @@ export function CodeEditor({
         onFocus={onActivate}
         onKeyDown={handleKeyDown}
       />
-      {precomputed && (
-        <label hidden htmlFor={inputId}>
-          {fileName ? `Edit ${fileName}` : 'Edit code'}
-        </label>
-      )}
     </div>
   );
 }

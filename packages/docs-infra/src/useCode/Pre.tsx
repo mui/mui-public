@@ -20,7 +20,6 @@ import { getSourceLineCounts } from './sourceLineCounts';
 import type { SourceLineCounts } from './sourceLineCounts';
 import { subscribeToggleNudge } from './subscribeToggleNudge';
 import { CodeEditorLazy } from './CodeEditorLazy';
-import type { CodeEditor } from './CodeEditor';
 
 const hastChildrenCache = new WeakMap<ElementContent[], React.ReactNode>();
 const fallbackHastCache = new WeakMap<ElementContent[], React.ReactNode>();
@@ -102,7 +101,26 @@ function renderFallbackChild(child: RootContent) {
   return hastToJsx(stripped);
 }
 
-export interface CodeSourceProps {
+export function Pre({
+  children,
+  className,
+  fileName,
+  displayFileName,
+  language,
+  ref,
+  setSource,
+  shouldHighlight,
+  hydrateMargin = '200px 0px 200px 0px',
+  fallback,
+  fallbackLineCounts,
+  expanded = false,
+  collapseToEmpty = false,
+  editActivation,
+  onActivate,
+  onBoundary,
+  editable = true,
+  sourceProjection,
+}: {
   children: VariantSource;
   className?: string;
   fileName?: string;
@@ -138,7 +156,7 @@ export interface CodeSourceProps {
   /**
    * Controls when the textarea editor loads for an editable block: `'eager'`
    * (default) loads it as soon as the block is editable; `'interaction'` defers
-   * the load until the reader clicks the code or presses Enter on its wrapper. Ignored when the
+   * the load until the user hovers/focuses/clicks the `<pre>`. Ignored when the
    * block is not editable.
    */
   editActivation?: 'eager' | 'interaction';
@@ -157,31 +175,7 @@ export interface CodeSourceProps {
   editable?: boolean;
   /** Contiguous source shown by the collapsed textarea editor. */
   sourceProjection?: EditableSourceProjection;
-  loading?: boolean;
-}
-
-export function Pre({
-  children,
-  className,
-  fileName,
-  displayFileName,
-  language,
-  ref,
-  setSource,
-  shouldHighlight,
-  hydrateMargin = '200px 0px 200px 0px',
-  fallback,
-  fallbackLineCounts,
-  expanded = false,
-  collapseToEmpty = false,
-  editActivation,
-  onActivate,
-  onBoundary,
-  editable = true,
-  sourceProjection,
-  loading,
-  NativeEditor,
-}: CodeSourceProps & { NativeEditor?: typeof CodeEditor }): React.ReactNode {
+}): React.ReactNode {
   // Defer the decompressing `decodeHastSource` to a post-paint render ONLY when the
   // first-paint `.fallback` is ALREADY highlighted — i.e. the promoted highlighted-visible
   // fallback the server ships for `highlightAfter: 'init'`. Then paint that highlighted
@@ -587,9 +581,8 @@ export function Pre({
   }, [hast, observeFrame, shouldHighlight, visibleFrames, collapseToEmpty]);
 
   const hasCollapsibleFrames =
-    (hast && !loading
-      ? getSourceLineCounts(hast).collapsible
-      : fallbackLineCounts?.collapsible === true) || collapseToEmpty;
+    (hast ? getSourceLineCounts(hast).collapsible : fallbackLineCounts?.collapsible === true) ||
+    collapseToEmpty;
 
   // Expose the source line counts so consumers / CSS can reason about the
   // collapsed window size — most notably the collapse-to-nothing case
@@ -598,33 +591,23 @@ export function Pre({
   // the parsed `hast` when available. Deferred string sources use the metadata
   // that travelled with their framed fallback; without it, they fall back to the
   // raw string count and remain non-collapsible.
-  const { totalLines: sourceTotalLines, focusedLines: rawFocusedLines } =
-    hast && !loading
-      ? getSourceLineCounts(hast)
-      : (fallbackLineCounts ?? getSourceLineCounts(children));
+  const { totalLines: sourceTotalLines, focusedLines: rawFocusedLines } = hast
+    ? getSourceLineCounts(hast)
+    : (fallbackLineCounts ?? getSourceLineCounts(children));
   // Collapse-to-empty empties the collapsed window, so the focused-line count is 0
   // regardless of the precomputed value.
   const sourceFocusedLines = collapseToEmpty ? 0 : rawFocusedLines;
 
   const isEditable = Boolean(setSource) && editable;
-
   const [editorRequested, setEditorRequested] = React.useState(
     () => editActivation !== 'interaction',
   );
-
-  const nativeEditor =
-    NativeEditor &&
-    (isEditable || (loading && editable)) &&
-    (expanded || !hasCollapsibleFrames || Boolean(sourceProjection));
-
-  const readSource = React.useCallback(
-    () => stringOrHastToString(hast ?? children, hast ? undefined : fallback),
-    [hast, children, fallback],
-  );
-
   const fullSource = React.useMemo(
-    () => (!nativeEditor && isEditable && editorRequested ? readSource() : ''),
-    [nativeEditor, isEditable, editorRequested, readSource],
+    () =>
+      isEditable && editorRequested
+        ? stringOrHastToString(hast ?? children, hast ? undefined : fallback)
+        : '',
+    [isEditable, editorRequested, hast, children, fallback],
   );
   const focusEditorRef = React.useRef(false);
   const pointerRef = React.useRef<{ x: number; y: number } | null>(null);
@@ -689,11 +672,11 @@ export function Pre({
   );
 
   const handleEditorActivate = React.useCallback(() => {
-    if (isEditable && !activatedRef.current) {
+    if (!activatedRef.current) {
       activatedRef.current = true;
       onActivate?.();
     }
-  }, [isEditable, onActivate]);
+  }, [onActivate]);
 
   const requestEditorFocus = React.useCallback(() => {
     setPromptVisible(false);
@@ -731,14 +714,6 @@ export function Pre({
 
   const handleEditorReady = React.useCallback(
     (textarea: HTMLTextAreaElement) => {
-      if (nativeEditor) {
-        const wrapper = textarea.closest<HTMLElement>('.editable-code-wrapper');
-
-        if (wrapper) {
-          wrapper.tabIndex = isEditable ? 0 : -1;
-          textarea.tabIndex = isEditable ? -1 : 0;
-        }
-      }
       if (focusEditorRef.current) {
         focusEditorRef.current = false;
         textarea.focus();
@@ -754,7 +729,7 @@ export function Pre({
         handleEditorActivate();
       }
     },
-    [handleEditorActivate, isEditable, nativeEditor],
+    [handleEditorActivate],
   );
 
   const handleEditorExit = React.useCallback(() => {
@@ -806,13 +781,6 @@ export function Pre({
     return hastToJsx(root);
   }, [children, collapseToEmpty, fallback]);
 
-  const bindMirror = React.useCallback(
-    (element: HTMLElement | null) => {
-      bindPre(element?.parentElement instanceof HTMLPreElement ? element.parentElement : null);
-    },
-    [bindPre],
-  );
-
   const preElement = (
     <pre
       ref={bindPre}
@@ -821,7 +789,6 @@ export function Pre({
       tabIndex={isEditable ? -1 : undefined}
     >
       <code
-        ref={nativeEditor ? bindMirror : undefined}
         className={language ? `language-${language}` : undefined}
         data-collapsible={hasCollapsibleFrames ? '' : undefined}
         data-total-lines={sourceTotalLines}
@@ -832,43 +799,8 @@ export function Pre({
     </pre>
   );
 
-  if (!isEditable && !nativeEditor) {
+  if (!isEditable) {
     return preElement;
-  }
-
-  const editorProps = {
-    sourceProjection,
-    expanded,
-    fileName,
-    displayFileName,
-    language,
-    className,
-    setSource,
-    onActivate: handleEditorActivate,
-    onBoundary,
-    onExit: handleEditorExit,
-    onReady: handleEditorReady,
-  };
-
-  let content = preElement;
-
-  if (nativeEditor && NativeEditor) {
-    content = (
-      <NativeEditor
-        {...editorProps}
-        source={readSource}
-        sourceHighlight={preElement.props.children}
-      />
-    );
-  } else if (editorRequested) {
-    content = (
-      <CodeEditorLazy
-        {...editorProps}
-        loader={codeEditorLoader}
-        fallback={preElement}
-        source={fullSource}
-      />
-    );
   }
 
   return (
@@ -876,11 +808,11 @@ export function Pre({
     // tab order so we can prompt the user ("Press Enter to start editing")
     // before the textarea's Tab-indents-instead-of-moving-focus behavior
     // takes over. role="group" + aria-label give it an accessible name.
-    /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
+    /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
     <div
       ref={wrapperRef}
       className="editable-code-wrapper"
-      tabIndex={nativeEditor ? -1 : 0}
+      tabIndex={0}
       role="group"
       aria-label="Editable code"
       aria-describedby={overlayId}
@@ -889,8 +821,27 @@ export function Pre({
       onKeyDown={handleWrapperKeyDown}
       onPointerDown={handlePointerDown}
     >
-      {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions */}
-      {content}
+      {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
+      {editorRequested ? (
+        <CodeEditorLazy
+          loader={codeEditorLoader}
+          fallback={preElement}
+          source={fullSource}
+          sourceProjection={sourceProjection}
+          expanded={expanded}
+          fileName={fileName}
+          displayFileName={displayFileName}
+          language={language}
+          className={className}
+          setSource={setSource!}
+          onActivate={handleEditorActivate}
+          onBoundary={onBoundary}
+          onExit={handleEditorExit}
+          onReady={handleEditorReady}
+        />
+      ) : (
+        preElement
+      )}
       {/* The overlay stays mounted so consumer styles can animate it in/out
           based on the wrapper's `data-editable-prompt` attribute. The
           `hidden` attribute is the default state — overrideable with
