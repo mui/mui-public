@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       dry-run:
-        description: Write nothing to GitHub; show the PR and issue comment it would post in the run summary.
+        description: Write nothing to GitHub; show the PRs and issue comment it would post in the run summary.
         type: boolean
         default: false
       model:
@@ -25,7 +25,7 @@ jobs:
     permissions:
       actions: read # read this run's referenced_workflows (resolve-ref job)
       id-token: write # Anthropic WIF (triage job)
-      contents: write # push the fix branch (publish job)
+      contents: write # push the fix branches (publish job)
       pull-requests: write # open the draft PRs (publish job)
       issues: write # tracking issue report (publish job)
     uses: ./.github/workflows/claude-flake-fix-workflow.yml
