@@ -7,10 +7,9 @@
 // each fingerprint follows from where its failures sit among the passes:
 //
 //   STRUCTURAL — failed more than once with no pass since: a real, ongoing streak.
-//   FLAKY      — a PASS sits between two of its failures, or it failed only once. A lone failure on
-//                the main branch passed CI on its PR, so a flake is the likelier cause than a break,
-//                and a pass right after it says nothing about whether it was fixed.
-//   FIXED      — more than one failure in one unbroken run, with a PASS after the last one.
+//   FLAKY      — a PASS sits between two of its failures, or it failed only once.
+//   FIXED      — more than one failure in one unbroken run, with a PASS after the last one. A single
+//                failure has no streak to recover from, so a pass after it is no sign of a fix.
 //   EXTERNAL   — the agent tagged it as an outside service; this wins over the shape.
 
 import fs from 'node:fs';
