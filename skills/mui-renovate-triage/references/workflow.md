@@ -35,7 +35,7 @@ node "$SKILL_DIR/scripts/ci-logs.mjs" netlify OWNER/REPO DEPLOY_ID OUTPUT --head
 Run the CircleCI regression tests from the repository root:
 
 ```bash
-node --test skills/mui-renovate-triage/test/ci-logs.test.mjs
+pnpm test --run --project renovate-triage
 ```
 
 Validate log helper changes against a real failed job from each

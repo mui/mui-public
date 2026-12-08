@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { onTestFinished, test } from 'vitest';
 
-function runCircleJob(context, responses, token = '') {
+function runCircleJob(responses, token = '') {
   const directory = mkdtempSync(join(import.meta.dirname, '.ci-logs-'));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   cpSync(new URL('../scripts/', import.meta.url), directory, { recursive: true });
   const output = join(directory, 'job.log');
   const boundary = `
@@ -38,9 +38,8 @@ function runCircleJob(context, responses, token = '') {
 const jobUrl = 'https://circleci.com/api/v1.1/project/github/example/project/123';
 const outputUrl = 'https://logs.example.com/123';
 
-test('authenticates the CircleCI job request and saves sanitized failed steps', (context) => {
+test('authenticates the CircleCI job request and saves sanitized failed steps', () => {
   const result = runCircleJob(
-    context,
     {
       [jobUrl]: {
         token: 'test-token',
@@ -66,8 +65,8 @@ test('authenticates the CircleCI job request and saves sanitized failed steps', 
   });
 });
 
-test('fails when CircleCI provides no failed-step log content', (context) => {
-  const result = runCircleJob(context, {
+test('fails when CircleCI provides no failed-step log content', () => {
+  const result = runCircleJob({
     [jobUrl]: {
       body: {
         steps: [
@@ -84,8 +83,8 @@ test('fails when CircleCI provides no failed-step log content', (context) => {
   assert.equal(existsSync(result.output), false);
 });
 
-test('explains how to authenticate after CircleCI rejects an anonymous job request', (context) => {
-  const result = runCircleJob(context, { [jobUrl]: { status: 404 } });
+test('explains how to authenticate after CircleCI rejects an anonymous job request', () => {
+  const result = runCircleJob({ [jobUrl]: { status: 404 } });
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /HTTP 404.*CIRCLE_TOKEN/);
