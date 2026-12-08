@@ -135,6 +135,31 @@ pluginTester({
 });
 
 describe('collectErrors', () => {
+  it.each([
+    ['opt-in', ['enabled', 'enabled with explanation']],
+    ['opt-out', ['enabled', 'enabled with explanation', 'unmarked', 'near match', 'near disable']],
+  ])('collects only messages selected by whole markers in %s mode', (detection, expected) => {
+    const errors = new Set();
+    babel.transformSync(
+      [
+        'throw /* minify-error */ new Error("enabled");',
+        'throw /* minify-error: reason */ new Error("enabled with explanation");',
+        'throw /* minify-error-disabled */ new Error("disabled");',
+        'throw /* minify-error-disabled: reason */ new Error("disabled with explanation");',
+        'throw new Error("unmarked");',
+        'throw /* minify-error-extra */ new Error("near match");',
+        'throw /* minify-error-disabled-extra */ new Error("near disable");',
+      ].join('\n'),
+      {
+        filename: '/test/file.js',
+        plugins: [[plugin, { collectErrors: errors, detection }]],
+        configFile: false,
+        babelrc: false,
+      },
+    );
+    expect([...errors]).toEqual(expected);
+  });
+
   it('collects error messages into the provided Set without transforming code', () => {
     const errors = new Set();
     const code = [

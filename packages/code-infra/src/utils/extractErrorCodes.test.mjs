@@ -21,6 +21,27 @@ async function writeFiles(files) {
 }
 
 describe('extractErrorCodesForFiles', () => {
+  it.each(
+    /** @type {const} */ ([
+      ['opt-in', ['MUI: enabled']],
+      ['opt-out', ['MUI: enabled', 'MUI: unmarked', 'MUI: near disable']],
+    ]),
+  )('honors minification markers in %s mode', async (detection, expected) => {
+    const files = await writeFiles({
+      'errors.js': `
+        throw /* minify-error */ new Error('MUI: enabled');
+        throw /* minify-error-disabled */ new Error('MUI: disabled');
+        throw new Error('MUI: unmarked');
+        throw /* minify-error-disabled-extra */ new Error('MUI: near disable');
+      `,
+    });
+    const errors = new Set();
+
+    await extractErrorCodesForFiles(files, errors, detection);
+
+    expect([...errors]).toEqual(expected);
+  });
+
   it('collects messages from .ts, .tsx and .js files', async () => {
     const files = await writeFiles({
       'Button.tsx': `export const Button = () => { throw new Error('MUI: tsx'); return <div />; };`,

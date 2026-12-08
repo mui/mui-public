@@ -24,9 +24,27 @@ function pathToNodeImportSpecifier(importPath) {
   return normalized.startsWith('/') || normalized.startsWith('.') ? normalized : `./${normalized}`;
 }
 
-const COMMENT_OPT_IN_MARKER = 'minify-error';
-const COMMENT_OPT_OUT_MARKER = 'minify-error-disabled';
+const OPT_IN_MARKER = /(?:^|[^\w-])minify-error(?=$|[^\w-])/;
+const OPT_OUT_MARKER = /(?:^|[^\w-])minify-error-disabled(?=$|[^\w-])/;
 const SUPPORTED_ERROR_CONSTRUCTORS = new Set(['Error', 'TypeError']);
+
+/**
+ * @param {readonly { value: string }[]} comments
+ * @param {'opt-in' | 'opt-out'} detection
+ * @returns {'enabled' | 'disabled' | 'unmarked'}
+ */
+export function getErrorMinification(comments, detection) {
+  if (detection === 'opt-in') {
+    if (comments.some((comment) => OPT_IN_MARKER.test(comment.value))) {
+      return 'enabled';
+    }
+    return comments.some((comment) => OPT_OUT_MARKER.test(comment.value)) ? 'disabled' : 'unmarked';
+  }
+  if (detection === 'opt-out') {
+    return comments.some((comment) => OPT_OUT_MARKER.test(comment.value)) ? 'disabled' : 'enabled';
+  }
+  throw new Error(`Unknown detection option: ${detection}`);
+}
 
 /**
  * @typedef {typeof import('@babel/core').types} BabelTypes
@@ -175,31 +193,8 @@ function findMessageNode(t, newExpressionPath, detection) {
     return null;
   }
 
-  switch (detection) {
-    case 'opt-in': {
-      if (
-        !newExpressionPath.node.leadingComments?.some((comment) =>
-          comment.value.includes(COMMENT_OPT_IN_MARKER),
-        )
-      ) {
-        return null;
-      }
-      break;
-    }
-    case 'opt-out': {
-      if (
-        newExpressionPath.node.leadingComments?.some((comment) =>
-          comment.value.includes(COMMENT_OPT_OUT_MARKER),
-        )
-      ) {
-        return null;
-      }
-
-      break;
-    }
-    default: {
-      throw new Error(`Unknown detection option: ${detection}`);
-    }
+  if (getErrorMinification(newExpressionPath.node.leadingComments ?? [], detection) !== 'enabled') {
+    return null;
   }
 
   const messagePath = newExpressionPath.get('arguments')[0];
@@ -359,9 +354,7 @@ export default function plugin(
 
         if (!collectErrors && newExpressionPath.node.leadingComments) {
           newExpressionPath.node.leadingComments = newExpressionPath.node.leadingComments.filter(
-            (comment) =>
-              !comment.value.includes(COMMENT_OPT_IN_MARKER) &&
-              !comment.value.includes(COMMENT_OPT_OUT_MARKER),
+            (comment) => !OPT_IN_MARKER.test(comment.value) && !OPT_OUT_MARKER.test(comment.value),
           );
         }
 

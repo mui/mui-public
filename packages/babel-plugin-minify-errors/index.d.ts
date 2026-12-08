@@ -8,6 +8,11 @@ export interface Options {
   collectErrors?: Set<string | Error>;
 }
 
+export function getErrorMinification(
+  comments: readonly { value: string }[],
+  detection: NonNullable<Options['detection']>,
+): 'enabled' | 'disabled' | 'unmarked';
+
 declare function plugin(
   babel: { types: typeof BabelTypes },
   options: Options,
