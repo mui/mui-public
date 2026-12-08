@@ -28,7 +28,7 @@ export function programmaticFocusTriggersFocusVisible(): boolean {
     // So far this only applies to Chrome 86 beta which is the only tested browser supporting this pseudo class.
     document.createElement('button').matches(':focus-visible');
     return true;
-  } catch (error) {
+  } catch {
     return false;
   }
 }

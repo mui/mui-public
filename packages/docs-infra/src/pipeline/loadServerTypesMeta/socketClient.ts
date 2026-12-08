@@ -208,7 +208,7 @@ export async function releaseServerLock(): Promise<void> {
   if (release) {
     try {
       await release();
-    } catch (error) {
+    } catch {
       // Ignore errors during cleanup
     }
   }
