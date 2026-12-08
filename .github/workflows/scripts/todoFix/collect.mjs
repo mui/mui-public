@@ -10,7 +10,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const APP_AUTHOR = 'app/code-infra-auditor';
 const GRAPHQL_URL = 'https://api.github.com/graphql';
 const GRAPHQL_BATCH = 50;
-const PR_LIST_LIMIT = 1000;
 const LINK_ERROR_TYPES = ['NOT_FOUND', 'FORBIDDEN'];
 const CONTEXT_LINES = 3;
 const HASH_LENGTH = 8;
@@ -94,6 +93,7 @@ const GREP_PATTERN = [
 const PR_ITEM = /^\s*[-*] \[( |x|X)\].*`id: ([^@`\s]+)@([0-9a-f]+)`/gm;
 const ITEM_ID = /`id: ([^@`\s]+)@([0-9a-f]+)`/g;
 const LINK_ID = /`id: [^@`\s]+@([0-9a-f]+)`/;
+const BLOCKED = /^## Blocked\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
 const NOT_WORKAROUNDS = /^## Not workarounds\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
 
 function inComment(textBefore) {
@@ -204,21 +204,35 @@ function findItems(grepOutput, readFile) {
     const line = Number(lineText);
     const comment = { file, line, text: text.trim() };
 
-    const keys = linksIn(text);
-
-    if (keys.length > 0) {
-      keys.forEach((key) => add(key, comment));
-      continue;
-    }
-
     if (line <= (coveredUntil.get(file) ?? 0)) {
       continue;
     }
 
-    const marked = markedCondition(fileLines(file), line, text);
+    const lines = fileLines(file);
+    const marked = markedCondition(lines, line, text);
+    const keys = new Set(linksIn(text));
 
     if (marked) {
       coveredUntil.set(file, marked.lastLine);
+
+      for (const continuation of lines.slice(line, marked.lastLine)) {
+        linksIn(continuation).forEach((key) => keys.add(key));
+      }
+    }
+
+    if (keys.size > 0) {
+      const linkedComment =
+        marked && marked.lastLine > line
+          ? {
+              ...comment,
+              text: lines
+                .slice(line - 1, marked.lastLine)
+                .join('\n')
+                .trim(),
+            }
+          : comment;
+      keys.forEach((key) => add(key, linkedComment));
+      continue;
     }
 
     const condition = marked?.text ?? unmarkedCondition(text);
@@ -315,7 +329,7 @@ function linkPullRequests(prs, linkTitle) {
  * @param {object} input
  * @param {ReturnType<typeof findItems>} input.items
  * @param {Map<string, object | null>} input.linkNodes GraphQL issue or pull request per link key.
- * @param {object[]} input.pullRequests This workflow's pull requests, any state, from `gh pr list`.
+ * @param {object[]} input.pullRequests This workflow's pull requests, any state.
  * @param {object[]} input.issues This workflow's issues, newest first, from `gh issue list`.
  * @param {{ batch: string, link: string, issue: string }} input.titles
  * @param {number} input.maxLinkPrs
@@ -407,8 +421,19 @@ function selectCandidates({
   // Longest-finished first; conditions, which have no date, last.
   candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
 
+  const candidateIds = new Set(candidates.map(({ key, hash: itemHash }) => `${key}@${itemHash}`));
+  const blockedSection = BLOCKED.exec(issue?.body ?? '')?.[1] ?? '';
+  const previousBlocked = blockedSection
+    .split('\n')
+    .filter((line) =>
+      [...line.matchAll(ITEM_ID)].some(([, key, itemHash]) =>
+        candidateIds.has(`${key}@${itemHash}`),
+      ),
+    );
+
   return {
     linkSlots,
+    previousBlocked,
     openLinkPullRequests: openLinkPullRequests.map(({ number, url, key }) => ({
       number,
       url,
@@ -431,7 +456,7 @@ function git(args) {
 }
 
 function gh(args) {
-  return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+  return JSON.parse(ghOutput(args));
 }
 
 function grep() {
@@ -519,21 +544,38 @@ async function resolveLinks(keys) {
   return new Map(resolved.flat());
 }
 
-async function main() {
-  const pullRequests = gh([
-    'pr',
-    'list',
-    '--repo',
-    process.env.GITHUB_REPOSITORY,
-    '--state',
-    'all',
-    '--author',
-    APP_AUTHOR,
-    '--limit',
-    String(PR_LIST_LIMIT),
-    '--json',
-    'number,state,title,url,headRefName,body',
+function ghOutput(args) {
+  return execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+}
+
+function readPullRequests(repo, batchTitle, linkTitle) {
+  const bot = `${APP_AUTHOR.slice('app/'.length)}[bot]`;
+  const pages = ghOutput([
+    'api',
+    '--paginate',
+    `repos/${repo}/pulls?state=all&per_page=100`,
+    '--jq',
+    `[.[] | select(.user.login == ${JSON.stringify(bot)} and
+      ((.title | endswith(${JSON.stringify(batchTitle)})) or
+       (.title | contains(${JSON.stringify(linkTitle)})))) |
+      {number, title, body, url: .html_url, headRefName: .head.ref,
+       state: (if .merged_at then "MERGED" else (.state | ascii_upcase) end)}]`,
   ]);
+
+  return pages
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((page) => JSON.parse(page));
+}
+
+async function main() {
+  const titles = {
+    batch: process.env.BATCH_TITLE,
+    link: process.env.LINK_TITLE,
+    issue: process.env.ISSUE_TITLE,
+  };
+  const pullRequests = readPullRequests(process.env.GITHUB_REPOSITORY, titles.batch, titles.link);
 
   const issues = gh([
     'issue',
@@ -560,11 +602,7 @@ async function main() {
     linkNodes: await resolveLinks(linkKeys),
     pullRequests,
     issues,
-    titles: {
-      batch: process.env.BATCH_TITLE,
-      link: process.env.LINK_TITLE,
-      issue: process.env.ISSUE_TITLE,
-    },
+    titles,
     maxLinkPrs: Number(process.env.MAX_LINK_PRS),
     maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
   });

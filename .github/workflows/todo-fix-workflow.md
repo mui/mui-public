@@ -193,6 +193,7 @@ the met conditions. Read the repository's own instructions
 - `openPullRequest`: this workflow's open batch pull request, with its branch (fetched locally
   with full history) and its items, `checked` or not. Items already in it are left out of
   `candidates`.
+- `previousBlocked`: prior Blocked entries whose exact item IDs are still candidates.
 - `trackingIssue`: this workflow's issue, with its current `body`, when there is one.
 
 The collect step left out links still open or closed as not planned, items a person declined (a
@@ -210,11 +211,12 @@ item, read the comments and the code they are about, then decide:
   `See … for details`, a test case named after the issue it covers, a comment describing what the
   code does). Record it under "Not workarounds" in the issue.
 - **Done:** what the comment waits for is available to this repository.
-  - An upstream fix counts once a release that contains it is what this repository installs, or is
-    allowed by the declared range and would come in with `pnpm update` of that dependency alone.
-    Compare `closedAt` with the publish dates of the versions (`pnpm view <package> time --json`),
-    and confirm with the release notes or the installed code where the date leaves doubt. A fix
-    released only in a new major counts only when the repository already uses that major.
+  - An upstream fix counts once the pull request's resolved dependency contains it. Verify the
+    affected workspace and resolved version against the lockfile and confirm the fix in release notes
+    or installed code. If needed, update the dependency within the repository's current major and
+    commit the resulting manifest or lockfile changes with the workaround removal. A compatible
+    version range or publish date alone is insufficient. Keep the item blocked if the pull request
+    cannot install a resolution that contains the fix.
   - A condition counts when the repository's own files show it met: `engines`, `peerDependencies`,
     installed versions, the configuration it names.
   - A duplicate counts when `duplicateOf` is closed and its fix counts the same way.
@@ -238,7 +240,9 @@ file would sink the whole batch: never commit one; record it as blocked, naming 
 Run the checks the repository's CI runs, as its CI configuration (`.circleci/config.yml`,
 `.github/workflows/`) and `package.json` scripts define them: formatting, linting, type checking and
 unit tests, scoped to what changed where the scripts allow it. Leave browser, end-to-end, visual
-regression and bundle size jobs to CI. Validate each link pull request on its own. In the batch,
+regression and bundle size jobs to CI. Before validating a dependency fix, install from the pull
+request's lockfile with `pnpm install --frozen-lockfile` and confirm that the affected workspace
+uses the fixed version. Validate each link pull request on its own. In the batch,
 validate each item on its own when it touches code, and once more with all of them together. An item that fails and can't be fixed within its scope is reverted
 and recorded as blocked, with the failure. State exactly what you ran; CI runs the rest.
 
@@ -299,7 +303,10 @@ or `None.` when empty:
 - `## In progress`: every open pull request of this workflow after this run, from
   `openPullRequest` and `openLinkPullRequests` plus the ones this run opened, one line each:
   `- <pull request link>: <what it removes>`, with the batch pull request's item count.
-- `## Blocked`: what each waits for now, and what was tried.
+- `## Blocked`: start with `previousBlocked`. Keep entries you did not reassess, including when
+  slots or time ran out. Replace reassessed entries that are still blocked with their latest
+  reason and what was tried. Remove entries for items resolved or classified as references in
+  this run. Write one line per item.
 - `## Not workarounds`: why each is a reference. Later runs skip these until their comments change.
 
 "Blocked" and "Not workarounds" are lists in the batch pull request's format without checkboxes.
@@ -307,7 +314,7 @@ or `None.` when empty:
 **When `trackingIssue` is set**, call `update_issue` with its number, `operation: replace` (the
 default appends, and later runs read back only the first "Not workarounds" section), the full new
 body and the status open: keep the "Not workarounds" entries whose comments are still in the
-repository, and replace "In progress" and "Blocked" with this run's. Skip the call when the body
+repository, and write "In progress" and "Blocked" as described above. Skip the call when the body
 and the status wouldn't change.
 **Otherwise**, call `create_issue`, even when every section is empty.
 
