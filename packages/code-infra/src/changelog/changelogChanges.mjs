@@ -7,6 +7,7 @@ import { getRateLimitRetryTime } from '../utils/github.mjs';
  * @typedef {import('./types.ts').GitHubRepository} GitHubRepository
  * @typedef {import('./types.ts').ChangelogAuthor} ChangelogAuthor
  * @typedef {import('./types.ts').ChangelogChange} ChangelogChange
+ * @typedef {import('./types.ts').ChangelogProgress} ChangelogProgress
  * @typedef {Awaited<ReturnType<Octokit['repos']['compareCommitsWithBasehead']>>['data']['commits'][number]} Commit
  */
 
@@ -37,8 +38,11 @@ const ASSOCIATIONS = {
 
 const BREAKING_CHANGE_LABELS = ['breaking', 'breaking change'];
 const CHERRY_PICK_LABEL = 'cherry-pick';
+const DEPENDENCIES_LABEL = 'dependencies';
+const NEEDS_CHERRY_PICK_LABEL = 'needs cherry-pick';
 const COPILOT = 'Copilot';
-const PULL_REFERENCE =
+
+export const PULL_REFERENCE =
   /(?:https:\/\/github\.com\/(?<urlOwner>[\w.-]+)\/(?<urlRepo>[\w.-]+)\/pull\/|(?:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+))?#)(?<number>\d+)/;
 // Unnamed, so that the pattern can be repeated.
 const ANY_PULL_REFERENCE = PULL_REFERENCE.source.replaceAll(/\(\?<\w+>/g, '(?:');
@@ -323,6 +327,7 @@ function stripTrailingReferences(title, references, stripCredits) {
  * @param {boolean} options.includeDirectCommits
  * @param {string[]} [options.excludeBots] - Bots whose changes are left out, as `app/<slug>` or login
  * @param {AbortController} options.controller - Aborted when a request fails
+ * @param {(progress: ChangelogProgress) => void} [options.onProgress]
  * @returns {Promise<ChangelogChange[]>}
  */
 export async function fetchChangelogChanges({
@@ -333,6 +338,7 @@ export async function fetchChangelogChanges({
   includeDirectCommits,
   excludeBots = ['app/renovate', 'app/code-infra-renovate'],
   controller,
+  onProgress,
 }) {
   const { signal } = controller;
   const excluded = new Set(
@@ -358,6 +364,7 @@ export async function fetchChangelogChanges({
     for await (const { data } of /** @type {AsyncIterable<any>} */ (pages)) {
       commits.push(...data.commits);
       total = data.total_commits;
+      onProgress?.({ phase: 'Listing commits', count: commits.length, total });
     }
     if (commits.length !== total) {
       throw new Error(`GitHub listed ${commits.length} of the ${total} commits in the release.`);
@@ -415,16 +422,21 @@ export async function fetchChangelogChanges({
 
     const pull = await findPullRequest(sha, subject);
     if (pull) {
-      if (isExcludedAccount(pull.user)) {
+      const labels = pull.labels.map((label) => label.name);
+      // Only the opener counts: a cherry-pick is credited to the original's bot author, but it
+      // shipped because someone chose to backport it. That choice, `needs cherry-pick` on the
+      // original, keeps the original too, so both branches list the change.
+      if (
+        labels.includes(DEPENDENCIES_LABEL) &&
+        !labels.includes(NEEDS_CHERRY_PICK_LABEL) &&
+        isExcludedAccount(pull.user)
+      ) {
         return null;
       }
       const { author, openedBy, references } = await authors.fromPullRequest(pull);
-      if (author?.isBot && excluded.has(author.login ?? '')) {
-        return null;
-      }
+      const isCreditedCherryPick = references.length > 0;
       const ownReference = `#${pull.number}`;
       const title = subject.endsWith(`(${ownReference})`) ? subject : pull.title;
-      const isCreditedCherryPick = references.length > 0;
       return {
         title: stripTrailingReferences(title, [ownReference, ...references], isCreditedCherryPick),
         message,
@@ -461,12 +473,18 @@ export async function fetchChangelogChanges({
     };
   }
 
+  const commits = await listCommits();
+  let resolved = 0;
   const changes = await mapAsync(
-    await listCommits(),
+    commits,
     async (commit) => {
       signal.throwIfAborted();
       try {
-        return await toChange(commit);
+        const change = await toChange(commit);
+        signal.throwIfAborted();
+        resolved += 1;
+        onProgress?.({ phase: 'Fetching pull requests', count: resolved, total: commits.length });
+        return change;
       } catch (error) {
         // Immediately, or the next queued commit still gets to make its request.
         controller.abort(error);
