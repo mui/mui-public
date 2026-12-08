@@ -78,6 +78,78 @@ After following these steps, the `Publish` workflow can be invoked again.
 
 The agent skills previously shipped with this package now live at the repository root. See [Install instructions](../../README.md#agent-skills).
 
+## Agent hooks
+
+Use `code-infra agent-hook stop-lint` to run ESLint and Prettier on files changed
+since the merge base with `origin/master`, including untracked files. Set
+`--base-branch main` if your repository uses `main`. When the remote ref is
+missing, the hook compares against `HEAD`.
+
+Install code-infra at the workspace root and add the configuration for your
+agent. Each command starts at the root so `pnpm exec` can find the binary
+when the agent is in a workspace package.
+
+**Claude Code** (`.claude/settings.json`)
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && pnpm exec code-infra agent-hook stop-lint",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Codex** (`.codex/hooks.json`)
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && pnpm exec code-infra agent-hook stop-lint --format codex",
+            "timeout": 300,
+            "statusMessage": "Linting changed files"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Antigravity** (`.agents/hooks.json`)
+
+```json
+{
+  "lint-changed-files": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel)\" && pnpm exec code-infra agent-hook stop-lint --format antigravity",
+        "timeout": 300
+      }
+    ]
+  }
+}
+```
+
+Codex and Antigravity ask each user to trust project hooks on first use.
+If lint fails, the hook sends the output back to the agent. It lets the next
+stop attempt through when the agent marks it as a retry.
+
 ## Upcoming tsdown builds
 
 `code-infra build-new` is experimental. It compiles the `src` modules behind the package's
