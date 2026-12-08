@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { fetchDummyRelease } from './__fixtures__/fetchDummyRelease';
+import type { ChangelogProgress } from './types';
 import type { ResponseFixture } from './__fixtures__/github';
 import { createGitHub, FORBIDDEN, RATE_LIMITED, shaOf } from './__fixtures__/github';
 
@@ -240,5 +241,81 @@ describe('failures', () => {
     await sleep(60);
 
     expect(github.requests.filter((path) => path.endsWith('/pulls'))).toHaveLength(10);
+  });
+});
+
+describe('progress', () => {
+  const COMMITS = Array.from({ length: 250 }, (_, index) => ({
+    message: `Commit ${index} (#${index + 1})`,
+    pulls: [
+      index === 0
+        ? { number: 1, login: 'renovate[bot]', labels: ['dependencies'] }
+        : { number: index + 1, login: 'octocat' },
+    ],
+  }));
+
+  it('reports listing the commits, then resolving each of their pull requests', async () => {
+    const events: ChangelogProgress[] = [];
+
+    const { changes } = await fetchDummyRelease(createGitHub({ commits: COMMITS }), {
+      excludeBots: ['app/renovate'],
+      onProgress: (progress) => events.push(progress),
+    });
+
+    expect(changes).toHaveLength(249);
+    expect(events.slice(0, 3)).toEqual([
+      { phase: 'Listing commits', count: 100, total: 250 },
+      { phase: 'Listing commits', count: 200, total: 250 },
+      { phase: 'Listing commits', count: 250, total: 250 },
+    ]);
+    expect(events.slice(3)).toEqual(
+      Array.from({ length: 250 }, (_, index) => ({
+        phase: 'Fetching pull requests',
+        count: index + 1,
+        total: 250,
+      })),
+    );
+  });
+
+  it('collects the same data without a callback', async () => {
+    const withProgress = await fetchDummyRelease(createGitHub({ commits: COMMITS }), {
+      onProgress: () => {},
+    });
+    const withoutProgress = await fetchDummyRelease(createGitHub({ commits: COMMITS }));
+
+    expect(withoutProgress).toEqual(withProgress);
+  });
+
+  it('throws what the callback throws and stops making requests', async () => {
+    const github = createGitHub({ commits: COMMITS });
+    const error = new Error('Display failed');
+
+    await expect(
+      fetchDummyRelease(github, {
+        onProgress: (progress) => {
+          if (progress.phase === 'Fetching pull requests') {
+            throw error;
+          }
+        },
+      }),
+    ).rejects.toBe(error);
+    await sleep(20);
+
+    expect(github.requests.filter((path) => path.endsWith('/pulls')).length).toBeLessThan(20);
+  });
+
+  it('does not report a commit whose pull request failed to resolve', async () => {
+    const commits = Array.from({ length: 5 }, (_, index) => ({ message: `Commit ${index}` }));
+    const events: ChangelogProgress[] = [];
+    const github = createGitHub({
+      commits,
+      responses: { [`/repos/mui/test/commits/${shaOf(0)}/pulls`]: FORBIDDEN },
+    });
+
+    await expect(
+      fetchDummyRelease(github, { onProgress: (progress) => events.push(progress) }),
+    ).rejects.toThrow('Forbidden');
+
+    expect(events.filter((event) => event.phase === 'Fetching pull requests')).toEqual([]);
   });
 });
