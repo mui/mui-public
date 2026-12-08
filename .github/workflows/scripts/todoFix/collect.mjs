@@ -119,6 +119,7 @@ function linksIn(text) {
     const [owner, repo, digits] = match[1] ? match.slice(1, 4) : match.slice(4, 7);
     const number = Number(digits);
 
+    // An out-of-range GraphQL 32-bit Int would invalidate the entire batched query.
     if (number < 1 || number > GRAPHQL_MAX_INT) {
       continue;
     }
