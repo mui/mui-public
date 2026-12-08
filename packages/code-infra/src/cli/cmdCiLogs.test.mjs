@@ -1,20 +1,28 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { onTestFinished, test } from 'vitest';
 
-function runCircleJob(responses, token = '') {
+/** @param {Record<string, {token?: string, body?: object | string, status?: number, contentType?: string}>} responses
+ * @param {string} [token]
+ * @param {string[]} [args]
+ */
+function runLogs(responses, token = '', args = ['circleci', 'example/project', '123']) {
   const directory = mkdtempSync(join(import.meta.dirname, '.ci-logs-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
-  cpSync(new URL('../scripts/', import.meta.url), directory, { recursive: true });
   const output = join(directory, 'job.log');
   const boundary = `
     const responses = ${JSON.stringify(responses)};
     globalThis.fetch = async (url, options) => {
       const response = responses[url];
-      if (!response || (options.headers?.['Circle-Token'] ?? '') !== (response.token ?? '')) {
+      const headers = new Headers(options.headers);
+      if (!response || (headers.get('Circle-Token') ?? headers.get('Authorization') ?? '') !== (response.token ?? '')) {
         throw new Error('Unexpected provider request');
+      }
+      if (response.contentType) {
+        return new Response(response.body, { headers: { 'Content-Type': response.contentType } });
       }
       return Response.json(response.body ?? null, { status: response.status ?? 200 });
     };
@@ -24,13 +32,20 @@ function runCircleJob(responses, token = '') {
     [
       '--import',
       `data:text/javascript,${encodeURIComponent(boundary)}`,
-      join(directory, 'ci-logs.mjs'),
-      'circleci',
-      'example/project',
-      '123',
+      fileURLToPath(new URL('../../bin/code-infra.mjs', import.meta.url)),
+      'ci-logs',
+      ...args,
       output,
     ],
-    { encoding: 'utf8', env: { CIRCLE_TOKEN: token } },
+    {
+      encoding: 'utf8',
+      env: {
+        CIRCLE_TOKEN: token,
+        GITHUB_ACTIONS: 'true',
+        GITHUB_ACTION: 'test',
+        GITHUB_TOKEN: 'test-github-token',
+      },
+    },
   );
   return { ...result, output };
 }
@@ -39,7 +54,7 @@ const jobUrl = 'https://circleci.com/api/v1.1/project/github/example/project/123
 const outputUrl = 'https://logs.example.com/123';
 
 test('authenticates the CircleCI job request and saves sanitized failed steps', () => {
-  const result = runCircleJob(
+  const result = runLogs(
     {
       [jobUrl]: {
         token: 'test-token',
@@ -58,15 +73,11 @@ test('authenticates the CircleCI job request and saves sanitized failed steps', 
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(result.output, 'utf8'), '\nSTEP: Test\ntest failed\n');
-  assert.deepEqual(JSON.parse(result.stdout), {
-    log: result.output,
-    empty: false,
-    candidates: [{ line: 3, text: 'test failed' }],
-  });
+  assert.equal(result.stdout, '\nSTEP: Test\ntest failed\n');
 });
 
 test('fails when CircleCI provides no failed-step log content', () => {
-  const result = runCircleJob({
+  const result = runLogs({
     [jobUrl]: {
       body: {
         steps: [
@@ -84,9 +95,26 @@ test('fails when CircleCI provides no failed-step log content', () => {
 });
 
 test('explains how to authenticate after CircleCI rejects an anonymous job request', () => {
-  const result = runCircleJob({ [jobUrl]: { status: 404 } });
+  const result = runLogs({ [jobUrl]: { status: 404 } });
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /HTTP 404.*CIRCLE_TOKEN/);
   assert.equal(existsSync(result.output), false);
+});
+
+test('prints GitHub Actions logs served as an octet stream', () => {
+  const result = runLogs(
+    {
+      'https://api.github.com/repos/example/project/actions/jobs/123/logs': {
+        token: 'token test-github-token',
+        body: 'GitHub job failed\n',
+        contentType: 'application/octet-stream',
+      },
+    },
+    '',
+    ['gh-action', 'example/project', '123'],
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'GitHub job failed\n');
 });
