@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useCodeFallback } from '../CodeHighlighter/useCodeFallback';
 import { parsePlainText } from '../pipeline/parseSource';
+import { CodeProviderLazy } from '../CodeProvider/CodeProviderLazy';
 import { Pre } from './Pre';
 
 const LINE_HEIGHT = 20;
@@ -155,5 +156,53 @@ describe('Pre editor - browser', () => {
     const textarea = await screen.findByRole('textbox');
     await waitFor(() => expect(document.activeElement).toBe(textarea));
     expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('places the caret at the clicked position when the editor mounts', async () => {
+    const source = 'const a = 1;\nconst b = 2;\nconst c = 3;';
+
+    const { container } = render(
+      <div className="source-layout">
+        <style>{`.source-layout pre { margin: 0; font: 13px/${LINE_HEIGHT}px monospace; }`}</style>
+        <Pre fileName="App.tsx" setSource={() => {}} editActivation="interaction">
+          {source}
+        </Pre>
+      </div>,
+    );
+
+    await userEvent.click(container.querySelector('pre')!, {
+      position: { x: 2, y: LINE_HEIGHT * 2.5 },
+    });
+
+    const textarea = await screen.findByRole<HTMLTextAreaElement>('textbox');
+    await waitFor(() => expect(document.activeElement).toBe(textarea));
+    expect(textarea.selectionStart).toBe(source.indexOf('const c'));
+  });
+
+  it('focuses the editor as soon as it replaces the loading source', async () => {
+    const { container } = render(
+      <CodeProviderLazy>
+        <Pre fileName="App.ts" shouldHighlight setSource={() => {}} editActivation="interaction">
+          {'const a = 1;'}
+        </Pre>
+      </CodeProviderLazy>,
+    );
+
+    const focusedOnMount = new Promise<boolean>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const textarea = container.querySelector('textarea');
+
+        if (textarea) {
+          observer.disconnect();
+          resolve(document.activeElement === textarea);
+        }
+      });
+
+      observer.observe(container, { childList: true, subtree: true });
+    });
+
+    await userEvent.click(container.querySelector('pre')!);
+
+    expect(await focusedOnMount).toBe(true);
   });
 });

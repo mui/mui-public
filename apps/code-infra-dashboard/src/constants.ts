@@ -118,6 +118,7 @@ export const repositories = new Map<string, Repository>(
               }
               return filePath
                 .replace('docs/data', 'x')
+                .replace(/\/demos\/[^/]+\/[^/]+$/, '/')
                 .replace(/\/[^/]+$/, '/')
                 .replace('data-grid/', 'react-data-grid/')
                 .replace('date-pickers/', 'react-date-pickers/')

@@ -86,6 +86,20 @@ function extractText(hast: HastField | Record<string, unknown>): string {
   return getHastTextContent(expectHastRoot(hast));
 }
 
+/** Like `extractText`, but renders `<br>` elements as newlines. */
+function extractTextWithLineBreaks(hast: HastField | Record<string, unknown>): string {
+  const visit = (node: any): string => {
+    if (node.type === 'text') {
+      return node.value;
+    }
+    if (node.type === 'element' && node.tagName === 'br') {
+      return '\n';
+    }
+    return (node.children ?? []).map(visit).join('');
+  };
+  return visit(expectHastRoot(hast));
+}
+
 /** Narrow a HastField (or returnValue union) to HastRoot — throws otherwise. */
 function expectHastRoot(field: HastField | Record<string, unknown>): HastRoot {
   if (typeof field !== 'object' || field === null || !('type' in field) || field.type !== 'root') {
@@ -1425,6 +1439,82 @@ describe('highlightTypesMeta', () => {
 
         // detailedType: undefined for simple types
         expect(prop.detailedType).toBeUndefined();
+      }
+    });
+
+    it('required generic wrapped by prettier: shortType=single line, type=multiline', async () => {
+      const typeText = 'CreateComboboxItemsOptions<Item, ComboboxPrimitiveValue>';
+      const types: TypesMeta[] = [
+        {
+          type: 'component',
+          name: 'Button',
+          data: {
+            name: 'Button',
+            props: {
+              options: {
+                typeText,
+                required: true,
+              },
+            },
+            dataAttributes: {},
+            cssVariables: {},
+          } as ComponentTypeMeta,
+        },
+      ];
+
+      const result = await highlightTypesMeta(types);
+
+      const component = result[0];
+      expect(component.type).toBe('component');
+      if (component.type === 'component') {
+        const prop = component.data.props.options;
+
+        // type: wrapped because it doesn't fit typePrintWidth
+        expect(extractText(prop.type)).toBe(
+          'CreateComboboxItemsOptions<\n  Item,\n  ComboboxPrimitiveValue\n>',
+        );
+
+        // shortType: the same type on a single line, for single-line cells
+        expect(extractText(prop.shortType!)).toBe(typeText);
+      }
+    });
+
+    it('required children union wrapped by prettier: shortType is split like other long unions', async () => {
+      const types: TypesMeta[] = [
+        {
+          type: 'component',
+          name: 'Button',
+          data: {
+            name: 'Button',
+            props: {
+              children: {
+                typeText:
+                  '((state: Some.Very.Long.State.Name) => React.ReactNode) | React.ReactNode | null',
+                required: true,
+              },
+            },
+            dataAttributes: {},
+            cssVariables: {},
+          } as ComponentTypeMeta,
+        },
+      ];
+
+      const result = await highlightTypesMeta(types);
+
+      const component = result[0];
+      expect(component.type).toBe('component');
+      if (component.type === 'component') {
+        const prop = component.data.props.children;
+
+        // type: wrapped by prettier, one union member per line
+        expect(extractText(prop.type)).toBe(
+          '| ((state: Some.Very.Long.State.Name) => React.ReactNode)\n| React.ReactNode\n| null',
+        );
+
+        // shortType: one union member per line, separated by <br> elements
+        expect(extractTextWithLineBreaks(prop.shortType!)).toBe(
+          '| ((state: Some.Very.Long.State.Name) => React.ReactNode) \n|  React.ReactNode \n|  null',
+        );
       }
     });
 
