@@ -30,9 +30,9 @@ pnpm exec code-infra ci-logs netlify OWNER/REPO DEPLOY_ID --head COMMIT_SHA
 
 The command prints the logs to stdout. Pass an output path after the job or deployment ID to save a
 copy. GitHub Actions and CircleCI use numeric job IDs. For local GitHub access, sign in with
-`pnpm exec code-infra github --authorize`. For private CircleCI jobs, set `CIRCLE_TOKEN` to a personal API token.
-Netlify requires the full commit SHA to verify the deployment. For private Netlify deployments, set
-`NETLIFY_AUTH_TOKEN`.
+`pnpm exec code-infra github --authorize`. For private CircleCI jobs, set `CIRCLECI_TOKEN` to a
+personal API token. Netlify requires the full commit SHA to verify the deployment. For private
+Netlify deployments, set `NETLIFY_AUTH_TOKEN`.
 
 ## Changelog data
 

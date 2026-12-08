@@ -44,10 +44,9 @@ async function readJson(url, headers, service) {
   if (!response.ok) {
     const hint =
       [401, 403, 404].includes(response.status) &&
-      !process.env.CIRCLE_TOKEN &&
       !process.env.CIRCLECI_TOKEN &&
       service === 'circleci'
-        ? ' The project may be private; set CIRCLE_TOKEN to a CircleCI personal API token.'
+        ? ' The project may be private; set CIRCLECI_TOKEN to a CircleCI personal API token.'
         : '';
     throw new Error(`CI log request failed: HTTP ${response.status}.${hint}`);
   }
@@ -226,7 +225,7 @@ async function fetchCiLogs(service, repository, job, head) {
     return fetchNetlifyLogs(job, head);
   }
 
-  const circleToken = process.env.CIRCLE_TOKEN || process.env.CIRCLECI_TOKEN || '';
+  const circleToken = process.env.CIRCLECI_TOKEN;
   /** @type {CircleJob} */
   const data = await readJson(
     `https://circleci.com/api/v1.1/project/github/${repository}/${job}`,

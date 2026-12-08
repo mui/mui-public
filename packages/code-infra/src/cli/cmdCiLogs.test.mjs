@@ -49,7 +49,7 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
     {
       encoding: 'utf8',
       env: {
-        CIRCLE_TOKEN: token,
+        CIRCLECI_TOKEN: token,
         GITHUB_ACTIONS: 'true',
         GITHUB_ACTION: 'test',
         GITHUB_TOKEN: 'test-github-token',
@@ -126,7 +126,7 @@ test('explains how to authenticate after CircleCI rejects an anonymous job reque
   const result = runLogs({ [jobUrl]: { status: 404 } });
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /HTTP 404.*CIRCLE_TOKEN/);
+  assert.match(result.stderr, /HTTP 404.*CIRCLECI_TOKEN/);
   assert.equal(existsSync(result.output), false);
 });
 
