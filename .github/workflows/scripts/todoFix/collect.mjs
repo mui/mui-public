@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const APP_AUTHOR = 'app/code-infra-auditor';
 const GRAPHQL_URL = 'https://api.github.com/graphql';
 const GRAPHQL_BATCH = 50;
+const GRAPHQL_MAX_INT = 2_147_483_647;
 const LINK_ERROR_TYPES = ['NOT_FOUND', 'FORBIDDEN'];
 const CONTEXT_LINES = 3;
 const HASH_LENGTH = 8;
@@ -115,7 +116,13 @@ function linksIn(text) {
       continue;
     }
 
-    const [owner, repo, number] = match[1] ? match.slice(1, 4) : match.slice(4, 7);
+    const [owner, repo, digits] = match[1] ? match.slice(1, 4) : match.slice(4, 7);
+    const number = Number(digits);
+
+    if (number < 1 || number > GRAPHQL_MAX_INT) {
+      continue;
+    }
+
     keys.push(`${owner}/${repo.replace(/\.git$/, '')}#${number}`.toLowerCase());
   }
 
@@ -128,21 +135,22 @@ function findMarker(text) {
   );
 }
 
-/** The comment from its marker on, with the comment lines that follow it, when it states a condition. */
-function markedCondition(lines, line, text) {
+function removalBlock(lines, line, text) {
   const marker = findMarker(text);
+  const marked = marker && inComment(text.slice(0, marker.index));
+  const unmarked = unmarkedCondition(text);
 
-  if (!marker || !inComment(text.slice(0, marker.index))) {
+  if (!marked && !unmarked) {
     return null;
   }
 
-  const parts = [text.slice(marker.index).trim()];
+  const parts = [marked ? text.slice(marker.index).trim() : unmarked];
   let next = line;
 
   for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
     const continuation = COMMENT_LINE.exec(lines[next]);
 
-    if (!continuation || findMarker(lines[next])) {
+    if (!continuation || findMarker(lines[next]) || unmarkedCondition(lines[next])) {
       break;
     }
 
@@ -151,7 +159,11 @@ function markedCondition(lines, line, text) {
 
   const block = parts.join(' ');
 
-  return MARKED_CONDITION.test(block) ? { text: block, lastLine: next } : null;
+  if (marked && MARKED_CONDITION.test(block)) {
+    return { text: block, lastLine: next };
+  }
+
+  return unmarked ? { text: unmarked, lastLine: next } : null;
 }
 
 function unmarkedCondition(text) {
@@ -190,7 +202,7 @@ function findItems(grepOutput, readFile) {
     byKey.get(key).push(comment);
   };
 
-  /** The last line of each file's latest marked comment, whose lines are part of its item. */
+  /** The last line of each file's latest removal block, whose lines are part of its item. */
   const coveredUntil = new Map();
 
   for (const row of grepOutput.split('\n')) {
@@ -209,24 +221,26 @@ function findItems(grepOutput, readFile) {
     }
 
     const lines = fileLines(file);
-    const marked = markedCondition(lines, line, text);
+    const block = removalBlock(lines, line, text);
     const keys = new Set(linksIn(text));
 
-    if (marked) {
-      coveredUntil.set(file, marked.lastLine);
-
-      for (const continuation of lines.slice(line, marked.lastLine)) {
+    if (block) {
+      for (const continuation of lines.slice(line, block.lastLine)) {
         linksIn(continuation).forEach((key) => keys.add(key));
       }
     }
 
     if (keys.size > 0) {
+      if (block) {
+        coveredUntil.set(file, block.lastLine);
+      }
+
       const linkedComment =
-        marked && marked.lastLine > line
+        block && block.lastLine > line
           ? {
               ...comment,
               text: lines
-                .slice(line - 1, marked.lastLine)
+                .slice(line - 1, block.lastLine)
                 .join('\n')
                 .trim(),
             }
@@ -235,10 +249,9 @@ function findItems(grepOutput, readFile) {
       continue;
     }
 
-    const condition = marked?.text ?? unmarkedCondition(text);
-
-    if (condition) {
-      add(`condition:${hash([condition])}`, { ...comment, text: condition });
+    if (block) {
+      coveredUntil.set(file, block.lastLine);
+      add(`condition:${hash([block.text])}`, { ...comment, text: block.text });
     }
   }
 
@@ -295,6 +308,7 @@ function batchPullRequests(prs, batchTitle) {
       state: pr.state,
       url: pr.url,
       branch: pr.headRefName,
+      body: pr.body ?? '',
       items: [...(pr.body ?? '').matchAll(PR_ITEM)].map(([, mark, key, itemHash]) => ({
         key,
         hash: itemHash,

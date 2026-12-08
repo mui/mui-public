@@ -24,7 +24,9 @@ if (args[0] === 'issue') {
   process.stdout.write(JSON.stringify(data.issues));
 } else if (args[0] === 'api' && args.includes('--paginate')) {
   for (const page of data.pages) {
-    process.stdout.write(JSON.stringify(page) + '\\n');
+    process.stdout.write(require('node:child_process').execFileSync('jq', [
+      '-c', args[args.indexOf('--jq') + 1],
+    ], { input: JSON.stringify(page) }));
   }
 } else {
   process.stdout.write(JSON.stringify(data.pages[0]));
@@ -35,8 +37,14 @@ if (args[0] === 'issue') {
   writeFileSync(
     join(cwd, 'fetch.mjs'),
     `globalThis.fetch = async (_url, { body }) => {
+  const query = JSON.parse(body).query;
+  for (const [, number] of query.matchAll(/number: (\\d+)/g)) {
+    if (!/^[1-9]/.test(number) || Number(number) > 2147483647) {
+      return Response.json({ errors: [{ message: 'Invalid issue number' }] });
+    }
+  }
   const data = Object.fromEntries(
-    [...JSON.parse(body).query.matchAll(/(i\\d+): repository/g)].map(([, alias]) => [
+    [...query.matchAll(/(i\\d+): repository/g)].map(([, alias]) => [
       alias, { issueOrPullRequest: {
         merged: true, mergedAt: '2026-01-01T00:00:00Z', url: 'https://github.com/acme/lib/pull/1',
       } },
@@ -90,21 +98,32 @@ test('sizes the first run and treats a linked TODO as one item', (t) => {
   assert.equal(first.linkSlots, 1);
 });
 
+function restPr(number, title, state, body = '', login = 'code-infra-auditor[bot]') {
+  return {
+    number,
+    title,
+    state: state === 'merged' ? 'closed' : state,
+    body,
+    user: { login },
+    head: { ref: 'batch-branch' },
+    merged_at: state === 'merged' ? '2026-01-01T00:00:00Z' : null,
+  };
+}
+
 test('honors declines and open PRs from later pages and keeps current blocked entries', (t) => {
   const run = fixture(t);
   const title = (key) => `[code-infra] ${linkTitle}${key}`;
+  const body = `Reviewer notes.\n\n- [ ] \`id: ${batchId}\` Keep this until the migration ships.`;
   const pages = [
-    [],
     [
-      { number: 1, title: title('acme/lib#1'), state: 'CLOSED', body: `\`id: ${declinedId}\`` },
-      { number: 2, title: title('acme/lib#2'), state: 'CLOSED', body: `\`id: ${editedId}\`` },
-      { number: 3, title: title('acme/lib#99'), state: 'OPEN' },
-      {
-        number: 4,
-        title: `[code-infra] ${batchTitle}`,
-        state: 'OPEN',
-        body: `- [x] \`id: ${batchId}\``,
-      },
+      restPr(5, title('acme/lib#3'), 'open', '', 'reviewer'),
+      restPr(6, title('acme/lib#3'), 'merged', `\`id: ${blockedId}\``),
+    ],
+    [
+      restPr(1, title('acme/lib#1'), 'closed', `\`id: ${declinedId}\``),
+      restPr(2, title('acme/lib#2'), 'closed', `\`id: ${editedId}\``),
+      restPr(3, title('acme/lib#99'), 'open'),
+      restPr(4, `[code-infra] ${batchTitle}`, 'open', body),
     ],
   ];
   const blocked = `- Waiting for a release. \`id: ${blockedId}\``;
@@ -118,7 +137,15 @@ test('honors declines and open PRs from later pages and keeps current blocked en
   const later = run(editedSource, pages, issues);
   assert.deepEqual(ids(later), ['acme/lib#2@4a52b6dc', blockedId]);
   assert.equal(later.linkSlots, 0);
+  assert.deepEqual(
+    later.openLinkPullRequests.map(({ number }) => number),
+    [3],
+  );
   assert.equal(later.openPullRequest.number, 4);
+  assert.equal(later.openPullRequest.body, body);
+  assert.deepEqual(later.openPullRequest.items, [
+    { key: 'condition:c86832be', hash: 'c86832be', checked: false },
+  ]);
   assert.deepEqual(later.previousBlocked, [blocked]);
   const editedTodo = run(
     editedSource.replace('upstream merges', 'upstream is released'),
@@ -128,5 +155,39 @@ test('honors declines and open PRs from later pages and keeps current blocked en
   assert.deepEqual(
     editedTodo.candidates.map(({ key }) => key),
     ['acme/lib#1', 'acme/lib#2', 'acme/lib#3'],
+  );
+});
+
+test('keeps an adjacent removal instruction separate from a TODO', (t) => {
+  const output = fixture(t)(
+    '// TODO: remove shim once v3 ships\n// Remove fallback once acme/lib#2 is fixed',
+  );
+  assert.deepEqual(
+    output.candidates.map(({ kind }) => kind),
+    ['link', 'condition'],
+  );
+  assert.equal(output.candidates[0].key, 'acme/lib#2');
+});
+
+test('honors a decline for an unmarked multiline removal instruction', (t) => {
+  const run = fixture(t);
+  const comment = '// Remove shim once upstream merges\n// https://github.com/acme/lib/pull/1';
+  assert.deepEqual(ids(run(comment)), ['acme/lib#1@af27950b']);
+  const declined = restPr(
+    1,
+    `[code-infra] ${linkTitle}acme/lib#1`,
+    'closed',
+    '`id: acme/lib#1@af27950b`',
+  );
+  assert.deepEqual(ids(run(comment, [[declined]])), []);
+});
+
+test('normalizes padded links and ignores numbers outside the GraphQL range', (t) => {
+  const output = fixture(t)(
+    '// See acme/lib#001, acme/lib#0, acme/lib#2147483648, and acme/lib#2147483647',
+  );
+  assert.deepEqual(
+    output.candidates.map(({ key }) => key),
+    ['acme/lib#1', 'acme/lib#2147483647'],
   );
 });
