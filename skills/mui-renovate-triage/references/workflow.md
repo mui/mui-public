@@ -5,7 +5,10 @@ includes the helper scripts. Run them with Node.js 22 or later and store logs ou
 
 ## CI evidence
 
-Use the numeric job ID from the check URL, not the workflow run ID:
+Pass the numeric job ID. For GitHub Actions, use the number after `/job/` in the check URL.
+For CircleCI URLs that contain a job UUID, list the jobs using
+`https://circleci.com/api/v2/workflow/WORKFLOW_ID/job`. Match the job UUID to an item's `id` and
+use that item's `job_number`.
 
 ```bash
 node "$SKILL_DIR/scripts/ci-logs.mjs" github mui/example 123456 /tmp/mui-job-123456.log
