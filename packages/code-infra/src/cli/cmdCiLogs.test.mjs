@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { onTestFinished, test } from 'vitest';
 
-/** @param {Record<string, {token?: string, body?: object | string, status?: number, contentType?: string}>} responses
+/** @param {Record<string, {token?: string, body?: object | string, status?: number, contentType?: string, redirectTo?: string}>} responses
  * @param {string} [token]
  * @param {string[]} [args]
  */
@@ -20,6 +20,15 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
       const headers = new Headers(options.headers);
       if (!response || (headers.get('Circle-Token') ?? headers.get('Authorization') ?? '') !== (response.token ?? '')) {
         throw new Error('Unexpected provider request');
+      }
+      if (response.redirectTo) {
+        if (options.redirect === 'manual') {
+          return Response.redirect(response.redirectTo);
+        }
+        if (options.redirect === 'error') {
+          throw new TypeError('fetch failed');
+        }
+        return fetch(response.redirectTo, options);
       }
       if (response.contentType) {
         return new Response(response.body, { headers: { 'Content-Type': response.contentType } });
@@ -74,6 +83,25 @@ test('authenticates the CircleCI job request and saves sanitized failed steps', 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(result.output, 'utf8'), '\nSTEP: Test\ntest failed\n');
   assert.equal(result.stdout, '\nSTEP: Test\ntest failed\n');
+});
+
+test('rejects a cross-origin redirect for authenticated CircleCI requests', () => {
+  const redirectUrl = 'https://other.example.com/job';
+  const result = runLogs(
+    {
+      [jobUrl]: { token: 'test-token', redirectTo: redirectUrl },
+      [redirectUrl]: {
+        token: 'test-token',
+        body: { steps: [{ name: 'Test', actions: [{ failed: true, output_url: outputUrl }] }] },
+      },
+      [outputUrl]: { body: [{ message: 'test failed\n' }] },
+    },
+    'test-token',
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /CI log request failed: HTTP 302/);
+  assert.equal(existsSync(result.output), false);
 });
 
 test('fails when CircleCI provides no failed-step log content', () => {

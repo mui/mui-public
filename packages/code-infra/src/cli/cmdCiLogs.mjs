@@ -35,7 +35,12 @@ const SERVICES = ['netlify', 'circleci', 'gh-action'];
  * @param {'circleci'} [service]
  */
 async function readJson(url, headers, service) {
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+  const response = await fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(30_000),
+    // Fetch can forward custom headers across origins.
+    redirect: headers['Circle-Token'] ? 'manual' : 'follow',
+  });
   if (!response.ok) {
     const hint =
       [401, 403, 404].includes(response.status) &&
