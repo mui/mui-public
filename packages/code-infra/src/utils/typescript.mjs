@@ -9,7 +9,8 @@ import { globby } from 'globby';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { getOutExtension, mapConcurrently } from '../utils/build.mjs';
+import { mapAsync } from 'es-toolkit/array';
+import { getOutExtension } from '../utils/build.mjs';
 
 const $$ = $({ stdio: 'inherit' });
 
@@ -36,7 +37,7 @@ async function findBin(dir, name) {
  * @param {string} cwd
  * @returns {Promise<{ native: string | null, js: string }>}
  */
-async function findTscPair(cwd) {
+export async function findTscPair(cwd) {
   const workspaceDir = await findWorkspaceDir(cwd);
   if (!workspaceDir) {
     return { native: null, js: 'tsc' };
@@ -51,6 +52,27 @@ async function findTscPair(cwd) {
     return { native: tsgo, js: 'tsc' };
   }
   return { native: tsc, js: tsc6 ?? 'tsc' };
+}
+
+/**
+ * @param {string} cwd
+ * @returns {Promise<string>} The `tsconfig.build.json` to emit declarations with.
+ */
+export async function getTsconfig(cwd) {
+  const tsconfig = path.join(cwd, 'tsconfig.build.json');
+
+  const exists = await fs.stat(tsconfig).then(
+    (file) => file.isFile(),
+    () => false,
+  );
+
+  if (!exists) {
+    throw new Error(
+      `Unable to find a tsconfig to build types. Add 'tsconfig.build.json' to '${cwd}'.`,
+    );
+  }
+
+  return tsconfig;
 }
 
 /**
@@ -145,7 +167,7 @@ export async function moveAndTransformDeclarations({ inputDir, buildDir, bundles
     return;
   }
 
-  await mapConcurrently(
+  await mapAsync(
     dtsFiles,
     async (dtsFile) => {
       // Normalize to native separators to make path comparisons reliable on Windows
@@ -176,6 +198,7 @@ export async function moveAndTransformDeclarations({ inputDir, buildDir, bundles
           const outFileRelative = relativePath.replace(/\.d\.ts$/, newFileExtension);
           const outFilePath = path.join(buildDir, outFileRelative);
 
+          /** @type {import('@babel/core').PluginItem[]} */
           const babelPlugins = [
             [pluginTypescriptSyntax, { dts: true }],
             [pluginResolveImports, { outExtension: importExtension }],
@@ -198,7 +221,7 @@ export async function moveAndTransformDeclarations({ inputDir, buildDir, bundles
         await fs.unlink(nativeDtsFile);
       }
     },
-    30,
+    { concurrency: 30 },
   );
 }
 
@@ -231,19 +254,8 @@ export async function createTypes({
 
   try {
     await copyDeclarations(srcDir, tmpDir, { verbose });
-    const tsconfigPath = path.join(cwd, 'tsconfig.build.json');
-    const tsconfigExists = await fs.stat(tsconfigPath).then(
-      (file) => file.isFile(),
-      () => false,
-    );
     if (!skipTsc) {
-      if (!tsconfigExists) {
-        throw new Error(
-          'Unable to find a tsconfig to build this project. ' +
-            `The package root needs to contain a 'tsconfig.build.json'. ` +
-            `The package root is '${cwd}'`,
-        );
-      }
+      const tsconfigPath = await getTsconfig(cwd);
       console.log(`Building types for ${tsconfigPath} in ${tmpDir}`);
       await emitDeclarations(tsconfigPath, tmpDir, { useTsgo });
     }

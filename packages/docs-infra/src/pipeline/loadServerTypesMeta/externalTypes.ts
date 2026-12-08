@@ -1,16 +1,19 @@
 import { uniq } from 'es-toolkit';
-import type * as tae from 'typescript-api-extractor';
+import type * as tae from '@mui/internal-typescript-api-extractor';
 import {
   isExternalType,
   isIntrinsicType,
   isUnionType,
   isObjectType,
   isLiteralType,
+  isTemplateLiteralType,
   isTypeOperatorType,
   isTypeQueryType,
+  isArrayType,
 } from './typeGuards';
 import { isBuiltInTypeName } from './builtInTypes';
 import { groupType, UNION_OR_INTERSECTION } from './precedence';
+import { formatTemplateLiteral } from './templateLiteral';
 
 /**
  * Metadata for an external type discovered during formatting.
@@ -32,12 +35,76 @@ export interface ExternalTypeMeta {
 export interface ExternalTypesCollector {
   /** Map to accumulate results (type name -> ExternalTypeMeta) */
   collected: Map<string, ExternalTypeMeta>;
+  /**
+   * Where the external types in the formatted output are declared, keyed by the name they are
+   * printed as. `null` marks a name printed for types from different declarations.
+   */
+  sources: Map<string, tae.ExternalTypeSource | null>;
   /** All exports in the module, used to identify own types */
   allExports: tae.ExportNode[];
   /** Optional pattern to filter which external types to include */
   pattern?: RegExp;
   /** Map of original export names to dotted display names, used to identify renamed own types */
   typeNameMap?: Record<string, string>;
+}
+
+function withoutTypeArguments(printedName: string): string {
+  const typeArgumentsStart = printedName.indexOf('<');
+  return typeArgumentsStart === -1 ? printedName : printedName.slice(0, typeArgumentsStart);
+}
+
+/**
+ * Records where an external type printed as `printedName` is declared, so the name can be
+ * linked to that declaration's docs. A name printed for two different declarations, such as
+ * the DOM `Range` and a package's `Range`, cannot tell them apart and is marked ambiguous.
+ */
+export function collectExternalTypeSource(
+  printedName: string,
+  source: tae.ExternalTypeSource | undefined,
+  collector: ExternalTypesCollector,
+): void {
+  if (!source) {
+    return;
+  }
+  const name = withoutTypeArguments(printedName);
+  const existing = collector.sources.get(name);
+  if (existing === undefined) {
+    collector.sources.set(name, source);
+  } else if (existing !== null && JSON.stringify(existing) !== JSON.stringify(source)) {
+    collector.sources.set(name, null);
+  }
+}
+
+/**
+ * Records that a project's own type is printed as `printedName`. The occurrences of a name
+ * cannot be told apart, so an external type printed the same way is left unlinked too.
+ */
+export function collectOwnTypeName(printedName: string, collector: ExternalTypesCollector): void {
+  collector.sources.set(withoutTypeArguments(printedName), null);
+}
+
+/**
+ * The source of a union named after the one external type it adds `undefined` or `null` to,
+ * as the extractor names optional props of an external type: `Intl.NumberFormat | undefined`
+ * keeps the name `Intl.NumberFormat`. An alias of its own, such as
+ * `type MaybeElement = HTMLElement | null`, is not that type and has no source.
+ */
+export function getNamedUnionSource(type: tae.UnionNode): tae.ExternalTypeSource | undefined {
+  const members = type.types.filter(
+    (member) =>
+      !(
+        isIntrinsicType(member) &&
+        (member.intrinsic === 'undefined' || member.intrinsic === 'null')
+      ),
+  );
+  const [member] = members;
+  if (members.length !== 1 || !isExternalType(member) || !type.typeName) {
+    return undefined;
+  }
+  const sameName =
+    member.typeName.name === type.typeName.name &&
+    (member.typeName.namespaces ?? []).join('.') === (type.typeName.namespaces ?? []).join('.');
+  return sameName ? member.source : undefined;
 }
 
 /**
@@ -133,12 +200,21 @@ export function formatExternalTypeDefinition(type: tae.AnyType): string {
     return String(value);
   }
 
+  if (isTemplateLiteralType(type)) {
+    return formatTemplateLiteral(type, formatExternalTypeDefinition);
+  }
+
   if (isIntrinsicType(type)) {
     return type.intrinsic;
   }
 
   if (isExternalType(type)) {
     return type.typeName.name;
+  }
+
+  if (isArrayType(type)) {
+    const elementType = formatExternalTypeDefinition(type.elementType);
+    return elementType.includes(' ') ? `(${elementType})[]` : `${elementType}[]`;
   }
 
   if (isObjectType(type)) {
@@ -176,10 +252,25 @@ export function formatFunctionSignature(type: tae.FunctionNode): string {
 }
 
 /**
+ * Whether a type is a literal, a simple intrinsic (string, number, boolean), or a template
+ * literal whose placeholders are all simple intrinsics.
+ */
+function isLiteralLike(type: tae.AnyType): boolean {
+  if (isTemplateLiteralType(type)) {
+    return type.types.every(isLiteralLike);
+  }
+  return (
+    isLiteralType(type) ||
+    (isIntrinsicType(type) && ['string', 'number', 'boolean'].includes(type.intrinsic))
+  );
+}
+
+/**
  * Attempts to collect a named union type as an external type during formatting.
  * Only collects if:
  * - The type has a name
- * - ALL members are literals or simple intrinsics (string, number, boolean)
+ * - ALL members are literals, simple intrinsics (string, number, boolean), or template literals
+ *   whose placeholders are simple intrinsics
  * - The type is not in allExports (not an own type)
  * - The type is not a built-in namespace
  * - The optional pattern filter matches
@@ -214,13 +305,56 @@ export function maybeCollectExternalUnion(
   }
 
   // Only collect if ALL members are literals
-  const allMembersAreLiterals = resolvedUnionMembers(type).every(
-    (t) =>
-      isLiteralType(t) ||
-      (isIntrinsicType(t) && ['string', 'number', 'boolean'].includes(t.intrinsic)),
-  );
+  const allMembersAreLiterals = resolvedUnionMembers(type).every(isLiteralLike);
 
   if (allMembersAreLiterals) {
+    collector.collected.set(typeName, {
+      name: typeName,
+      definition: formatExternalTypeDefinition(type),
+    });
+  }
+}
+
+/**
+ * Attempts to collect a named template literal type as an external type during formatting.
+ * Only collects if:
+ * - The type has a name
+ * - ALL placeholders are simple intrinsics (string, number, boolean)
+ * - The type is not in allExports (not an own type)
+ * - The type is not a built-in namespace
+ * - The optional pattern filter matches
+ */
+export function maybeCollectExternalTemplateLiteral(
+  type: tae.TemplateLiteralNode,
+  collector: ExternalTypesCollector,
+): void {
+  const typeName = type.typeName?.name;
+  if (!typeName) {
+    return;
+  }
+
+  // Already collected
+  if (collector.collected.has(typeName)) {
+    return;
+  }
+
+  // Pattern filter
+  if (collector.pattern && !collector.pattern.test(typeName)) {
+    return;
+  }
+
+  // Built-in type
+  if (isBuiltInTypeName(type.typeName!)) {
+    return;
+  }
+
+  // Own type (in exports or typeNameMap)
+  if (isOwnTypeName(typeName, collector)) {
+    return;
+  }
+
+  // Only collect if ALL placeholders are simple intrinsics, as unions require of their members
+  if (isLiteralLike(type)) {
     collector.collected.set(typeName, {
       name: typeName,
       definition: formatExternalTypeDefinition(type),

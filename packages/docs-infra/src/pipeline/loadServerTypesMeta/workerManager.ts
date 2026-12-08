@@ -1,12 +1,13 @@
 // webpack does not like node: imports
 // eslint-disable-next-line n/prefer-node-protocol
-import path from 'path';
-// eslint-disable-next-line n/prefer-node-protocol
-import { fileURLToPath } from 'url';
-// eslint-disable-next-line n/prefer-node-protocol
 import { isMainThread, Worker } from 'worker_threads';
 import { SocketClient, tryAcquireServerLock, releaseServerLock } from './socketClient';
 import type { WorkerRequest, WorkerResponse } from './worker';
+
+// Keep the literal `new URL()`: the build only emits the worker and rewrites `.ts` when it sees one.
+function getWorkerUrl() {
+  return new URL('./worker.ts', import.meta.url);
+}
 
 /**
  * Shared interface for types processing managers.
@@ -28,18 +29,9 @@ class TypesMetaWorkerManager implements TypesProcessor {
 
   private requestId = 0;
 
-  private workerPath: string;
-
-  constructor() {
-    // Worker file must be compiled JS, not TS
-    // Use import.meta.url to get current directory in ESM
-    const currentDir = path.dirname(fileURLToPath(import.meta.url));
-    this.workerPath = path.join(currentDir, 'worker.mjs');
-  }
-
   private ensureWorker(): Worker {
     if (!this.worker) {
-      this.worker = new Worker(this.workerPath);
+      this.worker = new Worker(getWorkerUrl());
 
       this.worker.on('message', (response: WorkerResponse & { requestId?: number }) => {
         const { requestId, ...rest } = response;
@@ -131,9 +123,7 @@ class WorkerThreadTypesProcessor implements TypesProcessor {
     if (isServer) {
       // We won the lock — spawn the bare worker which will become a socket server.
       // Keep the lock held so no other worker tries to spawn a second server.
-      const currentDir = path.dirname(fileURLToPath(import.meta.url));
-      const workerPath = path.join(currentDir, 'worker.mjs');
-      this.serverWorker = new Worker(workerPath, {
+      this.serverWorker = new Worker(getWorkerUrl(), {
         workerData: { isServer: true },
       });
 

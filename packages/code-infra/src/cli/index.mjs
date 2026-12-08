@@ -4,11 +4,12 @@ import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
 import cmdArgosPush from './cmdArgosPush.mjs';
+import cmdBaseline from './cmdBaseline.mjs';
 import cmdBuild from './cmdBuild.mjs';
+import cmdBuildNew from './cmdBuildNew.mjs';
 import cmdCiLogs from './cmdCiLogs.mjs';
 import cmdCopyFiles from './cmdCopyFiles.mjs';
 import cmdExtractErrorCodes from './cmdExtractErrorCodes.mjs';
-import cmdGenerateChangelog from './cmdGenerateChangelog.mjs';
 import cmdGithubAuth from './cmdGithubAuth.mjs';
 import cmdListWorkspaces from './cmdListWorkspaces.mjs';
 import cmdNetlifyIgnore from './cmdNetlifyIgnore.mjs';
@@ -39,11 +40,12 @@ await yargs(hideBin(process.argv))
     globalArgv = argv;
   }, true)
   .command(cmdArgosPush)
+  .command(cmdBaseline)
   .command(cmdBuild)
+  .command(cmdBuildNew)
   .command(cmdCiLogs)
   .command(cmdCopyFiles)
   .command(cmdExtractErrorCodes)
-  .command(cmdGenerateChangelog)
   .command(cmdGithubAuth)
   .command(cmdListWorkspaces)
   .command(cmdNetlifyIgnore)

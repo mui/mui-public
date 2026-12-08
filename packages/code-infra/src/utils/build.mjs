@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import getTargets from '@babel/helper-compilation-targets';
 import { globby } from 'globby';
 import * as semver from 'semver';
 
@@ -794,6 +795,53 @@ export async function createPackageBin(bin, { bundles, cwd, packageType }) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function getLeaves(value) {
+  if (typeof value === 'string') {
+    return [value];
+  }
+
+  if (!value || typeof value !== 'object') {
+    return [];
+  }
+
+  return Object.values(value).flatMap(getLeaves);
+}
+
+/**
+ * The JS/TS sources the package's `exports`, `imports` and `bin` point at, relative to `cwd`.
+ * Glob patterns are expanded against the files on disk, as in the published `package.json`.
+ * @param {import('../cli/packageJson').PackageJson} packageJson
+ * @param {string} cwd
+ * @returns {Promise<string[]>}
+ */
+export async function getPackageSources({ exports, imports, bin }, cwd) {
+  const maps = await Promise.all(
+    [
+      typeof exports === 'string' || Array.isArray(exports) ? { '.': exports } : exports,
+      imports,
+    ].map((map) =>
+      expandExportGlobs(
+        /** @type {import('../cli/packageJson').PackageJson.ExportConditions} */ (map ?? {}),
+        cwd,
+      ),
+    ),
+  );
+
+  return [...new Set(getLeaves([...maps, bin]))].flatMap((leaf) => {
+    const rel = srcRelative(leaf);
+
+    if (rel === null || rel.includes('*') || !JS_TS_EXTENSIONS.has(path.extname(rel))) {
+      return [];
+    }
+
+    return [path.posix.join('src', rel)];
+  });
+}
+
+/**
  * Validates the package.json before building.
  * @param {Record<string, any>} packageJson
  * @param {Object} [options]
@@ -868,6 +916,39 @@ export function validatePkgJson(packageJson, options = {}) {
 }
 
 /**
+ * Validates that "engines.node" in package.json doesn't allow Node.js versions older than the
+ * "node" browserslist environment, which the CommonJS bundle is compiled for. Otherwise the
+ * build can emit syntax that the oldest supported Node.js version can't run.
+ * Targets are resolved the same way `@babel/preset-env` resolves them during the build.
+ * @param {{ name?: string; engines?: { node?: string } }} packageJson
+ * @param {string} cwd - The package directory, used to find the browserslist config.
+ */
+export function validateEnginesNode(packageJson, cwd) {
+  const enginesNode = packageJson.engines?.node;
+  if (!enginesNode) {
+    return;
+  }
+
+  const minEnginesVersion = semver.minVersion(enginesNode);
+  if (!minEnginesVersion) {
+    throw new Error(
+      `Unable to determine the minimum Node.js version from "engines.node" in "${packageJson.name}" package.json: "${enginesNode}".`,
+    );
+  }
+
+  const targetNode = getTargets(undefined, { configPath: cwd, browserslistEnv: 'node' }).node;
+  if (!targetNode) {
+    return;
+  }
+
+  if (semver.gt(targetNode, minEnginesVersion)) {
+    throw new Error(
+      `"engines.node" in "${packageJson.name}" package.json allows Node.js ${minEnginesVersion.version}, but the "node" browserslist environment compiles for Node.js ${targetNode} and up. Raise "engines.node" to at least ${targetNode}, or lower the "node" browserslist target.`,
+    );
+  }
+}
+
+/**
  * Marks the start and end of a function execution for performance measurement.
  * Uses the Performance API to create marks and measure the duration.
  * @function
@@ -893,43 +974,4 @@ export function measureFn(label) {
   const startMark = `${label}-start`;
   const endMark = `${label}-end`;
   return performance.measure(label, startMark, endMark);
-}
-
-/**
- * A utility to map a function over an array of items in a worker pool.
- *
- * This function will create a pool of workers and distribute the items to be processed among them.
- * Each worker will process items sequentially, but multiple workers will run in parallel.
- *
- * @function
- * @template T
- * @template R
- * @param {T[]} items
- * @param {(item: T) => Promise<R>} mapper
- * @param {number} concurrency
- * @returns {Promise<(R|Error)[]>}
- */
-export async function mapConcurrently(items, mapper, concurrency) {
-  if (!items.length) {
-    return Promise.resolve([]); // nothing to do
-  }
-  const itemIterator = items.entries();
-  const count = Math.min(concurrency, items.length);
-  const workers = [];
-  /**
-   * @type {(R|Error)[]}
-   */
-  const results = new Array(items.length);
-  for (let i = 0; i < count; i += 1) {
-    const worker = Promise.resolve().then(async () => {
-      for (const [index, item] of itemIterator) {
-        // eslint-disable-next-line no-await-in-loop
-        const res = await mapper(item);
-        results[index] = res;
-      }
-    });
-    workers.push(worker);
-  }
-  await Promise.all(workers);
-  return results;
 }

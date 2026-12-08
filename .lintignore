@@ -4,8 +4,13 @@
 build
 node_modules
 pnpm-lock.yaml
+# Compiled by `gh aw compile`; its metadata header hashes the exact output
+.github/workflows/*.lock.yml
 .next
 docs/export
 
 __fixtures__
 *.tsbuildinfo
+
+# Extractor inputs and expected outputs are compared verbatim
+packages/typescript-api-extractor/test/fixtures

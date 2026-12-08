@@ -54,11 +54,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       const screenshots = await globby(`${folder}/**/*`, {
         onlyFiles: true,
       });
-      const threshold = process.env.ARGOS_THRESHOLD ? parseFloat(process.env.ARGOS_THRESHOLD) : 0.5;
-
-      console.log(
-        `Found ${screenshots.length} screenshots. Uploading with threshold ${threshold}.`,
-      );
+      console.log(`Found ${screenshots.length} screenshots.`);
       if (verbose) {
         console.log('Screenshots found:');
         screenshots.forEach((screenshot) => {
@@ -92,8 +88,8 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
           root: `${tempDir}/${i}`,
           // The SDK resolves `commit` and `branch`: it reads `ARGOS_COMMIT` and `ARGOS_BRANCH`
           // first and falls back to `CIRCLE_SHA1` and `CIRCLE_BRANCH`.
+          // It also resolves the diff settings: `ARGOS_DIFF`, else the Argos project settings.
           token: argosToken,
-          threshold,
           parallel: {
             total: batches.length,
             nonce: circleBuildNum,
@@ -103,12 +99,12 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         if (verbose) {
           console.log('Screenshots uploaded:');
           for (const screenshot of result.screenshots) {
-            console.log(`- ${screenshot.name}. Threshold: ${screenshot.threshold}.`);
+            console.log(`- ${screenshot.name}`);
           }
         }
 
         console.log(
-          `Batch of ${batches[i].length} screenshots uploaded. Threshold: ${threshold}. Build URL: ${result.build.url}`,
+          `Batch of ${batches[i].length} screenshots uploaded. Build URL: ${result.build.url}`,
         );
       }
     } finally {

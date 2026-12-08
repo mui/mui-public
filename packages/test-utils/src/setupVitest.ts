@@ -2,12 +2,14 @@ import failOnConsole from 'vitest-fail-on-console';
 import * as chai from 'chai';
 import './chaiTypes';
 // eslint-disable-next-line import/extensions
-import { cleanup, act } from '@testing-library/react/pure.js';
-import { afterEach, vi } from 'vitest';
+import { cleanup, act, configure as configureRtl } from '@testing-library/react/pure.js';
+import { afterEach, beforeEach, vi } from 'vitest';
+import type { TestContext } from 'vitest';
 import chaiDom from 'chai-dom';
 import chaiPlugin from './chaiPlugin';
 import { configure } from './configure';
 import type { Configuration } from './configure';
+import { reactMajor } from './env';
 
 let isInitialized = false;
 
@@ -21,16 +23,38 @@ export default function setupVitest({
   // Instead call `setupVitest` in one of the `setupFiles`, which are not cached and executed
   // per suite.
 
-  afterEach(async () => {
-    if (vi.isFakeTimers()) {
-      await act(async () => {
-        vi.runOnlyPendingTimers();
-      });
+  const cleanupStarted = new WeakSet<TestContext['task']>();
+
+  /** Flush pending updates and release the test's timers and rendered roots. */
+  async function cleanupTest(task: TestContext['task']) {
+    cleanupStarted.add(task);
+
+    // A pending timer can throw during the flush. Release the timers and roots anyway.
+    try {
+      if (vi.isFakeTimers()) {
+        await act(async () => {
+          vi.runOnlyPendingTimers();
+        });
+      }
+    } finally {
+      vi.useRealTimers();
+
+      cleanup();
     }
+  }
 
-    vi.useRealTimers();
+  // Keep cleanup before fixture teardown and test-finished callbacks, which may need real timers.
+  afterEach(({ task }) => cleanupTest(task));
 
-    cleanup();
+  // Vitest skips the remaining `afterEach` hooks when one throws (for example, the console
+  // check below). Use `onTestFinished` as a fallback only when cleanup did not already run.
+  beforeEach(({ task, onTestFinished }) => {
+    cleanupStarted.delete(task);
+    onTestFinished(async () => {
+      if (!cleanupStarted.has(task)) {
+        await cleanupTest(task);
+      }
+    });
   });
 
   if (failOnConsoleEnabled) {
@@ -60,6 +84,14 @@ export default function setupVitest({
           return true;
         }
 
+        // React 18 removed this warning: https://github.com/facebook/react/pull/22114
+        if (
+          reactMajor < 18 &&
+          message.includes("Can't perform a React state update on an unmounted component")
+        ) {
+          return true;
+        }
+
         return false;
       },
     });
@@ -77,19 +109,36 @@ export default function setupVitest({
 
   configure(config);
 
+  if (reactMajor < 18) {
+    // RTL 12 runs `waitFor()` in `act()`, which does not return while effects are pending.
+    // Use the RTL 16 behavior: wait outside of `act()`, then drain one macrotask.
+    configureRtl({
+      asyncWrapper: async (cb) => {
+        const result = await cb();
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        return result;
+      },
+    });
+  }
+
   chai.use(chaiPlugin);
 
   if (typeof window !== 'undefined') {
     chai.use(chaiDom);
 
     // Enable missing act warnings: https://github.com/reactwg/react-18/discussions/102
-    (globalThis as any).jest = null;
+    // React 17 legacy roots would warn for every update outside `act()`, for example from timers.
+    if (reactMajor >= 18) {
+      (globalThis as any).jest = null;
+    }
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
     if (window.navigator.userAgent.includes('jsdom')) {
       // Not yet supported: https://github.com/jsdom/jsdom/issues/2152
       (globalThis as any).window.Touch ??= class Touch {
-        instance: any;
+        declare instance: any;
 
         constructor(instance: any) {
           this.instance = instance;

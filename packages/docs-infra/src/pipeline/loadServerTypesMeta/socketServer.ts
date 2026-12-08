@@ -44,13 +44,13 @@ async function fileExists(path: string): Promise<boolean> {
  * Socket server that handles requests from other workers
  */
 export class SocketServer {
-  private server: Server;
+  declare private server: Server;
 
-  private socketPath: string;
+  declare private socketPath: string;
 
   private connections = new Set<Socket>();
 
-  private requestHandler: (request: WorkerRequest) => Promise<WorkerResponse>;
+  declare private requestHandler: (request: WorkerRequest) => Promise<WorkerResponse>;
 
   /**
    * Request queue to serialize processTypes calls.
@@ -126,9 +126,11 @@ export class SocketServer {
     this.connections.add(socket);
 
     let buffer = '';
+    // Decoding each chunk separately corrupts characters split across chunks.
+    socket.setEncoding('utf8');
 
-    socket.on('data', (data) => {
-      buffer += data.toString();
+    socket.on('data', (data: string) => {
+      buffer += data;
 
       // Process complete messages (delimited by newlines)
       const messages = buffer.split('\n');

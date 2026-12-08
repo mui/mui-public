@@ -30,7 +30,7 @@ When `textContent` is omitted or empty, returns `HAST_DICTIONARY` as-is.
 type ReturnValue = Uint8Array;
 ```
 
-### compressString
+### compressHast
 
 Compress a JSON string using DEFLATE with the shared HAST dictionary.
 Returns a base64-encoded string suitable for embedding in serialized props.
@@ -56,7 +56,7 @@ checksum is embedded (opt-out / backward-compatible path).
 type ReturnValue = string;
 ```
 
-### compressStringAsync
+### compressHastAsync
 
 Compress a string asynchronously using DEFLATE with the shared HAST
 dictionary. Returns a base64-encoded string.
@@ -144,7 +144,7 @@ Returns 4 bytes in big-endian order.
 type ReturnValue = Uint8Array;
 ```
 
-### decompressString
+### decompressHast
 
 Decompress a base64-encoded DEFLATE payload that was compressed with
 `compressString`. Returns the original JSON string.
@@ -170,7 +170,7 @@ decompression and no checksum verification is performed.
 type ReturnValue = string;
 ```
 
-### decompressStringAsync
+### decompressHastAsync
 
 Decompress a base64-encoded DEFLATE payload asynchronously.
 Returns the original JSON string.
@@ -323,11 +323,11 @@ Indicates whether the argument provided is a built-in Error instance or not.
 
 **Parameters:**
 
-| Parameter   | Type                                                              | Default | Description |
-| :---------- | :---------------------------------------------------------------- | :------ | :---------- |
-| hastOrJson  | `HastNodes \| { hastJson: string } \| { hastCompressed: string }` | -       | -           |
-| components? | `Partial<Components>`                                             | -       | -           |
-| fallback?   | `FallbackNode[]`                                                  | -       | -           |
+| Parameter   | Type                                                          | Default | Description |
+| :---------- | :------------------------------------------------------------ | :------ | :---------- |
+| hastOrJson  | `Nodes \| { hastJson: string } \| { hastCompressed: string }` | -       | -           |
+| components? | `Partial<Components>`                                         | -       | -           |
+| fallback?   | `FallbackNode[]`                                              | -       | -           |
 
 **Return Value:**
 
@@ -341,7 +341,7 @@ type ReturnValue = React.ReactNode;
 
 | Parameter   | Type                  | Default | Description |
 | :---------- | :-------------------- | :------ | :---------- |
-| hast        | `HastNodes`           | -       | -           |
+| hast        | `Nodes`               | -       | -           |
 | components? | `Partial<Components>` | -       | -           |
 
 **Return Value:**
@@ -354,12 +354,12 @@ type ReturnValue = React.ReactNode;
 
 **Parameters:**
 
-| Parameter    | Type                                                                        | Default | Description |
-| :----------- | :-------------------------------------------------------------------------- | :------ | :---------- |
-| source       | `string \| HastNodes \| { hastJson: string } \| { hastCompressed: string }` | -       | -           |
-| highlighted? | `boolean`                                                                   | -       | -           |
-| components?  | `Partial<Components>`                                                       | -       | -           |
-| fallback?    | `FallbackNode[]`                                                            | -       | -           |
+| Parameter    | Type                                                                    | Default | Description |
+| :----------- | :---------------------------------------------------------------------- | :------ | :---------- |
+| source       | `string \| Nodes \| { hastJson: string } \| { hastCompressed: string }` | -       | -           |
+| highlighted? | `boolean`                                                               | -       | -           |
+| components?  | `Partial<Components>`                                                   | -       | -           |
+| fallback?    | `FallbackNode[]`                                                        | -       | -           |
 
 **Return Value:**
 
@@ -371,10 +371,10 @@ type ReturnValue = React.ReactNode;
 
 **Parameters:**
 
-| Parameter | Type                                                                        | Default | Description |
-| :-------- | :-------------------------------------------------------------------------- | :------ | :---------- |
-| source    | `string \| HastNodes \| { hastJson: string } \| { hastCompressed: string }` | -       | -           |
-| fallback? | `FallbackNode[]`                                                            | -       | -           |
+| Parameter | Type                                                                    | Default | Description |
+| :-------- | :---------------------------------------------------------------------- | :------ | :---------- |
+| source    | `string \| Nodes \| { hastJson: string } \| { hastCompressed: string }` | -       | -           |
+| fallback? | `FallbackNode[]`                                                        | -       | -           |
 
 **Return Value:**
 
@@ -447,3 +447,9 @@ Any content beyond this limit is ignored by the compressor.
 ```typescript
 type MAX_DICTIONARY_SIZE = number;
 ```
+
+## External Type Links
+
+Maps `Type`: `URL` — the docs of a built-in type the page references.
+
+- `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

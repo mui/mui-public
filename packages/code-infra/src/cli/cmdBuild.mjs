@@ -5,15 +5,11 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { sep as posixSep } from 'node:path/posix';
 import * as semver from 'semver';
+import { mapAsync } from 'es-toolkit/array';
 
-import {
-  createPackageBin,
-  createPackageExports,
-  createPackageImports,
-  getOutExtension,
-  mapConcurrently,
-  validatePkgJson,
-} from '../utils/build.mjs';
+import { getOutExtension, validateEnginesNode, validatePkgJson } from '../utils/build.mjs';
+import { getPublishedPkgJson } from '../utils/getPublishedPkgJson.mjs';
+import { validateWithPublint } from '../utils/publint.mjs';
 import { readPnpmConfig } from '../utils/pnpm.mjs';
 
 /**
@@ -27,6 +23,7 @@ import { readPnpmConfig } from '../utils/pnpm.mjs';
  * @property {boolean} skipBabelRuntimeCheck - Whether to skip checking for Babel runtime dependencies in the package.
  * @property {boolean} skipPackageJson - Whether to skip generating the package.json file in the bundle output.
  * @property {boolean} skipMainCheck - Whether to skip checking for main field in package.json.
+ * @property {boolean} skipPublint - Whether to skip validating the output directory with publint.
  * @property {string[]} ignore - Globs to be ignored by Babel.
  * @property {string[]} [copy] - Files/Directories to be copied. Can be a glob pattern.
  * @property {boolean} [enableReactCompiler] - Whether to use the React compiler.
@@ -76,87 +73,6 @@ ${content}`,
     { encoding: 'utf8' },
   );
   console.log(`License added to ${file}`);
-}
-
-/**
- * @param {Object} param0
- * @param {import('./packageJson').PackageJson} param0.packageJson - The package.json content.
- * @param {import('../utils/build.mjs').BundleType[]} param0.bundles
- * @param {string} param0.outputDir
- * @param {string} param0.cwd
- * @param {boolean} param0.addTypes - Whether to add type declarations for the package.
- * @param {boolean} [param0.expand] - Whether to enumerate glob patterns into concrete entries.
- * @param {'module' | 'commonjs'} param0.packageType - The package.json type field.
- */
-async function writePackageJson({
-  packageJson,
-  bundles,
-  outputDir,
-  cwd,
-  addTypes = false,
-  expand = true,
-  packageType,
-}) {
-  delete packageJson.scripts;
-  delete packageJson.publishConfig?.directory;
-  delete packageJson.devDependencies;
-
-  const resolvedPackageType = packageType || packageJson.type || 'commonjs';
-  packageJson.type = resolvedPackageType;
-
-  const originalExports = packageJson.exports;
-  delete packageJson.exports;
-  const originalImports = packageJson.imports;
-  delete packageJson.imports;
-  const originalBin = packageJson.bin;
-  delete packageJson.bin;
-
-  const [{ exports: packageExports, main, types }, packageImports] = await Promise.all([
-    createPackageExports(originalExports, {
-      bundles,
-      outputDir,
-      cwd,
-      addTypes,
-      expand,
-      packageType: resolvedPackageType,
-    }),
-    originalImports
-      ? createPackageImports(originalImports, {
-          bundles,
-          cwd,
-          outputDir,
-          addTypes,
-          expand,
-          packageType: resolvedPackageType,
-        })
-      : Promise.resolve(undefined),
-  ]);
-
-  packageJson.exports = packageExports;
-  if (packageImports) {
-    packageJson.imports = packageImports;
-  }
-  if (main) {
-    packageJson.main = main;
-  }
-  if (types) {
-    packageJson.types = types;
-  }
-
-  const bin = await createPackageBin(originalBin, {
-    bundles,
-    cwd,
-    packageType: resolvedPackageType,
-  });
-  if (bin) {
-    packageJson.bin = bin;
-  }
-
-  await fs.writeFile(
-    path.join(outputDir, 'package.json'),
-    JSON.stringify(packageJson, null, 2),
-    'utf-8',
-  );
 }
 
 export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
@@ -215,6 +131,11 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         default: false,
         description: 'Skip checking for main field in package.json.',
       })
+      .option('skipPublint', {
+        type: 'boolean',
+        default: false,
+        description: 'Skip validating the output directory with publint.',
+      })
       .option('copy', {
         type: 'string',
         array: true,
@@ -266,6 +187,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const pkgJsonPath = path.join(cwd, 'package.json');
     const packageJson = JSON.parse(await fs.readFile(pkgJsonPath, { encoding: 'utf8' }));
     validatePkgJson(packageJson, { skipMainCheck: args.skipMainCheck, enableReactCompiler });
+    validateEnginesNode(packageJson, cwd);
 
     const buildDirBase = /** @type {string} */ (packageJson.publishConfig?.directory);
     const buildDir = path.join(cwd, buildDirBase);
@@ -374,7 +296,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       return;
     }
 
-    await writePackageJson({
+    const publishedPkgJson = await getPublishedPkgJson({
       cwd,
       packageJson,
       bundles,
@@ -383,6 +305,11 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       expand: args.expand,
       packageType,
     });
+    await fs.writeFile(
+      path.join(buildDir, 'package.json'),
+      JSON.stringify(publishedPkgJson, null, 2),
+      'utf-8',
+    );
 
     await copyHandler({
       cwd,
@@ -390,6 +317,10 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       buildDir,
       verbose: args.verbose,
     });
+
+    if (!args.skipPublint) {
+      await validateWithPublint(buildDir);
+    }
   },
 });
 
@@ -478,7 +409,7 @@ async function copyHandler({ cwd, globs = [], buildDir, verbose = false }) {
       console.log('⓿ No files to copy.');
     }
   }
-  await mapConcurrently(
+  await mapAsync(
     defaultFiles,
     async (file) => {
       if (typeof file === 'string') {
@@ -491,7 +422,7 @@ async function copyHandler({ cwd, globs = [], buildDir, verbose = false }) {
         await recursiveCopy({ source: file.sourcePath, target: file.targetPath, verbose });
       }
     },
-    20,
+    { concurrency: 20 },
   );
   console.log(`📋 Copied ${defaultFiles.length} files.`);
 }

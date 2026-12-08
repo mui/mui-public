@@ -1,5 +1,5 @@
 import { uniq } from 'es-toolkit';
-import type * as tae from 'typescript-api-extractor';
+import type * as tae from '@mui/internal-typescript-api-extractor';
 import {
   isExternalType,
   isIntrinsicType,
@@ -10,6 +10,7 @@ import {
   isArrayType,
   isFunctionType,
   isLiteralType,
+  isTemplateLiteralType,
   isTupleType,
   isTypeParameterType,
   isTypeOperatorType,
@@ -19,13 +20,21 @@ import {
 import {
   isOwnTypeName,
   maybeCollectExternalUnion,
+  maybeCollectExternalTemplateLiteral,
   maybeCollectExternalFunction,
   maybeCollectExternalReference,
+  collectExternalTypeSource,
+  collectOwnTypeName,
+  getNamedUnionSource,
 } from './externalTypes';
 import type { ExternalTypesCollector } from './externalTypes';
 import { isBuiltInTypeReference } from './builtInTypes';
 import { prettyFormat } from './format';
 import { groupType, UNION, UNION_OR_INTERSECTION } from './precedence';
+import { formatTemplateLiteral } from './templateLiteral';
+
+/** Utilities whose empty result carries nothing worth naming in an intersection. */
+const emptyUtilityNames = new Set(['Omit', 'Pick']);
 
 export interface FormatTypeOptions {
   removeUndefined?: boolean;
@@ -87,6 +96,24 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
   } = options;
 
   /**
+   * Prints the name of a type that is not external. Lib types are always external, so a name
+   * printed here is the project's own, and a lib type that shares it is left unlinked.
+   */
+  function printOwnTypeName(typeName: tae.TypeName): string {
+    const qualifiedName = getFullyQualifiedName(
+      typeName,
+      exportNames,
+      typeNameMap,
+      preserveTypeParameters,
+      externalTypesCollector,
+    );
+    if (externalTypesCollector) {
+      collectOwnTypeName(qualifiedName, externalTypesCollector);
+    }
+    return qualifiedName;
+  }
+
+  /**
    * Checks if a qualified type name matches the selfName (type being defined).
    * Strips type arguments before comparing to handle generic instances.
    * e.g., "Tabs.Root.ChangeEventDetails<'none', ...>" should match "Tabs.Root.ChangeEventDetails"
@@ -116,17 +143,24 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
 
   if (isExternalType(type)) {
     if (/^ReactElement(<.*>)?/.test(type.typeName.name || '')) {
+      if (externalTypesCollector) {
+        collectExternalTypeSource('ReactElement', type.source, externalTypesCollector);
+      }
       return 'ReactElement';
     }
 
     if (type.typeName.namespaces?.length === 1 && type.typeName.namespaces[0] === 'React') {
-      return createNameWithTypeArguments(
+      const reactName = createNameWithTypeArguments(
         type.typeName,
         exportNames,
         typeNameMap,
         externalTypesCollector,
         preserveTypeParameters,
       );
+      if (externalTypesCollector) {
+        collectExternalTypeSource(reactName, type.source, externalTypesCollector);
+      }
+      return reactName;
     }
 
     const qualifiedName = getFullyQualifiedName(
@@ -134,6 +168,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
       exportNames,
       typeNameMap,
       preserveTypeParameters,
+      externalTypesCollector,
     );
 
     if (externalTypesCollector) {
@@ -143,6 +178,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
         !isOwnTypeName(qualifiedName, externalTypesCollector)
       ) {
         maybeCollectExternalReference(type, externalTypesCollector);
+        collectExternalTypeSource(qualifiedName, type.source, externalTypesCollector);
       }
     }
 
@@ -150,9 +186,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
   }
 
   if (isIntrinsicType(type)) {
-    return type.typeName
-      ? getFullyQualifiedName(type.typeName, exportNames, typeNameMap, preserveTypeParameters)
-      : type.intrinsic;
+    return type.typeName ? printOwnTypeName(type.typeName) : type.intrinsic;
   }
 
   if (isUnionType(type)) {
@@ -166,6 +200,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
         exportNames,
         typeNameMap,
         preserveTypeParameters,
+        externalTypesCollector,
       );
       // Check both the simple name AND the fully qualified name against selfName
       // selfName can be either format depending on context
@@ -180,6 +215,12 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
             !isOwnTypeName(qualifiedName, externalTypesCollector)
           ) {
             maybeCollectExternalUnion(type, externalTypesCollector);
+            const source = getNamedUnionSource(type);
+            if (source) {
+              collectExternalTypeSource(qualifiedName, source, externalTypesCollector);
+            } else {
+              collectOwnTypeName(qualifiedName, externalTypesCollector);
+            }
           }
         }
         return qualifiedName;
@@ -251,12 +292,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     // The expandObjects flag is primarily for object types where showing the structure is valuable
     // But skip if the type name matches selfName to avoid circular references like `type Foo = Foo`
     if (type.typeName) {
-      const qualifiedName = getFullyQualifiedName(
-        type.typeName,
-        exportNames,
-        typeNameMap,
-        preserveTypeParameters,
-      );
+      const qualifiedName = printOwnTypeName(type.typeName);
       // Check both the simple name AND the fully qualified name against selfName
       // selfName can be either format depending on context
       // Also strip type arguments to catch cases like `type Foo = Foo<Args>`
@@ -265,8 +301,25 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
       }
     }
 
-    // Check if all members are object types - if so, merge them into a single object
-    const allAreObjects = type.types.every((t) => isObjectType(t));
+    // Anonymous empty objects and empty `Omit`/`Pick` results, like `Omit<T, keyof T>`, add
+    // nothing. When a single member is left the intersection is that member, so a named one
+    // reads as its name. An object whose properties were not expanded is not empty, and a
+    // named empty interface, like a marker, is kept for its name.
+    const contentfulMembers = type.types.filter(
+      (member) =>
+        !isObjectType(member) ||
+        (member.properties ?? []).length > 0 ||
+        member.indexSignature ||
+        member.propertiesOmitted ||
+        (member.typeName !== undefined && !emptyUtilityNames.has(member.typeName.name)),
+    );
+    if (contentfulMembers.length === 1 && contentfulMembers.length < type.types.length) {
+      return formatType(contentfulMembers[0], options);
+    }
+
+    // Check if all members are object types - if so, merge them into a single object. A member
+    // whose properties were not expanded has none to merge, so the intersection is kept as is.
+    const allAreObjects = type.types.every((t) => isObjectType(t) && !t.propertiesOmitted);
     if (allAreObjects) {
       // Merge all properties from all object types. When the same property
       // name appears in more than one member of the intersection (e.g. when an
@@ -355,12 +408,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     // BUT if the type name matches selfName, we need to expand to avoid circular references
     // like `type ToastManager = ToastManager`
     if (hasValidTypeName && !expandObjects) {
-      const qualifiedName = getFullyQualifiedName(
-        type.typeName!,
-        exportNames,
-        typeNameMap,
-        preserveTypeParameters,
-      );
+      const qualifiedName = printOwnTypeName(type.typeName!);
       if (!matchesSelfName(qualifiedName, type.typeName!.name)) {
         return qualifiedName;
       }
@@ -371,12 +419,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     // This ensures types like `DialogHandle<Payload>` are shown instead of `{}`
     if (isObjectEmpty(type.properties) && !indexSignature) {
       if (hasValidTypeName) {
-        const qualifiedName = getFullyQualifiedName(
-          type.typeName!,
-          exportNames,
-          typeNameMap,
-          preserveTypeParameters,
-        );
+        const qualifiedName = printOwnTypeName(type.typeName!);
         if (!matchesSelfName(qualifiedName, type.typeName!.name)) {
           return qualifiedName;
         }
@@ -447,6 +490,36 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     return normalizeQuotes(String(type.value));
   }
 
+  if (isTemplateLiteralType(type)) {
+    // A reference to a template literal alias keeps its name, like the other named types.
+    // But skip if the type name matches selfName to avoid circular references like `type Foo = Foo`
+    if (type.typeName) {
+      const qualifiedName = printOwnTypeName(type.typeName);
+      if (!matchesSelfName(qualifiedName, type.typeName.name)) {
+        if (externalTypesCollector) {
+          // Only collect as external if the qualified name wasn't rewritten to an own type.
+          if (
+            qualifiedName === type.typeName.name ||
+            !isOwnTypeName(qualifiedName, externalTypesCollector)
+          ) {
+            maybeCollectExternalTemplateLiteral(type, externalTypesCollector);
+          }
+        }
+        return qualifiedName;
+      }
+    }
+
+    // Use expandObjects=false for placeholders to prevent deep expansion (one level only)
+    return formatTemplateLiteral(type, (placeholder) =>
+      formatType(placeholder, {
+        exportNames,
+        typeNameMap,
+        externalTypesCollector,
+        preserveTypeParameters,
+      }),
+    );
+  }
+
   if (isArrayType(type)) {
     // Use expandObjects=false for element types to prevent deep expansion (one level only)
     const formattedMemberType = formatType(type.elementType, {
@@ -474,12 +547,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
       type.typeName?.name && !type.typeName.name.startsWith('ComponentRenderFn');
 
     if (hasNamedTypeAlias && !expandObjects) {
-      const qualifiedName = getFullyQualifiedName(
-        type.typeName!,
-        exportNames,
-        typeNameMap,
-        preserveTypeParameters,
-      );
+      const qualifiedName = printOwnTypeName(type.typeName!);
       if (externalTypesCollector) {
         // Only collect as external if the qualified name wasn't rewritten to an own type.
         if (
@@ -580,7 +648,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
 
   if (isTupleType(type)) {
     if (type.typeName) {
-      return getFullyQualifiedName(type.typeName, exportNames, typeNameMap, preserveTypeParameters);
+      return printOwnTypeName(type.typeName);
     }
 
     // Use expandObjects=false for tuple members to prevent deep expansion (one level only)
@@ -646,8 +714,8 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
   // they are the only kinds expected to fall through here. Asserting that keeps a node kind
   // the parser gains later from silently documenting itself as the word `unknown`, which is
   // how preserved `keyof` operators went unnoticed through a parser upgrade.
-  // Parenthesized so this reads as an expression rather than a `type` alias declaration.
-  (type) satisfies tae.ClassNode | tae.ComponentNode | tae.EnumNode;
+  // `void` keeps this an expression: a statement starting with `type` parses as a type alias.
+  void (type satisfies tae.ClassNode | tae.ComponentNode | tae.EnumNode);
   return 'unknown';
 }
 
@@ -670,14 +738,19 @@ export function getFullyQualifiedName(
   exportNames: string[],
   typeNameMap: Record<string, string>,
   preserveTypeParameters?: boolean,
+  externalTypesCollector?: ExternalTypesCollector,
 ): string {
+  // Type arguments only record where their external types are declared: the External Types
+  // section describes the types a page references directly, not every type argument.
   const nameWithTypeArgs = createNameWithTypeArguments(
     typeName,
     exportNames,
     typeNameMap,
-    undefined,
+    externalTypesCollector && typeName.typeArguments?.length
+      ? { ...externalTypesCollector, collected: new Map() }
+      : externalTypesCollector,
     preserveTypeParameters,
-  ); // Note: externalTypesCollector not threaded here since getFullyQualifiedName is name-only lookup
+  );
 
   // Construct the flat name (what parseExports would have created)
   const flatName =
@@ -988,7 +1061,7 @@ function normalizeQuotes(str: string) {
  * Formats a JSDoc comment block from property documentation.
  * Returns undefined if no meaningful content to document.
  */
-function formatPropertyComment(documentation: tae.Documentation): string | undefined {
+export function formatPropertyComment(documentation: tae.Documentation): string | undefined {
   const lines: string[] = [];
 
   if (documentation.description) {

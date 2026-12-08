@@ -1,9 +1,11 @@
+import ts from 'typescript';
 import { describe, it, expect } from 'vitest';
-import type * as tae from 'typescript-api-extractor';
+import type * as tae from '@mui/internal-typescript-api-extractor';
 import { formatType, prettyFormatType } from './formatType';
 import { formatProperties, formatDetailedType } from './format';
 import { parseTestSources } from './parseTestSources';
 import { isObjectType } from './typeGuards';
+import type { ExternalTypesCollector } from './externalTypes';
 
 describe('formatType', () => {
   it('should format intrinsic types', () => {
@@ -149,6 +151,94 @@ describe('formatType', () => {
     expect(formatType(intersectionType, { exportNames: [], typeNameMap: {} })).toBe(
       '{ a: string; b: number }',
     );
+  });
+
+  it('should name the one named member left after dropping empty intersection members', () => {
+    // `Omit<{ id: string }, keyof ColumnData>` has no members left, so the intersection is
+    // just `ColumnData<string>` and should read as that name rather than its expanded fields.
+    const [cell] = parseTestSources(
+      {
+        'index.ts': `
+export interface ColumnData<Value> {
+  id: string;
+  value: Value;
+}
+
+export interface Cell {
+  column: Omit<{ id: string }, keyof ColumnData<string>> & ColumnData<string>;
+}
+`,
+      },
+      {
+        lib: ts.sys.readFile(`${ts.getDefaultLibFilePath({}).replace(/[^/]+$/, '')}lib.es5.d.ts`),
+      },
+    ).filter((exportNode) => exportNode.name === 'Cell');
+    const column =
+      cell.type.kind === 'object'
+        ? cell.type.properties.find((property) => property.name === 'column')
+        : undefined;
+
+    expect(
+      column && formatType(column.type, { exportNames: ['ColumnData', 'Cell'], typeNameMap: {} }),
+    ).toBe('ColumnData<string>');
+  });
+
+  it('should keep named empty interfaces in an intersection', () => {
+    // A marker interface has no properties, but its name is what the reader needs.
+    const [tagged] = parseTestSources({
+      'index.ts': `
+export interface Marker {}
+
+export interface Tagged {
+  value: Marker & string;
+}
+`,
+    }).filter((exportNode) => exportNode.name === 'Tagged');
+    const value =
+      tagged.type.kind === 'object'
+        ? tagged.type.properties.find((property) => property.name === 'value')
+        : undefined;
+
+    expect(
+      value && formatType(value.type, { exportNames: ['Marker', 'Tagged'], typeNameMap: {} }),
+    ).toBe('Marker & string');
+  });
+
+  it('should keep intersection members whose properties were not expanded', () => {
+    // `Wide` has more properties than the parser expands, so it comes back without any. It
+    // is not empty, so it must neither be dropped nor merged away.
+    const wideProperties = Array.from({ length: 51 }, (_, index) => `p${index}: string;`).join(
+      '\n',
+    );
+    const [cell] = parseTestSources(
+      {
+        'index.ts': `
+export interface Wide {
+  ${wideProperties}
+}
+
+export interface ColumnData {
+  id: string;
+}
+
+export interface Cell {
+  column: Wide & ColumnData;
+}
+`,
+      },
+      {
+        lib: ts.sys.readFile(`${ts.getDefaultLibFilePath({}).replace(/[^/]+$/, '')}lib.es5.d.ts`),
+      },
+    ).filter((exportNode) => exportNode.name === 'Cell');
+    const column =
+      cell.type.kind === 'object'
+        ? cell.type.properties.find((property) => property.name === 'column')
+        : undefined;
+
+    expect(
+      column &&
+        formatType(column.type, { exportNames: ['Wide', 'ColumnData', 'Cell'], typeNameMap: {} }),
+    ).toBe('Wide & ColumnData');
   });
 
   it('should format object types when expanded', () => {
@@ -588,6 +678,38 @@ describe('formatType', () => {
       expect(formatProp(source, 'tone')).toBe("('size' | 'color') & { x: string | number }");
     });
   });
+
+  // The `${}` in these strings is template literal type syntax, not interpolation.
+  /* eslint-disable no-template-curly-in-string */
+  describe('template literal formatting', () => {
+    it('should format a template literal with its placeholders', () => {
+      const source = 'export interface Props {\n  width?: `${number}px`;\n}';
+
+      expect(formatProp(source, 'width')).toBe('`${number}px`');
+    });
+
+    it('should keep a type parameter placeholder by name in raw declarations', () => {
+      const source = 'export interface Listener<T extends string> {\n  event: `on${T}`;\n}';
+
+      expect(formatProp(source, 'event')).toBe('`on${string}`');
+      expect(formatProp(source, 'event', { preserveTypeParameters: true })).toBe('`on${T}`');
+    });
+
+    it('should keep a referenced template literal alias by name', () => {
+      const source =
+        "type Percentage = `${number}%`;\nexport interface Props {\n  minimum: number | Percentage | 'auto';\n}";
+
+      expect(formatProp(source, 'minimum')).toBe("number | Percentage | 'auto'");
+    });
+
+    it('should escape text that would change the template when read back', () => {
+      const source = 'export type Code = `\\`\\${${string}}\\\\\\r`;';
+
+      // A raw carriage return would be read back as a line feed.
+      expect(formatAlias(source)).toBe('`\\`\\${${string}}\\\\\\r`');
+    });
+  });
+  /* eslint-enable no-template-curly-in-string */
 
   describe('function type formatting', () => {
     it('should format function with required parameters', () => {
@@ -1632,5 +1754,90 @@ describe('typeNameMap transformations', () => {
       // Should keep named type references, NOT expand and merge
       expect(result).toBe('ProcessedParameter | ProcessedProperty');
     });
+  });
+});
+
+describe('external type sources', () => {
+  const LIB = 'interface Element {}\ninterface Range {}\ninterface Box<T> {}';
+
+  /**
+   * Formats every property of the `Props` export and returns the sources the collector recorded.
+   */
+  function collectSources(sources: Record<string, string>) {
+    const exports = parseTestSources(sources, {
+      lib: LIB,
+      installedLib: true,
+    });
+    const props = exports.find((exportNode) => exportNode.name === 'Props');
+    if (!props || !isObjectType(props.type)) {
+      throw new Error('expected a `Props` object export');
+    }
+    const collector: ExternalTypesCollector = {
+      collected: new Map(),
+      sources: new Map(),
+      allExports: exports,
+    };
+    for (const property of props.type.properties) {
+      formatType(property.type, {
+        removeUndefined: property.optional,
+        exportNames: exports.map((exportNode) => exportNode.name),
+        typeNameMap: {},
+        externalTypesCollector: collector,
+      });
+    }
+    return Object.fromEntries(collector.sources);
+  }
+
+  it('records where an external type is declared', () => {
+    expect(collectSources({ 'types.ts': 'export interface Props { el: Element }' })).toEqual({
+      Element: { kind: 'lib', files: ['lib.d.ts'] },
+    });
+  });
+
+  it('records the external type of an optional prop', () => {
+    expect(collectSources({ 'types.ts': 'export interface Props { el?: Element }' })).toEqual({
+      Element: { kind: 'lib', files: ['lib.d.ts'] },
+    });
+  });
+
+  it('does not give an alias the source of the external type it wraps', () => {
+    const source =
+      'type MaybeElement = Element | null;\nexport interface Props { el: MaybeElement }';
+
+    expect(collectSources({ 'types.ts': source })).toEqual({ MaybeElement: null });
+  });
+
+  it('records external types in type arguments', () => {
+    expect(collectSources({ 'types.ts': 'export interface Props { box: Box<Element> }' })).toEqual({
+      Box: { kind: 'lib', files: ['lib.d.ts'] },
+      Element: { kind: 'lib', files: ['lib.d.ts'] },
+    });
+  });
+
+  it('leaves a lib type unlinked when the page also prints its own type with that name', () => {
+    const sources = {
+      'types.ts': [
+        "import type { Chart } from './chart';",
+        "export interface Props { dom: Range; chart: Chart['range'] }",
+      ].join('\n'),
+      'chart.ts': [
+        'export interface Range { start: number; end: number }',
+        'export interface Chart { range: Range }',
+      ].join('\n'),
+    };
+
+    expect(collectSources(sources)).toEqual({ Range: null });
+  });
+
+  it('marks a name printed for types from different declarations as ambiguous', () => {
+    const sources = {
+      'types.ts': [
+        "import type { Range as PackageRange } from './node_modules/shadow/index';",
+        'export interface Props { dom: Range; shadow: PackageRange }',
+      ].join('\n'),
+      'node_modules/shadow/index.d.ts': 'export interface Range { start: number }',
+    };
+
+    expect(collectSources(sources)).toEqual({ Range: null });
   });
 });

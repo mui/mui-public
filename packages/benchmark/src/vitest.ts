@@ -1,6 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import type { ViteUserConfig } from 'vitest/config';
+import { BENCHMARK_LAUNCH_ARGS, BENCHMARK_VIEWPORT, withLaunchArgs } from './launchArgs';
+import { reactProfilingConfig, resolveReactProfiling } from './reactProfiling';
 
 export interface CreateBenchmarkVitestConfigOptions {
   /**
@@ -32,11 +34,16 @@ export interface CreateBenchmarkVitestConfigOptions {
    * both measurement and profiling. Also settable via `BENCHMARK_VIEWPORT` (e.g. `2560x1440`).
    */
   viewport?: { width: number; height: number };
+  /**
+   * Whether to run React's profiling build. `true` (the default) reports render durations but slows
+   * down every component render; `false` runs the production build users ship, which reports no
+   * render durations. Also settable via `BENCHMARK_REACT_PROFILING`.
+   */
+  reactProfiling?: boolean;
 }
 
 // Default viewport for all benchmark runs (measurement and profiling alike) — a desktop size is
 // more representative for component benchmarks than Vitest's phone-sized 414x896 browser default.
-const DEFAULT_VIEWPORT = { width: 1920, height: 1080 };
 
 // Explicit viewport from the `viewport` option or the `BENCHMARK_VIEWPORT` env var
 // (`<width>x<height>`); undefined when neither is set, so the caller can apply the default.
@@ -55,33 +62,32 @@ function resolveViewport(option?: {
   return undefined;
 }
 
-// Chromium/V8 launch args shared by measurement and profiling, kept intentionally minimal.
-// `--expose-gc` is required: the harness forces GC between iterations for clean, comparable
-// timings. The backgrounding flags stop Chrome from throttling the (headless or occluded)
-// benchmark tab, which would otherwise add large variance. Heavier "determinism" flags
-// (`--no-opt`, `--predictable`, `--hash-seed`/`--random-seed`, `--disable-gpu`,
-// `--enable-benchmarking`) were measured to slow renders ~40% and distort paint timing without
-// reducing variance, so they are omitted — add them per project via `launchArgs` if a specific
-// workload needs them.
-const LAUNCH_ARGS = [
-  '--js-flags=--expose-gc',
-  '--disable-background-timer-throttling',
-  '--disable-backgrounding-occluded-windows',
-  '--disable-renderer-backgrounding',
-];
-
 export function createBenchmarkVitestConfig(
   options?: CreateBenchmarkVitestConfigOptions,
 ): ViteUserConfig {
+  // Benchmarks have to measure production React, which is why the config below sets NODE_ENV to
+  // "production" for the code running in the browser. That alone isn't enough: Vite picks which
+  // JSX runtime to compile against by reading NODE_ENV from the Node process, where Vitest has set
+  // it to "test". Benchmarks then get development JSX calling into a production React build, which
+  // has no `jsxDEV` function, and every benchmark crashes on its first render with
+  // "_jsxDEV is not a function".
+  //
+  // Setting NODE_ENV here, while this config file is still being evaluated, means Vite reads
+  // "production" as well and the two agree. Vitest considers this the intended way to run tests
+  // against production React: https://github.com/vitest-dev/vitest/issues/11265
+  // eslint-disable-next-line mui/consistent-production-guard -- an assignment, not a guard
+  process.env.NODE_ENV = 'production';
+
   const { outputPath, baselinePath, launchArgs = [] } = options ?? {};
   const profile = options?.profile ?? process.env.BENCHMARK_PROFILE === 'true';
-  const viewport = resolveViewport(options?.viewport) ?? DEFAULT_VIEWPORT;
+  const viewport = resolveViewport(options?.viewport) ?? BENCHMARK_VIEWPORT;
+  const reactConfig = reactProfilingConfig(resolveReactProfiling(options?.reactProfiling));
 
   // Profiling adds DevTools on top of the shared args, plus a window sized to match the viewport —
   // Vitest's `viewport` only sizes the iframe, so otherwise it's cropped/scrolled in the headed
   // window instead of filling it. (Measurement is headless, so it has no window to size.)
   const profileArgs = [
-    ...LAUNCH_ARGS,
+    ...BENCHMARK_LAUNCH_ARGS,
     '--auto-open-devtools-for-tabs',
     `--window-size=${viewport.width},${viewport.height}`,
   ];
@@ -91,10 +97,11 @@ export function createBenchmarkVitestConfig(
     define: {
       'process.env.NODE_ENV': '"production"',
       'process.env.BENCHMARK_PROFILE': JSON.stringify(profile ? 'true' : ''),
+      ...reactConfig.define,
     },
     resolve: {
       dedupe: ['react', 'react-dom'],
-      alias: [{ find: 'react-dom/client', replacement: 'react-dom/profiling' }],
+      alias: reactConfig.alias,
     },
     test: {
       browser: {
@@ -103,7 +110,7 @@ export function createBenchmarkVitestConfig(
         // Profiling renders into a clean page: hide Vitest's browser runner UI
         // so the orchestrator chrome doesn't clutter what you're profiling.
         ui: profile ? false : undefined,
-        // Same viewport for both modes (DEFAULT_VIEWPORT unless overridden).
+        // Same viewport for both modes (BENCHMARK_VIEWPORT unless overridden).
         viewport,
         screenshotFailures: false,
         instances: [
@@ -116,7 +123,7 @@ export function createBenchmarkVitestConfig(
         ],
         provider: playwright({
           launchOptions: {
-            args: [...(profile ? profileArgs : LAUNCH_ARGS), ...launchArgs],
+            args: withLaunchArgs(launchArgs, profile ? profileArgs : BENCHMARK_LAUNCH_ARGS),
           },
         }),
       },

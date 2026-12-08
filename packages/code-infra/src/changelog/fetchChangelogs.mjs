@@ -1,15 +1,13 @@
-import { Octokit } from '@octokit/rest';
-import { $ } from 'execa';
+import { mapAsync } from 'es-toolkit/array';
 
-import { getRepositoryInfo } from '../utils/git.mjs';
-import { persistentAuthStrategy } from '../utils/github.mjs';
+import { createOctokit } from './octokit.mjs';
 
 /**
  * @typedef {import('@octokit/rest').Octokit} OctokitType
  */
 
 /**
- * @typedef {import('./types').FetchedCommitDetails} FetchedCommitDetails
+ * @typedef {import('./types.js').FetchedCommitDetails} FetchedCommitDetails
  */
 
 /**
@@ -18,26 +16,8 @@ import { persistentAuthStrategy } from '../utils/github.mjs';
  * @property {string} lastRelease
  * @property {string} release
  * @property {string} [org='mui'] - GitHub organization name, defaults to 'mui'
+ * @property {(progress: { phase: string; count: number; total: number }) => void} [onProgress] - Called as commits are listed and their pull request details are fetched
  */
-
-/**
- * @param {Object} opts
- * @param {string} opts.cwd
- * @param {boolean} [opts.fetchAll=true] Whether to fetch all tags from all remotes before finding the latest tag.
- * @returns {Promise<string>}
- */
-export async function findLatestTaggedVersion(opts) {
-  const $$ = $({ cwd: opts.cwd });
-  const fetchAll = opts.fetchAll ?? true;
-  if (fetchAll) {
-    const { remoteName } = await getRepositoryInfo();
-    // Fetch all tags from the mui remote to ensure we have the latest tags.
-    // --force to update any existing tags that may have changed to avoid the clobering error.
-    await $$`git fetch --tags --force ${remoteName}`;
-  }
-  const { stdout } = await $$`git describe --tags --abbrev=0 --match ${'v*'}`; // only include "version-tags"
-  return stdout.trim();
-}
 
 /**
  * Fetches commits between two refs (lastRelease..release) including PR details.
@@ -47,10 +27,7 @@ export async function findLatestTaggedVersion(opts) {
  * @returns {Promise<FetchedCommitDetails[]>}
  */
 export async function fetchCommitsBetweenRefs(opts) {
-  const octokit =
-    'octokit' in opts && opts.octokit
-      ? opts.octokit
-      : new Octokit({ authStrategy: persistentAuthStrategy });
+  const octokit = 'octokit' in opts && opts.octokit ? opts.octokit : createOctokit();
 
   return fetchCommitsRest({
     octokit,
@@ -58,6 +35,7 @@ export async function fetchCommitsBetweenRefs(opts) {
     lastRelease: opts.lastRelease,
     release: opts.release,
     org: opts.org ?? 'mui',
+    onProgress: opts.onProgress,
   });
 }
 
@@ -70,9 +48,9 @@ export async function fetchCommitsBetweenRefs(opts) {
  *
  * @returns {Promise<FetchedCommitDetails[]>}
  */
-async function fetchCommitsRest({ octokit, repo, lastRelease, release, org = 'mui' }) {
+async function fetchCommitsRest({ octokit, repo, lastRelease, release, org = 'mui', onProgress }) {
   /**
-   * @typedef {Awaited<ReturnType<Octokit['repos']['compareCommits']>>['data']['commits']} Commits
+   * @typedef {Awaited<ReturnType<OctokitType['repos']['compareCommits']>>['data']['commits']} Commits
    */
   /**
    * @type {Commits}
@@ -90,9 +68,19 @@ async function fetchCommitsRest({ octokit, repo, lastRelease, release, org = 'mu
   );
   for await (const response of timeline) {
     results.push(...response.data.commits);
+    onProgress?.({
+      phase: 'Listing commits',
+      count: results.length,
+      total: response.data.total_commits,
+    });
   }
 
-  const promises = results.map(async (commit) => {
+  /**
+   * @param {Commits[number]} commit
+   * @param {AbortSignal} signal
+   * @returns {Promise<FetchedCommitDetails | null>}
+   */
+  const fetchCommitDetails = async (commit, signal) => {
     const matches = [...commit.commit.message.matchAll(/#(\d+)/g)];
     // The PR number is always the last match.
     // Sometimes the PR titles include an issue number like this:
@@ -111,6 +99,7 @@ async function fetchCommitsRest({ octokit, repo, lastRelease, release, org = 'mu
       headers: {
         Accept: 'application/vnd.github.text+json',
       },
+      request: { signal },
     });
 
     const labels = pr.data.labels.map((label) => label.name);
@@ -132,15 +121,39 @@ async function fetchCommitsRest({ octokit, repo, lastRelease, release, org = 'mu
       prTitle: pr.data.title,
       prBody: pr.data.body,
     });
-  });
+  };
 
-  return (await Promise.all(promises)).filter((entry) => entry !== null);
+  // `mapAsync` rejects on the first error but still runs every queued callback.
+  // Aborted once it settles, which cancels requests in flight and skips the ones not started yet.
+  const controller = new AbortController();
+
+  let fetched = 0;
+  try {
+    const commits = await mapAsync(
+      results,
+      async (commit) => {
+        if (controller.signal.aborted) {
+          return null;
+        }
+        const details = await fetchCommitDetails(commit, controller.signal);
+        if (!controller.signal.aborted) {
+          fetched += 1;
+          onProgress?.({ phase: 'Fetching pull requests', count: fetched, total: results.length });
+        }
+        return details;
+      },
+      { concurrency: 10 },
+    );
+    return commits.filter((entry) => entry !== null);
+  } finally {
+    controller.abort();
+  }
 }
 
 /**
  *
  * @param {import('@octokit/rest').RestEndpointMethodTypes["pulls"]["get"]["response"]["data"]["author_association"]} input
- * @returns {Exclude<import('./types').FetchedCommitDetails["author"], null>["association"]}
+ * @returns {Exclude<import('./types.js').FetchedCommitDetails["author"], null>["association"]}
  */
 function getAuthorAssociation(input) {
   switch (input) {

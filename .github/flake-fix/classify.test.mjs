@@ -11,6 +11,7 @@ const fail = (pipeline, log) => ({
   result: 'FAIL',
   time: `t${pipeline}`,
   pipeline,
+  sha: `s${pipeline}`,
   commit: `c${pipeline}`,
   url: `u${pipeline}`,
   log,
@@ -19,6 +20,7 @@ const pass = (pipeline) => ({
   result: 'PASS',
   time: `t${pipeline}`,
   pipeline,
+  sha: `s${pipeline}`,
   commit: `c${pipeline}`,
   url: `u${pipeline}`,
   log: null,
@@ -55,11 +57,36 @@ describe('classify', () => {
     );
   });
 
-  it('UNCONFIRMED: a single failure with no recovery — still worth attempting (fixable)', () => {
+  it('names the commit range that started a streak: the newest pass before its first failure', () => {
+    const runs = [
+      fail(105, 'jobs/0000.txt'),
+      fail(104, 'jobs/0001.txt'),
+      pass(103),
+      pass(102),
+      fail(101, 'jobs/0002.txt'),
+    ];
+    const verdict = classify(timelineOf(runs), fingerprintsOf(['jobs/0000.txt', 'jobs/0001.txt']))
+      .verdicts[0];
+    expect(verdict.lastPass.sha).toBe('s103');
+    expect(verdict.firstSeen.sha).toBe('s104');
+    expect(verdict.lastSeen.sha).toBe('s105');
+  });
+
+  it('has no lastPass when the window holds no pass before the first failure', () => {
+    const runs = [pass(103), fail(102, 'jobs/0000.txt')];
+    expect(classify(timelineOf(runs), fingerprintsOf(['jobs/0000.txt'])).verdicts[0].lastPass).toBe(
+      null,
+    );
+  });
+
+  it('FLAKY: a single failure with no run since', () => {
     const runs = [fail(103, 'jobs/0000.txt')];
-    const verdict = classify(timelineOf(runs), fingerprintsOf(['jobs/0000.txt'])).verdicts[0];
-    expect(verdict.class).toBe('UNCONFIRMED');
-    expect(verdict.fixable).toBe(true);
+    expect(classOf(runs, fingerprintsOf(['jobs/0000.txt']))).toBe('FLAKY');
+  });
+
+  it('FLAKY: a single failure that passes again is not FIXED', () => {
+    const runs = [pass(104), pass(103), fail(102, 'jobs/0000.txt'), pass(101)];
+    expect(classOf(runs, fingerprintsOf(['jobs/0000.txt']))).toBe('FLAKY');
   });
 
   it('FLAKY: a PASS sits between two failures', () => {
@@ -106,13 +133,17 @@ describe('classify', () => {
   it('orders the verdict so a fixable issue leads', () => {
     const timeline = {
       jobs: [
-        { job: 'a', workflow: 'w', runs: [pass(200), fail(199, 'jobs/0000.txt')] }, // FIXED
+        {
+          job: 'a',
+          workflow: 'w',
+          runs: [pass(200), fail(199, 'jobs/0000.txt'), fail(198, 'jobs/0003.txt')],
+        }, // FIXED
         { job: 'b', workflow: 'w', runs: [fail(202, 'jobs/0001.txt'), fail(201, 'jobs/0002.txt')] }, // STRUCTURAL
       ],
     };
     const fingerprints = {
       groups: [
-        { fingerprint: 'gone', external: false, logs: ['jobs/0000.txt'] },
+        { fingerprint: 'gone', external: false, logs: ['jobs/0000.txt', 'jobs/0003.txt'] },
         { fingerprint: 'live', external: false, logs: ['jobs/0001.txt', 'jobs/0002.txt'] },
       ],
     };

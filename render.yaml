@@ -14,6 +14,8 @@ services:
       corepack enable
       pnpm --version
       pnpm install --frozen-lockfile
+      # The dashboard imports workspace packages at runtime, and they resolve through their build output.
+      pnpm --filter "code-infra-dashboard^..." build
       pnpm build
     startCommand: pnpm start
     plan: starter
@@ -26,6 +28,19 @@ services:
       - key: NODE_VERSION
         value: 22
       - key: QR_CODE_SECRET
+        generateValue: true
+      # The canonical origin, https://frontend-public.mui.com, set on the production
+      # service in the Render dashboard. PR comment links and QR codes use it.
+      # `sync: false` keeps it out of preview environments, which then fall back to
+      # their own RENDER_EXTERNAL_URL: production would reject QR codes signed with
+      # a preview's secret.
+      - key: DASHBOARD_ORIGIN
+        sync: false
+      # Encrypts the browser session cookie. Rotating it signs everyone out.
+      # GITHUB_OAUTH_CLIENT_ID / GITHUB_OAUTH_CLIENT_SECRET come from the
+      # "Code Infra GH App" group below; without them sign-in stays unavailable
+      # and the dashboard serves everyone anonymously.
+      - key: SESSION_SECRET
         generateValue: true
       - fromGroup: code-infra-dashboard AWS user
       - fromGroup: X-license-code-infra

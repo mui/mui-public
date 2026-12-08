@@ -7,7 +7,7 @@
 ### indexRelativePagePath
 
 Builds the route-group-preserving relative path that identifies a page within its
-parent index (e.g. `./(components)/accordion/page.mdx`). The parent directory is
+parent index (for example, `./(components)/accordion/page.mdx`). The parent directory is
 resolved by skipping route groups, but the route-group segment is retained in the
 returned path so the index can be grouped into `## Section` headings.
 
@@ -17,10 +17,10 @@ on its identity and the grouping is derivable from the stored path.
 
 **Parameters:**
 
-| Parameter    | Type     | Default | Description                                                      |
-| :----------- | :------- | :------ | :--------------------------------------------------------------- |
-| pageDir      | `string` | -       | Absolute directory of the page whose index entry is being built. |
-| pageFileName | `string` | -       | File name of the page within that directory (e.g. `page.mdx`).   |
+| Parameter    | Type     | Default | Description                                                            |
+| :----------- | :------- | :------ | :--------------------------------------------------------------------- |
+| pageDir      | `string` | -       | Absolute directory of the page whose index entry is being built.       |
+| pageFileName | `string` | -       | File name of the page within that directory (for example, `page.mdx`). |
 
 **Return Value:**
 
@@ -86,7 +86,7 @@ type SyncPageIndexOptions = {
    */
   indexFileName?: string;
   /** Lock options for proper-lockfile */
-  lockOptions?: lockfile.LockOptions;
+  lockOptions?: lockfile$1.LockOptions;
   /**
    * The base directory to stop recursion at (e.g., './app')
    * If not provided, will continue until reaching the root directory
@@ -144,7 +144,7 @@ type SyncPageIndexOptions = {
   preserveExistingTitleAndSlug?: boolean;
   /**
    * Directory for the sha256-validated JSON cache of page indexes. When set, each
-   * index written is also cached at `{cacheDir}/pages-index-v2/{route}.json`, leaving
+   * index written is also saved to the page-index cache in `cacheDir`, leaving
    * it warm for the next cold `loadServerPageIndex` read. When unset, no cache is written.
    */
   cacheDir?: string;
@@ -156,3 +156,9 @@ type SyncPageIndexOptions = {
   rootContext?: string;
 };
 ```
+
+## External Type Links
+
+Maps `Type`: `URL` — the docs of a built-in type the page references.
+
+- `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

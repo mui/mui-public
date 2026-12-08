@@ -26,6 +26,7 @@ never reaches the path that renders precomputed content.
 | collapseToEmpty         | `boolean`                                      | -         | Render-time "collapse to empty": collapse the code block to an empty window so&#xA;the whole block is hidden until expanded. Threaded into `contentProps` and&#xA;consumed by `useCode`/`<Pre>`. Runtime-only — the precomputed HAST is&#xA;unchanged.                                                                                                                                                                                                                                                                  |
 | initialExpanded         | `boolean`                                      | -         | Whether the (collapsible) code block starts expanded. Threaded into&#xA;`contentProps` so both `useCode` and the loading fallback honor it.                                                                                                                                                                                                                                                                                                                                                                             |
 | Content\*               | `React.ComponentType<ContentProps<{}>>`        | -         | Component to render the code content and preview                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ContentFrame            | `React.ComponentType<ContentFrameProps<{}>>`   | -         | Client Component that keeps the preview shell mounted while loading and&#xA;interactive chrome change. Requires `ContentLoading`.                                                                                                                                                                                                                                                                                                                                                                                       |
 | ContentLoading          | `React.ComponentType<ContentLoadingProps<{}>>` | -         | Component to show while code is being loaded or processed                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | code                    | `Code`                                         | -         | Static code content with variants and metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | components              | `Components`                                   | -         | React components for live preview alongside code                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -44,7 +45,7 @@ never reaches the path that renders precomputed content.
 | highlightAfter          | `'init' \| 'stream' \| 'hydration' \| 'idle'`  | `'idle'`  | When to perform syntax highlighting and code processing                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | initialDisabled         | `boolean`                                      | -         | Start the editable code read-only. Threaded into `contentProps`; `useCode` seeds its&#xA;`editable` toggle from it (a reader flips it back with `setEditable`). Runtime-only.                                                                                                                                                                                                                                                                                                                                           |
 | initialVariant          | `string`                                       | -         | Default variant to show on first load                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| language                | `string`                                       | -         | Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required for parsing.                                                                                                                                                                                                                                                                                                                                                                                                             |
+| language                | `string`                                       | -         | Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | loadCodeMeta            | `LoadCodeMeta`                                 | -         | Function to load code metadata from a URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | loadPrecompute          | `(() => Promise<Code>)`                        | -         | Loads the complete precomputed source after the fallback approaches the viewport.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | loadSource              | `LoadSource`                                   | -         | Function to load raw source code and dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -53,11 +54,11 @@ never reaches the path that renders precomputed content.
 | slug                    | `string`                                       | -         | URL-friendly identifier for deep linking and navigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | sourceEnhancers         | `SourceEnhancers`                              | -         | Array of source enhancers that run after parsing to enhance the HAST tree                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | sourceParser            | `Promise<ParseSource>`                         | -         | Promise resolving to a source parser for syntax highlighting                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| sourceTransformers      | `SourceTransformers`                           | -         | Array of source transformers for code processing (e.g., TypeScript to JavaScript)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| sourceTransformers      | `SourceTransformers`                           | -         | Array of source transformers for code processing (for example, TypeScript to JavaScript)                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | url                     | `string`                                       | -         | Source URL where the code content originates from                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | urlPrefix               | `{ from: string; to: string }`                 | -         | Optional URL-prefix rewrite forwarded to .&#xA;Lets the demo factory translate local `file://` URLs returned by&#xA;`loadSource` into hosted URLs before they reach the client.                                                                                                                                                                                                                                                                                                                                         |
 | variant                 | `string`                                       | -         | Currently selected variant name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| variantType             | `string`                                       | -         | What type of variants are available (e.g., a type `packageManager` when variants `npm` and `yarn` are available)                                                                                                                                                                                                                                                                                                                                                                                                        |
+| variantType             | `string`                                       | -         | What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available)                                                                                                                                                                                                                                                                                                                                                                                                 |
 | variants                | `string[]`                                     | -         | Static variant names that should be fetched at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | children                | `string`                                       | -         | Raw code string for simple use cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
@@ -250,6 +251,18 @@ so this hook simply passes props through.
 type ReturnValue = UseCodeFallbackResult;
 ```
 
+### useContentFrame
+
+Hook for `Content` and `ContentLoading` components to detect a surrounding
+`ContentFrame`. When `framed` is `true`, the frame renders the preview, so the
+component should render only its chrome.
+
+**useContentFrame Return Value:**
+
+```tsx
+type ReturnValue = UseContentFrameResult;
+```
+
 ## Additional Types
 
 ### UseCodeFallbackResult
@@ -296,6 +309,15 @@ type UseCodeFallbackResult = {
 };
 ```
 
+### UseContentFrameResult
+
+```typescript
+type UseContentFrameResult = {
+  /** Whether a `ContentFrame` surrounds this content and renders the preview. */
+  framed: boolean;
+};
+```
+
 ### BaseContentLoadingProps
 
 ```typescript
@@ -337,6 +359,8 @@ Client-specific rendering props
 
 ```typescript
 type CodeClientRenderingProps = {
+  /** Pre-rendered persistent shell, seeded from the initial loading metadata. */
+  frame?: ReactElement;
   /** The CodeContent component that renders the code display and syntax highlighting */
   children: React.ReactNode;
   /** Loading placeholder shown while code is being processed */
@@ -356,7 +380,7 @@ type CodeContentProps = {
   code?: Code;
   /** React components for live preview alongside code */
   components?: Components;
-  /** What type of variants are available (e.g., a type `packageManager` when variants `npm` and `yarn` are available) */
+  /** What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available) */
   variantType?: string;
   /** Static variant names that should be fetched at runtime */
   variants?: string[];
@@ -364,7 +388,7 @@ type CodeContentProps = {
   variant?: string;
   /** Currently selected file name */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required for parsing. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing. */
   language?: string;
   /** Default variant to show on first load */
   initialVariant?: string;
@@ -387,7 +411,7 @@ type CodeFunctionProps = {
   loadVariantMeta?: LoadVariantMeta;
   /** Function to load raw source code and dependencies */
   loadSource?: LoadSource;
-  /** Array of source transformers for code processing (e.g., TypeScript to JavaScript) */
+  /** Array of source transformers for code processing (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /** Promise resolving to a source parser for syntax highlighting */
   sourceParser?: Promise<ParseSource>;
@@ -436,7 +460,7 @@ type CodeHighlighterBaseProps<T extends {}> = {
   code?: Code;
   /** React components for live preview alongside code */
   components?: Components;
-  /** What type of variants are available (e.g., a type `packageManager` when variants `npm` and `yarn` are available) */
+  /** What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available) */
   variantType?: string;
   /** Static variant names that should be fetched at runtime */
   variants?: string[];
@@ -444,7 +468,7 @@ type CodeHighlighterBaseProps<T extends {}> = {
   variant?: string;
   /** Currently selected file name */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required for parsing. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing. */
   language?: string;
   /** Default variant to show on first load */
   initialVariant?: string;
@@ -511,7 +535,7 @@ type CodeHighlighterBaseProps<T extends {}> = {
   loadVariantMeta?: LoadVariantMeta;
   /** Function to load raw source code and dependencies */
   loadSource?: LoadSource;
-  /** Array of source transformers for code processing (e.g., TypeScript to JavaScript) */
+  /** Array of source transformers for code processing (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /** Promise resolving to a source parser for syntax highlighting */
   sourceParser?: Promise<ParseSource>;
@@ -523,6 +547,11 @@ type CodeHighlighterBaseProps<T extends {}> = {
    * `loadSource` into hosted URLs before they reach the client.
    */
   urlPrefix?: { from: string; to: string };
+  /**
+   * Client Component that keeps the preview shell mounted while loading and
+   * interactive chrome change. Requires `ContentLoading`.
+   */
+  ContentFrame?: React.ComponentType<ContentFrameProps<T>>;
   /** Component to render the code content and preview */
   Content: React.ComponentType<ContentProps<T>>;
   /** Additional props passed to the Content component */
@@ -563,7 +592,7 @@ type CodeHighlighterClientProps = {
   code?: Code;
   /** React components for live preview alongside code */
   components?: Components;
-  /** What type of variants are available (e.g., a type `packageManager` when variants `npm` and `yarn` are available) */
+  /** What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available) */
   variantType?: string;
   /** Static variant names that should be fetched at runtime */
   variants?: string[];
@@ -571,7 +600,7 @@ type CodeHighlighterClientProps = {
   variant?: string;
   /** Currently selected file name */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required for parsing. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing. */
   language?: string;
   /** Default variant to show on first load */
   initialVariant?: string;
@@ -620,6 +649,8 @@ type CodeHighlighterClientProps = {
    * @default 'gzip'
    */
   deferParsing?: 'none' | 'json' | 'gzip';
+  /** Pre-rendered persistent shell, seeded from the initial loading metadata. */
+  frame?: ReactElement;
   /** The CodeContent component that renders the code display and syntax highlighting */
   children: React.ReactNode;
   /** Loading placeholder shown while code is being processed */
@@ -666,7 +697,7 @@ type CodeHighlighterProps<T extends {}> = {
   code?: Code;
   /** React components for live preview alongside code */
   components?: Components;
-  /** What type of variants are available (e.g., a type `packageManager` when variants `npm` and `yarn` are available) */
+  /** What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available) */
   variantType?: string;
   /** Static variant names that should be fetched at runtime */
   variants?: string[];
@@ -674,7 +705,7 @@ type CodeHighlighterProps<T extends {}> = {
   variant?: string;
   /** Currently selected file name */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required for parsing. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing. */
   language?: string;
   /** Default variant to show on first load */
   initialVariant?: string;
@@ -741,7 +772,7 @@ type CodeHighlighterProps<T extends {}> = {
   loadVariantMeta?: LoadVariantMeta;
   /** Function to load raw source code and dependencies */
   loadSource?: LoadSource;
-  /** Array of source transformers for code processing (e.g., TypeScript to JavaScript) */
+  /** Array of source transformers for code processing (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /** Promise resolving to a source parser for syntax highlighting */
   sourceParser?: Promise<ParseSource>;
@@ -753,6 +784,11 @@ type CodeHighlighterProps<T extends {}> = {
    * `loadSource` into hosted URLs before they reach the client.
    */
   urlPrefix?: { from: string; to: string };
+  /**
+   * Client Component that keeps the preview shell mounted while loading and
+   * interactive chrome change. Requires `ContentLoading`.
+   */
+  ContentFrame?: React.ComponentType<ContentFrameProps<T>>;
   /** Component to render the code content and preview */
   Content: React.ComponentType<ContentProps<T>>;
   /** Additional props passed to the Content component */
@@ -839,10 +875,15 @@ type CodeLoadingProps = {
 
 ### CodeRenderingProps
 
-Component and rendering props
+Component and rendering props.
 
 ```typescript
 type CodeRenderingProps<T extends {}> = {
+  /**
+   * Client Component that keeps the preview shell mounted while loading and
+   * interactive chrome change. Requires `ContentLoading`.
+   */
+  ContentFrame?: React.ComponentType<ContentFrameProps<T>>;
   /** Component to render the code content and preview */
   Content: React.ComponentType<ContentProps<T>>;
   /** Additional props passed to the Content component */
@@ -864,6 +905,25 @@ type CollapseMap = { [key: number]: { offset: number; comments: string[]; bounda
 
 ```typescript
 type Components = { [key: string]: React.ReactNode };
+```
+
+### ContentFrameProps
+
+A persistent shell surrounding loading and interactive content. It must be a
+Client Component. `component` follows the selected variant and its live preview;
+every other prop is the initial loading snapshot and does not update on the client.
+
+```typescript
+type ContentFrameProps<T extends {}> = ContentLoadingVariant &
+  CodeIdentityProps & { extraVariants?: Record<string, ContentLoadingVariant> } & T & {
+    component: React.ReactNode;
+    components?: Record<string, React.ReactNode>;
+    initialFilename?: string;
+    initialVariant?: string;
+    fallbackCollapsed?: boolean;
+    collapseToEmpty?: boolean;
+    initialExpanded?: boolean;
+  } & { children: React.ReactNode };
 ```
 
 ### ContentLoadingFile
@@ -1101,7 +1161,7 @@ type LoadFallbackCodeOptions = {
   loadVariantMeta?: LoadVariantMeta;
   /** Function to load raw source code and dependencies */
   loadSource?: LoadSource;
-  /** Array of source transformers for code processing (e.g., TypeScript to JavaScript) */
+  /** Array of source transformers for code processing (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /** Promise resolving to a source parser for syntax highlighting */
   sourceParser?: Promise<ParseSource>;
@@ -1199,7 +1259,7 @@ type LoadVariantOptions = {
   loadSource?: LoadSource;
   /** Function to load specific variant metadata */
   loadVariantMeta?: LoadVariantMeta;
-  /** Array of source transformers for code processing (e.g., TypeScript to JavaScript) */
+  /** Array of source transformers for code processing (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /** Array of source enhancers that run after parsing to enhance the HAST tree */
   sourceEnhancers?: SourceEnhancers;
@@ -1357,5 +1417,12 @@ type VariantSource = string | HastRoot | { hastJson: string } | { hastCompressed
 
 ## Export Groups
 
-- `CodeHighlighter`: `useCodeFallback`, `UseCodeFallbackResult`, `mergeComments`, `CodeHighlighter`
-- `CodeHighlighterTypes`: `Components`, `EditableSourceProjection`, `Transforms`, `ExternalImportItem`, `Externals`, `HastRoot`, `VariantSource`, `VariantExtraFiles`, `VariantCode`, `Code`, `CollapseMap`, `ControlledVariantExtraFiles`, `ControlledVariantCode`, `ControlledCode`, `ContentProps`, `Fallbacks`, `ContentLoadingFile`, `ContentLoadingVariant`, `BaseContentLoadingProps`, `ContentLoadingProps`, `LoadCodeMeta`, `LoadVariantMeta`, `LoadSource`, `TransformSource`, `ParseSource`, `SourceTransformer`, `SourceTransformers`, `SourceComments`, `SourceEnhancer`, `SourceEnhancers`, `LoadFileOptions`, `LoadVariantOptions`, `LoadFallbackCodeOptions`, `CodeIdentityProps`, `CodeContentProps`, `CodeLoadingProps`, `CodeFunctionProps`, `CodeRenderingProps`, `CodeClientRenderingProps`, `CodeHighlighterBaseProps`, `CodeHighlighterClientProps`, `CodeHighlighterProps`
+- `CodeHighlighter`: `useCodeFallback`, `UseCodeFallbackResult`, `useContentFrame`, `UseContentFrameResult`, `mergeComments`, `CodeHighlighter`
+- `CodeHighlighterTypes`: `Components`, `EditableSourceProjection`, `Transforms`, `ExternalImportItem`, `Externals`, `HastRoot`, `VariantSource`, `VariantExtraFiles`, `VariantCode`, `Code`, `CollapseMap`, `ControlledVariantExtraFiles`, `ControlledVariantCode`, `ControlledCode`, `ContentProps`, `Fallbacks`, `ContentLoadingFile`, `ContentLoadingVariant`, `BaseContentLoadingProps`, `ContentLoadingProps`, `LoadCodeMeta`, `LoadVariantMeta`, `LoadSource`, `TransformSource`, `ParseSource`, `SourceTransformer`, `SourceTransformers`, `SourceComments`, `SourceEnhancer`, `SourceEnhancers`, `LoadFileOptions`, `LoadVariantOptions`, `LoadFallbackCodeOptions`, `CodeIdentityProps`, `CodeContentProps`, `CodeLoadingProps`, `CodeFunctionProps`, `ContentFrameProps`, `CodeRenderingProps`, `CodeClientRenderingProps`, `CodeHighlighterBaseProps`, `CodeHighlighterClientProps`, `CodeHighlighterProps`
+
+## External Type Links
+
+Maps `Type`: `URL` — the docs of a built-in type the page references.
+
+- `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>
+- `Set`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Set>

@@ -1,4 +1,4 @@
-import type * as tae from 'typescript-api-extractor';
+import type * as tae from '@mui/internal-typescript-api-extractor';
 
 /**
  * Base type guard helper to check if a value has a specific kind property.
@@ -85,6 +85,13 @@ export function isFunctionType(type: unknown): type is tae.FunctionNode {
  */
 export function isLiteralType(type: unknown): type is tae.LiteralNode {
   return hasKind(type, 'literal');
+}
+
+/**
+ * Type guard to check if a type node is a template literal.
+ */
+export function isTemplateLiteralType(type: unknown): type is tae.TemplateLiteralNode {
+  return hasKind(type, 'templateLiteral');
 }
 
 /**

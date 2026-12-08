@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type * as tae from 'typescript-api-extractor';
+import type * as tae from '@mui/internal-typescript-api-extractor';
 import type { Element as HastElement } from 'hast';
 import {
   formatProperties,
@@ -1588,14 +1588,6 @@ describe('format', () => {
     it('should handle bare URL with trailing text', () => {
       expect(formatSeeTags(['https://external.example/path for more details'])).toBe(
         '- See [external.example](https://external.example/path) for more details',
-      );
-    });
-
-    it('should restore https protocol when extractor truncates bare URL @see tags', () => {
-      expect(
-        formatSeeTags(['://external.example/en-US/docs/Web/HTML/Attributes/autocomplete']),
-      ).toBe(
-        '- See [external.example](https://external.example/en-US/docs/Web/HTML/Attributes/autocomplete)',
       );
     });
   });
