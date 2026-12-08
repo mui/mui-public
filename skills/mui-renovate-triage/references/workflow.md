@@ -31,15 +31,3 @@ For a failed Netlify check, take `DEPLOY_ID` from its target URL; public deploys
 ```bash
 pnpm exec code-infra ci-logs netlify OWNER/REPO DEPLOY_ID OUTPUT --head PR_HEAD_SHA
 ```
-
-## Validating helper changes
-
-Run the CLI regression tests from the mui-public repository root:
-
-```bash
-pnpm test --run cmdCiLogs
-```
-
-Validate log helper changes against a real failed job from each
-provider; external retrieval errors must remain failures rather than becoming empty successful
-reports.
