@@ -106,3 +106,24 @@ fails when no bundle outputs a module at that path. `--cjsCopy` is deprecated: o
 `@mui/material-nextjs` needs it, until `next` has an `exports` map
 ([vercel/next.js#77200](https://github.com/vercel/next.js/issues/77200)). Continue using
 `code-infra build` for package builds.
+
+## Require minifiable errors
+
+Enable `mui/require-minify-error` for published sources in your ESLint flat config:
+
+```js
+{
+  files: ['packages/*/src/**/*.{js,jsx,ts,tsx}'],
+  ignores: ['**/*.test.*', '**/*.spec.*'],
+  rules: { 'mui/require-minify-error': ['error', { detection: 'opt-in' }] },
+}
+```
+
+Set `detection` to the mode you use for Babel and `pnpm extract-error-codes`.
+In `opt-in` mode, the rule adds `/* minify-error */` to unmarked throws of `new Error` and `new TypeError`.
+In `opt-out` mode, Babel minifies both constructors by default.
+Use `/* minify-error-disabled */` before `new` to keep an error message unminified in either mode.
+
+For errors selected for minification, use string literals, template literals, or a `+` chain of both.
+Start the static text with `MUI: `, or set `messagePrefix` to your product's prefix.
+Run `pnpm extract-error-codes` after changing a minified message.

@@ -28,6 +28,11 @@ const OPT_IN_MARKER = /(?:^|[^\w-])minify-error(?=$|[^\w-])/;
 const OPT_OUT_MARKER = /(?:^|[^\w-])minify-error-disabled(?=$|[^\w-])/;
 const SUPPORTED_ERROR_CONSTRUCTORS = new Set(['Error', 'TypeError']);
 
+/** @param {string} name */
+export function isSupportedErrorConstructor(name) {
+  return SUPPORTED_ERROR_CONSTRUCTORS.has(name);
+}
+
 /**
  * @param {readonly { value: string }[]} comments
  * @param {'opt-in' | 'opt-out'} detection
@@ -135,46 +140,76 @@ function isInsideDevOnlyBranch(t, path) {
  */
 
 /**
- * Extracts the message and expressions from a path.
- * @param {BabelTypes} t
- * @param {NodePath<import('@babel/core').types.ArgumentPlaceholder | import('@babel/core').types.SpreadElement | import('@babel/core').types.Expression>} path
- * @returns {ExtractedMessage | null}
+ * @template Expression
+ * @typedef {{
+ *   type: string,
+ *   value?: unknown,
+ *   operator?: string,
+ *   left?: MessageNode<Expression>,
+ *   right?: MessageNode<Expression>,
+ *   quasis?: readonly { value: { cooked?: string | null } }[],
+ *   expressions?: readonly Expression[],
+ * }} MessageNode
  */
-function extractMessage(t, path) {
-  if (path.isSpreadElement() || path.isArgumentPlaceholder()) {
-    return null;
+
+/**
+ * @template Expression
+ * @param {MessageNode<Expression>} node
+ * @returns {{ message: string, leadingText: string, expressions: readonly Expression[] } | null}
+ */
+export function readErrorMessage(node) {
+  if (
+    (node.type === 'StringLiteral' || node.type === 'Literal') &&
+    typeof node.value === 'string'
+  ) {
+    return { message: node.value, leadingText: node.value, expressions: [] };
   }
-  if (path.isTemplateLiteral()) {
+  if (node.type === 'TemplateLiteral' && node.quasis && node.expressions) {
     return {
-      path,
-      message: path.node.quasis.map((quasi) => quasi.value.cooked).join('%s'),
-      expressions: path.node.expressions.map((expression) => {
-        if (t.isExpression(expression)) {
-          return expression;
-        }
-        throw path.buildCodeFrameError('Can only evaluate javascript template literals.');
-      }),
+      message: node.quasis.map((quasi) => quasi.value.cooked).join('%s'),
+      leadingText: node.quasis[0].value.cooked ?? '',
+      expressions: node.expressions,
     };
   }
-  if (path.isStringLiteral()) {
-    return { path, message: path.node.value, expressions: [] };
-  }
-  if (path.isBinaryExpression() && path.node.operator === '+') {
-    const leftPath = path.get('left');
-    if (leftPath.isExpression()) {
-      const left = extractMessage(t, leftPath);
-      const right = extractMessage(t, path.get('right'));
-      if (!left || !right) {
-        return null;
-      }
+  if (node.type === 'BinaryExpression' && node.operator === '+' && node.left && node.right) {
+    const left = readErrorMessage(node.left);
+    const right = readErrorMessage(node.right);
+    if (left && right) {
       return {
-        path,
         message: left.message + right.message,
+        leadingText: left.expressions.length
+          ? left.leadingText
+          : left.leadingText + right.leadingText,
         expressions: [...left.expressions, ...right.expressions],
       };
     }
   }
   return null;
+}
+
+/**
+ * @param {BabelTypes} t
+ * @param {NodePath<import('@babel/core').types.ArgumentPlaceholder | import('@babel/core').types.SpreadElement | import('@babel/core').types.Expression>} path
+ * @returns {ExtractedMessage | null}
+ */
+function extractMessage(t, path) {
+  if (!path.isExpression()) {
+    return null;
+  }
+  const extracted = readErrorMessage(path.node);
+  if (!extracted) {
+    return null;
+  }
+  return {
+    path,
+    message: extracted.message,
+    expressions: extracted.expressions.map((expression) => {
+      if (t.isExpression(expression)) {
+        return expression;
+      }
+      throw path.buildCodeFrameError('Can only evaluate javascript template literals.');
+    }),
+  };
 }
 
 /**
@@ -185,7 +220,7 @@ function extractMessage(t, path) {
  */
 function findMessageNode(t, newExpressionPath, detection) {
   const callee = newExpressionPath.get('callee');
-  if (!callee.isIdentifier() || !SUPPORTED_ERROR_CONSTRUCTORS.has(callee.node.name)) {
+  if (!callee.isIdentifier() || !isSupportedErrorConstructor(callee.node.name)) {
     return null;
   }
 
