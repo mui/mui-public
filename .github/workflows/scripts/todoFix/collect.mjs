@@ -164,7 +164,7 @@ function removalBlock(lines, line, text) {
     return { text: block, lastLine: next };
   }
 
-  return unmarked ? { text: unmarked, lastLine: next } : null;
+  return unmarked ? { text: block, lastLine: next } : null;
 }
 
 function unmarkedCondition(text) {
