@@ -17,6 +17,8 @@ tester.run('esm', esm, {
     'const exports = {}; exports.x = 1;',
     'const module = {}; module.other = 1;',
     'import Value = Namespace.Value;',
+    "declare module 'external' { const value: string; export = value; }",
+    "declare module 'external' { import Value = require('value'); }",
   ],
   invalid: [
     { code: "require('node:fs');", errors: [{ messageId: 'esm' }] },

@@ -20,6 +20,16 @@ function isGlobal(context, node, name) {
   return true;
 }
 
+/**
+ * @param {import('eslint').Rule.RuleContext} context
+ * @param {import('eslint').Rule.Node} node
+ */
+function isAmbient(context, node) {
+  return context.sourceCode
+    .getAncestors(node)
+    .some((ancestor) => String(ancestor.type) === 'TSModuleDeclaration');
+}
+
 /** @type {import('eslint').Rule.RuleModule} */
 export const esm = {
   meta: {
@@ -61,10 +71,18 @@ export const esm = {
       },
       /** @param {import('eslint').Rule.Node} node */
       "TSImportEqualsDeclaration[moduleReference.type='TSExternalModuleReference']"(node) {
+        if (isAmbient(context, node)) {
+          return;
+        }
+
         context.report({ node, messageId: 'esm' });
       },
       /** @param {import('eslint').Rule.Node} node */
       TSExportAssignment(node) {
+        if (isAmbient(context, node)) {
+          return;
+        }
+
         context.report({ node, messageId: 'esm' });
       },
     };
@@ -81,11 +99,7 @@ export const namedExports = {
   create(context) {
     /** @param {import('eslint').Rule.Node} node */
     function check(node) {
-      if (
-        context.sourceCode
-          .getAncestors(node)
-          .some((ancestor) => String(ancestor.type) === 'TSModuleDeclaration')
-      ) {
+      if (isAmbient(context, node)) {
         return;
       }
 
