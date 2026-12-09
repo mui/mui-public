@@ -8,6 +8,54 @@ const restrictedSyntaxRules = restrictedMethods.map((method) => ({
   selector: `MemberExpression[object.name='window'][property.name='${method}']`,
 }));
 
+export const baseRestrictedGlobals = ['isFinite', 'isNaN'];
+
+export const baseRestrictedSyntax = [
+  {
+    message:
+      "Do not import default or named exports from React. Use a namespace import (import * as React from 'react';) instead.",
+    selector:
+      'ImportDeclaration[source.value="react"] ImportDefaultSpecifier, ImportDeclaration[source.value="react"] ImportSpecifier',
+  },
+  {
+    message:
+      "Do not import default or named exports from ReactDOM. Use a namespace import (import * as ReactDOM from 'react-dom';) instead.",
+    selector:
+      'ImportDeclaration[source.value="react-dom"] ImportDefaultSpecifier, ImportDeclaration[source.value="react-dom"] ImportSpecifier',
+  },
+  {
+    message:
+      "Do not import default or named exports from ReactDOM. Use a namespace import (import * as ReactDOM from 'react-dom/client';) instead.",
+    selector:
+      'ImportDeclaration[source.value="react-dom/client"] ImportDefaultSpecifier, ImportDeclaration[source.value="react-dom/client"] ImportSpecifier',
+  },
+  {
+    message:
+      "Do not import default or named exports from ReactDOMServer. Use a namespace import (import * as ReactDOM from 'react-dom/server';) instead.",
+    selector:
+      'ImportDeclaration[source.value="react-dom/server"] ImportDefaultSpecifier, ImportDeclaration[source.value="react-dom/server"] ImportSpecifier',
+  },
+  {
+    message:
+      "The 'use client' pragma can't be used with export * in the same module. This is not supported by Next.js.",
+    selector: 'ExpressionStatement[expression.value="use client"] ~ ExportAllDeclaration',
+  },
+  {
+    message: 'Do not call `Error(...)` without `new`. Use `new Error(...)` instead.',
+    selector: "CallExpression[callee.name='Error']",
+  },
+  {
+    // xmlns="http://www.w3.org/2000/svg" is only needed on standalone .svg files so the
+    // browser treats them as SVG instead of generic XML. Inside HTML the <svg> element is
+    // already recognised by the browser, so the attribute is dead weight.
+    // https://github.com/mui/mui-public/pull/1321
+    message:
+      'Remove xmlns from inline <svg>. The attribute is redundant in HTML and adds unnecessary bytes.',
+    selector: 'JSXOpeningElement[name.name="svg"] > JSXAttribute[name.name="xmlns"]',
+  },
+  ...restrictedSyntaxRules,
+];
+
 /**
  * Critical Airbnb rules missing from individual plugin recommended configs
  * @type {import('eslint').Linter.Config['rules']}
@@ -42,7 +90,7 @@ const criticalAirbnbRules = {
   // disallow comparisons where both sides are exactly the same
   // https://eslint.org/docs/rules/no-self-compare
   'no-self-compare': 'error',
-  'no-restricted-globals': ['error', 'isFinite', 'isNaN'],
+  'no-restricted-globals': ['error', ...baseRestrictedGlobals],
 
   // Styles
   // require a capital letter for constructors
@@ -475,52 +523,7 @@ export function createCoreConfig(options = {}) {
         // See https://github.com/mui/material-ui/pull/40447 for more details.
         'react/jsx-no-target-blank': 'off',
 
-        'no-restricted-syntax': [
-          'error',
-          {
-            message:
-              "Do not import default or named exports from React. Use a namespace import (import * as React from 'react';) instead.",
-            selector:
-              'ImportDeclaration[source.value="react"] ImportDefaultSpecifier, ImportDeclaration[source.value="react"] ImportSpecifier',
-          },
-          {
-            message:
-              "Do not import default or named exports from ReactDOM. Use a namespace import (import * as ReactDOM from 'react-dom';) instead.",
-            selector:
-              'ImportDeclaration[source.value="react-dom"] ImportDefaultSpecifier, ImportDeclaration[source.value="react-dom"] ImportSpecifier',
-          },
-          {
-            message:
-              "Do not import default or named exports from ReactDOM. Use a namespace import (import * as ReactDOM from 'react-dom/client';) instead.",
-            selector:
-              'ImportDeclaration[source.value="react-dom/client"] ImportDefaultSpecifier, ImportDeclaration[source.value="react-dom/client"] ImportSpecifier',
-          },
-          {
-            message:
-              "Do not import default or named exports from ReactDOMServer. Use a namespace import (import * as ReactDOM from 'react-dom/server';) instead.",
-            selector:
-              'ImportDeclaration[source.value="react-dom/server"] ImportDefaultSpecifier, ImportDeclaration[source.value="react-dom/server"] ImportSpecifier',
-          },
-          {
-            message:
-              "The 'use client' pragma can't be used with export * in the same module. This is not supported by Next.js.",
-            selector: 'ExpressionStatement[expression.value="use client"] ~ ExportAllDeclaration',
-          },
-          {
-            message: 'Do not call `Error(...)` without `new`. Use `new Error(...)` instead.',
-            selector: "CallExpression[callee.name='Error']",
-          },
-          {
-            // xmlns="http://www.w3.org/2000/svg" is only needed on standalone .svg files so the
-            // browser treats them as SVG instead of generic XML. Inside HTML the <svg> element is
-            // already recognised by the browser, so the attribute is dead weight.
-            // https://github.com/mui/mui-public/pull/1321
-            message:
-              'Remove xmlns from inline <svg>. The attribute is redundant in HTML and adds unnecessary bytes.',
-            selector: 'JSXOpeningElement[name.name="svg"] > JSXAttribute[name.name="xmlns"]',
-          },
-          ...restrictedSyntaxRules,
-        ],
+        'no-restricted-syntax': ['error', ...baseRestrictedSyntax],
 
         // We re-export default in many places, remove when https://github.com/airbnb/javascript/issues/2500 gets resolved
         'no-restricted-exports': 'off',

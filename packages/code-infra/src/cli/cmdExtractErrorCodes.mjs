@@ -16,6 +16,10 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         describe: 'The output path to a json file to write the extracted error codes.',
         demandOption: true,
       })
+      .option('source-glob', {
+        type: 'string',
+        describe: 'Extract only files matching this glob, relative to the repository root.',
+      })
       .option('detection', {
         type: 'string',
         describe: 'The detection strategy to use when extracting error codes.',
