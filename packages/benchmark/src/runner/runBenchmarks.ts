@@ -13,6 +13,7 @@ import { summarizeRun } from '../runReport';
 import type { BenchmarkRunReport } from '../runReport';
 import { getSampling } from '../sampling';
 import type { SamplingOptions } from '../sampling';
+import { withGpuBackend } from '../launchArgs';
 import { refLabel, resolveRunRefs } from './refs';
 import type { ResolvedRef } from './refs';
 import { discoverBenchFiles } from './benchFiles';
@@ -79,9 +80,9 @@ export interface RunBenchmarksOptions {
    */
   profile?: boolean;
   /**
-   * More Chromium flags, after the ones every run uses: a GPU backend for a local run, such as
-   * `--use-angle=metal`, or a software one for WebGL in CI. Both builds share the browser, so a
-   * comparison stays fair, and the report records them, since they change what the numbers mean.
+   * More Chromium flags, after the ones every run uses, such as a GPU backend: `--use-angle=metal`
+   * is added on macOS unless one is given. Both builds share the browser, so a comparison stays
+   * fair, and the report records them, since they change what the numbers mean.
    */
   launchArgs?: string[];
 }
@@ -139,7 +140,7 @@ export async function runBenchmarks(options: RunBenchmarksOptions): Promise<Benc
   // `getuid` is POSIX-only; on Windows nobody is root. Chrome cannot enter its sandbox as root.
   const launchArgs = [
     ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
-    ...(options.launchArgs ?? []),
+    ...withGpuBackend(options.launchArgs ?? [], process.platform),
   ];
 
   // The commit follows the name, so a revision like `HEAD~1` still says which commit it landed on.
