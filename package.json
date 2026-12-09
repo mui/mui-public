@@ -32,8 +32,7 @@
     "docs:lib": "pnpm -F \"{./packages/docs-infra}...\" run build",
     "test:benchmark": "pnpm -F ./test/benchmark benchmark",
     "org-versions": "tsx scripts/orgVersions.mts",
-    "test:lint-rules": "vitest run packages/code-infra/src/eslint scripts",
-    "verify": "pnpm release:build && pnpm test --run && pnpm eslint && pnpm prettier --check && pnpm typescript && pnpm docs:validate && pnpm code-infra --help"
+    "test:lint-rules": "vitest run packages/code-infra/src/eslint scripts"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",

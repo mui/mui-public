@@ -37,7 +37,9 @@ Always reference these instructions first and fallback to search or bash command
 
 ## Validation
 
-Use `pnpm verify` for the complete local check. CI runs the corresponding gates.
+Run the checks relevant to your change: `pnpm test --run`, `pnpm eslint`, `pnpm prettier --check`, `pnpm typescript`, `pnpm release:build`, or `pnpm docs:validate`.
+
+Build before docs validation. Run ESLint after tests, which create temporary source-tree fixtures.
 
 ## Testing
 
