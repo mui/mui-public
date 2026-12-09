@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { checkWorkflow } from './checkWorkflows.mts';
+import { checkWorkflow } from './checkWorkflow.mjs';
 
 const NODE_RANGE = '>=22.23.5';
 const PNPM_VERSION = '12.26.0';
 const SHA = '3d3c42e5aac5ba805825da76410c181273ba90b1';
 
-function check(source: string) {
-  return checkWorkflow(source, NODE_RANGE, PNPM_VERSION);
+/** @param {string} source */
+function check(source) {
+  return checkWorkflow(source, {
+    nodeRange: NODE_RANGE,
+    pnpmVersion: PNPM_VERSION,
+    unreleasedActionPrefixes: ['mui/mui-public/.github/actions/'],
+  });
 }
 
 describe('workflow conventions', () => {
@@ -44,4 +49,13 @@ describe('workflow conventions', () => {
   it('rejects malformed YAML', () => {
     expect(check('jobs: [')).not.toEqual([]);
   });
+});
+
+it('requires release tags for every repository by default', () => {
+  expect(
+    checkWorkflow(`uses: mui/mui-public/.github/actions/test@${SHA} # master`, {
+      nodeRange: NODE_RANGE,
+      pnpmVersion: PNPM_VERSION,
+    }),
+  ).toEqual([expect.stringContaining('full release tag')]);
 });

@@ -34,7 +34,7 @@
     "org-versions": "tsx scripts/orgVersions.mts",
     "test:lint-rules": "vitest run packages/code-infra/src/eslint scripts",
     "verify": "pnpm check:workflows && pnpm release:build && pnpm test --run && pnpm eslint && pnpm prettier --check && pnpm typescript && pnpm docs:validate && pnpm code-infra --help",
-    "check:workflows": "tsx scripts/checkWorkflows.mts"
+    "check:workflows": "code-infra check-workflows --unreleased-action-prefix mui/mui-public/.github/actions/"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
@@ -68,8 +68,7 @@
     "pkg-pr-new": "0.0.95",
     "playwright": "1.65.2",
     "stylelint": "18.2.0",
-    "vitest": "5.1.2",
-    "yaml": "^2.9.1"
+    "vitest": "5.1.2"
   },
   "config": {
     "valeVersion": "3.30.0"
