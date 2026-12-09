@@ -42,15 +42,21 @@ Words spelled the same in both, such as "controlled", "exercise", and "enterpris
 
 ## Names spelled one way
 
-Write these the way their owners do, whatever the position in the sentence:
+Write other projects' names the way they write them, even at the start of a sentence:
 
-- API, CSS, HTML, JavaScript, and TypeScript; spell out "JS" and "TS" in prose.
-- npm, lowercase even at the start of a sentence; webpack, lowercase.
+- JavaScript and TypeScript; spell out "JS" and "TS" in prose.
+- npm and webpack, lowercase.
 - GitHub, Stack Overflow, VS Code, CodeSandbox, StackBlitz, ESLint, Tailwind CSS, CSS Modules, and ES modules.
 - Next.js's App Router and Pages Router.
 - Material Design 3, not "Material 3".
-- Chart names: Heatmap and Treemap are one word, and "chart" stays lowercase after a chart's name: Sparkline chart, Gauge chart, and Treemap chart.
-- subcomponent, use case.
+
+Write acronyms in capitals: API, CSS, and HTML.
+
+Write these product terms one way too:
+
+- Heatmap and Treemap, one word, not "Heat map" or "Tree map".
+- A lowercase "chart" after a chart's name: Sparkline chart, Gauge chart, and Treemap chart.
+- subcomponent, not "sub-component", and use case, not "use-case" or "usecase".
 
 ## No Latin abbreviations
 
