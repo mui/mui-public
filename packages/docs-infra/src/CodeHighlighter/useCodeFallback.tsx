@@ -84,6 +84,17 @@ export interface UseCodeFallbackResult {
    * keeps this false until its scheduler starts, so both requests run together.
    */
   canLoadContent?: boolean;
+  /**
+   * Whether the reader expanded the block before its content loaded. Set only
+   * while the deferred load waits for interaction (`hiddenSourceLoad: 'interaction'`).
+   */
+  expanded?: boolean;
+  /**
+   * Expands or collapses the block before its content loads. Expanding starts the
+   * load, and the content mounts in the chosen state. `undefined` unless the
+   * deferred load waits for interaction.
+   */
+  setExpanded?: (expanded: boolean) => void;
 }
 
 export interface UseCodeFallbackVariantResult {
@@ -168,7 +179,7 @@ function convertVariantSource(
  */
 export function useCodeFallback(props?: UseCodeFallbackProps): UseCodeFallbackResult {
   const ctx = React.useContext(CodeHighlighterFallbackContext);
-  const { setFallbackHasts, onHookCalled, canLoadContent } = ctx || {};
+  const { setFallbackHasts, onHookCalled, canLoadContent, expanded, setExpanded } = ctx || {};
   const variantName = props?.initialVariant;
   const mainFile = props?.initialFilename || props?.fileNames?.[0];
   const source = props?.source;
@@ -304,5 +315,7 @@ export function useCodeFallback(props?: UseCodeFallbackProps): UseCodeFallbackRe
     collapsed: props.fallbackCollapsed,
     code,
     canLoadContent,
+    expanded,
+    setExpanded,
   };
 }

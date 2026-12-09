@@ -39,6 +39,31 @@ export function createContentFrame<T extends {}>(
 }
 
 /**
+ * Whether the deferred load waits for the reader: only under
+ * `hiddenSourceLoad: 'interaction'`, for a block that starts collapsed with no
+ * visible source.
+ */
+function resolveDeferredLoad<T extends {}>(
+  props: CreateClientPropsOptions<T>,
+  collapseToEmpty: boolean,
+  initialExpanded: boolean,
+): 'visible' | 'interaction' {
+  if (props.hiddenSourceLoad !== 'interaction' || !props.loadPrecompute || initialExpanded) {
+    return 'visible';
+  }
+
+  if (collapseToEmpty) {
+    return 'interaction';
+  }
+
+  if (!React.isValidElement<ContentLoadingProps<T>>(props.fallback)) {
+    return 'visible';
+  }
+
+  return props.fallback.props.focusedLines === 0 ? 'interaction' : 'visible';
+}
+
+/**
  * Assemble the props for the `'use client'` `CodeHighlighterClient` from the
  * server/isomorphic props: rewrite the top-level URL to its hosted form, pre-render
  * the `Content` element (functions can't cross the server-client boundary), and
@@ -59,6 +84,11 @@ export function createClientProps<T extends {}>(
   const collapseToEmpty =
     props.collapseToEmpty ??
     (props.contentProps as { collapseToEmpty?: boolean } | undefined)?.collapseToEmpty ??
+    false;
+
+  const initialExpanded =
+    props.initialExpanded ??
+    (props.contentProps as { initialExpanded?: boolean } | undefined)?.initialExpanded ??
     false;
   const code = resolveFallbackCritical(props.code, highlightAfter, collapseToEmpty);
   const precompute = resolveFallbackCritical(props.precompute, highlightAfter, collapseToEmpty);
@@ -100,6 +130,7 @@ export function createClientProps<T extends {}>(
     code,
     precompute,
     loadPrecompute: props.loadPrecompute,
+    deferredLoad: resolveDeferredLoad(props, collapseToEmpty, initialExpanded),
     components: props.components,
     variants: props.variants,
     variant: props.variant,

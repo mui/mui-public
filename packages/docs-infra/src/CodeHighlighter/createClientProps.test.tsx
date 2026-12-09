@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { describe, it, expect } from 'vitest';
 import type { Code, VariantCode, CodeHighlighterClientProps } from './types';
 import type { FallbackNode } from './fallbackFormat';
@@ -90,5 +91,29 @@ describe('createClientProps fallbackCritical', () => {
     const variant = result.precompute!.Main as VariantCode;
     expect(variant.fallback).toBe(PLAIN);
     expect(variant.fallbackCritical).toBeUndefined();
+  });
+});
+
+describe('createClientProps deferredLoad', () => {
+  function Loading(_props: { focusedLines: number }): null {
+    return null;
+  }
+
+  const loadPrecompute = async () => ({});
+
+  function resolve(options: { focusedLines: number; initialExpanded?: boolean }) {
+    return createClientProps({
+      Content,
+      hiddenSourceLoad: 'interaction',
+      loadPrecompute,
+      initialExpanded: options.initialExpanded,
+      fallback: <Loading focusedLines={options.focusedLines} />,
+    } as CreateClientPropsOptions<{}>).deferredLoad;
+  }
+
+  it('waits for interaction only while the collapsed block shows no source', () => {
+    expect(resolve({ focusedLines: 0 })).toBe('interaction');
+    expect(resolve({ focusedLines: 3 })).toBe('visible');
+    expect(resolve({ focusedLines: 0, initialExpanded: true })).toBe('visible');
   });
 });
