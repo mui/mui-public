@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { execa } from 'execa';
+import { mapAsync } from 'es-toolkit/array';
 import { satisfies, valid, validRange } from 'semver';
 import { checkWorkflow } from '../utils/checkWorkflow.mjs';
 
@@ -27,8 +28,8 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
           'Allow actions under this prefix to omit release-tag comments; commit SHAs remain required.',
       });
   },
-  handler(args) {
-    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  async handler(args) {
+    const pkg = JSON.parse(await readFile('package.json', 'utf8'));
     const pnpmVersion = /^pnpm@([^+]+)/.exec(pkg.packageManager ?? '')?.[1];
     const nodeRange = pkg.engines?.node;
 
@@ -40,23 +41,31 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       throw new Error('Declare engines.node as a supported Node.js semver range.');
     }
 
-    const paths = args.files.length
-      ? args.files
-      : execFileSync(
-          'git',
-          ['ls-files', '-z', '.github/**/*.yml', '.github/**/*.yaml', '.circleci/config.yml'],
-          { encoding: 'utf8' },
-        )
-          .split('\0')
-          .filter(Boolean);
+    let paths = args.files;
 
-    const failures = paths.flatMap((file) =>
-      checkWorkflow(readFileSync(file, 'utf8'), {
+    if (!paths.length) {
+      const { stdout } = await execa('git', [
+        'ls-files',
+        '-z',
+        '.github/**/*.yml',
+        '.github/**/*.yaml',
+        '.circleci/config.yml',
+      ]);
+
+      paths = stdout.split('\0').filter(Boolean);
+    }
+
+    const perFileFailures = await mapAsync(paths, async (file) => {
+      const source = await readFile(file, 'utf8');
+
+      return checkWorkflow(source, {
         nodeRange,
         pnpmVersion,
         unreleasedActionPrefixes: args.unreleasedActionPrefix,
-      }).map((error) => `${file}: ${error}`),
-    );
+      }).map((error) => `${file}: ${error}`);
+    });
+
+    const failures = perFileFailures.flat();
 
     if (pkg.engines?.pnpm && !satisfies(pnpmVersion, pkg.engines.pnpm)) {
       failures.push(
