@@ -477,9 +477,19 @@ export async function diffHast(
           }
         }
 
+        // A delta that deletes lines (the editor's TS -> JS delta) breaks the
+        // lockstep, so later blank lines would read as wipes and disappear.
+        const alignsInPlace =
+          patchedLines.length - collapsedPatchedLines.size === originalLines.length;
+
         const wiped = new Set<number>();
         let sourceIdx = 0;
-        for (let patchedIdx = 0; patchedIdx < patchedLines.length; patchedIdx += 1) {
+
+        for (
+          let patchedIdx = 0;
+          alignsInPlace && patchedIdx < patchedLines.length;
+          patchedIdx += 1
+        ) {
           // Patched-side line numbers are 1-indexed.
           if (collapsedPatchedLines.has(patchedIdx + 1)) {
             continue;
