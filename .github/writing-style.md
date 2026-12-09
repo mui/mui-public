@@ -24,13 +24,8 @@ Agent instruction files, such as `AGENTS.md` and skills, are exempt from every r
 
 Write the space inside an MUI brand name as a non-breaking space (U+00A0), so a line never breaks in the middle of the name: Material UI, MUI X, Base UI, MUI Base, MUI System, MUI Store, MUI Core, MUI Connect, and Pigment CSS.
 The character looks like a space; type it with Option+Space on macOS, Alt+0160 on Windows, or AltGr+Space on Linux.
-So do these names from [Names spelled one way](#names-spelled-one-way): Stack Overflow, VS Code, Tailwind CSS, CSS Modules, ES modules, and Material Design 3, between its first two words.
-
-<!-- vale MUI.MuiBrandName = NO -->
 
 Toolpad is just "Toolpad", never "MUI Toolpad".
-
-<!-- vale MUI.MuiBrandName = YES -->
 
 ## Name the product or the team, not the company
 
@@ -50,20 +45,15 @@ Write these the way their owners do, whatever the position in the sentence:
 
 - API, CSS, HTML, JavaScript, and TypeScript; spell out "JS" and "TS" in prose.
 - npm, lowercase even at the start of a sentence; webpack, lowercase.
-- GitHub, Stack Overflow, VS Code, CodeSandbox, StackBlitz, ESLint, Tailwind CSS, CSS Modules, and ES modules.
+- GitHub, Stack Overflow, VS Code, CodeSandbox, StackBlitz, ESLint, Tailwind CSS, CSS Modules, and ES modules.
 - Next.js's App Router and Pages Router.
-- Material Design 3, in full: never "Material" followed by the version alone.
+- Material Design 3, not "Material 3".
 - Chart names: Heatmap and Treemap are one word, and "chart" stays lowercase after a chart's name: Sparkline chart, Gauge chart, and Treemap chart.
 - subcomponent, use case.
 
 ## No Latin abbreviations
 
-<!-- vale MUI.GoogleLatin = NO -->
-
 Write "for example" instead of "e.g." and "that is" instead of "i.e.", in any spelling ("eg", "ie.").
-
-<!-- vale MUI.GoogleLatin = YES -->
-
 Many readers don't know the abbreviations or mix them up.
 
 ## Address the reader as "you"
@@ -95,12 +85,7 @@ Keep the future for things that are actually in the future, such as a planned re
 
 ## Inclusive language
 
-<!-- vale Google.GenderBias = NO -->
-
 Use "they" for a person of unknown gender, and gender-neutral words for roles and groups: "people", "developers", "workforce", and "staffed", not "guys", "manpower", "manned", or "he or she".
-
-<!-- vale Google.GenderBias = YES -->
-
 Avoid ableist and otherwise excluding words, such as "crazy", "sanity check", or "blind to", and don't call people "ninjas", "rockstars", or "gurus".
 
 ## Headings in sentence case
