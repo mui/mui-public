@@ -17,6 +17,11 @@ Hand-written prose: Markdown and MDX, and the public JSDoc that API references r
 Prose includes headings, table cells, link text, and the page descriptions in front matter.
 Leave alone what isn't prose: code blocks and inline code, link targets, JSX, the other front matter fields, and demo or API references such as `{{"demo": "BasicButton.js"}}`.
 
+Public JSDoc follows these rules with two exceptions.
+Names keep an ordinary space instead of [a non-breaking one](#names-take-a-non-breaking-space): in source code, the character is invisible and easily lost, and editors don't need it.
+Sentences don't need [a line each](#one-sentence-per-line), since a description is usually one or two short ones.
+Code comments that no API reference renders are for maintainers, and the rules don't apply to them.
+
 Changelogs record what was written at the time, so they are exempt from [US spelling](#us-spelling), [Names spelled one way](#names-spelled-one-way), and [No Latin abbreviations](#no-latin-abbreviations).
 Agent instruction files, such as `AGENTS.md` and skills, are exempt from every rule here.
 
