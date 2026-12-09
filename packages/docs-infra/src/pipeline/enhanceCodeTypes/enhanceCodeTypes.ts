@@ -190,6 +190,7 @@ function buildCssModuleExportProperties(exportsMap: Map<string, string>): Record
  * @param options - Configuration options
  * @returns A unified transformer function
  */
+// eslint-disable-next-line docs-infra-conventions/named-exports -- Preserve the existing public default export for consumers.
 export default function enhanceCodeTypes(options: EnhanceCodeTypesOptions) {
   return (tree: HastRoot) => {
     visit(tree, 'element', (node: Element) => {

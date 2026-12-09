@@ -19,7 +19,6 @@ Always reference these instructions first and fallback to search or bash command
 
 ### Bootstrap, Build, and Test the Repository
 
-- **Prerequisites**: Node.js 22.23.3+ required. Use the pnpm version pinned in the root `package.json`'s `packageManager` field.
 - **Install dependencies**: `pnpm install --no-frozen-lockfile` -- takes 15-20 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
 - **Build all packages**: `pnpm release:build` -- takes 5-10 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
 - **Type checking**: `pnpm typescript` -- takes 10-15 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
@@ -29,8 +28,6 @@ Always reference these instructions first and fallback to search or bash command
 - **Run specific tests**: `pnpm test --run loadServerCodeSource` or `pnpm test --run integration.test.ts` for targeted testing
 - **Run browser tests**: `pnpm test:browser --run` -- requires podman or docker. Starts a containerized Playwright server and runs browser tests against it.
 - **Run browser tests in CI**: In a `mcr.microsoft.com/playwright` container image, run `pnpm test:browser:unconfined` directly — no container engine needed. Only use in a CI environment.
-- **ALWAYS use `--run` flag** to avoid watch mode when running tests programmatically
-- **Do NOT use `--`** in test commands (for example, avoid `pnpm test -- --run`)
 - **Use VS Code Vitest extension** whenever possible for interactive test development and debugging
 
 ### Run Applications
@@ -51,9 +48,7 @@ Always reference these instructions first and fallback to search or bash command
   2. Run tests to ensure no regressions
   3. Test CLI functionality with `pnpm code-infra --help`
 - You can build and run the code-infra-dashboard web application, and interact with it via browser or programmatically.
-- **ALWAYS run `pnpm prettier`, `pnpm eslint` and `pnpm typescript` before you are done** or the CI will fail.
-- Run ESLint after tests finish. Tests create and remove temporary source-tree fixtures, so concurrent linting can fail with `ENOENT`.
-- **Run `pnpm release:build` before `pnpm docs:validate`**: it regenerates `types.md` from the built package, so a stale build hides drift that CI (which builds first) catches.
+  Use `pnpm verify` for the complete local check. CI runs the corresponding gates.
 
 ## Testing
 
@@ -116,9 +111,7 @@ Applies to the whole repository.
 - After successful triage and posting the reply, the reusable workflow adds `ai: triaged` before removing `ai: needs-triage`. Failed or incomplete triage, failed replies, and missing usable reports keep the pending label. An already-absent pending label is harmless on follow-up runs.
 - Claude triage comments start directly with findings and end with a `Next steps` section. Classify requests by their substance: an existing supported API that meets the user's goal without evidence of a defect calls for usage guidance, even if the issue is framed as a bug. Comment links use the `url` from `comments.json`. Next steps hold decisions or questions, not implementation steps. Check reporter-supplied code for errors before using its result as evidence.
 
-- **Pin every action to a full-length commit SHA** and annotate it with the exact release tag it resolves to, for example, `uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10.4.0`.
-- **Use the full version in the comment**, never a major-only alias like `# v1` or `# v10`. Renovate reads that comment as the current version and keeps its precision, so a truncated tag downgrades every future bump to an opaque digest update with no changelog to review.
-- **Never use a branch name in the comment** (for example, `# master`) for a third-party action. The only exception is this repo's own `mui/mui-public/.github/actions/*` composite actions, which have no release tags to point at.
+- Verify that each action SHA resolves to its annotated release tag. `pnpm check:workflows` validates pin and tag syntax.
 
 ## Troubleshooting
 
