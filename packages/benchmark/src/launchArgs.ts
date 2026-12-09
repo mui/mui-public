@@ -39,9 +39,12 @@ const USE_ANGLE = '--use-angle=';
  * time against 77ms on Metal. Metal is the default on macOS, where every machine has it. Other
  * platforms keep software rendering, as CI machines have no GPU to select.
  */
-export function withGpuBackend(launchArgs: readonly string[], platform: NodeJS.Platform): string[] {
+export function withGpuBackend(
+  launchArgs: readonly string[],
+  platform: NodeJS.Platform,
+): readonly string[] {
   if (platform !== 'darwin' || launchArgs.some((arg) => arg.startsWith(USE_ANGLE))) {
-    return [...launchArgs];
+    return launchArgs;
   }
   return [`${USE_ANGLE}metal`, ...launchArgs];
 }
