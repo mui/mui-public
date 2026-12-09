@@ -145,7 +145,7 @@ import { Button } from '../components/Button';
 - **`'flat'`**: best for display and in-browser editing: each variant reads as a single folder, and imports are rewritten to match.
   This is what the demo pipeline uses by default.
 - **`'canonical'`**: preserves the real directory structure (including `index.*` resolution).
-  Consumers that rebuild a file tree—[`flattenCodeVariant()`](../load-isomorphic-code-variant/page.mdx#flattening-for-file-systems) and the [StackBlitz / CodeSandbox exports](../../hooks/use-demo/page.mdx#open-in-stackblitz-or-codesandbox) built on it—reproduce the project as it exists on disk.
+  Consumers that rebuild a file tree, [`flattenCodeVariant()`](../load-isomorphic-code-variant/page.mdx#flattening-for-file-systems) and the [StackBlitz / CodeSandbox exports](../../hooks/use-demo/page.mdx#open-in-stackblitz-or-codesandbox) built on it, reproduce the project as it exists on disk.
 - **`'import'`**: keys mirror the authored import specifiers (with extensions added but without `index.*` resolution).
   Use it when the displayed file list should match the import statements.
 
@@ -244,7 +244,7 @@ The function follows this pipeline:
 7. **Build `extraDependencies`** so that [`loadIsomorphicCodeVariant()`](../load-isomorphic-code-variant/page.mdx) can recurse
 
 > [!NOTE]
-> CSS files are handled differently—they skip step 4, because `parseImportsAndComments()` already resolves paths for CSS `@import` and `url()` statements.
+> CSS files are handled differently: they skip step 4, because `parseImportsAndComments()` already resolves paths for CSS `@import` and `url()` statements.
 
 ## Examples
 

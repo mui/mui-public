@@ -16,7 +16,8 @@ The plugin automatically merges extracted metadata into your page's `export cons
 4. **Index updates**: Optionally updates parent directory's `page.mdx` with an auto-generated index
 
 > **Note**: The plugin modifies the AST during build time to add or update the `export const metadata` object in your MDX files.
-> User-defined metadata fields are never overwritten—the plugin only fills in missing values.
+> User-defined metadata fields are never overwritten.
+> The plugin only fills in missing values.
 
 ## Key features
 
@@ -25,7 +26,7 @@ The plugin automatically merges extracted metadata into your page's `export cons
 - **Hierarchical sections**: Builds a nested tree of all H2–H6 headings with slugs
 - **Formatting preservation**: Maintains inline code, bold, and italics in section titles
 - **Metadata merging**: Automatically updates the page's `export const metadata` object
-- **Smart defaults**: Only fills in missing fields—never overwrites user-defined values
+- **Smart defaults**: Only fills in missing fields, never overwrites user-defined values
 - **Type-safe metadata**: Extends [Next.js `Metadata`](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#the-metadata-object) with `audience` support via inline `@type` annotation
 - **Open Graph inheritance**: Extracted title and description are automatically inherited by Next.js for social media previews
 - **Index auto-generation**: Maintains parent directory indexes automatically
@@ -136,7 +137,8 @@ export default withDocsInfra()(withMDX(nextConfig));
 A suffix to append to the title in the exported `metadata` object.
 This is useful for adding site-wide title suffixes like " | My Site" to page metadata for SEO.
 
-The suffix is only applied to the `export const metadata` title—it does not affect:
+The suffix is only applied to the `export const metadata` title.
+It does not affect:
 
 - The title used in index extraction
 - Any internal metadata processing
@@ -308,7 +310,7 @@ export function PagesIndex({
 
 ## Basic example
 
-The simplest usage—write natural Markdown and let the plugin extract metadata automatically:
+The simplest usage is to write natural Markdown and let the plugin extract metadata automatically:
 
 **Input MDX:**
 
@@ -347,7 +349,7 @@ Import and use the button in your React components.
 }
 ```
 
-This is the recommended pattern—clean, readable Markdown with automatic metadata extraction.
+This is the recommended pattern: clean, readable Markdown with automatic metadata extraction.
 
 ## Common patterns
 
@@ -376,7 +378,7 @@ export const metadata =
 
 **Benefits:**
 
-- No redundant metadata—the H1 is the title, first paragraph is the description
+- No redundant metadata: the H1 is the title, first paragraph is the description
 - Clean, readable Markdown source
 - Metadata exports only for computer-specific fields (keywords, Open Graph, etc.)
 - Placed at the end so they don't distract readers
@@ -437,7 +439,7 @@ export const metadata =
 ```
 
 > **Best Practice**: Place metadata exports at the **end** of the file.
-> The first H1 and paragraph are for human readers—they provide all the context needed when reading the Markdown source.
+> The first H1 and paragraph are for human readers: they provide all the context needed when reading the Markdown source.
 > Metadata exports are for computers (search engines, social media, tooling) and should be unobtrusive.
 
 > **Note**: This uses MDX's ES module syntax (`export const`), not traditional YAML frontmatter.
@@ -695,7 +697,7 @@ Tags appear directly after the component name (or link for external entries) for
 
 **Tag behavior:**
 
-- **User-managed**: The plugin never deletes tags—only you can remove them
+- **User-managed**: The plugin never deletes tags: only you can remove them
 - **Automatic [New] tag**: When a new page is added to the index, it automatically gets a `[New]` tag
 - **Preserved during updates**: Tags are preserved when the plugin updates the index
 - **Manual removal**: You must manually remove the `[New]` tag when the component is no longer new
@@ -742,7 +744,8 @@ A key benefit of auto-generated index pages is improved navigation UX. When user
 ```
 
 This creates a natural hierarchy where every directory level has content.
-Index pages don't need to be linked from your home page or site navigation—they can even be marked with `noindex` for SEO if you prefer they don't appear in search results.
+Index pages don't need to be linked from your home page or site navigation.
+They can even be marked with `noindex` for SEO if you prefer they don't appear in search results.
 They exist purely to provide a web-native browsing experience for users exploring your documentation structure.
 
 **Example metadata for an unlisted index:**
@@ -1089,7 +1092,7 @@ The plugin stores both plain text and AST nodes for section titles:
 The plugin's incremental update strategy is particularly valuable in Next.js:
 
 - **Only reprocess changed pages**: When you edit one MDX file, only that file's metadata is re-extracted and merged into the index.
-  This is crucial for Next.js performance—you don't need to reparse all sibling pages to recompute the parent index.
+  This is crucial for Next.js performance: you don't need to reparse all sibling pages to recompute the parent index.
 - **Fast rebuilds**: Changing a single component's documentation triggers minimal work during development and production builds
 - **Smart merging**: The plugin merges new metadata into the existing index structure, preserving manual edits in the editable section
 - **Relative paths**: All links use relative paths, enabling you to move entire directory structures without breaking the index

@@ -265,7 +265,7 @@ The fallback preserves all `<a>` links so type cross-references remain interacti
 
 > [!TIP]
 > The default `'visible'` works well for most documentation sites.
-> The visual difference is minimal—most readers don't expand detailed types immediately—and the server rendering savings can be substantial.
+> The visual difference is minimal (most readers don't expand detailed types immediately), and the server rendering savings can be substantial.
 > Use `'init'` only if you need fully highlighted type blocks in the initial server-rendered HTML.
 
 You can set this option at the factory level or override it per type with `TypesTableMeta.highlightAt`.
@@ -282,7 +282,7 @@ When set, the [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) p
 
 > [!TIP]
 > Rather than spreading `TypeRef` into the options here, consider adding it directly to `mdxComponents` in your `mdx-components.tsx` file.
-> This way it's available everywhere—in MDX pages and type tables—without any extra configuration.
+> This way it's available everywhere, in MDX pages and type tables, without any extra configuration.
 
 ```ts
 const options = {

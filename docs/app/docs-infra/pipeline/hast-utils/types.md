@@ -431,7 +431,7 @@ Shared dictionary for DEFLATE compression of HAST JSON.
 Contains byte sequences that frequently appear in JSON-serialized HAST trees
 (syntax-highlighted TypeScript type documentation). The dictionary is
 embedded in both the server build and the client bundle, so it must stay
-small — currently \~3 KB uncompressed.
+small (currently \~3 KB uncompressed).
 
 ```typescript
 type HAST_DICTIONARY = Uint8Array<ArrayBuffer>;
@@ -450,6 +450,6 @@ type MAX_DICTIONARY_SIZE = number;
 
 ## External Type Links
 
-Maps `Type`: `URL` — the docs of a built-in type the page references.
+Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

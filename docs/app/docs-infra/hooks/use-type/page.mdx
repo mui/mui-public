@@ -108,10 +108,10 @@ function TypeRef({ href, name, className, children }) {
 ```
 
 > **Important:** Don't render the popover content into the DOM while it's closed.
-> Type documentation often contains code blocks with nested `TypeRef` elements—if each one eagerly renders its own popover content, it creates an infinite render loop.
+> Type documentation often contains code blocks with nested `TypeRef` elements: if each one eagerly renders its own popover content, it creates an infinite render loop.
 > Use a portal (like `Popover.Portal` above) or conditionally render the content only when the popover is open.
 
-See [Enhance code types—typeRefComponent](../../pipeline/enhance-code-types/page.mdx#typerefcomponent-option) and [Abstract create types—typeRefComponent](../../factories/abstract-create-types/page.mdx#typerefcomponent) for how to wire this up.
+See [Enhance code types: typeRefComponent](../../pipeline/enhance-code-types/page.mdx#typerefcomponent-option) and [Abstract create types: typeRefComponent](../../factories/abstract-create-types/page.mdx#typerefcomponent) for how to wire this up.
 
 ### Looking up a property with useTypeProp
 
@@ -159,7 +159,7 @@ A client component that collects type data from all `useTypes()` calls within it
 1. `TypesDataProvider` holds a `Map<string, TypeData>` for types and a `Map<string, TypePropData>` for properties
 2. Each `useTypes()` call registers its types via `registerTypes()` and their properties via `registerTypeProps()`
 3. Types are registered under both the namespaced name (for example, `Accordion.Root.Props`) and any aliases (for example, the flat export name `AccordionRootProps`)
-4. Properties are registered under composite keys like `"Root:className"`—the type name and property name joined by `:`
+4. Properties are registered under composite keys like `"Root:className"` (the type name and property name joined by `:`)
 5. The callbacks compare incoming entries against existing data and only update state when something changed (preventing infinite loops)
 6. `useType(name)` reads from the types map; `useTypeProp(typeName, propName)` reads from the properties map
 

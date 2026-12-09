@@ -531,7 +531,7 @@ type SourceEnhancer = (
 
 ## External Type Links
 
-Maps `Type`: `URL` — the docs of a built-in type the page references.
+Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
 
 - `HTMLButtonElement`: <https://developer.mozilla.org/docs/Web/API/HTMLButtonElement>
 - `HTMLFormElement`: <https://developer.mozilla.org/docs/Web/API/HTMLFormElement>

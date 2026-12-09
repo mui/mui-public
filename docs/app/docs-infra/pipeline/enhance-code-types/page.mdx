@@ -379,7 +379,7 @@ If it runs earlier, the patterns don't match, because the highlighting spans don
 
 ---
 
-## Advanced — Language awareness
+## Advanced: language awareness
 
 The plugin detects the language of each `<code>` element from its `class="language-*"` class, following standard Markdown fenced-code conventions.
 Different languages enable different capabilities:
@@ -408,7 +408,7 @@ Code elements without a recognized language class (including bare inline `<code>
 
 ---
 
-## Advanced — Property linking
+## Advanced: property linking
 
 The plugin can also link property names inside type definitions, object literals, function calls, and JSX components.
 To opt in, set the `linkProps` option.
@@ -484,7 +484,7 @@ With anchor map `{ js: { 'Accordion.Root.Props': '#root.props' } }`:
 <span id="root.props:label" class="pl-v">label</span>: ... }
 ```
 
-#### Object literal — Function call (reference site)
+#### Object literal: function call (reference site)
 
 With anchor map `{ js: { makeItem: '#make-item' } }`:
 
@@ -635,7 +635,7 @@ State is threaded across line boundaries within code blocks, so multi-line code 
 
 ---
 
-## Advanced — Parameter linking
+## Advanced: parameter linking
 
 The plugin can also link function parameter names inside arrow function types, type annotations, function declarations, and callback properties.
 To opt in, set the `linkParams` option.
@@ -831,7 +831,7 @@ Where:
 
 ---
 
-## Advanced — Scope linking
+## Advanced: scope linking
 
 The plugin can link variable references (`pl-smi` spans) back to the type from their declaration.
 This establishes a scope-aware chain from usage to documentation.
@@ -965,7 +965,7 @@ When a function parameter is destructured, each destructured property gets a `'p
 ...
 ```
 
-#### Closure — Inner function resolves outer param
+#### Closure: inner function resolves outer param
 
 ```typescript
 // function outer(x: TypeA) { function inner() { use(x) } }
@@ -1045,7 +1045,7 @@ The plugin conservatively excludes several patterns:
 
 ---
 
-## Advanced — Value tracking
+## Advanced: value tracking
 
 The plugin can track the literal values of `const` declarations and annotate later variable references with those values.
 This lets downstream components display resolved values (for example, default values or configuration constants) directly in the documentation.
@@ -1057,7 +1057,7 @@ When `linkValues` is enabled, the plugin extends the scope analysis to capture l
 1. **Declaration capture**: When a `const` declaration is followed by a literal value (`'hello'`, `42`, `true`), the plugin records a _value binding_ for that variable name in the current scope.
 2. **Object literal capture**: When a `const` declaration is followed by `{ ... }`, the plugin collects all top-level `key: value` pairs into a _value-object binding_.
    Only properties with literal values (strings, numbers, and booleans) are tracked.
-3. **Array literal capture** (requires `linkArrays`): When a `const` declaration is followed by `[ ... ]`, the plugin collects all element values—literals and resolved variable references—into a single array value binding.
+3. **Array literal capture** (requires `linkArrays`): When a `const` declaration is followed by `[ ... ]`, the plugin collects all element values (literals and resolved variable references) into a single array value binding.
 4. **Scalar expression evaluation**: Simple scalar expressions composed from tracked values, literals, and supported operators are evaluated and stored as value bindings.
 5. **Template literal evaluation**: Simple template literals and simple `${identifier}` interpolations are converted into expression tokens and evaluated when possible.
 6. **Variable resolution**: When a `pl-smi` span (variable reference) resolves to a value binding, the plugin annotates it with `data-value` and `data-name` attributes.
@@ -1296,7 +1296,7 @@ The custom element receives:
 
 ---
 
-## Advanced — Module import linking
+## Advanced: module import linking
 
 The plugin can link import specifiers (the module path string) to documentation pages, and register imported identifiers for downstream linking.
 To opt in, set the `moduleLinkMap` option.
@@ -1503,7 +1503,7 @@ Like `linkMap`, the `moduleLinkMap` is platform-scoped:
 
 ---
 
-## Advanced — Export parsing
+## Advanced: export parsing
 
 For JavaScript-family code blocks (`ts`, `tsx`, `js`, `jsx`), the plugin parses `export` statements and records metadata about each export.
 

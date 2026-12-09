@@ -62,7 +62,7 @@ It only rewrites how frames render, demoting every collapsed-visible frame (`foc
 It is orthogonal to the expanded state.
 
 The three collapse states are: **expanded** (all code), **collapsed** (focus window), and
-**collapsed-to-empty** (nothing—this flag).
+**collapsed-to-empty** (nothing, this flag).
 
 Set it per block with a fence flag:
 
@@ -137,7 +137,8 @@ console.log(greeting);
 
 ### Multiple code variants
 
-Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits—a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
+Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits.
+It's a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
 
 ```html
 <section>
@@ -333,11 +334,11 @@ pnpm install package
 
 ## Related
 
-- [`transformMarkdownCode`](../transform-markdown-code/page.mdx)—The remark plugin that produces this plugin's input from markdown fences
-- [`transformHtmlCodeInline`](../transform-html-code-inline/page.mdx)—Lightweight sibling for inline code
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx)—The same precompute approach for `createDemo()` files
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx)—Renders the precomputed output
-- [`withDocsInfra`](../with-docs-infra/page.mdx)—Includes this plugin in its default MDX setup
+- [`transformMarkdownCode`](../transform-markdown-code/page.mdx): The remark plugin that produces this plugin's input from markdown fences
+- [`transformHtmlCodeInline`](../transform-html-code-inline/page.mdx): Lightweight sibling for inline code
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): The same precompute approach for `createDemo()` files
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Renders the precomputed output
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Includes this plugin in its default MDX setup
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

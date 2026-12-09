@@ -456,7 +456,8 @@ Focus max size precedence is:
 ### Collapsing to nothing with `oversizedFocus: 'hide'`
 
 By default (`oversizedFocus: 'truncate'`), a focused region larger than `focusFramesMaxSize` is truncated: the first `focusFramesMaxSize` lines stay visible and the overflow is marked unfocused.
-For some layouts a partial slice is worse than no focus at all—you'd rather show the whole snippet, collapsed away entirely until the reader expands it.
+For some layouts a partial slice is worse than no focus at all.
+You'd rather show the whole snippet, collapsed away entirely until the reader expands it.
 
 Set `oversizedFocus: 'hide'` to opt into that behavior:
 
@@ -473,7 +474,8 @@ When the focused region exceeds `focusFramesMaxSize`, no visible-window frame is
 The block stays `collapsible`, but `focusedLines` is `0`, so the collapsed state is empty and expanding reveals the entire source.
 This applies to explicit `@focus` regions and to the automatic preview from line 1.
 
-The `<code>` element exposes both counts as `data-total-lines` and `data-focused-lines` (alongside `data-collapsible`) so CSS and consumers can react to the empty collapsed window—for example, `code[data-collapsible][data-focused-lines="0"]` to render an "expand" affordance.
+The `<code>` element exposes both counts as `data-total-lines` and `data-focused-lines` (alongside `data-collapsible`) so CSS and consumers can react to the empty collapsed window.
+For example, use `code[data-collapsible][data-focused-lines="0"]` to render an "expand" affordance.
 
 ### The `@focus` directive
 
@@ -650,7 +652,7 @@ When `createEnhanceCodeEmphasis({ emitFrameIndent: true })` is set, region frame
 Frames visible while collapsed share the indent level of the whole collapsed window, so they shift together; hidden `-unfocused` frames carry their region's level.
 Combine this with CSS `transform: translateX(...)` to shift deeply nested regions back toward the gutter while collapsed, then reset the shift when the block expands.
 Indent shifting is an alternative to [padding](#configurable-padding) for conveying surrounding context, so you can't combine the two: passing both `emitFrameIndent: true` and the `paddingFrameMaxSize` option throws.
-A `@padding` directive left in the source is still allowed—it is ignored while `emitFrameIndent` is set.
+A `@padding` directive left in the source is still allowed, but it is ignored while `emitFrameIndent` is set.
 
 ```css
 /* Use indent level to shift highlighted/focus frames left when collapsed */
@@ -744,7 +746,7 @@ pre.codeBlock:has(> code > .frame[data-frame-truncated='visible']) {
 The following demo shows a code block that starts collapsed, revealing only the highlighted and padding frames.
 Click **Expand** to show the full source.
 
-> See [`useCodeWindow()` → Examples](../../hooks/use-code-window/page.mdx#examples) for live demos of every pattern this enhancer enables—collapsible code blocks, full demo components, multi-region focus, indent shifting, and focus-max-size truncation.
+> See [`useCodeWindow()` → Examples](../../hooks/use-code-window/page.mdx#examples) for live demos of every pattern this enhancer enables: collapsible code blocks, full demo components, multi-region focus, indent shifting, and focus-max-size truncation.
 > The prose here covers the emphasis markers and CSS that make those visuals possible.
 
 ---
@@ -1095,10 +1097,10 @@ import { TypesEnhanceCodeEmphasis } from './types';
 
 ## Related
 
-- [Parse Source](../parse-source/page.mdx)—Syntax highlighting and HAST generation
-- [HAST utilities](../hast-utils/page.mdx)—Converting HAST to React JSX
-- [Load Server Code Source](../load-server-code-source/page.mdx)—Loading source files with enhancers
-- [Code Highlighter](../../components/code-highlighter/page.mdx)—Displaying code with emphasis
+- [Parse Source](../parse-source/page.mdx): Syntax highlighting and HAST generation
+- [HAST utilities](../hast-utils/page.mdx): Converting HAST to React JSX
+- [Load Server Code Source](../load-server-code-source/page.mdx): Loading source files with enhancers
+- [Code Highlighter](../../components/code-highlighter/page.mdx): Displaying code with emphasis
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

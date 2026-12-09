@@ -192,7 +192,7 @@ See [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx#tags) 
 #### Why tags live in the index
 
 Tags describe a page's **lifecycle status relative to other pages** (for example, New, Preview, or Private) rather than intrinsic content.
-They're stored in the page index—not in the individual page's front matter or metadata export—for several reasons:
+They're stored in the page index (not in the individual page's front matter or metadata export) for several reasons:
 
 - **No circular rebuilds**: Tags such as `[New]` can be added automatically when a page is created.
   If the tag were written back into the page itself, it would trigger a rebuild of that page, which would re-run the indexer and create a circular dependency.

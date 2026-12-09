@@ -180,7 +180,7 @@ Moving past them (for example, pressing <kbd>Arrow Down</kbd> on the last visibl
 
 ### Turning editing on and off
 
-By default, an editable block—one rendered through a controller that supplies `setCode`—is editable from the start.
+By default, an editable block (one rendered through a controller that supplies `setCode`) is editable from the start.
 To start it **read-only** and let the reader opt in, wire up a button with the `editable` and `setEditable` pair `useCode()` returns:
 
 ```tsx
@@ -255,7 +255,7 @@ The per-file pre-parsed HAST cache is invalidated, so the refreshed source re-hi
 It's a no-op when there's nothing to re-fetch: a block with no `url`, or one rendered without a [`CodeProvider`](../../components/code-provider/page.mdx).
 On the server, `refresh` is `undefined`; it only does work on the client.
 
-### Copying code — plain text and Markdown
+### Copying code: plain text and Markdown
 
 `useCode()` returns two clipboard callbacks:
 
@@ -354,7 +354,7 @@ Controls when a hash-specified variant gets saved to `localStorage` for future v
 - **`'on-load'`**: Save immediately when the page loads with a hash
   - Hash variant is saved to `localStorage` as soon as the page loads
   - Future visits default to this variant even without the hash
-  - **Use case**: Persistent variant preference—once a reader visits a specific variant, they keep seeing it
+  - **Use case**: Persistent variant preference: once a reader visits a specific variant, they keep seeing it
 
 - **`'on-interaction'` (default)**: Save only when the reader interacts
   - Hash variant is NOT saved to `localStorage` on initial load
@@ -369,7 +369,7 @@ Controls when a hash-specified variant gets saved to `localStorage` for future v
 
 #### Examples
 
-**Default behavior—remove hash on interaction:**
+**Default behavior (remove hash on interaction):**
 
 ```tsx
 function StandardCodeViewer(props) {
@@ -873,7 +873,7 @@ const commentHighlighter: SourceEnhancer = (root, comments, fileName) => {
 For optimal performance, run enhancers during the build or server rendering whenever possible.
 This allows results to be cached and eliminates client-side processing overhead.
 
-You can combine enhancers at different stages—they apply in sequence:
+You can combine enhancers at different stages, and they apply in sequence:
 
 ```tsx
 // Build-time enhancer (configured in webpack loader or createDemo factory)
@@ -926,7 +926,8 @@ function MyCodeContent(props) {
 - **Dynamic context**: Enhancements that depend on runtime state
 
 > [!NOTE]
-> The [precompute loader](../../pipeline/load-precomputed-code-highlighter/page.mdx) only supports **configurable** built-in enhancers—you can't pass custom enhancer functions directly.
+> The [precompute loader](../../pipeline/load-precomputed-code-highlighter/page.mdx) only supports **configurable** built-in enhancers.
+> You can't pass custom enhancer functions directly.
 > For custom enhancer logic at build or server time, pass `sourceEnhancers` to the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component in a Server Component.
 > Pass client-time enhancers through `useCode()` options.
 
@@ -943,7 +944,7 @@ Enhancers and transformers serve different purposes and operate at different sta
 
 > [!CAUTION]
 > **Enhancers must not change the plain text output.**
-> They should only add wrapper HTML elements, add or remove properties and class names, or inject metadata—never modify or remove text nodes.
+> They should only add wrapper HTML elements, add or remove properties and class names, or inject metadata, but never modify or remove text nodes.
 >
 > Changing the text content causes **layout shift** when the code transitions from plain text (shown during initial render or loading) to the fully highlighted and enhanced version.
 
@@ -964,7 +965,8 @@ If comment removal happened in an enhancer instead, the line numbers would shift
 
 > [!NOTE]
 > **Transformers are for alternatives, not modifications.**
-> Transformers create additional views of the code that readers can toggle between—don't use them to alter the default version.
+> Transformers create additional views of the code that readers can toggle between.
+> Don't use them to alter the default version.
 > To modify the source itself (for example, fixing formatting or removing debug code), do that in a linter or build step _before_ the code reaches `CodeHighlighter`.
 
 See the [Code Highlighter transforms documentation](../../components/code-highlighter/page.mdx#code-transformed) for details on using transformers.
@@ -1153,6 +1155,6 @@ Ensure your component is used within a `CodeHighlighter` component that provides
   - `'on-load'`: Saves immediately when the page loads with a hash
   - `'on-interaction'`: Saves only when the reader clicks a tab (default)
   - `'never'`: Never saves hash variants
-- **Hash variant overriding `localStorage`**: This is expected—the hash has the highest priority.
+- **Hash variant overriding `localStorage`**: This is expected: the hash has the highest priority.
   To prevent hash variants from being saved, use `saveHashVariantToLocalStorage: 'never'`
 - **Code not expanding with hash**: Ensure `useUIState()` is receiving the `mainSlug` parameter for auto-expansion

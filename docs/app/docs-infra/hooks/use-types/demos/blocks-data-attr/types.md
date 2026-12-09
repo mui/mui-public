@@ -149,7 +149,7 @@ type InputType =
 
 ## Canonical Types
 
-Maps `Canonical`: `Alias` — Use Canonical when its namespace is already imported; otherwise use Alias.
+Maps each `Canonical` name to its `Alias`. Use the canonical name when its namespace is already imported, and the alias otherwise.
 
 - `Component.Root.State`: `ComponentRootState`
 - `Component.Root.Props`: `ComponentRootProps`

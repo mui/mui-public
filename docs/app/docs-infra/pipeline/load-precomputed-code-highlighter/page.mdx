@@ -175,7 +175,7 @@ export const HighlightDemo = createDemo(import.meta.url, Example, {
 });
 ```
 
-This is useful when different demos need different comment handling—for example, one demo might use `@focus` comments while another uses `@section` comments for different visual treatments.
+This is useful when different demos need different comment handling: for example, one demo might use `@focus` comments while another uses `@section` comments for different visual treatments.
 
 ### Custom factory functions
 
@@ -259,7 +259,7 @@ export const Demo = createDemo(
 
 The loader injects a `precompute` value shaped like the
 [`Code`](../../components/code-highlighter#code) type from
-`@mui/internal-docs-infra/CodeHighlighter/types`—one
+`@mui/internal-docs-infra/CodeHighlighter/types`, with one
 [`VariantCode`](../../components/code-highlighter#variantcode) per variant:
 
 ```typescript
@@ -380,7 +380,7 @@ By default, the emphasis markers `@highlight` and `@focus` are stripped (and col
 > You can override these options per demo in the `createDemo()` options object.
 > See [Per-demo comment extraction](#per-demo-comment-extraction).
 
-Example use case—highlighting specific lines:
+Example use case: highlighting specific lines:
 
 ```typescript
 // In your demo file:
@@ -489,7 +489,7 @@ createDemoWithVariants(
 
 ### Configuration tips
 
-- Keep dependency trees shallow—recursive file resolution is capped at a depth of 5
+- Keep dependency trees shallow: recursive file resolution is capped at a depth of 5
 - Use specific file patterns in Turbopack rules
 - Test builds with various demo complexity levels
 
@@ -507,10 +507,10 @@ import { TypesLoadPrecomputedCodeHighlighter } from './types';
 
 ## Related
 
-- [`loadPrecomputedCodeHighlighterClient()`](../load-precomputed-code-highlighter-client/page.mdx)—Companion loader that precomputes externals for demo client files
-- [`withDocsInfra()`](../with-docs-infra/page.mdx)—Next.js plugin that configures this loader automatically
-- [`loadServerCodeSource()`](../load-server-code-source/page.mdx)—The source loader used during compilation
-- [`abstractCreateDemo()`](../../factories/abstract-create-demo/page.mdx)—Implements the `createDemo()` factory this loader processes
+- [`loadPrecomputedCodeHighlighterClient()`](../load-precomputed-code-highlighter-client/page.mdx): Companion loader that precomputes externals for demo client files
+- [`withDocsInfra()`](../with-docs-infra/page.mdx): Next.js plugin that configures this loader automatically
+- [`loadServerCodeSource()`](../load-server-code-source/page.mdx): The source loader used during compilation
+- [`abstractCreateDemo()`](../../factories/abstract-create-demo/page.mdx): Implements the `createDemo()` factory this loader processes
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

@@ -64,7 +64,7 @@ Demo clients work in conjunction with demos to provide the complete live demo ex
 > Call `createDemoClient()` in a file with `'use client';` because it creates a client component.
 > **Don't** call `createDemo()` in a client file, as it may interfere with server-side loading and parsing.
 
-> Keep the server (`createDemo*`) and client (`createDemoClient*`) factories separate—one per file—to avoid accidental boundary crossings.
+> Keep the server (`createDemo*`) and client (`createDemoClient*`) factories separate, one per file, to avoid accidental boundary crossings.
 
 ```ts
 // demos/example/index.ts (server file)

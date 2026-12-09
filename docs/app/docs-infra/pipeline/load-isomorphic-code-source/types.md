@@ -116,7 +116,7 @@ type LoadSource = (url: string) => Promise;
 
 ## External Type Links
 
-Maps `Type`: `URL` — the docs of a built-in type the page references.
+Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
 
 - `Map`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Map>
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

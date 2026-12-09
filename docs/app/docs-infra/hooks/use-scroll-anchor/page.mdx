@@ -147,7 +147,7 @@ return (
 2. A `ResizeObserver` watches the container.
    Each time it fires, the hook compares the anchor's new top to the recorded one and calls `window.scrollBy(0, delta)` to compensate.
    When `scrollContainerRef` is set, it scrolls that container instead.
-   If the container can't absorb the delta—a fixed-height container only becomes scrollable once its content exceeds its `max-height`—the hook re-baselines (accepts the small drift) rather than scrolling the page.
+   If the container can't absorb the delta (a fixed-height container only becomes scrollable once its content exceeds its `max-height`), the hook re-baselines (accepts the small drift) rather than scrolling the page.
    The surrounding layout stays put, and the anchor still holds smoothly once the container becomes scrollable (no snap-back).
    Sub-pixel deltas (`Math.abs(delta) <= 0.5`) are ignored.
 3. The session ends when `duration` (plus a small safety buffer) elapses, the user interacts **once**, or `anchorScroll()` is called again.

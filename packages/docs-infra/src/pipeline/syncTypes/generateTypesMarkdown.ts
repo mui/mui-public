@@ -1017,11 +1017,13 @@ export async function generateTypesMarkdown(
     metadataChunks.push(
       markdownChunk([
         md.paragraph([
-          md.text('Maps '),
+          md.text('Maps each '),
           md.inlineCode('Canonical'),
-          md.text(': '),
+          md.text(' name to its '),
           md.inlineCode('Alias'),
-          md.text(' — Use Canonical when its namespace is already imported; otherwise use Alias.'),
+          md.text(
+            '. Use the canonical name when its namespace is already imported, and the alias otherwise.',
+          ),
         ]),
       ]),
     );
@@ -1038,11 +1040,11 @@ export async function generateTypesMarkdown(
     metadataChunks.push(
       markdownChunk([
         md.paragraph([
-          md.text('Maps '),
+          md.text('Maps each built-in type the page references, as '),
           md.inlineCode('Type'),
-          md.text(': '),
+          md.text(', to the '),
           md.inlineCode('URL'),
-          md.text(' — the docs of a built-in type the page references.'),
+          md.text(' of its docs.'),
         ]),
       ]),
     );

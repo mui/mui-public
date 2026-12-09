@@ -16,7 +16,7 @@ For real benchmarks, see `base-ui-mosaic` and `base-ui-charts`.
 | `accounting/accounting.bench.tsx` | Self-checks of main-thread task time, which fail the run when it mismeasures |
 
 `workload` and `list` import `@mui/internal-test-utils` and put its value on screen.
-That is the load-bearing part: every ref—the working tree included—resolves it from a packed tarball, so both sides of a comparison consume the library the way a consumer does.
+That is the load-bearing part: every ref, the working tree included, resolves it from a packed tarball, so both sides of a comparison consume the library the way a consumer does.
 If that path breaks, the page fails to build, rather than quietly measuring nothing.
 
 The `compare()` files cover the other axis, where nothing is compared across commits.

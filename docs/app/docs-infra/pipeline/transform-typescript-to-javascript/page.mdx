@@ -61,7 +61,7 @@ Output is line-aligned with the input: type-only lines are replaced with empty s
 ## How it works
 
 Sucrase runs a single pass over the source, rewriting it in place.
-It strips TypeScript syntax (types, interfaces, enums, decorators, `import type`, and so on) while leaving every other token—including JSX—untouched.
+It strips TypeScript syntax (types, interfaces, enums, decorators, `import type`, and so on) while leaving every other token, including JSX, untouched.
 Type-only lines are emitted as empty strings rather than removed, so the output keeps the same line count as the input.
 
 ### Line preservation and source comments

@@ -12,7 +12,7 @@ Coordinated streaming governs _when_ the deferred content swaps in.
 
 ## The problem
 
-Deferred content—syntax highlighting, a chart, or a large data table—arrives after first paint.
+Deferred content (syntax highlighting, a chart, or a large data table) arrives after first paint.
 Handled naively, each block swaps from its placeholder to its full content whenever its own work happens to finish.
 On a page of many blocks, that produces a **cascade** of layout shifts as content pops in at staggered idle times.
 A later page-wide change (toggling a code variant, say) can also land while blocks are still mid-swap.
@@ -89,7 +89,7 @@ const ChartChunk = createCoordinatedLazy({
 | :------------ | :------------------------------------------------------------ |
 | `data`        | one value directly (optionally a quick `initial` first)       |
 | `urls`        | a list of chunk URLs, then each URL's data                    |
-| `stream`      | pushes chunks into an array and `yield`s — progressive reveal |
+| `stream`      | pushes chunks into an array and `yield`s (progressive reveal) |
 
 Three hooks complete the picture:
 
@@ -140,7 +140,7 @@ Two concrete uses:
 
 ## Progressive hydration & compression
 
-Viewed end to end, the hoist channel is a **three-stage pipeline** where each stage's output is the next stage's input—and, crucially, the next stage's **decompression dictionary**.
+Viewed end to end, the hoist channel is a **three-stage pipeline** where each stage's output is the next stage's input and, crucially, the next stage's **decompression dictionary**.
 The page is useful at every stage rather than only at the last, which is what makes it _progressive_: each stage hydrates a richer version of the same content.
 
 ```ascii

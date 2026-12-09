@@ -58,7 +58,7 @@ When the list streams instead, the coarse baseline draws itself across the chart
 <DemoChunkStreamSweep />
 
 The reveal needn't cascade.
-Here four small bar charts fill in one bar per tick—each bar grows from zero as a loading placeholder that hoists its value.
+Here four small bar charts fill in one bar per tick: each bar grows from zero as a loading placeholder that hoists its value.
 The swap to the full content is held until the whole list arrives, so every bar gains its interactive error bar in a single coordinated commit.
 Only the value rides the fallback→content hoist channel.
 The error bounds and sample size reach the content alone, where hovering a bar reveals them:

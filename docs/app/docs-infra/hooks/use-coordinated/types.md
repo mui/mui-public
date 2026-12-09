@@ -585,7 +585,7 @@ type reset = () => void;
 
 ## External Type Links
 
-Maps `Type`: `URL` — the docs of a built-in type the page references.
+Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
 
 - `AbortSignal`: <https://developer.mozilla.org/docs/Web/API/AbortSignal>
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

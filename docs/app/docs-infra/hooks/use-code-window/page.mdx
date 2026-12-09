@@ -200,7 +200,7 @@ Each frame outside the focused region collapses to `height: 0` and animates back
 
 A long block opens best when the frames nearest the focused region move first and shove the rest off-screen, rather than every frame growing in lockstep.
 Drive the whole effect from one custom property: frames **directly bordering** the focused region grow at full speed.
-Frames farther out wait out the first third—the bordering frames push them off-screen—then cover their height in the remaining two thirds, so every frame still lands on time.
+Frames farther out wait out the first third (the bordering frames push them off-screen), then cover their height in the remaining two thirds, so every frame still lands on time.
 
 ```css
 pre {
