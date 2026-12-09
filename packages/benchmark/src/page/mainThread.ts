@@ -1,4 +1,5 @@
 import type { BenchmarkCdp } from '../cdp';
+import { warmUpCpu } from './warmUpCpu';
 
 // What the main thread did over a stretch of a benchmark, read from Chromium's activity counters over
 // the DevTools Protocol (`Performance.getMetrics`). It counts the work of code that draws outside
@@ -64,24 +65,16 @@ const IDLE_TIMEOUT_MS = 5000;
 /** Task time below which a poll counts as no work: what the polling itself runs. */
 const TASK_EPSILON_MS = 0.5;
 
-/** Two readings of an idle main thread. */
-interface IdleReadings {
-  /**
-   * The reading taken when the thread was last seen working, or the first one when it never was.
-   * Only the polling for the quiet stretch ran after it.
-   */
-  quietSince: Counters;
-  /** The last reading, at the end of the quiet stretch. */
-  latest: Counters;
-}
-
 /**
  * Resolves once the main thread's activity counters stop advancing for `IDLE_FOR_MS`. It waits out
  * trailing work that a paint or frame signal would miss: passive effects, deferred draws. Throws when
  * the thread never goes quiet within `IDLE_TIMEOUT_MS`, counted from the start of the wait: a
  * measurement taken then would count unrelated work, or miss trailing work still running.
+ *
+ * Resolves with the reading taken when the thread was last seen working, or the first one when it
+ * never was: only the polling for the quiet stretch ran after it.
  */
-async function waitForMainThreadIdle(cdp: BenchmarkCdp): Promise<IdleReadings> {
+async function waitForMainThreadIdle(cdp: BenchmarkCdp): Promise<Counters> {
   const start = performance.now();
   let previous = await readCounters(cdp);
   let quietSince = previous;
@@ -108,7 +101,7 @@ async function waitForMainThreadIdle(cdp: BenchmarkCdp): Promise<IdleReadings> {
       quietSince = current;
       stableSince = performance.now();
     } else if (performance.now() - stableSince >= IDLE_FOR_MS) {
-      return { quietSince, latest: current };
+      return quietSince;
     }
   }
   throw new Error(
@@ -135,16 +128,17 @@ let openWindow: { counters: Counters | null; openedAt: string } | null = null;
 
 /**
  * Starts measuring what the main thread does, until `mainThreadTimeEnd()`. Waits for an idle thread
- * first, so that earlier work, such as the mount, isn't counted.
+ * first, so that earlier work, such as the mount, isn't counted, and warms the CPU up after that
+ * wait when the pages warm up, so that what follows doesn't start on an idled core.
  *
- * One window at a time: a second one would run its own wait inside the first.
+ * One window at a time: a second one would run its own wait and warm-up inside the first.
  */
 export async function mainThreadTime({ cdp }: { cdp: BenchmarkCdp }): Promise<void> {
   if (openWindow) {
     throw new Error(
       'mainThreadTime() was called while a window is already open: its wait for an idle thread ' +
-        'would land inside the open window. Close it with mainThreadTimeEnd() first, and await ' +
-        `mainThreadTime() itself. The open window started at:\n${openWindow.openedAt}`,
+        'and its CPU warm-up would land inside the open window. Close it with mainThreadTimeEnd() ' +
+        `first, and await mainThreadTime() itself. The open window started at:\n${openWindow.openedAt}`,
     );
   }
   const slot: { counters: Counters | null; openedAt: string } = {
@@ -153,8 +147,10 @@ export async function mainThreadTime({ cdp }: { cdp: BenchmarkCdp }): Promise<vo
   };
   openWindow = slot;
   try {
-    // The last reading: the quiet stretch's polling is over by then, so none of it is counted.
-    slot.counters = (await waitForMainThreadIdle(cdp)).latest;
+    await waitForMainThreadIdle(cdp);
+    // A reading of its own, after the warm-up: the spinning ends the task the reading is taken after.
+    warmUpCpu();
+    slot.counters = await readCounters(cdp);
   } catch (error) {
     if (openWindow === slot) {
       openWindow = null;
@@ -189,7 +185,7 @@ export async function mainThreadTimeEnd({
   }
   // The reading from when the thread was last seen working, so that the polling for the quiet
   // stretch after it isn't counted.
-  const { quietSince } = await waitForMainThreadIdle(cdp);
+  const quietSince = await waitForMainThreadIdle(cdp);
   return { taskMs: quietSince.taskMs - start.taskMs };
 }
 
