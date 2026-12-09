@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
-import cmdAgentHook from './cmdAgentHook.mjs';
 import cmdArgosPush from './cmdArgosPush.mjs';
 import cmdBaseline from './cmdBaseline.mjs';
 import cmdBuild from './cmdBuild.mjs';
@@ -39,7 +38,6 @@ await yargs(hideBin(process.argv))
   .middleware((argv) => {
     globalArgv = argv;
   }, true)
-  .command(cmdAgentHook)
   .command(cmdArgosPush)
   .command(cmdBaseline)
   .command(cmdBuild)
