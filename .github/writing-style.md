@@ -122,7 +122,10 @@ Screen reader users often move from link to link without the sentence around the
 
 ## Hyphens and dashes
 
-Use a hyphen to join words into one modifier ("a first-time user"), an en dash for ranges ("20–30 days"), and an em dash without spaces for an aside ("the prop—new in v7—sets the size"), never two hyphens.
+Use a hyphen to join words into one modifier ("a first-time user"), and an en dash for ranges ("20–30 days").
+Don't use em dashes, or two hyphens in their place.
+Write an aside as a clause between commas, in parentheses, or as a sentence of its own: "the prop, new in v7, sets the size".
+In a heading, use a colon: "Advanced: property linking".
 
 ## One sentence per line
 
