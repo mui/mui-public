@@ -20,11 +20,6 @@ Always reference these instructions first and fallback to search or bash command
 ### Bootstrap, Build, and Test the Repository
 
 - **Install dependencies**: `pnpm install --no-frozen-lockfile` -- takes 15-20 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
-- **Build all packages**: `pnpm release:build` -- takes 5-10 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
-- **Type checking**: `pnpm typescript` -- takes 10-15 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
-- **Linting**: `pnpm eslint` -- takes 5-10 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
-- **Formatting**: `pnpm prettier` -- always run before pushing code.
-- **Run tests**: `pnpm test --run` takes 5-10 seconds. **NEVER CANCEL**. Set timeout to 30+ minutes.
 - **Run specific tests**: `pnpm test --run loadServerCodeSource` or `pnpm test --run integration.test.ts` for targeted testing
 - **Run browser tests**: `pnpm test:browser --run` -- requires podman or docker. Starts a containerized Playwright server and runs browser tests against it.
 - **Run browser tests in CI**: In a `mcr.microsoft.com/playwright` container image, run `pnpm test:browser:unconfined` directly — no container engine needed. Only use in a CI environment.
@@ -42,13 +37,7 @@ Always reference these instructions first and fallback to search or bash command
 
 ## Validation
 
-- **ALWAYS manually validate any new code** by running the complete build process after making changes.
-- **ALWAYS run through at least one complete end-to-end scenario** after making changes:
-  1. Install dependencies and build all packages
-  2. Run tests to ensure no regressions
-  3. Test CLI functionality with `pnpm code-infra --help`
-- You can build and run the code-infra-dashboard web application, and interact with it via browser or programmatically.
-  Use `pnpm verify` for the complete local check. CI runs the corresponding gates.
+Use `pnpm verify` for the complete local check. CI runs the corresponding gates.
 
 ## Testing
 
