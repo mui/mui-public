@@ -2,62 +2,62 @@ import { hasAllVariants } from './hasAllCodeVariants';
 import type { Code, VariantExtraFiles, VariantSource } from '../../CodeHighlighter/types';
 
 /**
- * Type guard function that determines if we have sufficient data to render a code highlighter
- * component immediately, or if we need to start loading data first.
+ * Type guard that determines whether there's enough data to render a code highlighter
+ * component immediately, or whether data must be loaded first.
  *
- * This function acts as a validation layer to ensure we have the minimal required data
- * to render either a fallback state or the actual code content, helping to prevent
- * rendering errors and provide better user experience.
+ * It acts as a validation layer to ensure the minimal required data is present
+ * to render either a fallback state or the actual code content, which helps prevent
+ * rendering errors.
  *
- * **Usage Contexts**
+ * **Usage contexts**
  *
- * This function is used in two main scenarios:
+ * It's used in two main scenarios:
  *
- * 1. **Server-side rendering (CodeHighlighter)**: Determines if we can render with initial
- *    source content immediately, or if we need to load fallback data via `CodeInitialSourceLoader`
+ * 1. **Server-side rendering (`CodeHighlighter`)**: determines whether it can render with the initial
+ *    source content immediately, or whether it must load fallback data with `CodeInitialSourceLoader`
  *
- * 2. **Client-side hydration (CodeHighlighterClient)**: Within `useInitialData` hook to determine
- *    if we should trigger loading effects or if we can render with available data
+ * 2. **Client-side hydration (`CodeHighlighterClient`)**: within the `useInitialData()` hook, determines
+ *    whether to trigger loading effects or render with the available data
  *
- * **Decision Flow**
+ * **Decision flow**
  *
- * The function checks data availability in this order:
- * 1. Code object exists and contains the requested variant
- * 2. All required variants are available (if `needsAllVariants` is true)
- * 3. Requested file exists (main file or in extraFiles)
- * 4. All extra files are loaded (if `needsAllFiles` is true)
- * 5. Source content is properly highlighted (if `needsHighlight` is true)
+ * It checks data availability in this order:
+ * 1. The code object exists and contains the requested variant
+ * 2. All required variants are available (if `needsAllVariants` is `true`)
+ * 3. The requested file exists (main file or in `extraFiles`)
+ * 4. All extra files are loaded (if `needsAllFiles` is `true`)
+ * 5. The source content is highlighted (if `needsHighlight` is `true`)
  *
- * **Synchronous vs Asynchronous Behavior**
+ * **Synchronous vs. asynchronous behavior**
  *
- * This function operates **synchronously** and only validates existing data - it never triggers
- * any loading operations. This design is crucial for performance and rendering strategies:
+ * It runs **synchronously** and only validates existing data; it never triggers
+ * any loading operations. This design matters for performance and rendering strategies:
  *
  * - **Synchronous validation** allows immediate decisions about rendering paths without async overhead
- * - **Enables build-time optimization**: When code is precomputed (for example, via build-time processing),
- *   this function can immediately return `initialData`, avoiding async components entirely
- * - **Separates concerns**: Data validation is separate from data loading, making the codebase
+ * - **Enables build-time optimization**: when code is precomputed (for example, through build-time processing),
+ *   it can immediately return `initialData`, avoiding async components entirely
+ * - **Separates concerns**: data validation is separate from data loading, which makes the codebase
  *   more predictable and easier to reason about
  *
- * When `initialData: false` is returned, the calling component is responsible for initiating
- * asynchronous loading operations (for example, `loadCodeFallback`, `CodeInitialSourceLoader`).
+ * When it returns `initialData: false`, the calling component is responsible for starting
+ * asynchronous loading operations (for example, `loadCodeFallback()` or `CodeInitialSourceLoader`).
  *
  * @param variants - Array of all available variant names for this code block (for example, `['javascript', 'typescript']`)
- * @param variant - The specific variant we want to display (must exist in variants array)
- * @param code - The code object containing all variant data (may be undefined if not loaded)
+ * @param variant - The specific variant to display (must exist in the `variants` array)
+ * @param code - The code object containing all variant data (`undefined` if not loaded)
  * @param fileName - Optional specific file to display. Resolution logic:
  *   - When it matches `variantCode.fileName`, uses the main variant source
  *   - When it doesn't match, looks for the file in `variantCode.extraFiles`
- *   - When undefined, defaults to the main file of the variant
- * @param needsHighlight - Whether the code needs to be syntax highlighted (source must be highlighted object, not string)
- * @param needsAllFiles - Whether all extra files must be loaded before rendering (checks that all extraFiles have source content)
- * @param needsAllVariants - Whether all variants must be available before rendering (validates using hasAllVariants)
+ *   - When `undefined`, defaults to the main file of the variant
+ * @param needsHighlight - Whether the code needs to be syntax highlighted (the source must be a highlighted object, not a string)
+ * @param needsAllFiles - Whether all extra files must be loaded before rendering (checks that all `extraFiles` have source content)
+ * @param needsAllVariants - Whether all variants must be available before rendering (validates with `hasAllVariants()`)
  *
  * @returns Object with either:
- * - `initialData: false` with a `reason` string explaining why data is insufficient for rendering
+ * - `initialData: false` with a `reason` string explaining why the data is insufficient for rendering
  * - `initialData: object` containing the validated data ready for immediate rendering, including:
  *   - `code`: The full code object
- *   - `initialFilename`: The resolved filename (may be undefined if variant has no fileName)
+ *   - `initialFilename`: The resolved filename (`undefined` if the variant has no `fileName`)
  *   - `initialSource`: The source content for the requested file
  *   - `initialExtraFiles`: Extra files associated with the variant (if any)
  *

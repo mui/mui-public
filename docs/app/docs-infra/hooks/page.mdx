@@ -24,7 +24,8 @@
 
 ## Use Code
 
-The `useCode` hook provides programmatic access to code display, editing, and transformation functionality within `CodeHighlighter` components. It's designed for scenarios where you need fine-grained control over code behavior or want to build custom code interfaces that focus purely on code management, without component rendering.
+The `useCode()` hook provides programmatic access to code display, editing, and transformation functionality within `CodeHighlighter` components.
+Use it when you need fine-grained control over code behavior, or to build custom code interfaces that focus on code management, without component rendering.
 
 <details>
 
@@ -41,29 +42,29 @@ The `useCode` hook provides programmatic access to code display, editing, and tr
     - Controlled transforms
     - Switching transforms and variants
   - Architecture
-  - Basic Usage
+  - Basic usage
     - Live editing is loaded on demand
     - Turning editing on and off
   - Types
-  - Advanced Usage
+  - Advanced usage
     - Refreshing loaded data
-    - Copying Code — Plain Text and Markdown
-    - URL Management and File Navigation
-    - Controlling URL Hash Behavior
+    - Copying code — plain text and Markdown
+    - URL management and file navigation
+    - Controlling URL hash behavior
       - fileHashMode
       - saveHashVariantToLocalStorage
       - Examples
-    - Automatic Name and Slug Generation
-    - Accessing Transform Functionality
-    - Context Integration
-  - File Navigation
-  - URL Hash Patterns
-    - Default Variant
-    - Non-Default Variants
-    - Variant-Only Hashes
-    - File Naming Conventions
-    - URL Management Behavior
-  - Sub-hooks Architecture
+    - Automatic name and slug generation
+    - Accessing transform functionality
+    - Context integration
+  - File navigation
+  - URL hash patterns
+    - Default variant
+    - Non-default variants
+    - Variant-only hashes
+    - File naming conventions
+    - URL management behavior
+  - Sub-hooks architecture
     - useVariantSelection
     - useTransformManagement
     - useFileNavigation
@@ -71,31 +72,31 @@ The `useCode` hook provides programmatic access to code display, editing, and tr
     - useCopyFunctionality
     - useSourceEditing
     - useSourceEnhancing
-  - Source Enhancers
-    - Enhancer Basic Usage
-    - Passing State to Enhancers
-    - Async Enhancers
-    - Chaining Enhancers
-    - Using Comments
-    - Build-Time, Server-Time, and Client-Time Enhancement
-    - Enhancers vs Transformers
-    - Important Considerations
-  - Best Practices
-    - 1\. Leverage Automatic URL Generation
-    - 2\. Handle Deep-Linking and URL States
-    - 3\. Focus on Code Management
-    - 4\. Handle Loading States
-    - 5\. Leverage Options for Initial State
-  - Performance Considerations
-  - Error Handling
+  - Source enhancers
+    - Enhancer basic usage
+    - Passing state to enhancers
+    - Async enhancers
+    - Chaining enhancers
+    - Using comments
+    - Build-time, server-time, and client-time enhancement
+    - Enhancers vs transformers
+    - Important considerations
+  - Best practices
+    - 1\. Leverage automatic URL generation
+    - 2\. Handle deep-linking and URL states
+    - 3\. Focus on code management
+    - 4\. Handle loading states
+    - 5\. Leverage options for initial state
+  - Performance considerations
+  - Error handling
   - Related
   - Troubleshooting
-    - Transforms Not Available
-    - Context Not Working
-    - URL Hash Not Working
-    - Name/Slug Not Generated
-    - File Navigation Issues
-    - Hash Behavior Not Working as Expected
+    - Transforms not available
+    - Context not working
+    - URL hash not working
+    - Name/slug not generated
+    - File navigation issues
+    - Hash behavior not working as expected
 - Exports:
   - preloadCodeEditor
     - Parameters: loader
@@ -110,7 +111,8 @@ The `useCode` hook provides programmatic access to code display, editing, and tr
 
 ## Use Demo
 
-The `useDemo` hook extends `useCode` functionality to provide a complete demo rendering solution that combines component previews with code display. It's specifically designed for creating interactive demonstrations where users can see both working React components and their source code.
+The `useDemo()` hook extends `useCode()` to provide a complete demo rendering solution that combines component previews with code display.
+It's designed for creating interactive demos where your users can see both working React components and their source code.
 
 <details>
 
@@ -119,14 +121,14 @@ The `useDemo` hook extends `useCode` functionality to provide a complete demo re
 - Keywords: component preview, StackBlitz, CodeSandbox, export demo, variant switching
 - Sections:
   - Overview
-  - Key Features
+  - Key features
   - Live editing contract
     - Stable copy and export actions
     - Controlled language preference
-  - Basic Usage
-  - Advanced Usage
-    - Full Interactive Demo Interface
-    - Editable Demo (Live Editing)
+  - Basic usage
+  - Advanced usage
+    - Full interactive demo interface
+    - Editable demo (live editing)
     - Toggling editing on and off
   - Types
     - `useDemo`
@@ -134,33 +136,33 @@ The `useDemo` hook extends `useCode` functionality to provide a complete demo re
     - `createCodeSandbox`
     - `flattenCodeVariant`
     - `exportVariant`
-  - Additional Types
-  - URL Management and Deep-Linking
-    - Automatic URL Hash Generation
-    - Deep-Linking to Specific Files
-    - URL Management Behavior
-  - Integration Patterns
-    - Standard Usage Pattern
-    - Demo Factory Integration
-  - Best Practices
-    - 1\. Always Pass Props Directly
-    - 2\. Conditional UI Elements
-    - 3\. Simple Transform Toggle
-    - 4\. Leverage URL-Based Demo Properties
-  - Common Patterns
-    - Simple Demo Display
-    - Demo with File Navigation
-    - Demo with Language Toggle
-    - Reset Focus After Interaction
+  - Additional types
+  - URL management and deep-linking
+    - Automatic URL hash generation
+    - Deep-linking to specific files
+    - URL management behavior
+  - Integration patterns
+    - Standard usage pattern
+    - Demo factory integration
+  - Best practices
+    - 1\. Always pass props directly
+    - 2\. Conditional UI elements
+    - 3\. Simple transform toggle
+    - 4\. Leverage URL-based demo properties
+  - Common patterns
+    - Simple demo display
+    - Demo with file navigation
+    - Demo with language toggle
+    - Reset focus after interaction
     - Open in StackBlitz or CodeSandbox
       - How the export pipeline works
-  - Performance Considerations
-  - Error Handling
+  - Performance considerations
+  - Error handling
   - Troubleshooting
-    - Component Not Rendering
-    - Code Not Showing
-    - Name/Slug Not Generated
-    - URL Hash Issues
+    - Component not rendering
+    - Code not showing
+    - Name/slug not generated
+    - URL hash issues
   - Related
 - Exports:
   - addHiddenInput
@@ -195,7 +197,8 @@ The `useDemo` hook extends `useCode` functionality to provide a complete demo re
 
 ## Use Search
 
-The `useSearch` hook provides a powerful client-side search engine using [Orama](https://github.com/oramasearch/orama) for documentation sites. It handles index creation, search queries, and result formatting with built-in support for stemming, grouping, faceting, and customizable result types.
+The `useSearch` hook provides a client-side search engine for documentation sites, built on [Orama](https://github.com/oramasearch/orama).
+It handles index creation, search queries, and result formatting, with built-in support for stemming, grouping, faceting, and customizable result types.
 
 <details>
 
@@ -203,25 +206,25 @@ The `useSearch` hook provides a powerful client-side search engine using [Orama]
 
 - Sections:
   - Overview
-    - Key Features
-  - Basic Usage
+    - Key features
+  - Basic usage
   - Configuration
     - Stemming
-    - Fuzzy Matching
-    - Result Limiting
-    - Including Private Pages
-    - Category Grouping
-    - Field Boosting
-  - Custom Processing
-    - Custom Flattening
-    - Custom Formatting
-  - URL Building
+    - Fuzzy matching
+    - Result limiting
+    - Including private pages
+    - Category grouping
+    - Field boosting
+  - Custom processing
+    - Custom flattening
+    - Custom formatting
+  - URL building
   - Performance
-  - Creating the Sitemap
-    - 1\. Extract Page Metadata
-    - 2\. Define the Sitemap
+  - Creating the sitemap
+    - 1\. Extract page metadata
+    - 2\. Define the sitemap
     - 3\. Import in useSearch
-  - Best Practices
+  - Best practices
   - Types
   - Related
 - Exports:
@@ -235,7 +238,7 @@ The `useSearch` hook provides a powerful client-side search engine using [Orama]
 
 ## Use Types
 
-Access processed type information within a `TypesTable` component using the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern.
+Access processed type information within a `TypesTable` component, using the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern.
 
 <details>
 
@@ -243,12 +246,12 @@ Access processed type information within a `TypesTable` component using the [Pro
 
 - Sections:
   - Overview
-    - Context Registration
-  - Basic Usage
-    - How Inherited Type Rewriting Works
-  - Type Conversion
-    - Formatted Types (Build-time)
-    - Enhanced Types (Component Creation)
+    - Context registration
+  - Basic usage
+    - How inherited type rewriting works
+  - Type conversion
+    - Formatted types (build-time)
+    - Enhanced types (component creation)
   - API
   - Related
 - Exports:
@@ -270,21 +273,21 @@ Look up individual type data by name from the nearest `TypesDataProvider`.
 
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Usage
-    - Basic Usage
+    - Basic usage
     - With TypesDataProvider
-    - Building a TypeRef Component
-    - Looking Up a Property with useTypeProp
+    - Building a TypeRef component
+    - Looking up a property with useTypeProp
   - TypesDataProvider
-    - How It Works
+    - How it works
     - Deduplication
   - Types
     - `useType`
     - `useTypeProp`
     - `TypesDataProvider` type
     - `useTypesDataContext`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - TypesDataProvider
@@ -302,7 +305,8 @@ Look up individual type data by name from the nearest `TypesDataProvider`.
 
 ## Use Code Window
 
-The `useCodeWindow` hook layers code-block-specific choreography on top of [`useScrollAnchor`](../use-scroll-anchor/page.mdx) so a syntax-highlighted snippet can expand and collapse without the user losing their place — and without the horizontal scrollbar snapping in or out.
+The `useCodeWindow()` hook layers code-block-specific choreography on top of [`useScrollAnchor()`](../use-scroll-anchor/page.mdx).
+It lets a syntax-highlighted snippet expand and collapse without the user losing their place, and without the horizontal scrollbar snapping in or out.
 
 <details>
 
@@ -310,7 +314,7 @@ The `useCodeWindow` hook layers code-block-specific choreography on top of [`use
 
 - Sections:
   - What it does
-  - Basic Usage
+  - Basic usage
     - Windowed code block
   - Configuration
     - `expandDuration` / `collapseDuration`
@@ -321,15 +325,15 @@ The `useCodeWindow` hook layers code-block-specific choreography on top of [`use
   - Animating the frames
     - Staggering the expand
   - Examples
-    - Collapsible Code Block
-    - Collapse to Empty
-    - Collapsible Code Block with Transform
-    - Collapsible Editor
-    - Collapsible Demo
-    - `@focus` with Multiple Regions
-    - Indent Shifting
-    - Focus Max Size
-  - API Reference
+    - Collapsible code block
+    - Collapse to empty
+    - Collapsible code block with transform
+    - Collapsible editor
+    - Collapsible demo
+    - `@focus` with multiple regions
+    - Indent shifting
+    - Focus max size
+  - API reference
   - Related
 - Exports:
   - useCodeWindow
@@ -342,7 +346,9 @@ The `useCodeWindow` hook layers code-block-specific choreography on top of [`use
 
 ## Use Demo Controller
 
-The `useDemoController` hook drives **live, editable demos**: it owns the controlled source for every variant, transpiles each one **off the main thread**, and renders the results as live component previews — returning exactly the `{ code, setCode, components, errors }` shape a [`CodeControllerContext`](../../components/code-controller-context/page.mdx) provider expects.
+The `useDemoController` hook drives **live, editable demos**.
+It owns the controlled source for every variant, transpiles each one **off the main thread**, and renders the results as live component previews.
+It returns exactly the `{ code, setCode, components, errors }` shape that a [`CodeControllerContext`](../../components/code-controller-context/page.mdx) provider expects.
 
 <details>
 
@@ -351,12 +357,12 @@ The `useDemoController` hook drives **live, editable demos**: it owns the contro
 - Keywords: live demo, live editing, editable code, playground, demo controller
 - Sections:
   - What it does
-  - Basic Usage
+  - Basic usage
   - What it returns
   - Activation and reset
   - How live editing stays responsive
   - Client dependencies for live execution
-  - API Reference
+  - API reference
   - Related
 - Exports:
   - useDemoController
@@ -368,31 +374,32 @@ The `useDemoController` hook drives **live, editable demos**: it owns the contro
 
 ## Use Preference
 
-The `usePreference` hook provides specialized preference management for code demo variants and transformations. It builds on `useLocalStorageState` with intelligent storage key generation, prefix support, and automatic optimization for single-option scenarios.
+The `usePreference()` hook provides specialized preference management for code demo variants and transformations.
+It builds on `useLocalStorageState()` with intelligent storage key generation, prefix support, and automatic optimization for single-option scenarios.
 
 <details>
 
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
-  - Common Patterns
-    - Variant Preferences
-    - Transform Preferences
-  - Advanced Usage
-    - With Custom Prefix
-    - Multiple Preferences
+  - Basic usage
+  - Common patterns
+    - Variant preferences
+    - Transform preferences
+  - Advanced usage
+    - With custom prefix
+    - Multiple preferences
   - Types
     - `usePreference`
     - `usePreferences`
-  - Additional Types
-  - How It Works
-    - Intelligent Optimization
-    - Demo Configuration Panel
-  - Implementation Details
-    - Storage Key Format
-    - Storage Key Algorithm
-    - Prefix System
+  - Additional types
+  - How it works
+    - Intelligent optimization
+    - Demo configuration panel
+  - Implementation details
+    - Storage key format
+    - Storage key algorithm
+    - Prefix system
   - Related
 - Exports:
   - usePreference
@@ -406,17 +413,18 @@ The `usePreference` hook provides specialized preference management for code dem
 
 ## Use Coordinated
 
-The `useCoordinated` hook coordinates a piece of state across sibling component instances on a shared **channel** so that visually disruptive value changes commit in a single layout pass instead of independently. It wraps any `useState`-shaped primitive — `useState`, `useLocalStorageState`, `usePreference`, etc. — and adds a phased commit pipeline driven by the generic `coordinatePreference` engine.
+The `useCoordinated()` hook coordinates a piece of state across sibling component instances on a shared **channel**, so that visually disruptive value changes commit in a single layout pass instead of independently.
+It wraps any `useState()`-shaped primitive (`useState()`, `useLocalStorageState()`, `usePreference()`, etc.) and adds a phased commit pipeline driven by the generic `coordinatePreference()` engine.
 
 <details>
 
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
+  - Basic usage
     - Before and after: cascading layout shifts
     - Coordinate the reflows, defer the rest
-  - Common Patterns
+  - Common patterns
     - Synchronize an external state primitive
     - Preload heavy work before the swap
       - Animation timing: CPU-bound vs I/O-bound preloads
@@ -438,7 +446,7 @@ The `useCoordinated` hook coordinates a piece of state across sibling component 
       - `createSettleGate`
       - `useSettleGate`
     - Additional types
-  - How It Works
+  - How it works
     - Two phases per channel
     - Timing knobs
     - Originator vs receiver flow
@@ -471,26 +479,27 @@ The `useCoordinated` hook coordinates a piece of state across sibling component 
 
 ## Use URL Hash State
 
-The `useUrlHashState` hook provides a simple way to synchronize component state with the URL hash fragment, enabling deep linking, state persistence, and browser navigation support in documentation and demo pages.
+The `useUrlHashState()` hook synchronizes component state with the URL hash fragment.
+It enables deep linking, state persistence, and browser navigation support in documentation and demo pages.
 
 <details>
 
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
-  - Common Patterns
-    - Simple Tab Navigation
-    - Complex State Persistence
-    - Auto-scrolling to Sections
-    - Modal Deep Linking
-  - Advanced Usage
-    - History Management
-    - Demo State Persistence
-    - Hierarchical Navigation
+  - Basic usage
+  - Common patterns
+    - Simple tab navigation
+    - Complex state persistence
+    - Auto-scrolling to sections
+    - Modal deep linking
+  - Advanced usage
+    - History management
+    - Demo state persistence
+    - Hierarchical navigation
   - Types
-  - How It Works
-  - When to Use
+  - How it works
+  - When to use
   - Related
 - Exports:
   - useUrlHashState
@@ -501,7 +510,8 @@ The `useUrlHashState` hook provides a simple way to synchronize component state 
 
 ## Use Local-Storage State
 
-The `useLocalStorageState` hook provides persistent state management using localStorage with cross-tab synchronization, server-side rendering support, and a useState-like API. It's designed for user preferences, demo state, and any data that should persist across browser sessions.
+The `useLocalStorageState` hook provides persistent state management using `localStorage`, with cross-tab synchronization, server-side rendering support, and a `useState()`-like API.
+It's designed for user preferences, demo state, and any data that should persist across browser sessions.
 
 <details>
 
@@ -509,22 +519,22 @@ The `useLocalStorageState` hook provides persistent state management using local
 
 - Sections:
   - Features
-  - Usage Examples
-    - Basic Persistence
-    - Function Updates
-    - Conditional Persistence
-    - Demo Code Editor
-    - User Preferences Panel
-  - How It Works
-    - Server-Side Rendering
-    - Cross-Tab Synchronization
-    - Value Management
-    - Null Key Behavior
-  - Error Handling
+  - Usage examples
+    - Basic persistence
+    - Function updates
+    - Conditional persistence
+    - Demo code editor
+    - User preferences panel
+  - How it works
+    - Server-side rendering
+    - Cross-tab synchronization
+    - Value management
+    - Null key behavior
+  - Error handling
   - Types
-  - Performance Considerations
-  - Browser Support
-  - When to Use
+  - Performance considerations
+  - Browser support
+  - When to use
   - Limitations
   - Related
 - Exports:
@@ -537,7 +547,9 @@ The `useLocalStorageState` hook provides persistent state management using local
 
 ## Use Scroll Anchor
 
-The `useScrollAnchor` hook keeps an anchor element visually fixed in the viewport while a nearby container element changes size. It is most useful when content is being inserted or expanded **above** the element the user is focused on — that's the case where they would otherwise lose their place.
+The `useScrollAnchor()` hook keeps an anchor element visually fixed in the viewport while a nearby container element changes size.
+It is most useful when content is being inserted or expanded **above** the element your users are focused on.
+That's the case where they would otherwise lose their place.
 
 <details>
 
@@ -549,11 +561,11 @@ The `useScrollAnchor` hook keeps an anchor element visually fixed in the viewpor
   - See it in action
     - Comparing browser anchoring with the hook
     - Safari has no native anchoring at all
-  - Basic Usage
+  - Basic usage
   - Anchoring inside a scroll container
   - How it works
   - When to use it
-  - API Reference
+  - API reference
   - Related
 - Exports:
   - useScrollAnchor
@@ -565,24 +577,25 @@ The `useScrollAnchor` hook keeps an anchor element visually fixed in the viewpor
 
 ## Use Copier
 
-The `useCopier` hook provides robust clipboard copy functionality with success state management, error handling, and customizable callbacks. It's designed for code blocks, buttons, and interactive elements that need copy-to-clipboard functionality.
+The `useCopier` hook copies to the clipboard, with success state management, error handling, and customizable callbacks.
+It's designed for code blocks, buttons, and interactive elements that need copy-to-clipboard functionality.
 
 <details>
 
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
-  - Advanced Usage
-    - Dynamic Content
-    - With Error Handling
-    - With Custom Analytics
+  - Basic usage
+  - Advanced usage
+    - Dynamic content
+    - With error handling
+    - With custom analytics
   - Types
-  - How It Works
-  - State Management
-  - Error Handling
-  - When to Use
-  - Browser Support
+  - How it works
+  - State management
+  - Error handling
+  - When to use
+  - Browser support
   - Related
 - Exports:
   - useCopier
@@ -595,7 +608,9 @@ The `useCopier` hook provides robust clipboard copy functionality with success s
 
 ## Use Errors
 
-The `useErrors` hook provides access to error state in an isomorphic error handling system. It implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work seamlessly across server and client boundaries, making it ideal for code highlighting and interactive demos that need robust error handling.
+The `useErrors()` hook provides access to error state in an isomorphic error handling system.
+It implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work across server and client boundaries.
+This makes it ideal for code highlighting and interactive demos that need robust error handling.
 
 <details>
 
@@ -604,28 +619,28 @@ The `useErrors` hook provides access to error state in an isomorphic error handl
 - Sections:
   - Features
   - Types
-  - Usage Examples
-    - Basic Error Display
-    - Isomorphic Error Handler
-    - Conditional Rendering Based on Errors
-    - Custom Error Formatting
-  - How It Works
-    - Props Context Layering Pattern
-    - Isomorphic Design
-    - The Problem This Solves
-    - Architectural Pattern
-    - Implementation Pattern
-    - Multi-Layer Error Flow
-    - Why This Pattern Is Essential
-    - Context Integration
-    - Error Flow
+  - Usage examples
+    - Basic error display
+    - Isomorphic error handler
+    - Conditional rendering based on errors
+    - Custom error formatting
+  - How it works
+    - Props Context Layering pattern
+    - Isomorphic design
+    - The problem this solves
+    - Architectural pattern
+    - Implementation pattern
+    - Multi-layer error flow
+    - Why this pattern is essential
+    - Context integration
+    - Error flow
   - Integration with CodeHighlighter
-  - Error Context Type
-  - Best Practices
-    - 1\. Always Check for Errors
-    - 2\. Provide Meaningful Fallbacks
-    - 3\. Use in Error Boundaries
-  - When to Use
+  - Error context type
+  - Best practices
+    - 1\. Always check for errors
+    - 2\. Provide meaningful fallbacks
+    - 3\. Use in error boundaries
+  - When to use
   - Related
 - Exports:
   - useErrors
@@ -637,7 +652,9 @@ The `useErrors` hook provides access to error state in an isomorphic error handl
 
 ## Use Stream
 
-`useStream` is the **client-loading** layer: it streams a _list_ of chunks in on the client and coordinates their swaps so the page settles as one update. It sits above a single [coordinated-lazy piece](../../components/coordinated-lazy/page.mdx) and is the client-driven sibling of [`abstractCreateStream`](../../factories/abstract-create-stream/page.mdx) (server/build loading). It is the streaming half of the [Coordinated Streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
+`useStream()` is the **client-loading** layer: it streams a _list_ of chunks in on the client and coordinates their swaps, so the page settles as one update.
+It sits above a single [coordinated-lazy piece](../../components/coordinated-lazy/page.mdx) and is the client-driven sibling of [`abstractCreateStream()`](../../factories/abstract-create-stream/page.mdx) (server/build loading).
+It's the streaming half of the [Coordinated streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
 
 <details>
 

@@ -11,26 +11,25 @@ export interface CreateLoadCodeMetaOptions {
 }
 
 /**
- * Default loadServerCodeMeta function that resolves variant paths from demo files.
- * This function is used to load code metadata for demos, specifically resolving paths for variants defined in the demo files.
- * It reads the demo file, parses it to find `createDemo` calls with variants, and resolves the paths for those variants.
- * It returns a Code object mapping variant names to their resolved file URLs.
+ * Resolves variant paths from demo files.
+ * It loads code metadata for demos, resolving the paths of the variants defined in the demo files.
+ * It reads the demo file, parses it to find `createDemo()` calls with variants, and resolves the paths for those variants.
+ * It returns a `Code` object mapping variant names to their resolved file URLs.
  */
 export const loadServerCodeMeta = createLoadServerCodeMeta();
 
 /**
- * Creates a loadCodeMeta function that resolves variant paths from demo files.
+ * Creates a `loadCodeMeta()` function that resolves variant paths from demo files.
  *
- * This factory function creates a LoadCodeMeta implementation that:
- * 1. Parses the demo file to find createDemo calls with variants
- * 2. Resolves all variant entry point paths using resolveVariantPaths
- * 3. Returns a Code object mapping variant names to their resolved file URLs
+ * The returned `LoadCodeMeta` function:
+ * 1. Parses the demo file to find `createDemo()` calls with variants
+ * 2. Resolves all variant entry point paths with `resolveVariantPaths()`
+ * 3. Returns a `Code` object mapping variant names to their resolved file URLs
  *
- * The actual loading, parsing, and transformation of the variants is handled
- * elsewhere by the CodeHighlighter component using loadIsomorphicCodeVariant.
+ * The `CodeHighlighter` component loads, parses, and transforms the variants
+ * with `loadIsomorphicCodeVariant()`.
  *
- * @param options - Configuration options (currently unused)
- * @returns LoadCodeMeta function that takes a URL and returns Promise<Code>
+ * @param options - Configuration options (unused)
  */
 export function createLoadServerCodeMeta(_options: CreateLoadCodeMetaOptions = {}): LoadCodeMeta {
   return async function loadCodeMeta(url: string): Promise<Code> {

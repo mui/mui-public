@@ -1,9 +1,9 @@
 import { toKebabCase } from './toKebabCase';
 
 /**
- * Generates a file slug based on main slug, file name, and variant name
- * All variants except "Default" include the variant name in the hash
- * @param mainSlug - The main component/demo slug
+ * Generates a file slug based on the main slug, file name, and variant name.
+ * All variants except `"Default"` include the variant name in the hash.
+ * @param mainSlug - The main component or demo slug
  * @param fileName - The file name
  * @param variantName - The variant name
  * @returns Generated file slug

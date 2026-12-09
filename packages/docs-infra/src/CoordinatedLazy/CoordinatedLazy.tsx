@@ -7,14 +7,14 @@ import { CoordinatedFallbackContext } from './CoordinatedFallbackContext';
 import { CoordinatedContentContext } from './CoordinatedContentContext';
 
 /**
- * Show `fallback` until `ready` (and the page-coordinated swap conditions) are
- * met, then swap to `content`. The fallback is force-mounted once so its
- * `useCoordinatedFallback` hoist runs even when the content is precomputed; the
- * hoisted data is handed down to `content` via `useCoordinatedContent`.
+ * Shows `fallback` until `ready` and the page-coordinated swap conditions are met, then swaps
+ * to `content`.
+ * The fallback is force-mounted once, so its `useCoordinatedFallback()` hoist runs even when
+ * the content is precomputed.
+ * The hoisted data is handed down to `content` through `useCoordinatedContent()`.
  *
- * Generalizes the state-driven fallback<->content swap from
- * `CodeHighlighterClient`. Advanced consumers that need to fold the hoisted data
- * into their own `ready` computation should use {@link useCoordinatedSwap}
+ * It generalizes the state-driven fallback-to-content swap from `CodeHighlighterClient`.
+ * To fold the hoisted data into your own `ready` computation, use {@link useCoordinatedSwap}
  * directly instead of this component.
  */
 export function CoordinatedLazy(props: CoordinatedLazyProps): React.ReactElement {

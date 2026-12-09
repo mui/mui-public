@@ -2,19 +2,19 @@ import * as React from 'react';
 import type { InputType } from '../../InputType';
 
 export interface ComponentPartState {
-  /** Whether the part is visible */
+  /** Whether the part is visible. */
   visible: boolean;
-  /** Whether the part is expanded */
+  /** Whether the part is expanded. */
   expanded: boolean;
 }
 
 export interface ComponentPartProps {
-  /** The title to display */
+  /** The title to display. */
   title: string;
-  /** Whether the component is disabled */
+  /** Whether the component is disabled. */
   disabled?: boolean;
   input?: InputType;
-  /** Child elements */
+  /** The child elements. */
   children?: React.ReactNode;
 }
 

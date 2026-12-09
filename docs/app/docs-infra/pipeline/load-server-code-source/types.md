@@ -6,7 +6,7 @@
 
 ### createLoadServerCodeSource
 
-Creates a loadSource function that reads a file and extracts its dependencies.
+Creates a `loadSource()` function that reads a file and extracts its dependencies.
 
 **Parameters:**
 
@@ -22,10 +22,10 @@ type ReturnValue = LoadSource;
 
 ### loadServerCodeSource
 
-Default loadServerCodeSource function that reads a file and extracts its dependencies.
-This function is used to load source files for demos, resolving their imports and dependencies.
+Reads a file and extracts its dependencies.
+It loads source files for demos, resolving their imports and dependencies.
 It reads the source file, resolves its imports, and returns the processed source along with any
-additional files and dependencies that were found.
+additional files and dependencies it found.
 
 **Parameters:**
 

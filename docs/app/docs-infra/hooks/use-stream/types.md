@@ -6,18 +6,20 @@
 
 ### streamChunks
 
-Drive any [`StreamSource`](#streamsource) `mode` and yield an accumulating snapshot after
-each chunk lands. Isomorphic: the client (`useStream`) iterates it and
-`setState`s each snapshot for progressive reveal; the server awaits it to
-completion for non-incremental modes.
+Drives any [`StreamSource`](#streamsource) `mode`, and yields an accumulating snapshot after each
+chunk lands.
+It's isomorphic.
+The client (`useStream()`) iterates it and sets each snapshot in state, for progressive
+reveal.
+The server awaits it to completion for non-incremental modes.
 
-- `'data'` - one `load`, one terminal snapshot.
-- `'urls'` - `loadUrls`, then `loadChunk` per URL, one snapshot each; the
-  final URL is the last chunk unless `loadUrls` returned `lastChunk: false`.
-- `'stream'` - runs the generator (which pushes into the array and yields),
-  surfacing a snapshot per yield, then a terminal snapshot on return.
+- `'data'`: one `load`, and one terminal snapshot.
+- `'urls'`: `loadUrls`, then `loadChunk` per URL, with one snapshot each.
+  The final URL is the last chunk, unless `loadUrls` returned `lastChunk: false`.
+- `'stream'`: runs the generator, which pushes into the array and yields.
+  It surfaces a snapshot per yield, then a terminal snapshot on return.
 
-Stops early (without a terminal snapshot) if `signal` aborts.
+It stops early, without a terminal snapshot, if `signal` aborts.
 
 **Parameters:**
 
@@ -35,17 +37,19 @@ type ReturnValue = AsyncGenerator<ChunkSnapshot<P>, void, void>;
 
 ### useStream
 
-Stream a list of chunks on the client and own a `StreamController` that scopes
-their coordination. Render the returned `chunks` as chunk components inside
-the returned `Controller`; each chunk registers its swap with the controller,
-and the list's completion (`markLast`) plus those swaps drive `loading`.
+Streams a list of chunks on the client, and owns a `StreamController` that scopes their
+coordination.
+Render the returned `chunks` as chunk components inside the returned `Controller`.
+Each chunk registers its swap with the controller, and the list's completion (`markLast`)
+plus those swaps drive `loading`.
 
-The controller runs in `streaming` mode, so it stays `loading` until the list
-finishes streaming - at which point the chunks present can settle it.
+The controller runs in `streaming` mode, so it stays `loading` until the list finishes
+streaming.
+The chunks present can then settle it.
 
-`refresh()` (and the opt-in `revalidateOnIdle`) re-stream the list in the
-background and swap the result in atomically when it completes, without a
-loading flash — the current list stays visible the whole time.
+`refresh()`, and the opt-in `revalidateOnIdle`, stream the list again in the background,
+and swap the result in atomically when it completes, without a loading flash.
+The current list stays visible the whole time.
 
 **useStream Parameters:**
 
@@ -61,17 +65,19 @@ type ReturnValue = UseStreamResult<P>;
 
 ### useStreamController
 
-Scope a group of chunks so the page can tell when they have all loaded.
+Scopes a group of chunks, so the page can tell when they have all loaded.
 
-Returns a `Controller` provider to wrap the chunks in - it supplies the
-controller's gate as the ambient gate (via `CoordinatedGateContext`), so
-chunks rendered inside register their swap with it through `CoordinatedLazy`
-without a `gate` prop - and a reactive `loading` flag that stays `true` until
-every registered chunk settles. Completion resolves via the gate's
-**known-count** (`knownCount`) or **last-chunk** (`streaming` + `markLast`)
-signals; with neither, it opens as soon as the chunks present in the initial
-commit all settle. Each chunk also registers with the page-global gate (via
-`CoordinatedLazy`), so a page-wide coordinated commit waits for them too.
+It returns a `Controller` provider to wrap the chunks in, and a reactive `loading` flag
+that stays `true` until every registered chunk settles.
+The provider supplies the controller's gate as the ambient gate, through
+`CoordinatedGateContext`.
+Chunks rendered inside then register their swap with it through `CoordinatedLazy`, without
+a `gate` prop.
+Completion resolves through the gate's **known-count** signal (`knownCount`), or its
+**last-chunk** signal (`streaming` and `markLast`).
+With neither, it opens as soon as the chunks present in the initial commit all settle.
+Each chunk also registers with the page-global gate through `CoordinatedLazy`, so a
+page-wide coordinated commit waits for them too.
 
 **useStreamController Parameters:**
 
@@ -95,24 +101,22 @@ A snapshot emitted by [`streamChunks`](#streamchunks) after each chunk lands.
 type ChunkSnapshot<P> = {
   /** All chunks loaded so far, in order. */
   chunks: P[];
-  /** `true` on the snapshot that completes the stream (last-chunk signal). */
+  /** Whether this snapshot completes the stream (the last-chunk signal). */
   lastChunk: boolean;
 };
 ```
 
 ### StreamSource
 
-Where a chunk's data comes from - a **discriminated union** on `mode`, so
-each strategy is strongly typed with no overloads or runtime return-type
-sniffing:
+Where a chunk's data comes from.
+It's a **discriminated union** on `mode`, so each strategy is strongly typed, with no
+overloads or runtime return-type sniffing:
 
-- `'data'` - load the chunk's data directly (optionally with a quick
-  `initial` value first).
-- `'urls'` - split into per-chunk URLs (`loadUrls`), then load each URL's
-  data (`loadChunk`); supports an initial pass.
-- `'stream'` - push chunks into the passed array over time and `yield` after
-  each, for progressive reveal (the generator's return is the last-chunk
-  signal).
+- `'data'`: loads the chunk's data directly, optionally with a quick `initial` value first.
+- `'urls'`: splits into per-chunk URLs (`loadUrls`), then loads each URL's data
+  (`loadChunk`). It supports an initial pass.
+- `'stream'`: pushes chunks into the passed array over time and calls `yield` after each,
+  for progressive reveal. The generator's return is the last-chunk signal.
 
 ```typescript
 type StreamSource<P = unknown, O = unknown> =
@@ -136,9 +140,10 @@ type StreamSource<P = unknown, O = unknown> =
 
 ### StreamUrlsResult
 
-Result of a `urls`-mode loader: the chunk URLs to load individually, rather
-than the data itself. `lastChunk` marks the final URL for last-chunk
-completion when the total isn't known up front.
+The result of a `urls`-mode loader: the chunk URLs to load individually, rather than the
+data itself.
+`lastChunk` marks the final URL, for last-chunk completion when the total isn't known up
+front.
 
 ```typescript
 type StreamUrlsResult = { chunks: URL[]; lastChunk?: boolean };
@@ -146,77 +151,82 @@ type StreamUrlsResult = { chunks: URL[]; lastChunk?: boolean };
 
 ### UseStreamControllerOptions
 
-Options for `useStreamController`.
+The options of `useStreamController()`.
 
 ```typescript
 type UseStreamControllerOptions = {
   /**
-   * Total number of chunks that will register. The controller stays `loading`
-   * until that many have registered and all have settled - **known-count**
-   * completion. Use when the chunk count is known up front.
+   * The total number of chunks that register (**known-count** completion).
+   * The controller stays `loading` until that many have registered and all have settled.
+   * Use it when the chunk count is known up front.
    */
   knownCount?: number;
   /**
-   * Hold the controller `loading` for an unknown-count stream until `markLast`
-   * is called - **last-chunk** completion. Ignored when `knownCount` is set.
-   * Use for a streaming loader that pushes chunks over time and signals the end
-   * when its generator returns.
+   * Whether to hold the controller `loading` for an unknown-count stream until `markLast` is
+   * called (**last-chunk** completion).
+   * It's ignored when `knownCount` is set.
+   * Use it for a streaming loader that pushes chunks over time and signals the end when its
+   * generator returns.
    */
   streaming?: boolean;
   /**
-   * Coordination channel forwarded to chunks for cross-instance commits (e.g.
-   * a later page-wide change landing together). `null` opts out.
+   * The coordination channel forwarded to chunks for cross-instance commits, for example, a
+   * later page-wide change landing together.
+   * `null` opts out.
    */
   channelKey?: string | null;
-  /** Override the gate's safety timeout (ms). */
+  /** The safety timeout of the gate, in milliseconds, which overrides the default. */
   safetyTimeoutMs?: number;
 };
 ```
 
 ### UseStreamControllerResult
 
-Result of `useStreamController`.
+The result of `useStreamController()`.
 
 ```typescript
 type UseStreamControllerResult = {
   /**
-   * Provider that scopes chunk registration to this controller: it supplies the
-   * controller's gate as the ambient gate, so chunks rendered inside register
-   * their swap with it (via `CoordinatedLazy`) without a `gate` prop.
+   * The provider that scopes chunk registration to this controller.
+   * It supplies the controller's gate as the ambient gate, so chunks rendered inside register
+   * their swap with it, through `CoordinatedLazy`, without a `gate` prop.
    */
   Controller: React.ComponentType<{ children: React.ReactNode }>;
-  /** `true` while any registered chunk is still loading; `false` once all settle. */
+  /** Whether any registered chunk is still loading. It's `false` once all settle. */
   loading: boolean;
-  /** The controller's settle gate (also provided as the ambient gate). */
+  /** The controller's settle gate, also provided as the ambient gate. */
   gate: SettleGate;
-  /** Mark the last chunk as arrived - terminal for a streaming controller. */
+  /** Marks the last chunk as arrived, which ends a streaming controller. */
   markLast: () => void;
-  /** Declare/adjust the total chunk count (known-count completion). */
+  /** Declares or adjusts the total chunk count, for known-count completion. */
   setKnownCount: (count: number) => void;
 };
 ```
 
 ### UseStreamOptions
 
-Options for [`useStream`](#usestream).
+The options of [`useStream`](#usestream).
 
 ```typescript
 type UseStreamOptions<P, O> = {
   /**
-   * The source that produces the chunk list, by `mode`: `urls` resolves the
-   * chunk URLs then loads each, `stream` pushes chunks over time, `data` yields
-   * a single chunk. Streamed snapshots accumulate into `chunks`.
+   * The source that produces the chunk list, by `mode`:
+   * - `urls`: resolves the chunk URLs, then loads each.
+   * - `stream`: pushes chunks over time.
+   * - `data`: yields a single chunk.
+   *
+   * Streamed snapshots accumulate into `chunks`.
    */
   source: StreamSource<P, O>;
-  /** Options passed to the source loaders. */
+  /** The options passed to the source loaders. */
   loaderOptions?: O;
-  /** Coordination channel forwarded to the owned controller. */
+  /** The coordination channel forwarded to the owned controller. */
   channelKey?: string | null;
   /**
-   * Opt into stale-while-revalidate: once the list has finished streaming,
-   * automatically  it once on the first idle
-   * period (via `requestIdleCallback`). Client-only; the current list stays
-   * visible while the background re-stream runs.
+   * Whether to opt into stale-while-revalidate.
+   * Once the list has finished streaming, it's refreshed with
+   * once on the first idle period, through `requestIdleCallback()`.
+   * It's client-only, and the current list stays visible while the background stream runs.
    */
   revalidateOnIdle?: boolean;
 };
@@ -224,24 +234,24 @@ type UseStreamOptions<P, O> = {
 
 ### UseStreamResult
 
-Result of [`useStream`](#usestream).
+The result of [`useStream`](#usestream).
 
 ```typescript
 type UseStreamResult<P> = {
   /** The chunks loaded so far, accumulating as they stream in. */
   chunks: P[];
-  /** Controller provider that scopes the rendered chunks' coordination. */
+  /** The controller provider that scopes the coordination of the rendered chunks. */
   Controller: React.ComponentType<{ children: React.ReactNode }>;
-  /** `true` until the list has finished streaming and every chunk has settled. */
+  /** Whether the list is still streaming, or any chunk hasn't settled yet. */
   loading: boolean;
-  /** `true` once the list has finished streaming (the last chunk arrived). */
+  /** Whether the list has finished streaming, that is, the last chunk arrived. */
   streamComplete: boolean;
-  /** `true` while a background re-stream (revalidation) is in flight; the current list stays. */
+  /** Whether a background stream (revalidation) is in flight. The current list stays meanwhile. */
   revalidating: boolean;
   /**
-   * Re-stream the list in the background and swap the fresh list in atomically
-   * once it completes, keeping the current list visible meanwhile
-   * (stale-while-revalidate). Aborts any prior in-flight refresh.
+   * Streams the list again in the background, and swaps the fresh list in atomically once it
+   * completes, keeping the current list visible meanwhile (stale-while-revalidate).
+   * It aborts any earlier refresh still in flight.
    */
   refresh: () => void;
 };

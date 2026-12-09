@@ -8,15 +8,16 @@ const variantPrefPrefix = '_docs_variant_pref';
 const transformPref = '_docs_transform_pref';
 
 /**
- * Hook for specialized preference management for code demo variants and transformations.
- * Builds on `useLocalStorageState` with intelligent storage key generation, prefix support,
- * and automatic optimization for single-option scenarios.
+ * Manages the preference of a code demo variant or transformation.
+ * It builds on `useLocalStorageState()`, with storage key generation, prefix support, and
+ * automatic optimization when there's a single option.
  *
- * @param type - Type of preference, affects the storage key prefix
- * @param name - Variant/transform name(s). Arrays are sorted and joined to form the storage key.
- *   Single-element arrays disable persistence (no choice to remember).
- * @param initializer - Initial value or function returning initial value
- * @returns A tuple of [preference, setPreference] for reading and updating the preference
+ * @param type - The type of preference, which affects the storage key prefix.
+ * @param name - The variant or transform names.
+ *   Arrays are sorted and joined to form the storage key.
+ *   Single-element arrays disable persistence, because there's no choice to remember.
+ * @param initializer - The initial value, or a function that returns it.
+ * @returns A `[preference, setPreference]` tuple for reading and updating the preference.
  */
 export function usePreference(
   type: 'variant' | 'transform',

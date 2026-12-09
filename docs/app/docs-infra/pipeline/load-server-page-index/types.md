@@ -6,14 +6,14 @@
 
 ### createLoadServerPageIndex
 
-Creates a loadServerPageIndex function with custom options.
+Creates a `loadServerPageIndex()` function with custom options.
 
-This factory function creates a LoadServerPageIndex implementation that:
+The returned `LoadServerPageIndex` function:
 
-1. Reads the markdown file from the provided file path
-2. Returns a cached `SitemapSectionData` when `cacheDir` is set and the markdown is unchanged
-3. Otherwise parses the markdown to extract metadata using markdownToMetadata
-4. Enriches the metadata with prefix and title derived from the file path
+1. Reads the Markdown file from the provided file path
+2. Returns a cached `SitemapSectionData` when `cacheDir` is set and the Markdown is unchanged
+3. Otherwise parses the Markdown to extract metadata with `markdownToMetadata()`
+4. Enriches the metadata with a prefix and title derived from the file path
 5. Pre-populates the cache (when `cacheDir` is set) for the next cold read
 
 **Parameters:**
@@ -24,8 +24,6 @@ This factory function creates a LoadServerPageIndex implementation that:
 
 **Return Value:**
 
-LoadServerPageIndex function that takes a file path and returns Promise\<SitemapSectionData | null>
-
 ```tsx
 type ReturnValue = LoadServerPageIndex;
 ```
@@ -34,11 +32,11 @@ type ReturnValue = LoadServerPageIndex;
 
 Converts parsed page-index metadata into the `SitemapSectionData` read-model.
 
-Derives `prefix` and `title` from the file path (overriding the markdown H1), normalizes the
-index's description, and converts each page with `toSitemapPage`, so the cache (built from
-in-memory metadata) matches a fresh parse of the written markdown.
+Derives `prefix` and `title` from the file path (overriding the Markdown H1), normalizes the
+index's description, and converts each page with `toSitemapPage()`. That way, the cache (built from
+in-memory metadata) matches a fresh parse of the written Markdown.
 
-Shared by `loadServerPageIndex` (read path) and `syncPageIndex` (cache pre-population on write).
+Shared by `loadServerPageIndex()` (read path) and `syncPageIndex()` (cache pre-population on write).
 Normalization is idempotent, so re-applying it on the read path (where descriptions are already
 normalized) is a no-op.
 
@@ -58,8 +56,8 @@ type ReturnValue = SitemapSectionData;
 
 ### extractPrefixAndTitle
 
-Extracts prefix and title from an import path
-for example, "/path/to/app/docs-infra/components/page.mdx" -> { prefix: "/docs-infra/components/", title: "Docs Infra Components" }
+Extracts a prefix and title from an import path,
+for example, `"/path/to/app/docs-infra/components/page.mdx"` → `{ prefix: "/docs-infra/components/", title: "Docs Infra Components" }`.
 
 **Parameters:**
 
@@ -77,8 +75,8 @@ for example, "/path/to/app/docs-infra/components/page.mdx" -> { prefix: "/docs-i
 
 ### loadServerPageIndex
 
-Default loadServerPageIndex function that loads page index data from a markdown file.
-This function uses process.cwd() as the root context for resolving relative paths.
+Loads page index data from a Markdown file.
+It uses `process.cwd()` as the root context for resolving relative paths.
 
 **Parameters:**
 
@@ -94,7 +92,7 @@ type ReturnValue = Promise<SitemapSectionData | null>;
 
 ### LoadServerPageIndex
 
-Function type for loading page index data from a markdown file
+A function that loads page index data from a Markdown file.
 
 **Parameters:**
 
@@ -110,8 +108,8 @@ type ReturnValue = Promise<SitemapSectionData | null>;
 
 ### pathSegmentToTitle
 
-Converts a path segment to a title
-for example, "docs-infra" -> "Docs Infra", "components" -> "Components"
+Converts a path segment to a title,
+for example, `"docs-infra"` → `"Docs Infra"` and `"components"` → `"Components"`.
 
 **Parameters:**
 
@@ -146,7 +144,7 @@ type ReturnValue = string;
 
 ### stripTitleMarkdown
 
-Recursively removes titleMarkdown fields from a heading hierarchy
+Recursively removes `titleMarkdown` fields from a heading hierarchy.
 
 **Parameters:**
 
@@ -164,20 +162,20 @@ type ReturnValue = Record<string, SitemapSection>;
 
 ### CreateLoadServerPageIndexOptions
 
-Options for creating a loadServerPageIndex function
+Options for `createLoadServerPageIndex()`.
 
 ```typescript
 type CreateLoadServerPageIndexOptions = {
   /**
    * The root context directory for resolving relative paths.
-   * Defaults to process.cwd().
+   * Defaults to `process.cwd()`.
    */
   rootContext?: string;
   /**
-   * Directory for the sha256-validated JSON cache of parsed page indexes.
+   * Directory for the SHA-256-validated JSON cache of parsed page indexes.
    *
-   * When set, a read first checks the page-index cache in `cacheDir`; on a hash
-   * match it returns the cached data and skips the markdown parse, and on a miss it
+   * When set, a read first checks the page-index cache in `cacheDir`. On a hash
+   * match, it returns the cached data and skips the Markdown parse. On a miss, it
    * parses, writes the cache, and returns. When unset, no cache is read or written.
    */
   cacheDir?: string;

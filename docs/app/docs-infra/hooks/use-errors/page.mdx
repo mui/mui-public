@@ -1,14 +1,16 @@
 # Use Errors
 
-The `useErrors` hook provides access to error state in an isomorphic error handling system. It implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work seamlessly across server and client boundaries, making it ideal for code highlighting and interactive demos that need robust error handling.
+The `useErrors()` hook provides access to error state in an isomorphic error handling system.
+It implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work across server and client boundaries.
+This makes it ideal for code highlighting and interactive demos that need robust error handling.
 
 ## Features
 
-- **Props Context Layering** - Implements the isomorphic pattern for React Server Components
-- **Context integration** - Accesses errors from `CodeErrorsContext`
-- **Graceful fallbacks** - Handles cases where context is unavailable
-- **Runtime error updates** - Errors can be updated dynamically via context
-- **Simple API** - Automatically merges props and context
+- **Props Context Layering**: Implements the isomorphic pattern for React Server Components
+- **Context integration**: Accesses errors from `CodeErrorsContext`
+- **Graceful fallbacks**: Handles cases where context is unavailable
+- **Runtime error updates**: Errors can be updated dynamically via context
+- **Simple API**: Automatically merges props and context
 
 ## Types
 
@@ -18,9 +20,9 @@ import { TypesUseErrors } from './types';
 
 [See Types](./types.md)
 
-## Usage Examples
+## Usage examples
 
-### Basic Error Display
+### Basic error display
 
 ```tsx
 import { useErrors } from '@mui/internal-docs-infra/useErrors';
@@ -45,7 +47,7 @@ function DemoErrorHandler({ errors: propErrors }: { errors?: Error[] }) {
 }
 ```
 
-### Isomorphic Error Handler
+### Isomorphic error handler
 
 ```tsx
 import { useErrors } from '@mui/internal-docs-infra/useErrors';
@@ -74,7 +76,7 @@ function CodeErrorHandler({ errors }: ErrorHandlerProps) {
 }
 ```
 
-### Conditional Rendering Based on Errors
+### Conditional rendering based on errors
 
 ```tsx
 import { useErrors } from '@mui/internal-docs-infra/useErrors';
@@ -114,7 +116,7 @@ function SafeCodeDemo({
 }
 ```
 
-### Custom Error Formatting
+### Custom error formatting
 
 ```tsx
 import { useErrors } from '@mui/internal-docs-infra/useErrors';
@@ -159,26 +161,26 @@ function FormattedErrorDisplay({ errors: propErrors }: { errors?: Error[] }) {
 }
 ```
 
-## How It Works
+## How it works
 
-### Props Context Layering Pattern
+### Props Context Layering pattern
 
 This hook implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) for React Server Components:
 
-1. **Components render before crossing client boundary**: Error handler components must render on the server before client-side props are available
+1. **Components render before crossing the client boundary**: Error handler components must render on the server before client-side props are available
 2. **Props used first, context layers on top**: Initial server-side errors come via props, client-side updates come via context
 3. **Custom hook merges props and context**: `useErrors({ errors })` automatically handles the precedence logic
-4. **Seamless server/client transition**: Users get consistent error handling regardless of where errors occur
+4. **Server/client transition**: Users get consistent error handling regardless of where errors occur
 
-### Isomorphic Design
+### Isomorphic design
 
 The hook works across server-side and client-side environments:
 
 1. **Server-side rendering**: Errors are passed as props to components during SSR
 2. **Client-side updates**: Errors are provided via `CodeErrorsContext` when processing occurs
-3. **Automatic precedence**: Context errors override props errors, ensuring latest state is shown
+3. **Automatic precedence**: Context errors override props errors, ensuring the latest state is shown
 
-### The Problem This Solves
+### The problem this solves
 
 In isomorphic applications with code highlighting and live demos, errors can occur at different layers:
 
@@ -189,7 +191,7 @@ In isomorphic applications with code highlighting and live demos, errors can occ
 
 **With `useErrors()`:** Both server and client errors are handled uniformly, providing detailed error information regardless of where the error occurred.
 
-### Architectural Pattern
+### Architectural pattern
 
 This follows the Props Context Layering pattern for isomorphic components:
 
@@ -218,7 +220,7 @@ function ServerOnlyErrorHandler({ errors }: { errors?: Error[] }) {
 }
 ```
 
-### Implementation Pattern
+### Implementation pattern
 
 ```tsx
 'use client';
@@ -238,7 +240,7 @@ const ErrorHandler = (props: { errors?: Error[] }) => {
 };
 ```
 
-### Multi-Layer Error Flow
+### Multi-layer error flow
 
 1. **Component renders on server**: May encounter parsing/highlighting errors → passed as props
 2. **Component hydrates on client**: Server errors available via props
@@ -253,16 +255,16 @@ This pattern ensures that users get detailed error information regardless of whe
 - Dynamic code transformation
 - Runtime execution
 
-The hook handles the precedence logic internally, so error handler components simply pass their props and get back the most relevant errors.
+The hook handles the precedence logic internally, so error handler components pass their props and get back the most relevant errors.
 
-### Why This Pattern Is Essential
+### Why this pattern is essential
 
 The Props Context Layering pattern solves critical React Server Component challenges:
 
-1. **Server Component Constraints**: Components must render before crossing client boundaries
-2. **Early Rendering**: Error handlers render before client-side processing provides updated errors
-3. **Async Component Isolation**: Heavy error processing can be client-side only when needed
-4. **Seamless Updates**: Context layers client updates over server-rendered props
+1. **Server Component constraints**: Components must render before crossing client boundaries
+2. **Early rendering**: Error handlers render before client-side processing provides updated errors
+3. **Async component isolation**: Heavy error processing can be client-side only when needed
+4. **Layered updates**: Context layers client updates over server-rendered props
 
 Without this pattern, you'd need separate components for:
 
@@ -273,16 +275,16 @@ Without this pattern, you'd need separate components for:
 
 Instead, `useErrors({ errors })` provides a unified interface that automatically handles:
 
-- **Server rendering**: Uses props.errors when context is unavailable
+- **Server rendering**: Uses `props.errors` when context is unavailable
 - **Client updates**: Context errors override props when processing occurs
 - **Error boundaries**: Consistent error display regardless of error source
 - **Bundle optimization**: Heavy error processing stays client-side only
 
 This ensures consistent error reporting and user experience while respecting React Server Component boundaries.
 
-### Context Integration
+### Context integration
 
-The hook connects to the `CodeErrorsContext` which is provided by components like `CodeHighlighterClient`:
+The hook connects to the `CodeErrorsContext`, which components like `CodeHighlighterClient` provide:
 
 ```tsx
 import { CodeErrorsContext } from '@mui/internal-docs-infra/useErrors/ErrorsContext';
@@ -296,7 +298,7 @@ function ErrorProvider({ children, errors }: { children: React.ReactNode; errors
 }
 ```
 
-### Error Flow
+### Error flow
 
 1. **Initial render**: Errors may be undefined or passed as props
 2. **Error occurrence**: Context is updated with new errors
@@ -329,7 +331,7 @@ function CodeDemoContent() {
 }
 ```
 
-## Error Context Type
+## Error context type
 
 ```typescript
 export interface CodeErrorsContext {
@@ -346,9 +348,9 @@ export function useErrors(props?: { errors?: Error[] }): { errors?: Error[] } {
 }
 ```
 
-## Best Practices
+## Best practices
 
-### 1. Always Check for Errors
+### 1. Always check for errors
 
 ```tsx
 const { errors } = useErrors({ errors: propErrors });
@@ -361,7 +363,7 @@ if (!errors || errors.length === 0) {
 return <ErrorComponent errors={errors} />;
 ```
 
-### 2. Provide Meaningful Fallbacks
+### 2. Provide meaningful fallbacks
 
 ```tsx
 const { errors } = useErrors({ errors: propErrors });
@@ -376,7 +378,7 @@ if (errors && errors.length > 0) {
 }
 ```
 
-### 3. Use in Error Boundaries
+### 3. Use in error boundaries
 
 ```tsx
 class CodeErrorBoundary extends React.Component {
@@ -400,15 +402,15 @@ class CodeErrorBoundary extends React.Component {
 }
 ```
 
-## When to Use
+## When to use
 
-- **Code highlighting components** - Display errors when syntax highlighting fails
-- **Interactive demos** - Show errors from code execution
-- **Dynamic content rendering** - Handle errors in real-time content updates
-- **Isomorphic applications** - Need error handling that works server and client-side
-- **Error boundaries** - Provide context for error display components
+- **Code highlighting components**: Display errors when syntax highlighting fails
+- **Interactive demos**: Show errors from code execution
+- **Dynamic content rendering**: Handle errors in real-time content updates
+- **Isomorphic applications**: Need error handling that works on the server and the client
+- **Error boundaries**: Provide context for error display components
 
 ## Related
 
-- [**Props Context Layering**](../../patterns/props-context-layering/page.mdx) - The architectural pattern this hook implements
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Uses this hook for error display
+- [**Props Context Layering**](../../patterns/props-context-layering/page.mdx): The architectural pattern this hook implements
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Uses this hook for error display

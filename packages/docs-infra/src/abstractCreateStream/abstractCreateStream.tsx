@@ -3,14 +3,16 @@ import { createCoordinatedLazy } from '../CoordinatedLazy/createCoordinatedLazy'
 import type { AbstractCreateStreamOptions, CreateStreamMeta } from './types';
 
 /**
- * Factory-factory for chunked objects, mirroring `abstractCreateDemo`. Binds the
- * chunk config and produces a component that renders the chunk with the build-
- * time `precompute` (from `meta`) injected as its preloaded data - so a
- * precomputed chunk renders directly, and a non-precomputed one falls back to
- * the config's loaders.
+ * Returns a component that renders a chunked object, as a factory factory that mirrors
+ * `abstractCreateDemo()`.
+ * It binds the chunk config, and injects the build-time `precompute` from `meta` as the
+ * chunk's preloaded data.
+ * A precomputed chunk then renders directly, and one that isn't precomputed falls back to the
+ * config's loaders.
  *
- * The `url` is the call-site identity (from `import.meta.url`) used by the
- * build-time loader to inject `precompute`; it is not needed at runtime.
+ * The `url` is the call-site identity, from `import.meta.url`, that the build-time loader
+ * uses to inject `precompute`.
+ * It isn't needed at runtime.
  */
 export function abstractCreateStream<T extends {}, P = unknown, O = unknown>(
   options: AbstractCreateStreamOptions<T, P, O>,
@@ -36,8 +38,8 @@ export function abstractCreateStream<T extends {}, P = unknown, O = unknown>(
 }
 
 /**
- * Bind chunk options once and get a `createStream(url, meta?)` entry
- * point (mirrors `createDemoFactory` -> `createDemo`).
+ * Binds chunk options once and returns a `createStream(url, meta?)` entry point.
+ * It mirrors how `createDemoFactory()` returns `createDemo()`.
  */
 export function createStreamFactory<T extends {}, P = unknown, O = unknown>(
   options: AbstractCreateStreamOptions<T, P, O>,

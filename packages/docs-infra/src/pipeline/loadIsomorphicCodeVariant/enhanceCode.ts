@@ -14,8 +14,8 @@ function isHastRoot(source: unknown): source is HastRoot {
 }
 
 /**
- * Async function to enhance parsed code variants and their extraFiles.
- * Applies sourceEnhancers to HAST nodes, using comments stored in the variant.
+ * Enhances parsed code variants and their `extraFiles` asynchronously.
+ * Applies `sourceEnhancers` to HAST nodes, using comments stored in the variant.
  */
 export async function enhanceCode(code: Code, sourceEnhancers: SourceEnhancers): Promise<Code> {
   if (!sourceEnhancers || sourceEnhancers.length === 0) {

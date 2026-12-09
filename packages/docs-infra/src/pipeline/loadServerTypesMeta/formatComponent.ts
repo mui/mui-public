@@ -26,7 +26,7 @@ import type { OrderingConfig } from '../loadServerTypesText/order';
 export type ComponentTypeMeta = {
   name: string;
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   props: Record<string, FormattedProperty>;
   dataAttributes: Record<string, FormattedEnumMember>;
@@ -41,7 +41,7 @@ export interface FormatComponentOptions {
   constantGroups?: ComponentConstantGroups;
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

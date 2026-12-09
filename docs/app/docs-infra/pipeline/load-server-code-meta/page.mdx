@@ -1,11 +1,13 @@
 # Load Server Code Meta
 
-The `loadServerCodeMeta` utility parses demo files to extract variant information and resolves file paths for code metadata. It reads demo index files, finds `createDemo` factory calls, and builds a `Code` object mapping variant names to their file URLs.
+The `loadServerCodeMeta()` utility parses demo files to extract variant information and resolves file paths for code metadata.
+It reads demo index files, finds `createDemo()` factory calls, and builds a `Code` object that maps variant names to their file URLs.
 
 > [!NOTE]
-> This function is primarily used internally by [`CodeHighlighter`](../../components/code-highlighter/page.mdx) when rendering demos on the server. Most users won't need to call it directly.
+> [`CodeHighlighter`](../../components/code-highlighter/page.mdx) mainly uses this function internally when rendering demos on the server.
+> You usually don't need to call it directly.
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { loadServerCodeMeta } from '@mui/internal-docs-infra/pipeline/loadServerCodeMeta';
@@ -25,9 +27,9 @@ The function:
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Single Variant Demo
+### Single variant demo
 
 For demos with a single component:
 
@@ -43,7 +45,7 @@ const code = await loadServerCodeMeta('file:///app/components/button/demos/basic
 // }
 ```
 
-### Multiple Variants Demo
+### Multiple variants demo
 
 For demos with multiple styling approaches:
 
@@ -63,7 +65,7 @@ const code = await loadServerCodeMeta('file:///app/components/button/demos/style
 // }
 ```
 
-### Named Exports
+### Named exports
 
 When variants use named exports instead of default exports:
 
@@ -93,11 +95,11 @@ const code = await loadServerCodeMeta('file:///app/components/form/demos/validat
 
 ---
 
-## Advanced Usage
+## Advanced usage
 
-### Custom Implementation
+### Custom implementation
 
-Create a custom `loadCodeMeta` function using the factory:
+Create a custom `loadCodeMeta()` function using the factory:
 
 ```ts
 import { createLoadServerCodeMeta } from '@mui/internal-docs-infra/pipeline/loadServerCodeMeta';
@@ -111,9 +113,8 @@ const code = await customLoadCodeMeta('file:///path/to/demo/index.ts');
 
 ### Integration with CodeHighlighter
 
-Using with server-side rendering:
-
-Pass it as the `loadCodeMeta` function — `CodeHighlighter` calls it with the `url` itself, then loads each resolved variant with `loadSource`:
+To use it with server-side rendering, pass it as the `loadCodeMeta` function.
+`CodeHighlighter` calls it with the `url` itself, then loads each resolved variant with `loadSource`:
 
 ```tsx
 import { loadServerCodeMeta } from '@mui/internal-docs-infra/pipeline/loadServerCodeMeta';
@@ -138,40 +139,40 @@ function DemoPage() {
 }
 ```
 
-More commonly, it is wired once into your `createDemo` factory (via [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx)) so every server-loaded demo uses it automatically.
+More commonly, you wire it once into your `createDemo()` factory (through [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx)), so every server-loaded demo uses it automatically.
 
 ---
 
-## How It Works
+## How it works
 
-1. **Read Demo File**: Reads the demo index file from the filesystem using `readFile`
-2. **Parse Factory Call**: Uses [`parseCreateFactoryCall`](../parse-create-factory-call/page.mdx) to find `createDemo()` or `createDemoWithVariants()` calls
-3. **Extract Variants**: Extracts the variants object and any named export mappings
-4. **Resolve Paths**: Uses `resolveVariantPathsWithFs` to convert relative imports to absolute file URLs
-5. **Build Code Object**: Creates the final `Code` object with variant metadata
+1. **Read demo file**: reads the demo index file from the filesystem using `readFile()`
+2. **Parse factory call**: uses [`parseCreateFactoryCall`](../parse-create-factory-call/page.mdx) to find `createDemo()` or `createDemoWithVariants()` calls
+3. **Extract variants**: extracts the variants object and any named export mappings
+4. **Resolve paths**: uses `resolveVariantPathsWithFs()` to convert relative imports to absolute file URLs
+5. **Build code object**: creates the final `Code` object with variant metadata
 
 The function handles:
 
 - Single and multiple variant demos
 - Named exports vs default exports
 - File path resolution with filesystem lookups
-- URL formatting with `file://` protocol
+- URL formatting with the `file://` protocol
 
 If the file contains no `create*` call or no variants, the function returns an empty `Code` object rather than throwing.
 
 ---
 
-## When to Use
+## When to use
 
-- **Server-side rendering** - When rendering `CodeHighlighter` on the server
-- **Build-time processing** - When pre-loading demo metadata during build
-- **Custom demo systems** - When building custom demo infrastructure
+- **Server-side rendering**: when rendering `CodeHighlighter` on the server
+- **Build-time processing**: when preloading demo metadata during the build
+- **Custom demo systems**: when building custom demo infrastructure
 
 **When NOT to use:**
 
-- **Client-side rendering** - Use client-side loaders instead (filesystem access unavailable)
-- **Pre-computed demos** - Use the webpack loader for build-time optimization
-- **Static demos** - Pass code directly to `CodeHighlighter` if you already have it
+- **Client-side rendering**: use client-side loaders instead (filesystem access is unavailable)
+- **Precomputed demos**: use the webpack loader for build-time optimization
+- **Static demos**: pass code directly to `CodeHighlighter` if you already have it
 
 ---
 
@@ -185,10 +186,10 @@ import { TypesLoadServerCodeMeta } from './types';
 
 ## Related
 
-- [`loadIsomorphicCodeVariant`](../load-isomorphic-code-variant/page.mdx) - For loading individual variant metadata
-- [`loadServerCodeSource`](../load-server-code-source/page.mdx) - For loading source code content
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Uses this for server-side code loading
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx) - Build-time alternative
+- [`loadIsomorphicCodeVariant`](../load-isomorphic-code-variant/page.mdx): for loading individual variant metadata
+- [`loadServerCodeSource`](../load-server-code-source/page.mdx): for loading source code content
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): uses this for server-side code loading
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): the build-time alternative
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

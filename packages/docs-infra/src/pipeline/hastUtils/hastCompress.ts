@@ -3,16 +3,16 @@ import { encode } from 'uint8-to-base64';
 import { buildDictionary, computeDictionaryChecksum, CHECKSUM_BYTES } from './hastDictionary';
 
 /**
- * Compress a JSON string using DEFLATE with the shared HAST dictionary.
+ * Compresses a JSON string using DEFLATE with the shared HAST dictionary.
  * Returns a base64-encoded string suitable for embedding in serialized props.
  *
  * When `textContent` is provided, the text is prepended to the static
  * dictionary for better compression of payloads that repeat their own text.
- * A 4-byte checksum is embedded so `decompressHast` can verify the same
+ * A 4-byte checksum is embedded, so `decompressHast()` can verify the same
  * `textContent` was supplied.
  *
  * When `textContent` is omitted, only the static dictionary is used and no
- * checksum is embedded (opt-out / backward-compatible path).
+ * checksum is embedded (the opt-out path).
  */
 export function compressHast(json: string, textContent?: string): string {
   const dictionary = buildDictionary(textContent);
@@ -30,10 +30,10 @@ export function compressHast(json: string, textContent?: string): string {
 }
 
 /**
- * Compress a string asynchronously using DEFLATE with the shared HAST
+ * Compresses a string asynchronously using DEFLATE with the shared HAST
  * dictionary. Returns a base64-encoded string.
  *
- * See `compressHast` for `textContent` semantics.
+ * For the `textContent` semantics, see `compressHast()`.
  */
 export function compressHastAsync(input: string, textContent?: string): Promise<string> {
   const dictionary = buildDictionary(textContent);

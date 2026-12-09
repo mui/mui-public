@@ -6,11 +6,11 @@
 
 ### useUrlHashState
 
-Hook for managing URL hash state with SSR support
+Manages the URL hash as state, with support for server-side rendering.
 
 **useUrlHashState Return Value:**
 
-A tuple of \[hash, setHash] where hash is the current URL hash (without '#') and setHash updates it
+A tuple of `[hash, setHash]`: `hash` is the current URL hash without the `#`, and `setHash()` updates it.
 
 ```tsx
 type ReturnValue = [string | null, (value: string | null, replace?: boolean) => void];

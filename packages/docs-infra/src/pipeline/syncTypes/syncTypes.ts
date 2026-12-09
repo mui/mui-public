@@ -29,31 +29,31 @@ import { saveFileCache } from '../cacheUtils';
 const functionName = 'Sync Types';
 
 export interface SyncTypesOptions {
-  /** Absolute path to the types.md file to generate */
+  /** Absolute path to the `types.md` file to generate */
   typesMarkdownPath: string;
   /** Root context directory (workspace root) */
   rootContext: string;
   /**
    * Map of variant name to file path (relative or package path).
-   * For single component: `{ Default: './Component' }`
-   * For multiple: `{ CssModules: './css-modules/Component', Tailwind: './tailwind/Component' }`
+   * For a single component: `{ Default: './Component' }`
+   * For multiple components: `{ CssModules: './css-modules/Component', Tailwind: './tailwind/Component' }`
    */
   variants?: Record<string, string>;
   /**
-   * When true, resolves library paths to their source files for watching.
+   * When `true`, resolves library paths to their source files for watching.
    * Useful during development to watch the original source rather than built files.
    */
   watchSourceDirectly?: boolean;
   /** Options for formatting types in tables */
   formattingOptions?: FormatInlineTypeOptions;
-  /** Enable performance logging */
+  /** Whether to log performance */
   performanceLogging?: boolean;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, will call syncPageIndex to update the parent directory's page.mdx
-   * with props, dataAttributes, and cssVariables extracted from the component types.
+   * When provided, `syncTypes()` calls `syncPageIndex()` to update the parent directory's `page.mdx`
+   * with the props, `dataAttributes`, and `cssVariables` extracted from the component types.
    *
-   * These options are passed through to syncPageIndex.
+   * These options are passed through to `syncPageIndex()`.
    */
   updateParentIndex?: SyncPageIndexBaseOptions & {
     /**
@@ -67,10 +67,10 @@ export interface SyncTypesOptions {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
+   * When not provided, all qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior for most projects.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    *
    * @example undefined // Collect all qualifying external types (recommended)
    * @example '^(Orientation|Alignment|Side)$' // Only include specific types
@@ -89,10 +89,10 @@ export interface SyncTypesOptions {
    */
   inheritedExternalProps?: InheritedExternalPropsConfig;
   /**
-   * Directory for the sha256-validated JSON cache of the types pipeline. When set, after
-   * writing types.md syncTypes pre-populates `{cacheDir}/types-text/{route}.json` with the
-   * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText` read.
-   * @default undefined (disabled)
+   * Directory for the SHA-256-validated JSON cache of the types pipeline. When set, after
+   * writing `types.md`, `syncTypes()` pre-populates `{cacheDir}/types-text/{route}.json` with the
+   * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText()` read.
+   * When `undefined`, the cache is disabled.
    */
   cacheDir?: string;
 }
@@ -261,13 +261,13 @@ function buildPageMetadataFromTypes(
 }
 
 /**
- * Syncs types for a component/hook/function.
- * - Loads and formats types via loadServerTypesMeta
- * - Generates markdown documentation
- * - Writes markdown to disk
- * - Updates parent index page (if configured)
+ * Syncs types for a component, hook, or function.
+ * - Loads and formats types with `loadServerTypesMeta()`
+ * - Generates Markdown documentation
+ * - Writes the Markdown to disk
+ * - Updates the parent index page (if configured)
  *
- * This is separated from the webpack loader to allow reuse in other contexts.
+ * It's separate from the webpack loader, so you can reuse it in other contexts.
  */
 export async function syncTypes(options: SyncTypesOptions): Promise<TypesSourceData> {
   const { typesMarkdownPath, rootContext, updateParentIndex, cacheDir } = options;

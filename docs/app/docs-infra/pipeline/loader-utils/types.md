@@ -34,13 +34,13 @@ type ReturnValue = Record<string, true>;
 
 ### extractNameAndSlugFromUrl
 
-Extracts and formats a name and slug from a URL path
+Extracts and formats a name and slug from a URL path.
 
 **Parameters:**
 
-| Parameter | Type     | Default | Description                                                  |
-| :-------- | :------- | :------ | :----------------------------------------------------------- |
-| url       | `string` | -       | The URL to extract from (can be file:// URL or regular path) |
+| Parameter | Type     | Default | Description                                                 |
+| :-------- | :------- | :------ | :---------------------------------------------------------- |
+| url       | `string` | -       | The URL to extract from (a `file://` URL or a regular path) |
 
 **Return Value:**
 
@@ -53,28 +53,28 @@ Object containing the formatted name and slug
 
 ### fileUrlToPortablePath
 
-Converts a file:// URL to a portable path format that can be used with path-module (POSIX-only).
+Converts a `file://` URL to a portable path format that can be used with `path-module` (POSIX-only).
 
-This function is designed to work with isomorphic code that uses path-module,
-which only supports POSIX paths. The key insight is that by stripping the `file://`
-prefix and normalizing backslashes to forward slashes, we get a path that:
+It's designed to work with isomorphic code that uses `path-module`,
+which only supports POSIX paths. Stripping the `file://` prefix and
+normalizing backslashes to forward slashes gives a path that:
 
-- On Unix: `/home/user/file.ts` - works directly with path-module
-- On Windows: `/C:/Users/file.ts` - also works with path-module because it starts with `/`
+- On Unix: `/home/user/file.ts` works directly with `path-module`
+- On Windows: `/C:/Users/file.ts` also works with `path-module` because it starts with `/`
 
-The resulting path is NOT a valid filesystem path on Windows, but it's a valid
-POSIX-style path for path manipulation. Use `fileURLToPath` from the `url` module
-when you need to access the actual filesystem.
+The resulting path isn't a valid filesystem path on Windows, but it's a valid
+POSIX-style path for path manipulation. To access the actual filesystem,
+use `fileURLToPath()` from the `url` module.
 
 **Parameters:**
 
-| Parameter | Type     | Default | Description                                           |
-| :-------- | :------- | :------ | :---------------------------------------------------- |
-| fileUrl   | `string` | -       | A file:// URL or absolute path (with forward slashes) |
+| Parameter | Type     | Default | Description                                             |
+| :-------- | :------- | :------ | :------------------------------------------------------ |
+| fileUrl   | `string` | -       | A `file://` URL or absolute path (with forward slashes) |
 
 **Return Value:**
 
-A portable path starting with `/` that works with path-module
+A portable path starting with `/` that works with `path-module`
 
 ```tsx
 type ReturnValue = string;
@@ -82,16 +82,16 @@ type ReturnValue = string;
 
 ### generateFileSlug
 
-Generates a file slug based on main slug, file name, and variant name
-All variants except "Default" include the variant name in the hash
+Generates a file slug based on the main slug, file name, and variant name.
+All variants except `"Default"` include the variant name in the hash.
 
 **Parameters:**
 
-| Parameter   | Type     | Default | Description                  |
-| :---------- | :------- | :------ | :--------------------------- |
-| mainSlug    | `string` | -       | The main component/demo slug |
-| fileName    | `string` | -       | The file name                |
-| variantName | `string` | -       | The variant name             |
+| Parameter   | Type     | Default | Description                     |
+| :---------- | :------- | :------ | :------------------------------ |
+| mainSlug    | `string` | -       | The main component or demo slug |
+| fileName    | `string` | -       | The file name                   |
+| variantName | `string` | -       | The variant name                |
 
 **Return Value:**
 
@@ -104,8 +104,8 @@ type ReturnValue = string;
 ### getFileNameFromUrl
 
 Extracts the filename and extension from a URL or file path.
-This function is isomorphic and works in both Node.js and browser environments.
-It properly handles compound extensions like .module.css, .d.ts, .test.js, etc.
+It's isomorphic and works in both Node.js and browser environments.
+It handles compound extensions like `.module.css`, `.d.ts`, `.test.js`, etc.
 
 **Parameters:**
 
@@ -128,13 +128,13 @@ Gets the language name from a file extension.
 
 **Parameters:**
 
-| Parameter | Type     | Default | Description                                      |
-| :-------- | :------- | :------ | :----------------------------------------------- |
-| extension | `string` | -       | The file extension (for example, '.tsx', '.css') |
+| Parameter | Type     | Default | Description                                          |
+| :-------- | :------- | :------ | :--------------------------------------------------- |
+| extension | `string` | -       | The file extension (for example, `'.tsx'`, `'.css'`) |
 
 **Return Value:**
 
-The language name or undefined if not recognized
+The language name, or `undefined` if it isn't recognized
 
 ```tsx
 type ReturnValue = string | undefined;
@@ -142,7 +142,7 @@ type ReturnValue = string | undefined;
 
 ### isJavaScriptModule
 
-Checks if a file path or import path represents a JavaScript/TypeScript module
+Checks if a file path or import path represents a JavaScript or TypeScript module.
 
 **Parameters:**
 
@@ -152,7 +152,7 @@ Checks if a file path or import path represents a JavaScript/TypeScript module
 
 **Return Value:**
 
-true if it's a JavaScript or TypeScript module, false otherwise
+`true` if it's a JavaScript or TypeScript module, `false` otherwise
 
 ```tsx
 type ReturnValue = boolean;
@@ -160,13 +160,13 @@ type ReturnValue = boolean;
 
 ### isRouteGroup
 
-Whether a single path segment is a Next.js route group: a directory name wrapped in
+Checks whether a single path segment is a Next.js route group: a directory name wrapped in
 parentheses (for example, `(overview)`). Route groups organize files without appearing in the public
 URL. This is the one shared definition used by page grouping, parent-index resolution, and
 path-to-URL resolution.
 
-Because it tests a whole segment, a segment that merely contains parentheses (for example,
-`(draft)notes`) is not a route group and is kept.
+Because it tests a whole segment, a segment that only contains parentheses (for example,
+`(draft)notes`) isn't a route group and is kept.
 
 **Parameters:**
 
@@ -183,7 +183,7 @@ type ReturnValue = boolean;
 ### normalizeLanguage
 
 Normalizes a language name to its canonical form.
-This handles aliases like `'js'` -> `'javascript'`, `'ts'` -> `'typescript'`.
+It handles aliases like `'js'` → `'javascript'` and `'ts'` → `'typescript'`.
 
 **Parameters:**
 
@@ -201,26 +201,26 @@ type ReturnValue = string;
 
 ### parseImportsAndComments
 
-Parse import and export-from statements from JavaScript/TypeScript/CSS code.
+Parses import and export-from statements from JavaScript, TypeScript, and CSS code.
 
-This function analyzes source code to extract all import and export-from statements,
+It analyzes source code to extract all import and export-from statements,
 categorizing them as either relative imports (local files) or external imports (packages).
 It supports JavaScript, TypeScript, CSS, and MDX files.
 
-Comment processing (stripping/collecting) is performed during import parsing
-for efficiency. Since we must already parse the entire file character-by-character
+Comment processing (stripping and collecting) is performed during import parsing
+for efficiency. The parser already reads the entire file character by character
 to correctly identify imports while avoiding false positives in strings, comments,
-and template literals, it's most efficient to handle comment processing in this
+and template literals, so it handles comment processing in this
 same pass rather than requiring separate parsing steps.
 
-The function accepts file:// URLs, http(s):// URLs, or file paths. File URLs
+It accepts `file://` URLs, `http(s)://` URLs, or file paths. File URLs
 and OS paths are normalized to a portable POSIX-style path internally and
-resolved via `path.resolve`. http(s):// URLs are preserved verbatim and
-relative imports are resolved via WHATWG `URL`, which means demos can be
+resolved with `path.resolve()`. `http(s)://` URLs are preserved verbatim, and
+relative imports are resolved with the WHATWG `URL`, so demos can be
 parsed straight out of remote sources without first being mapped onto a
 placeholder `file://` URL.
 
-Parsing is fully synchronous — no I/O, no `await`.
+Parsing is fully synchronous: no I/O, no `await`.
 
 **Parameters:**
 
@@ -240,10 +240,10 @@ type ReturnValue = ImportsAndComments;
 
 ### portablePathToFileUrl
 
-Converts a portable path back to a file:// URL.
+Converts a portable path back to a `file://` URL.
 
-This is the inverse of `fileUrlToPortablePath`. It takes a portable path
-(which always starts with `/`) and converts it back to a proper file:// URL.
+It's the inverse of `fileUrlToPortablePath()`. It takes a portable path
+(which always starts with `/`) and converts it back to a proper `file://` URL.
 
 **Parameters:**
 
@@ -253,7 +253,7 @@ This is the inverse of `fileUrlToPortablePath`. It takes a portable path
 
 **Return Value:**
 
-A file:// URL
+A `file://` URL
 
 ```tsx
 type ReturnValue = string;
@@ -262,21 +262,21 @@ type ReturnValue = string;
 ### processRelativeImports
 
 Processes imports based on the specified storage mode, automatically handling
-source rewriting when needed (for example, for 'flat' mode). Works for both JavaScript and simple file types.
+source rewriting when needed (for example, for the `'flat'` mode). Works for both JavaScript and simple file types.
 
 **Parameters:**
 
-| Parameter         | Type                                                                                               | Default | Description                                                                     |
-| :---------------- | :------------------------------------------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------ |
-| source            | `string`                                                                                           | -       | The original source code                                                        |
-| importResult      | `Record<string, { url: string; names: string[]; positions?: ({ start: number; end: number })[] }>` | -       | The result from parseImports                                                    |
-| storeAt           | `StoreAtMode`                                                                                      | -       | How to process the imports                                                      |
-| isJsFile?         | `boolean`                                                                                          | -       | Whether this is a JavaScript file (false = basic processing for CSS/JSON/etc.)  |
-| resolvedPathsMap? | `Map<string, string>`                                                                              | -       | Map from import paths to resolved file paths (only needed for JavaScript files) |
+| Parameter         | Type                                                                                               | Default | Description                                                                            |
+| :---------------- | :------------------------------------------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------- |
+| source            | `string`                                                                                           | -       | The original source code                                                               |
+| importResult      | `Record<string, { url: string; names: string[]; positions?: ({ start: number; end: number })[] }>` | -       | The result from `parseImports()`                                                       |
+| storeAt           | `StoreAtMode`                                                                                      | -       | How to process the imports                                                             |
+| isJsFile?         | `boolean`                                                                                          | -       | Whether this is a JavaScript file (`false` means basic processing for CSS, JSON, etc.) |
+| resolvedPathsMap? | `Map<string, string>`                                                                              | -       | Map from import paths to resolved file paths (only needed for JavaScript files)        |
 
 **Return Value:**
 
-Object with processed source and extraFiles mapping
+Object with the processed source and the `extraFiles` mapping
 
 ```tsx
 type ReturnValue = ProcessImportsResult;
@@ -285,7 +285,7 @@ type ReturnValue = ProcessImportsResult;
 ### removeImports
 
 Removes entire import statements for the specified import paths.
-This removes the full import line, not just the path.
+It removes the full import line, not only the path.
 
 **Parameters:**
 
@@ -305,21 +305,21 @@ type ReturnValue = string;
 
 ### resolveImportResult
 
-Resolves import result by separating JavaScript modules from static assets,
-only resolving JavaScript modules and returning a combined map.
-This function uses the new type-aware resolveModulePath function internally.
+Resolves an import result by separating JavaScript modules from static assets,
+resolving only the JavaScript modules, and returning a combined map.
+It uses the type-aware `resolveModulePath()` function internally.
 
 **Parameters:**
 
-| Parameter     | Type                                                                                                                       | Default | Description                                         |
-| :------------ | :------------------------------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------- |
-| importResult  | `Record<string, { url: string; names: string[]; includeTypeDefs?: true; positions?: ({ start: number; end: number })[] }>` | -       | The result from parseImports containing all imports |
-| readDirectory | `DirectoryReader`                                                                                                          | -       | Function to read directory contents                 |
-| options?      | `ResolveModulePathOptions`                                                                                                 | -       | Configuration options for module resolution         |
+| Parameter     | Type                                                                                                                       | Default | Description                                             |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------- | :------ | :------------------------------------------------------ |
+| importResult  | `Record<string, { url: string; names: string[]; includeTypeDefs?: true; positions?: ({ start: number; end: number })[] }>` | -       | The result from `parseImports()` containing all imports |
+| readDirectory | `DirectoryReader`                                                                                                          | -       | Function to read directory contents                     |
+| options?      | `ResolveModulePathOptions`                                                                                                 | -       | Configuration options for module resolution             |
 
 **Return Value:**
 
-Promise\<Map\<string, string>> - Map from import path to resolved file path
+A map from import path to resolved file path
 
 ```tsx
 type ReturnValue = Promise<Map<string, string>>;
@@ -328,26 +328,26 @@ type ReturnValue = Promise<Map<string, string>>;
 ### resolveModulePath
 
 Resolves a module path by reading directory contents to find matching files.
-This is more efficient than checking each file individually with stat calls.
+It's more efficient than checking each file individually with `stat` calls.
 
 Given a path like `file:///Code/mui-public/packages/docs-infra/docs/app/components/code-highlighter/demos/code/BasicCode`,
-this function will try to find the actual file by checking for:
+it tries to find the actual file by checking for:
 
 - `BasicCode.ts`, `BasicCode.tsx`, `BasicCode.js`, `BasicCode.jsx`
 - `BasicCode/index.ts`, `BasicCode/index.tsx`, `BasicCode/index.js`, `BasicCode/index.jsx`
 
 **Parameters:**
 
-| Parameter        | Type                       | Default | Description                                                                           |
-| :--------------- | :------------------------- | :------ | :------------------------------------------------------------------------------------ |
-| moduleUrl        | `string`                   | -       | The module URL to resolve (file:// URL or portable path, without file extension)      |
-| readDirectory    | `DirectoryReader`          | -       | Function to read directory contents                                                   |
-| options?         | `ResolveModulePathOptions` | -       | Configuration options                                                                 |
-| includeTypeDefs? | `boolean`                  | -       | If true, returns both import and typeImport paths with different extension priorities |
+| Parameter        | Type                       | Default | Description                                                                                 |
+| :--------------- | :------------------------- | :------ | :------------------------------------------------------------------------------------------ |
+| moduleUrl        | `string`                   | -       | The module URL to resolve (a `file://` URL or portable path, without file extension)        |
+| readDirectory    | `DirectoryReader`          | -       | Function to read directory contents                                                         |
+| options?         | `ResolveModulePathOptions` | -       | Configuration options                                                                       |
+| includeTypeDefs? | `boolean`                  | -       | If `true`, returns both `import` and `typeImport` paths with different extension priorities |
 
 **Return Value:**
 
-Promise\<string | TypeAwareResolveResult> - The resolved file:// URL(s)
+The resolved `file://` URL or URLs
 
 ```tsx
 type ReturnValue = Promise<string | TypeAwareResolveResult>;
@@ -368,7 +368,7 @@ and performing batch directory lookups.
 
 **Return Value:**
 
-Promise\<Map\<string, string>> - Map from input path to resolved file path
+A map from input path to resolved file path
 
 ```tsx
 type ReturnValue = Promise<Map<string, string>>;
@@ -377,7 +377,7 @@ type ReturnValue = Promise<Map<string, string>>;
 ### resolveVariantPaths
 
 Resolves variant paths from a variants object mapping variant names to their file paths.
-This function extracts the paths, resolves them using resolveModulePaths, and returns
+It extracts the paths, resolves them with `resolveModulePaths()`, and returns
 a map from variant name to resolved file URL.
 
 **Parameters:**
@@ -390,7 +390,7 @@ a map from variant name to resolved file URL.
 
 **Return Value:**
 
-Promise\<Map\<string, string>> - Map from variant name to resolved file URL
+A map from variant name to resolved file URL
 
 ```tsx
 type ReturnValue = Promise<Map<string, string>>;
@@ -398,9 +398,9 @@ type ReturnValue = Promise<Map<string, string>>;
 
 ### rewriteImports
 
-Efficiently rewrites import paths using position data.
-This avoids regex parsing and uses precise position information for replacement.
-Works for both JavaScript/TypeScript and CSS imports.
+Rewrites import paths using position data.
+It avoids regex parsing and uses precise position information for replacement.
+Works for both JavaScript or TypeScript and CSS imports.
 
 **Parameters:**
 
@@ -420,8 +420,8 @@ type ReturnValue = string;
 
 ### rewriteImportsToNull
 
-Converts import statements to const declarations set to null.
-This preserves variable names while removing the actual imports.
+Converts import statements to `const` declarations set to `null`.
+It preserves variable names while removing the actual imports.
 Useful when precomputing data that makes the imports unnecessary.
 
 **Parameters:**
@@ -442,8 +442,8 @@ type ReturnValue = string;
 
 ### routeGroupName
 
-The name inside a route-group segment (for example, `(overview)` -> `overview`), or `undefined` when the
-segment is not a whole route group. Uses the same whole-segment rule as [`isRouteGroup`](#isroutegroup), so
+Returns the name inside a route-group segment (for example, `(overview)` → `overview`), or `undefined` when the
+segment isn't a whole route group. Uses the same whole-segment rule as [`isRouteGroup`](#isroutegroup), so
 callers get one definition of the parenthesis convention instead of re-deriving it. Useful for
 mapping a route group back to a section (for example, resolving a section's default landing page).
 
@@ -461,9 +461,9 @@ type ReturnValue = string | undefined;
 
 ### stripRouteGroupSegments
 
-Removes whole Next.js route-group segments (`(group)`) from a `/`-separated path or URL, since
-they do not appear in the public URL, keeping every other segment intact. It splits on `/` and
-filters whole segments with [`isRouteGroup`](#isroutegroup), so a folder that merely contains parentheses
+Removes whole Next.js route-group segments (`(group)`) from a `/`-separated path or URL, because
+they don't appear in the public URL, and keeps every other segment intact. It splits on `/` and
+filters whole segments with [`isRouteGroup`](#isroutegroup), so a folder that only contains parentheses
 (for example, `(draft)notes`) stays in the path. This is the one whole-segment rule the grouped index,
 rendered links, and search URL resolution all share.
 
@@ -489,7 +489,7 @@ type DirectoryEntry = { name: string; isFile: boolean; isDirectory: boolean };
 
 ### ExternalImport
 
-Represents an import from an external package (node_modules).
+Represents an import from an external package (`node_modules`).
 
 ```typescript
 type ExternalImport = {
@@ -518,9 +518,9 @@ Represents a single import name with its properties.
 type ImportName = {
   /** The imported name or identifier */
   name: string;
-  /** The alias used when importing (e.g., 'as newName') */
+  /** The alias used when importing (for example, `as newName`) */
   alias?: string;
-  /** The type of import: default, named, or namespace (*) */
+  /** The type of import: default, named, or namespace (`*`) */
   type: 'default' | 'named' | 'namespace';
   /** Whether this is a TypeScript type-only import */
   isType?: boolean;
@@ -563,7 +563,7 @@ type ImportsAndComments = {
 
 ### JAVASCRIPT_MODULE_EXTENSIONS
 
-Default file extensions for JavaScript/TypeScript modules that can be resolved
+Default file extensions of the JavaScript and TypeScript modules that can be resolved.
 
 ```typescript
 type JAVASCRIPT_MODULE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'];
@@ -572,7 +572,7 @@ type JAVASCRIPT_MODULE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.t
 ### languageAliasMap
 
 Maps language aliases to canonical language names.
-Used to normalize short language names (for example, from className like 'language-js')
+Used to normalize short language names (for example, from a `className` like `'language-js'`)
 to their full names.
 
 ```typescript
@@ -596,11 +596,11 @@ type ProcessImportsResult = { processedSource: string; extraFiles: Record<string
 
 ### RelativeImport
 
-Represents an import from a relative path (starts with ./ or ../).
+Represents an import from a relative path (starts with `./` or `../`).
 
 ```typescript
 type RelativeImport = {
-  /** The resolved absolute URL to the imported file (file:// URL) */
+  /** The resolved absolute URL to the imported file (a `file://` URL) */
   url: string;
   /** Array of imported names from this module */
   names: ImportName[];
@@ -617,7 +617,7 @@ type RelativeImport = {
 type ResolveModulePathOptions = {
   /**
    * Array of file extensions to try when resolving modules.
-   * Default: ['.ts', '.tsx', '.js', '.jsx']
+   * @default ['.ts', '.tsx', '.js', '.jsx']
    */
   extensions?: string[];
 };
@@ -631,7 +631,7 @@ type StoreAtMode = 'canonical' | 'import' | 'flat';
 
 ### TYPE_IMPORT_EXTENSIONS
 
-Extension priority for type-only imports - prioritize .d.ts first
+Extension priority for type-only imports, with `.d.ts` first.
 
 ```typescript
 type TYPE_IMPORT_EXTENSIONS = ['.d.ts', '.ts', '.tsx', '.js', '.jsx', '.mdx'];
@@ -645,7 +645,7 @@ type TypeAwareResolveResult = { import: string; typeImport?: string };
 
 ### VALUE_IMPORT_EXTENSIONS
 
-Extension priority for value imports - standard priority with .d.ts last
+Extension priority for value imports: the standard priority, with `.d.ts` last.
 
 ```typescript
 type VALUE_IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'];

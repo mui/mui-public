@@ -13,16 +13,19 @@ import * as Errors from './errors';
 const DEBUG = false; // Set to true for debugging purposes
 
 /**
- * Isomorphic entry for a code block. Validates and normalizes props, then maps them
- * onto the generic {@link CodeHighlighterChunk} (a `createCoordinatedLazy` chunk):
- * the decision inputs (`controlled`/`isInitial`/`forceClient`) computed by
- * {@link buildCodeHighlighterChunkProps} route between rendering the client directly
- * (precomputed content), dynamically importing the server `Loader` (load all
- * variants), or the server `InitialLoader` (load a quick initial first). When a
- * `ContentLoading` and an initial paint are available, the loading fallback +
- * compressed residual are prepared up front via {@link prepareInitialSource}.
+ * Renders a code block on the server or the client.
+ * It validates and normalizes props, then maps them onto the generic
+ * {@link CodeHighlighterChunk}, a `createCoordinatedLazy()` chunk.
+ * The decision inputs (`controlled`, `isInitial`, and `forceClient`) computed by
+ * {@link buildCodeHighlighterChunkProps} choose one of three paths:
+ * - render the client directly, for precomputed content;
+ * - dynamically import the server `Loader`, which loads all variants;
+ * - dynamically import the server `InitialLoader`, which loads a quick initial variant first.
  *
- * The heavy load/parse pipeline lives behind the dynamically-imported loaders, so it
+ * When a `ContentLoading` and an initial paint are available, the loading fallback and the
+ * compressed residual are prepared up front through {@link prepareInitialSource}.
+ *
+ * The heavy load and parse pipeline lives behind the dynamically imported loaders, so it
  * never reaches the path that renders precomputed content.
  */
 export function CodeHighlighter<T extends {}>(props: CodeHighlighterProps<T>): React.ReactElement {

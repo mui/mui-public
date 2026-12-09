@@ -1,8 +1,9 @@
 # Use URL Hash State
 
-The `useUrlHashState` hook provides a simple way to synchronize component state with the URL hash fragment, enabling deep linking, state persistence, and browser navigation support in documentation and demo pages.
+The `useUrlHashState()` hook synchronizes component state with the URL hash fragment.
+It enables deep linking, state persistence, and browser navigation support in documentation and demo pages.
 
-## Basic Usage
+## Basic usage
 
 import { DemoUseUrlHashStateTabNavigation } from './demos/tab-navigation';
 
@@ -16,9 +17,9 @@ The hook synchronizes state with the URL hash, enabling shareable links and brow
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Simple Tab Navigation
+### Simple tab navigation
 
 Simple tab navigation with URL synchronization.
 
@@ -45,7 +46,7 @@ function NavigationExample() {
 }
 ```
 
-### Complex State Persistence
+### Complex state persistence
 
 Store complex state as JSON in the URL hash.
 
@@ -79,9 +80,9 @@ function DemoPage() {
 }
 ```
 
-### Auto-scrolling to Sections
+### Auto-scrolling to sections
 
-Automatically scroll to sections when hash changes.
+Automatically scroll to sections when the hash changes.
 
 ```tsx
 import { useUrlHashState } from '@mui/internal-docs-infra/useUrlHashState';
@@ -111,7 +112,7 @@ function SectionNavigator() {
 }
 ```
 
-### Modal Deep Linking
+### Modal deep linking
 
 Enable deep links to modals or overlays.
 
@@ -139,9 +140,9 @@ function ModalExample() {
 
 ---
 
-## Advanced Usage
+## Advanced usage
 
-### History Management
+### History management
 
 Control whether to add entries to browser history.
 
@@ -176,7 +177,7 @@ function DocumentationPage() {
 }
 ```
 
-### Demo State Persistence
+### Demo state persistence
 
 ```tsx
 function DemoPage() {
@@ -206,7 +207,7 @@ function DemoPage() {
 }
 ```
 
-### Hierarchical Navigation
+### Hierarchical navigation
 
 Use the [fragment delimiter convention](../../conventions/fragment-delimiters/page.mdx) for structured navigation.
 
@@ -294,35 +295,35 @@ import { TypesUseUrlHashState } from './types';
 
 ---
 
-## How It Works
+## How it works
 
-The hook uses `useSyncExternalStore` for synchronization:
+The hook uses `useSyncExternalStore()` for synchronization:
 
-1. **Initial Reading**: Reads the current hash from `window.location.hash` on mount
-2. **Change Detection**: Listens to `hashchange` events for browser navigation
-3. **URL Updates**: Uses `history.replaceState()` or `history.pushState()` to update URL
-4. **SSR Safety**: Returns `null` and skips URL operations on the server
-5. **Hash Parsing**: Automatically removes the '#' prefix from hash values
+1. **Initial reading**: reads the current hash from `window.location.hash` on mount
+2. **Change detection**: listens to `hashchange` events for browser navigation
+3. **URL updates**: uses `history.replaceState()` or `history.pushState()` to update the URL
+4. **SSR safety**: returns `null` and skips URL operations on the server
+5. **Hash parsing**: automatically removes the `#` prefix from hash values
 
 ---
 
-## When to Use
+## When to use
 
-- **Deep linking** - Enable direct links to specific states or sections
-- **State persistence** - Preserve application state across page reloads
-- **Browser navigation** - Support back/forward navigation for state changes
-- **Shareable URLs** - Create URLs that capture current application state
+- **Deep linking**: enable direct links to specific states or sections
+- **State persistence**: preserve application state across page reloads
+- **Browser navigation**: support back/forward navigation for state changes
+- **Shareable URLs**: create URLs that capture the current application state
 
 **When NOT to use:**
 
-- **Sensitive data** - Don't store sensitive information in URL hashes
-- **Large state objects** - Avoid complex state that makes URLs unwieldy
-- **Frequently changing state** - Don't sync rapidly changing state (spams history)
-- **Private state** - Use only for state appropriate to be visible in URLs
+- **Sensitive data**: don't store sensitive information in URL hashes
+- **Large state objects**: avoid complex state that makes URLs unwieldy
+- **Frequently changing state**: don't sync rapidly changing state (it spams history)
+- **Private state**: use only for state that's appropriate to be visible in URLs
 
 ---
 
 ## Related
 
-- [Fragment Delimiter Convention](../../conventions/fragment-delimiters/page.mdx) - Recommended pattern for hierarchical navigation
-- [`useLocalStorageState`](../use-local-storage-state/page.mdx) - Alternative for private state persistence
+- [Fragment delimiter convention](../../conventions/fragment-delimiters/page.mdx): recommended pattern for hierarchical navigation
+- [`useLocalStorageState()`](../use-local-storage-state/page.mdx): alternative for private state persistence

@@ -23,16 +23,16 @@ function isSourceLoaded(code: { source?: VariantSource }, needsHighlight?: boole
 /**
  * Determines if all code variants are fully loaded and ready to render the complete content component.
  *
- * This function validates that we have all necessary data to transition from fallback/loading state
- * to the full interactive code highlighter. It checks both main files and extra files for all variants.
+ * It validates that all the data needed to transition from the fallback or loading state
+ * to the full interactive code highlighter is present. It checks both main files and extra files for all variants.
  *
- * Used primarily to determine when to show the full Content component instead of ContentLoading
- * fallback, ensuring a smooth user experience without rendering errors.
+ * Used primarily to determine when to show the full `Content` component instead of the `ContentLoading`
+ * fallback, so the content renders without errors.
  *
  * @param variants - Array of variant names that must all be ready (for example, `['javascript', 'typescript']`)
  * @param code - The code object containing variant data
- * @param needsHighlight - Whether all sources need to be syntax highlighted (hast nodes, not strings)
- * @returns True if all variants and their files are loaded and ready for full rendering
+ * @param needsHighlight - Whether all sources need to be syntax highlighted (HAST nodes, not strings)
+ * @returns `true` if all variants and their files are loaded and ready for full rendering
  *
  * @example
  * ```typescript

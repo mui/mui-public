@@ -10,11 +10,11 @@ import type { SitemapSectionData } from '../../createSitemap/types';
 /**
  * Converts parsed page-index metadata into the `SitemapSectionData` read-model.
  *
- * Derives `prefix` and `title` from the file path (overriding the markdown H1), normalizes the
- * index's description, and converts each page with `toSitemapPage`, so the cache (built from
- * in-memory metadata) matches a fresh parse of the written markdown.
+ * Derives `prefix` and `title` from the file path (overriding the Markdown H1), normalizes the
+ * index's description, and converts each page with `toSitemapPage()`. That way, the cache (built from
+ * in-memory metadata) matches a fresh parse of the written Markdown.
  *
- * Shared by `loadServerPageIndex` (read path) and `syncPageIndex` (cache pre-population on write).
+ * Shared by `loadServerPageIndex()` (read path) and `syncPageIndex()` (cache pre-population on write).
  * Normalization is idempotent, so re-applying it on the read path (where descriptions are already
  * normalized) is a no-op.
  */

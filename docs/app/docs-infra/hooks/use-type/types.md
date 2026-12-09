@@ -6,9 +6,9 @@
 
 ### TypesDataProvider
 
-Provider that collects type data from all `useTypes()` calls within its subtree.
-This enables `useType(name)` to look up individual type data anywhere in the tree,
-and `useTypeProp(typeName, propName)` to look up individual properties.
+Collects the type data of all `useTypes()` calls within its subtree.
+This lets `useType(name)` look up individual type data anywhere in the tree, and
+`useTypeProp(typeName, propName)` look up individual properties.
 
 **TypesDataProvider Props:**
 
@@ -18,18 +18,18 @@ and `useTypeProp(typeName, propName)` to look up individual properties.
 
 ### useType
 
-Hook to look up a single type's data by name from the nearest `TypesDataProvider`.
+Returns the data of a single type, looked up by name from the nearest `TypesDataProvider`.
 
-Returns the `TypeData` for the given name, or `undefined` if:
+It returns the `TypeData` for the given name, or `undefined` if:
 
-- No `TypesDataProvider` is present in the tree
-- The type name has not been registered
+- No `TypesDataProvider` is present in the tree.
+- The type name hasn't been registered.
 
 **useType Parameters:**
 
-| Parameter | Type     | Default | Description                                                                   |
-| :-------- | :------- | :------ | :---------------------------------------------------------------------------- |
-| name      | `string` | -       | The type name to look up (for example, "Root", "Trigger", "AccordionTrigger") |
+| Parameter | Type     | Default | Description                                                                                |
+| :-------- | :------- | :------ | :----------------------------------------------------------------------------------------- |
+| name      | `string` | -       | The type name to look up, for example, `'Root'`, `'Trigger'`, or&#xA;`'AccordionTrigger'`. |
 
 **useType Return Value:**
 
@@ -39,19 +39,19 @@ type ReturnValue = TypeData | undefined;
 
 ### useTypeProp
 
-Hook to look up a single type property's data from the nearest `TypesDataProvider`.
+Returns the data of a single type property, looked up from the nearest `TypesDataProvider`.
 
-Returns the `TypePropData` for the given type and property name, or `undefined` if:
+It returns the `TypePropData` for the given type and property name, or `undefined` if:
 
-- No `TypesDataProvider` is present in the tree
-- The type or property has not been registered
+- No `TypesDataProvider` is present in the tree.
+- The type or property hasn't been registered.
 
 **useTypeProp Parameters:**
 
-| Parameter | Type     | Default | Description                                                 |
-| :-------- | :------- | :------ | :---------------------------------------------------------- |
-| typeName  | `string` | -       | The type name (for example, "Root", "Trigger")              |
-| propName  | `string` | -       | The property name (for example, "className", "defaultOpen") |
+| Parameter | Type     | Default | Description                                                       |
+| :-------- | :------- | :------ | :---------------------------------------------------------------- |
+| typeName  | `string` | -       | The type name, for example, `'Root'` or `'Trigger'`.              |
+| propName  | `string` | -       | The property name, for example, `'className'` or `'defaultOpen'`. |
 
 **useTypeProp Return Value:**
 
@@ -61,8 +61,8 @@ type ReturnValue = TypePropData | undefined;
 
 ### useTypesDataContext
 
-Returns the TypesDataContext value, or undefined if not within a provider.
-Used internally by `useTypes` to register types and by `useType` to look up types.
+Returns the `TypesDataContext` value, or `undefined` outside a provider.
+`useTypes()` uses it internally to register types, and `useType()` to look them up.
 
 **useTypesDataContext Return Value:**
 
@@ -74,64 +74,64 @@ type ReturnValue = TypesDataContextValue | undefined;
 
 ### TypeData
 
-Data for a single type, including the processed type metadata and its anchor href.
+The data of a single type, including the processed type metadata and its anchor `href`.
 
 ```typescript
 type TypeData = {
-  /** The processed type metadata (component, hook, function, class, or raw) */
+  /** The processed type metadata: a component, hook, function, class, or raw type. */
   meta: EnhancedTypesMeta;
-  /** The anchor href for navigating to this type's documentation */
+  /** The anchor `href` for navigating to this type's documentation. */
   href: string;
 };
 ```
 
 ### TypePropData
 
-Data for a single type property, including the processed property and its anchor href.
+The data of a single type property, including the processed property and its anchor `href`.
 
 ```typescript
 type TypePropData = {
-  /** The processed property metadata */
+  /** The processed property metadata. */
   property: EnhancedProperty;
-  /** The anchor href for navigating to this property's documentation */
+  /** The anchor `href` for navigating to this property's documentation. */
   href: string;
 };
 ```
 
 ### TypePropRefProps
 
-Props passed to the custom `typePropRefComponent` element.
+The props passed to the custom `typePropRefComponent` element.
 
 ```typescript
 type TypePropRefProps = {
-  /** The anchor id (when this is the definition site) */
+  /** The anchor `id`, when this is the definition site. */
   id?: string;
-  /** The anchor href (when this is a reference to the definition) */
+  /** The anchor `href`, when this is a reference to the definition. */
   href?: string;
-  /** The owner type name (e.g., "Root", "Trigger") */
+  /** The owner type name, for example, `'Root'` or `'Trigger'`. */
   name: string;
-  /** The property path (e.g., "className", "open") */
+  /** The property path, for example, `'className'` or `'open'`. */
   prop: string;
-  /** Optional CSS class name(s) inherited from syntax highlighting */
+  /** The CSS class names inherited from syntax highlighting. */
   className?: string;
-  /** The rendered text content */
+  /** The rendered text content. */
   children: React.ReactNode;
 };
 ```
 
 ### TypeRefProps
 
-Props passed to the custom `typeRefComponent` element.
+The props passed to the custom `typeRefComponent` element.
 
 ```typescript
 type TypeRefProps = {
-  /** The anchor href for the type documentation */
+  /** The anchor `href` of the type documentation. */
   href: string;
-  /** The matched identifier name (e.g., "Trigger", "Accordion.Trigger") */
+  /** The matched identifier name, for example, `'Trigger'` or `'Accordion.Trigger'`. */
   name: string;
-  /** Optional CSS class name(s) inherited from the syntax highlighting span */
+  /** The CSS class names inherited from the syntax highlighting span. */
   className?: string;
-  /** The rendered text content */
+  /** The rendered text content. */
   children: React.ReactNode;
 };
 ```

@@ -5,14 +5,15 @@ import type { UseCoordinatedFallbackResult } from './types';
 import { CoordinatedFallbackContext } from './CoordinatedFallbackContext';
 
 /**
- * Called by a fallback (loading) component to optionally hoist data the full
- * content will need and to signal that it mounted. Returns the parent->fallback
- * `data` and whether this fallback's `CoordinatedLazy` is nested inside an
- * outer, still-loading one. Generalizes `useCodeFallback`.
+ * Returns the `data` the parent passes to a fallback, and whether this fallback's
+ * `CoordinatedLazy` is nested inside an outer one that's still loading.
+ * Call it from a fallback (loading) component to signal that it mounted, and optionally to
+ * hoist data the full content needs.
+ * It generalizes `useCodeFallback()`.
  *
- * Pass a memoized `hoistData` map; each entry is hoisted up to the swap, where
- * it is folded into the consumer's `ready` decision and handed down to the full
- * content via `useCoordinatedContent`.
+ * Pass a memoized `hoistData` map.
+ * Each entry is hoisted up to the swap, where it's folded into the consumer's `ready`
+ * decision and handed down to the full content through `useCoordinatedContent()`.
  */
 export function useCoordinatedFallback(
   hoistData?: Record<string, unknown>,

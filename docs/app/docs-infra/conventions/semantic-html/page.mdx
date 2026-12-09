@@ -4,11 +4,11 @@ All useful content should be represented in the HTML without JavaScript.
 This ensures crawlers, screen readers, and users on slow connections
 can access documentation content immediately.
 
-This convention works together with [Markdown First](../markdown-first/page.mdx):
-markdown provides a readable source format, and semantic HTML ensures the
+This convention works together with [Markdown first](../markdown-first/page.mdx):
+Markdown provides a readable source format, and semantic HTML ensures the
 rendered output is equally accessible to both humans and machines.
 
-## Code Blocks
+## Code blocks
 
 The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component
 first renders plain text inside standard `<pre><code>` elements,
@@ -28,7 +28,7 @@ initial HTML, making it crucial for SEO and content discovery.
 [`fallbackUsesExtraFiles`](../../components/code-highlighter/page.mdx#demo-fallback-all-files)
 includes all extra files from the selected variant, and
 [`fallbackUsesAllVariants`](../../components/code-highlighter/page.mdx#demo-fallback-all-variants)
-includes all implementation approaches (CSS Modules, Tailwind, etc.)
+includes all implementation approaches (CSS Modules, Tailwind CSS, etc.)
 in the initial HTML for comprehensive automated indexing.
 
 [HAST enhancers](../../patterns/hast/page.mdx) add visual annotations
@@ -36,25 +36,25 @@ in the initial HTML for comprehensive automated indexing.
 the plain text output, so the swap from plain text to highlighted code
 is seamless.
 
-## Type Tables
+## Type tables
 
 All exported types should be accessible in the initial HTML.
-The [`useTypes`](../../hooks/use-types/page.mdx) hook and its companion
-[`useType`](../../hooks/use-type/page.mdx) hook register type metadata
+The [`useTypes()`](../../hooks/use-types/page.mdx) hook and its companion
+[`useType()`](../../hooks/use-type/page.mdx) hook register type metadata
 into a shared context, but the underlying markup uses semantic elements:
 
 - [`<dl>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dl)
   for definition-style type listings.
 - [`<table>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/table)
-  for tabular prop/type displays, with inline `<code>` elements for
+  for tabular prop and type displays, with inline `<code>` elements for
   type signatures highlighted by
-  [`transformHtmlCodeInline`](../../pipeline/transform-html-code-inline/page.mdx).
+  [`transformHtmlCodeInline()`](../../pipeline/transform-html-code-inline/page.mdx).
 - `<a>` tags linking related types so crawlers can understand how pages
-  relate to one another programmatically. When a type hasn't been registered
-  in a [`TypesDataProvider`](../../hooks/use-type/page.mdx), the
+  relate to one another programmatically.
+  When a type hasn't been registered in a [`TypesDataProvider`](../../hooks/use-type/page.mdx), the
   `TypeRef` component falls back to a plain link rather than an interactive popover.
 
-## Testing by Disabling JavaScript
+## Testing by disabling JavaScript
 
 If your site functions at a basic level without JavaScript,
 it's a good indication that crawlers have access to all the same information.
@@ -67,6 +67,6 @@ Try disabling JavaScript in the browser and verifying that:
 
 ## Related
 
-- [Markdown First](../markdown-first/page.mdx) — the source-format counterpart to this convention
-- [CodeHighlighter](../../components/code-highlighter/page.mdx) — the component that implements progressive code rendering
-- [HAST](../../patterns/hast/page.mdx) — the intermediate format that preserves semantic structure
+- [Markdown first](../markdown-first/page.mdx)—the source-format counterpart to this convention
+- [CodeHighlighter](../../components/code-highlighter/page.mdx)—the component that implements progressive code rendering
+- [HAST](../../patterns/hast/page.mdx)—the intermediate format that preserves semantic structure

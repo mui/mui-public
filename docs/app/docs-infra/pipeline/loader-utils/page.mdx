@@ -1,21 +1,22 @@
-# Loader Utilities
+# Loader utilities
 
-The loader utilities provide a comprehensive set of functions for resolving, parsing, and processing import statements in JavaScript/TypeScript code. These utilities are essential for building systems that need to analyze and transform code imports, such as code highlighters, bundlers, and documentation generators.
+The loader utilities provide functions for resolving, parsing, and processing import statements in JavaScript and TypeScript code.
+Use them to build systems that analyze and transform code imports, such as code highlighters, bundlers, and documentation generators.
 
 ## Overview
 
 The loader utilities consist of several interconnected modules:
 
-- **`parseImportsAndComments`** - Parses import statements and optionally processes comments
-- **`resolveModulePath`** - Resolves module paths to actual file paths
-- **`resolveImportResult`** - Resolves all imports from a parsed result
-- **`processRelativeImports`** - Transforms and processes resolved imports
-- **`getFileNameFromUrl`** - Extracts file names and extensions from URLs/paths
-- **`extractNameAndSlugFromUrl`** - Extracts human-readable names and slugs from URLs
-- **`rewriteImports`** - Rewrites import statements in source code
-- **`fileUrlToPortablePath`** / **`portablePathToFileUrl`** - Path conversion utilities
-- **`getLanguageFromExtension`** / **`normalizeLanguage`** - Language detection utilities
-- **`externalsToPackages`** - Converts external imports to package names
+- **`parseImportsAndComments()`**: parses import statements and optionally processes comments
+- **`resolveModulePath()`**: resolves module paths to actual file paths
+- **`resolveImportResult()`**: resolves all imports from a parsed result
+- **`processRelativeImports()`**: transforms and processes resolved imports
+- **`getFileNameFromUrl()`**: extracts file names and extensions from URLs and paths
+- **`extractNameAndSlugFromUrl()`**: extracts human-readable names and slugs from URLs
+- **`rewriteImports()`**: rewrites import statements in source code
+- **`fileUrlToPortablePath()`** and **`portablePathToFileUrl()`**: path conversion utilities
+- **`getLanguageFromExtension()`** and **`normalizeLanguage()`**: language detection utilities
+- **`externalsToPackages()`**: converts external imports to package names
 
 ## Architecture
 
@@ -36,11 +37,12 @@ graph TD
     L --> M[Transformed Source]
 ```
 
-## Core Functions
+## Core functions
 
 ### parseImportsAndComments
 
-Parses import statements from JavaScript/TypeScript/CSS source code and extracts import information. Optionally processes and removes comments.
+Parses import statements from JavaScript, TypeScript, or CSS source code and extracts import information.
+It can also process and remove comments.
 
 ```typescript
 import { parseImportsAndComments } from '@mui/internal-docs-infra/pipeline/loaderUtils';
@@ -96,18 +98,18 @@ const result = parseImportsAndComments(source, fileUrl, {
 
 **Features:**
 
-- ✓ **Type-aware parsing** - Detects `import type` statements and marks them with `includeTypeDefs: true`
-- ✓ **All import patterns** - Named imports, default imports, namespace imports, side-effect imports
-- ✓ **Relative path resolution** - Converts relative imports to absolute `file://` URLs
-- ✓ **Mixed import handling** - Handles both type and value imports from the same module
-- ✓ **Non-JS asset support** - Handles CSS `@import` statements
-- ✓ **Position tracking** - Records start/end positions of import paths for rewriting
-- ✓ **Comment processing** - Optionally removes comments and collects notable ones
-- ✓ **MDX support** - Correctly handles code blocks in MDX files
+- ✓ **Type-aware parsing**: detects `import type` statements and marks them with `includeTypeDefs: true`
+- ✓ **All import patterns**: named imports, default imports, namespace imports, and side-effect imports
+- ✓ **Relative path resolution**: converts relative imports to absolute `file://` URLs
+- ✓ **Mixed import handling**: handles both type and value imports from the same module
+- ✓ **Non-JavaScript asset support**: handles CSS `@import` statements
+- ✓ **Position tracking**: records start and end positions of import paths for rewriting
+- ✓ **Comment processing**: optionally removes comments and collects notable ones
+- ✓ **MDX support**: handles code blocks in MDX files
 
 ### resolveModulePath
 
-Resolves module paths to actual file paths using filesystem directory reading.
+Resolves module paths to actual file paths by reading file system directories.
 
 ```typescript
 import { resolveModulePath } from '@mui/internal-docs-infra/pipeline/loaderUtils';
@@ -138,13 +140,13 @@ console.log(typeAware);
 
 **Features:**
 
-- ✓ **Type-aware resolution** - Different extension priorities for type vs value imports
-- ✓ **Index file support** - Resolves `Button` to `Button/index.tsx`
-- ✓ **Extension priority** - Follows TypeScript resolution rules
-- ✓ **Optimized filesystem access** - Single directory read when possible
-- ✓ **File URL handling** - Works with `file://` URLs and portable paths
+- ✓ **Type-aware resolution**: different extension priorities for type vs value imports
+- ✓ **Index file support**: resolves `Button` to `Button/index.tsx`
+- ✓ **Extension priority**: follows TypeScript resolution rules
+- ✓ **Optimized file system access**: a single directory read when possible
+- ✓ **File URL handling**: works with `file://` URLs and portable paths
 
-**Extension Priorities:**
+**Extension priorities:**
 
 - **Value imports**: `.ts`, `.tsx`, `.js`, `.jsx`, `.mdx`, `.d.ts`
 - **Type imports**: `.d.ts`, `.ts`, `.tsx`, `.js`, `.jsx`, `.mdx`
@@ -183,7 +185,7 @@ const resolved = await resolveImportResult(relative, directoryReader);
 
 ### resolveVariantPaths
 
-Resolves variant paths from a variants object (useful for demo systems).
+Resolves variant paths from a variants object, for example, in demo systems.
 
 ```typescript
 import { resolveVariantPaths } from '@mui/internal-docs-infra/pipeline/loaderUtils';
@@ -224,9 +226,9 @@ console.log(result);
 // }
 ```
 
-**Storage Strategies:**
+**Storage strategies:**
 
-1. **`flat`** - Flattens all imports to current directory level
+1. **`flat`**: flattens all imports to the current directory level
 
    ```typescript
    // import Component from '../components/Component';
@@ -234,7 +236,7 @@ console.log(result);
    // File Displayed As:  Component.tsx
    ```
 
-2. **`import`** - Preserves original import path without rewriting
+2. **`import`**: preserves the original import path without rewriting
 
    ```typescript
    // import Component from '../components/Component';
@@ -242,7 +244,7 @@ console.log(result);
    // File Displayed As:  ../components/Component.tsx
    ```
 
-3. **`canonical`** - Preserves the original file structure
+3. **`canonical`**: preserves the original file structure
    ```typescript
    // import Component from '../components/Component';
    // File Stored at: ../components/Component/index.tsx
@@ -272,7 +274,7 @@ const url = getFileNameFromUrl('https://example.com/file.js');
 console.log(url); // { fileName: 'file.js', extension: '.js' }
 ```
 
-**Supported Compound Extensions:**
+**Supported compound extensions:**
 
 `.module.css`, `.module.scss`, `.d.ts`, `.test.ts`, `.test.tsx`, `.spec.ts`, `.config.ts`, `.stories.tsx`, and more.
 
@@ -298,11 +300,11 @@ console.log(kebab); // { name: 'Button Group', slug: 'button-group' }
 
 **Features:**
 
-- ✓ **Index file handling** - Uses parent directory name for `index.*` files
-- ✓ **Extension stripping** - Removes all file extensions (`.js`, `.d.ts`, `.module.css`, etc.)
-- ✓ **camelCase conversion** - Converts `customButton` to `Custom Button` / `custom-button`
-- ✓ **kebab-case conversion** - Converts `button-group` to `Button Group` / `button-group`
-- ✓ **URL protocol support** - Handles `file://` URLs and regular paths
+- ✓ **Index file handling**: uses the parent directory name for `index.*` files
+- ✓ **Extension stripping**: removes all file extensions (such as `.js`, `.d.ts`, and `.module.css`)
+- ✓ **camelCase conversion**: converts `customButton` to `Custom Button` and `custom-button`
+- ✓ **kebab-case conversion**: converts `button-group` to `Button Group` and `button-group`
+- ✓ **URL protocol support**: handles `file://` URLs and regular paths
 
 ### externalsToPackages
 
@@ -334,10 +336,10 @@ console.log(packages);
 
 **Features:**
 
-- ✓ **Scoped package handling** - Extracts `@scope/package` from longer paths
-- ✓ **Submodule extraction** - Converts `lodash/get` to `lodash`
-- ✓ **Path alias filtering** - Ignores imports starting with `@/`
-- ✓ **Deduplication** - Returns unique packages as object keys
+- ✓ **Scoped package handling**: extracts `@scope/package` from longer paths
+- ✓ **Submodule extraction**: converts `lodash/get` to `lodash`
+- ✓ **Path alias filtering**: ignores imports starting with `@/`
+- ✓ **Deduplication**: returns unique packages as object keys
 
 ### rewriteImports
 
@@ -365,7 +367,8 @@ console.log(rewritten);
 
 ### rewriteImportsToNull
 
-Converts import statements to const declarations set to null. Useful when precomputing data that makes imports unnecessary.
+Converts import statements to `const` declarations set to `null`.
+Use it when precomputed data makes the imports unnecessary.
 
 ```typescript
 import { rewriteImportsToNull } from '@mui/internal-docs-infra/pipeline/loaderUtils';
@@ -396,7 +399,7 @@ console.log(result);
 // import React from 'react';
 ```
 
-## Path Conversion Utilities
+## Path conversion utilities
 
 ### fileUrlToPortablePath
 
@@ -436,7 +439,7 @@ portablePathToFileUrl('file:///home/user/file.ts');
 // => 'file:///home/user/file.ts'
 ```
 
-## Language Detection Utilities
+## Language detection utilities
 
 ### getLanguageFromExtension
 
@@ -475,11 +478,11 @@ import { languageMap, languageAliasMap } from '@mui/internal-docs-infra/pipeline
 // languageAliasMap: { 'js': 'javascript', 'bash': 'shell', ... }
 ```
 
-## Module Detection
+## Module detection
 
 ### isJavaScriptModule
 
-Checks if a path represents a JavaScript/TypeScript module.
+Checks whether a path represents a JavaScript or TypeScript module.
 
 ```typescript
 import { isJavaScriptModule } from '@mui/internal-docs-infra/pipeline/loaderUtils';
@@ -490,9 +493,9 @@ isJavaScriptModule('./data.json'); // => false
 isJavaScriptModule('./module'); // => true (no extension = assumed JS module)
 ```
 
-## Complete Pipeline Example
+## Complete pipeline example
 
-Here's how to use all the utilities together for a complete import processing pipeline:
+Here's how to use the utilities together for a complete import processing pipeline:
 
 ```typescript
 import {
@@ -558,7 +561,7 @@ console.log(externals);
 // }
 ```
 
-## Type Definitions
+## Type definitions
 
 import { TypesLoaderUtils } from './types';
 
@@ -566,7 +569,7 @@ import { TypesLoaderUtils } from './types';
 
 [See Types](./types.md#LoaderUtils)
 
-### Extension Constants
+### Extension constants
 
 ```typescript
 // Default extensions for JavaScript/TypeScript modules
@@ -579,20 +582,20 @@ const TYPE_IMPORT_EXTENSIONS = ['.d.ts', '.ts', '.tsx', '.js', '.jsx', '.mdx'];
 const VALUE_IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'];
 ```
 
-## Performance Optimizations
+## Performance optimizations
 
-### Filesystem Access Optimization
+### Filesystem access optimization
 
-The utilities are optimized to minimize filesystem calls:
+The utilities minimize file system calls:
 
 - **Single directory read** when `includeTypeDefs` is enabled
 - **Batch resolution** for multiple imports in the same directory
 - **Efficient file mapping** using basename lookups
 - **Index file caching** for directory-based imports
 
-## Error Handling
+## Error handling
 
-All functions include comprehensive error handling:
+All functions throw descriptive errors:
 
 ```typescript
 try {
@@ -606,7 +609,7 @@ try {
 
 ## Testing
 
-The utilities include comprehensive test coverage:
+The utilities have thorough test coverage:
 
 - **102 total tests** across 7 test files
 - **Integration tests** for full pipeline scenarios

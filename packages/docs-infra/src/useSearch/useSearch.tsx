@@ -371,10 +371,10 @@ export const defaultSearchBoost = {
 } as const;
 
 /**
- * Hook for managing search functionality with Orama
+ * Manages search with Orama.
  *
- * @param options Configuration options for search behavior
- * @returns Search state and functions
+ * @param options The configuration options of the search behavior.
+ * @returns The search state and functions.
  */
 export function useSearch(options: UseSearchOptions): UseSearchResult<SearchSchema> {
   const {

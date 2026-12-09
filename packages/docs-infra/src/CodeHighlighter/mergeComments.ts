@@ -3,38 +3,35 @@ import type { SourceComments } from './types';
 /**
  * Merges two `SourceComments` maps by concatenating entries per line.
  *
- * Both maps are keyed by line number. The function does not interpret
- * keys — it only matches them by value — so 0-indexed and 1-indexed
- * conventions are both supported, but **both inputs must use the same
- * convention**. The repository's `SourceTransformer` contract supplies
- * 1-indexed line numbers; if you build `mine` by hand, match the
- * upstream indexing of `input` or your markers will land on the wrong
- * lines.
+ * Both maps are keyed by line number.
+ * The function doesn't interpret keys, it only matches them by value.
+ * It supports both 0-indexed and 1-indexed conventions, but **both inputs must use the same
+ * convention**.
+ * The repository's `SourceTransformer` contract supplies 1-indexed line numbers.
+ * If you build `mine` by hand, match the upstream indexing of `input`, or your markers land
+ * on the wrong lines.
  *
- * In non-production builds a heuristic dev warning is emitted when the
- * two inputs look like they disagree about indexing (one contains a
- * `0` key and the other does not). The check has no runtime cost in
- * production builds.
+ * In non-production builds, a heuristic dev warning is emitted when the two inputs look like
+ * they disagree about indexing, that is, when one contains a `0` key and the other doesn't.
+ * The check has no runtime cost in production builds.
  *
  * For any line present in either map, the resulting entry is
- * `[...input[line] ?? [], ...mine[line] ?? []]` — `input` markers come
- * first, the transformer's own markers (`mine`) are appended.
+ * `[...input[line] ?? [], ...mine[line] ?? []]`.
+ * The `input` markers come first, and the transformer's own markers (`mine`) are appended.
  *
- * Returns `undefined` when the merge would produce no entries (both
- * inputs absent, both empty, or every per-line array empty). Otherwise
- * returns a fresh object whose per-line arrays are also fresh copies,
- * so callers may safely mutate the result without affecting either
- * input.
+ * Returns `undefined` when the merge would produce no entries: both inputs are absent, both
+ * are empty, or every per-line array is empty.
+ * Otherwise, returns a fresh object whose per-line arrays are also fresh copies, so you can
+ * mutate the result without affecting either input.
  *
- * Intended to be called by `SourceTransformer` implementations that
- * receive an upstream `comments` map as their 3rd argument and want to
- * preserve those entries alongside the markers they themselves emit.
+ * Call it from `SourceTransformer` implementations that receive an upstream `comments` map as
+ * their third argument and want to preserve those entries alongside the markers they emit.
  *
- * @param input - Comments map received by the transformer (may be
- *   `undefined` when no upstream comments exist).
- * @param mine - Comments map the transformer wants to emit (may be
- *   `undefined` when the transformer has none of its own). Must use
- *   the same line-indexing convention as `input`.
+ * @param input - The comments map the transformer received.
+ *   It's `undefined` when no upstream comments exist.
+ * @param mine - The comments map the transformer wants to emit.
+ *   It's `undefined` when the transformer has none of its own.
+ *   It must use the same line-indexing convention as `input`.
  */
 export function mergeComments(
   input: SourceComments | undefined,

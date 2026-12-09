@@ -6,8 +6,8 @@
 
 ### useCodeExternals
 
-Hook to access external dependencies from the CodeExternalsContext.
-Returns undefined if used outside of a provider.
+Returns the external dependencies from the `CodeExternalsContext`.
+It returns `undefined` when used outside a provider.
 
 **useCodeExternals Return Value:**
 
@@ -19,12 +19,12 @@ type ReturnValue = CodeExternalsContext | undefined;
 
 ### CodeExternalsContext
 
-Context interface for providing external dependencies to demo components.
-Used by demo client providers to make precomputed externals available to child components.
+The value of the context that provides external dependencies to demo components.
+Demo client providers use it to make precomputed externals available to child components.
 
 ```typescript
 type CodeExternalsContext = {
-  /** Map of module specifiers to their imported values (e.g., { 'react': React, '@mui/material': { Button } }) */
+  /** The map of module specifiers to their imported values, for example, `{ 'react': React, '@mui/material': { Button } }`. */
   externals?: Record<string, {}>;
 };
 ```

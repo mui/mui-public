@@ -942,9 +942,9 @@ async function loadExtraFiles(
 
 /**
  * Loads a variant with support for recursive extra file loading.
- * The loadSource function can now return extraFiles that will be loaded recursively.
+ * The `loadSource()` function can return `extraFiles`, which are loaded recursively.
  * Supports both relative and absolute paths for extra files.
- * Uses Promise.all for efficient parallel loading of extra files.
+ * Uses `Promise.all()` to load extra files in parallel.
  *
  * @param url - File URL for the variant
  * @param variantName - Name of the variant (used for error messages)

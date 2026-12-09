@@ -6,16 +6,16 @@
 
 ### createLoadServerCodeMeta
 
-Creates a loadCodeMeta function that resolves variant paths from demo files.
+Creates a `loadCodeMeta()` function that resolves variant paths from demo files.
 
-This factory function creates a LoadCodeMeta implementation that:
+The returned `LoadCodeMeta` function:
 
-1. Parses the demo file to find createDemo calls with variants
-2. Resolves all variant entry point paths using resolveVariantPaths
-3. Returns a Code object mapping variant names to their resolved file URLs
+1. Parses the demo file to find `createDemo()` calls with variants
+2. Resolves all variant entry point paths with `resolveVariantPaths()`
+3. Returns a `Code` object mapping variant names to their resolved file URLs
 
-The actual loading, parsing, and transformation of the variants is handled
-elsewhere by the CodeHighlighter component using loadIsomorphicCodeVariant.
+The `CodeHighlighter` component loads, parses, and transforms the variants
+with `loadIsomorphicCodeVariant()`.
 
 **Parameters:**
 
@@ -24,8 +24,6 @@ elsewhere by the CodeHighlighter component using loadIsomorphicCodeVariant.
 | \_options? | `CreateLoadCodeMetaOptions` | -       | -           |
 
 **Return Value:**
-
-LoadCodeMeta function that takes a URL and returns Promise<Code>
 
 ```tsx
 type ReturnValue = LoadCodeMeta;
@@ -47,10 +45,10 @@ type ReturnValue = Promise<DirectoryEntry[]>;
 
 ### loadServerCodeMeta
 
-Default loadServerCodeMeta function that resolves variant paths from demo files.
-This function is used to load code metadata for demos, specifically resolving paths for variants defined in the demo files.
-It reads the demo file, parses it to find `createDemo` calls with variants, and resolves the paths for those variants.
-It returns a Code object mapping variant names to their resolved file URLs.
+Resolves variant paths from demo files.
+It loads code metadata for demos, resolving the paths of the variants defined in the demo files.
+It reads the demo file, parses it to find `createDemo()` calls with variants, and resolves the paths for those variants.
+It returns a `Code` object mapping variant names to their resolved file URLs.
 
 **Parameters:**
 
@@ -66,21 +64,21 @@ type ReturnValue = Promise<Code>;
 
 ### resolveImportResultWithFs
 
-Resolves import result by separating JavaScript modules from static assets,
-only resolving JavaScript modules and returning a combined map.
-This is a convenience wrapper around the generic resolveImportResult function
+Resolves an import result by separating JavaScript modules from static assets,
+resolving only the JavaScript modules, and returning a combined map.
+It's a convenience wrapper around the generic `resolveImportResult()` function
 that uses Node.js filesystem APIs.
 
 **Parameters:**
 
-| Parameter    | Type                                                                                                                       | Default | Description                                         |
-| :----------- | :------------------------------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------- |
-| importResult | `Record<string, { url: string; names: string[]; includeTypeDefs?: true; positions?: ({ start: number; end: number })[] }>` | -       | The result from parseImports containing all imports |
-| options?     | `ResolveModulePathOptions`                                                                                                 | -       | Configuration options for module resolution         |
+| Parameter    | Type                                                                                                                       | Default | Description                                             |
+| :----------- | :------------------------------------------------------------------------------------------------------------------------- | :------ | :------------------------------------------------------ |
+| importResult | `Record<string, { url: string; names: string[]; includeTypeDefs?: true; positions?: ({ start: number; end: number })[] }>` | -       | The result from `parseImports()` containing all imports |
+| options?     | `ResolveModulePathOptions`                                                                                                 | -       | Configuration options for module resolution             |
 
 **Return Value:**
 
-Promise\<Map\<string, string>> - Map from import path to resolved file path
+A map from import path to resolved file path
 
 ```tsx
 type ReturnValue = Promise<Map<string, string>>;
@@ -89,7 +87,7 @@ type ReturnValue = Promise<Map<string, string>>;
 ### resolveModulePathsWithFs
 
 Resolves multiple module paths using Node.js filesystem APIs.
-This is a convenience wrapper around the generic resolveModulePaths function.
+It's a convenience wrapper around the generic `resolveModulePaths()` function.
 
 **Parameters:**
 
@@ -100,7 +98,7 @@ This is a convenience wrapper around the generic resolveModulePaths function.
 
 **Return Value:**
 
-Promise\<Map\<string, string>> - Map from input path to resolved file path
+A map from input path to resolved file path
 
 ```tsx
 type ReturnValue = Promise<Map<string, string>>;
@@ -109,7 +107,7 @@ type ReturnValue = Promise<Map<string, string>>;
 ### resolveModulePathWithFs
 
 Resolves a module path using Node.js filesystem APIs.
-This is a convenience wrapper around the generic resolveModulePath function.
+It's a convenience wrapper around the generic `resolveModulePath()` function.
 
 **Parameters:**
 
@@ -121,7 +119,7 @@ This is a convenience wrapper around the generic resolveModulePath function.
 
 **Return Value:**
 
-Promise\<string | TypeAwareResolveResult> - The resolved file path(s), or throws if not found
+The resolved file path or paths. Throws if not found.
 
 ```tsx
 type ReturnValue = Promise<TypeAwareResolveResult>;
@@ -130,7 +128,7 @@ type ReturnValue = Promise<TypeAwareResolveResult>;
 ### resolveVariantPathsWithFs
 
 Resolves variant paths from a variants object mapping variant names to their file paths.
-This is a convenience wrapper around the generic resolveVariantPaths function
+It's a convenience wrapper around the generic `resolveVariantPaths()` function
 that uses Node.js filesystem APIs.
 
 **Parameters:**
@@ -142,7 +140,7 @@ that uses Node.js filesystem APIs.
 
 **Return Value:**
 
-Promise\<Map\<string, string>> - Map from variant name to resolved file URL
+A map from variant name to resolved file URL
 
 ```tsx
 type ReturnValue = Promise<Map<string, string>>;
@@ -168,7 +166,7 @@ type DirectoryEntry = { name: string; isFile: boolean; isDirectory: boolean };
 type ResolveModulePathOptions = {
   /**
    * Array of file extensions to try when resolving modules.
-   * Default: ['.ts', '.tsx', '.js', '.jsx']
+   * @default ['.ts', '.tsx', '.js', '.jsx']
    */
   extensions?: string[];
 };

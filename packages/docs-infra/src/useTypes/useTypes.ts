@@ -9,7 +9,7 @@ import { toKebabCase } from '../pipeline/loaderUtils/toKebabCase';
 export type TypesTableProps<T extends {}> = T & {
   /**
    * The main type for this export (component, hook, or function).
-   * Undefined when rendering only additional types (e.g., AdditionalTypes component).
+   * `undefined` when rendering only additional types (for example, in the `AdditionalTypes` component).
    */
   type: EnhancedTypesMeta | undefined;
   /**
@@ -58,12 +58,12 @@ function collectTypeProps(typeMeta: EnhancedTypesMeta): Array<{ key: string; dat
 }
 
 /**
- * Hook for accessing types props in TypesTable components.
+ * Returns the types props of a `TypesTable` component.
  *
- * When rendered inside a `TypesDataProvider`, automatically registers
- * the main type and additional types into the context so they can be
- * looked up by name via `useType(name)`, and registers their properties
- * so they can be looked up via `useTypeProp(typeName, propName)`.
+ * Inside a `TypesDataProvider`, it registers the main type and additional
+ * types in the context, so `useType(name)` can look them up by name.
+ * It also registers their properties, so `useTypeProp(typeName, propName)`
+ * can look them up.
  */
 export function useTypes<T extends {}>(contentProps: TypesTableProps<T>): TypesTableProps<T> {
   const context = useTypesDataContext();

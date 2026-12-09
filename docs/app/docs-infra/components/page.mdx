@@ -15,7 +15,7 @@
 
 ## Code Highlighter
 
-The `CodeHighlighter` component provides a powerful and flexible way to display interactive code examples with syntax highlighting, multiple variants, and live previews.
+The `CodeHighlighter` component displays interactive code examples with syntax highlighting, multiple variants, and live previews.
 It supports both static code blocks and interactive demos with component previews.
 
 <details>
@@ -25,33 +25,33 @@ It supports both static code blocks and interactive demos with component preview
 - Keywords: syntax highlighting, code block, demo, precompute, variants, fallback
 - Sections:
   - Features
-  - Basic Usage
-  - Demo Factory Pattern
-    - Factory Structure
-    - Demo File Structure
-    - webpack Loader Integration
-  - Advanced Features
-    - Client-Side Rendering
-    - Controlled Code Scenarios
-    - Payload and Timing Tuning
-  - Authoring Recommendations
-    - Component Name
-    - Demo Titles
+  - Basic usage
+  - Demo factory pattern
+    - Factory structure
+    - Demo file structure
+    - webpack loader integration
+  - Advanced features
+    - Client-side rendering
+    - Controlled code scenarios
+    - Payload and timing tuning
+  - Authoring recommendations
+    - Component name
+    - Demo titles
     - Descriptions
-    - Link to Demo
+    - Link to demo
     - Separators
   - Benchmarking
-  - Build-Time vs Server Rendering vs Client Rendering
-    - Build-Time (Recommended)
-    - Server Rendering
-    - Client Rendering
-  - Best Practices
+  - Build-time vs server rendering vs client rendering
+    - Build-time (recommended)
+    - Server rendering
+    - Client rendering
+  - Best practices
   - Troubleshooting
-    - Common Issues
+    - Common issues
   - Related
   - Types
     - CodeHighlighter
-    - CodeHighlighter Types
+    - CodeHighlighter types
 - Exports:
   - CodeHighlighter
     - Props: Content, ContentFrame, ContentLoading, children, code, collapseToEmpty, components, contentProps, controlled, defaultVariant, deferParsing, editActivation, enhanceAfter, fallbackCollapsed, fallbackUsesAllVariants, fallbackUsesExtraFiles, fileName, forceClient, globalsCode, highlightAfter, initialDisabled, initialExpanded, initialVariant, language, loadCodeMeta, loadPrecompute, loadSource, loadVariantMeta, name, precompute, slug, sourceEnhancers, sourceParser, sourceTransformers, url, urlPrefix, variant, variantType, variants
@@ -80,7 +80,9 @@ It supports both static code blocks and interactive demos with component preview
 
 ## Code Provider
 
-The `CodeProvider` component provides client-side functions for fetching source code and highlighting it. It's designed for cases where you need to render code blocks or demos based on client-side state or dynamic content loading. It also provides heavy processing functions that are moved from individual components to the context for better performance and code splitting.
+The `CodeProvider` component provides client-side functions for fetching source code and highlighting it.
+Use it to render code blocks or demos based on client-side state or dynamically loaded content.
+It also provides heavy processing functions, moved from individual components to the context for better performance and code splitting.
 
 <details>
 
@@ -89,26 +91,26 @@ The `CodeProvider` component provides client-side functions for fetching source 
 - Keywords: client-side highlighting, lazy loading, web worker, grammars, bundle size, preload
 - Sections:
   - Features
-  - When to Use CodeProvider
-  - Basic Usage
-  - Advanced Features
+  - When to use CodeProvider
+  - Basic usage
+  - Advanced features
     - Recursive variant: walking imports on demand
     - Choosing between the two approaches
   - Integration with CodeHighlighter
-  - Custom Loading Functions
+  - Custom loading functions
   - Types
-  - Worker-Backed Live Highlighting
+  - Worker-backed live highlighting
     - Lifecycle
     - Cancellation
     - Wiring
   - Per-language grammar loading
     - Preloading grammars at the provider level
-  - Best Practices
-  - Comparison with Other Components
+  - Best practices
+  - Comparison with other components
   - Bundle weight: `CodeProvider` vs `CodeProviderLazy`
     - Deduping across a page
   - Troubleshooting
-    - Common Issues
+    - Common issues
   - Related
 - Exports:
   - CodeProvider
@@ -122,7 +124,8 @@ The `CodeProvider` component provides client-side functions for fetching source 
 
 ## Code Controller Context
 
-The `CodeControllerContext` provides a React context for managing controlled code state in interactive code editing and demo scenarios. It enables real-time code editing with syntax highlighting and live component previews.
+`CodeControllerContext` provides a React context for managing controlled code state in interactive code editing and demo scenarios.
+It enables real-time code editing with syntax highlighting and live component previews.
 
 <details>
 
@@ -131,28 +134,28 @@ The `CodeControllerContext` provides a React context for managing controlled cod
 - Keywords: controlled code, live editing, editable code, playground, focus trap
 - Sections:
   - Features
-  - When to Use
+  - When to use
   - Examples
-  - Basic Usage
-    - Pattern 1: Code Editor
-    - Pattern 2: Live Demo Controller
-  - Working with useCode Hook
-  - Working with useDemo Hook
-  - Data Flow
-  - Selection Sync and Activation
-    - Synchronized Selection
-    - Reacting to Activation
+  - Basic usage
+    - Pattern 1: Code editor
+    - Pattern 2: Live demo controller
+  - Working with useCode hook
+  - Working with useDemo hook
+  - Data flow
+  - Selection sync and activation
+    - Synchronized selection
+    - Reacting to activation
   - Integration with createDemo
-  - Client Dependencies for Live Demos
-  - Editable Code Interaction
-    - Why It Exists
-    - Interaction Model
-    - Styling Hooks
+  - Client dependencies for live demos
+  - Editable code interaction
+    - Why it exists
+    - Interaction model
+    - Styling hooks
   - Benchmarking
-  - Best Practices
+  - Best practices
   - Types
   - Requirements
-  - Related Components
+  - Related components
 - Exports:
   - useControlledCode
 - Types: CodeController, CodeControllerContext, CodeControllerProps, Selection
@@ -163,7 +166,8 @@ The `CodeControllerContext` provides a React context for managing controlled cod
 
 ## Code Externals Context
 
-The `CodeExternalsContext` is a simple React context that provides access to external dependencies (modules and components) for demo components. It's primarily used internally by demo client providers created with [`abstractCreateDemoClient`](../../factories/abstract-create-demo-client/page.mdx) to make precomputed externals available to child components.
+The `CodeExternalsContext` is a React context that provides access to external dependencies (modules and components) for demo components.
+It's primarily used internally by demo client providers created with [`abstractCreateDemoClient()`](../../factories/abstract-create-demo-client/page.mdx) to make precomputed externals available to child components.
 
 <details>
 
@@ -173,19 +177,19 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
 - Sections:
   - Features
   - Usage
-    - Basic Hook Usage
-    - Integration with Demo Clients
-  - Implementation Details
-    - Context Structure
-  - Common Patterns
-    - Safe External Access
-    - Integration with Live Code Execution
-    - Conditional Rendering with Externals
-    - Debug Available Externals
+    - Basic hook usage
+    - Integration with demo clients
+  - Implementation details
+    - Context structure
+  - Common patterns
+    - Safe external access
+    - Integration with live code execution
+    - Conditional rendering with externals
+    - Debug available externals
   - Types
-  - When to Use
-  - When Not to Use
-  - Integration with Build System
+  - When to use
+  - When not to use
+  - Integration with build system
   - Related
 - Exports:
   - useCodeExternals
@@ -197,7 +201,12 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
 
 ## Coordinated Lazy
 
-`CoordinatedLazy` shows a loading placeholder until its content is ready, then swaps to the content — coordinated with every other block on the page so they settle as a single update instead of a staggered cascade. `createCoordinatedLazy` builds a **self-loading** component on top of it (a demo, a chart, a code frame): one deferred piece that loads its own data and swaps itself in. To stream a _list_ of these in on the client, use [`useStream`](../../hooks/use-stream/page.mdx); to inject build-time data, use [`abstractCreateStream`](../../factories/abstract-create-stream/page.mdx). It is the base of the [Coordinated Streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
+`CoordinatedLazy` shows a loading placeholder until its content is ready, then swaps to the content.
+The swap is coordinated with every other block on the page, so they settle as a single update instead of a staggered cascade.
+`createCoordinatedLazy()` builds a **self-loading** component on top of it (a demo, a chart, a code frame): one deferred piece that loads its own data and swaps itself in.
+To stream a _list_ of these in on the client, use [`useStream()`](../../hooks/use-stream/page.mdx).
+To inject build-time data, use [`abstractCreateStream()`](../../factories/abstract-create-stream/page.mdx).
+It's the base of the [Coordinated streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
 
 <details>
 
@@ -205,7 +214,7 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
 
 - Sections:
   - What it does
-  - Basic Usage
+  - Basic usage
   - createCoordinatedLazy
     - The data `source` (discriminated)
   - useChunk
@@ -254,7 +263,8 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
 
 ## Chunk Provider
 
-Layout-level providers for the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) system: a `ChunkProvider` that supplies a lazily-imported client source, and a `PreloadProvider` that dedups speculative imports across instances. Both follow the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern — like [`CodeProvider`](../../components/code-provider/page.mdx) does for the code highlighter.
+Layout-level providers for the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) system: a `ChunkProvider` that supplies a lazily imported client source, and a `PreloadProvider` that dedupes speculative imports across instances.
+Both follow the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern, as [`CodeProvider`](../../components/code-provider/page.mdx) does for the code highlighter.
 
 <details>
 

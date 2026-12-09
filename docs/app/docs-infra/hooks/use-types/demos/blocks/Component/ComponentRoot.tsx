@@ -1,11 +1,11 @@
 import * as React from 'react';
 
 interface Props {
-  /** The title to display */
+  /** The title to display. */
   title: string;
-  /** Whether the component is disabled */
+  /** Whether the component is disabled. */
   disabled?: boolean;
-  /** Child elements */
+  /** The child elements. */
   children?: React.ReactNode;
 }
 

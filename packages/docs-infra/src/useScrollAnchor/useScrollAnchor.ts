@@ -2,50 +2,50 @@
 import * as React from 'react';
 
 /**
- * Result returned by `useScrollAnchor`.
+ * The result of `useScrollAnchor()`.
  */
 export type UseScrollAnchorResult<
   TContainer extends HTMLElement,
   TScroll extends HTMLElement = HTMLElement,
 > = {
   /**
-   * Ref to attach to the element whose layout is about to change. Resize
-   * events on this element drive the scroll compensation.
+   * The ref to attach to the element whose layout is about to change.
+   * Resize events on this element drive the scroll compensation.
    */
   containerRef: React.RefObject<TContainer | null>;
   /**
-   * Optional ref to attach to a scrollable ancestor that should be
-   * compensated instead of the page. When left unattached, the hook
-   * compensates `window` scroll, which is the right default for most
-   * full-page layouts. Attach it when the changing container lives inside
-   * its own `overflow: auto` region (chat threads, side panels, modals).
+   * The optional ref to attach to a scrollable ancestor that's compensated instead of the
+   * page.
+   * When it's not attached, the hook compensates the `window` scroll, which is right for most
+   * full-page layouts.
+   * Attach it when the changing container lives inside its own `overflow: auto` region, such
+   * as a chat thread, side panel, or modal.
    */
   scrollContainerRef: React.RefObject<TScroll | null>;
   /**
-   * Start an anchoring session. Records the current viewport position of
-   * `anchor` and, while the container resizes over the next `duration` ms,
-   * scrolls the page (or the attached `scrollContainerRef`) so the anchor
-   * stays at the same position.
+   * Starts an anchoring session.
+   * It records the current viewport position of `anchor`.
+   * While the container resizes over the next `duration` milliseconds, it scrolls the page, or
+   * the attached `scrollContainerRef`, so the anchor stays at the same position.
    *
    * The session ends when any of the following happens:
-   * - The user interacts (wheel, touchmove, pointerdown, keydown).
-   * - `duration` ms (plus a small safety buffer) elapse.
-   * - A new `anchorScroll` call starts.
+   * - Your users interact (`wheel`, `touchmove`, `pointerdown`, or `keydown`).
+   * - `duration` milliseconds, plus a small safety buffer, elapse.
+   * - A new `anchorScroll()` call starts.
    * - The hosting component unmounts.
    */
   anchorScroll: (anchor: HTMLElement | null, duration: number) => void;
 };
 
 /**
- * Keeps an anchor element visually fixed in the viewport while a nearby
- * container element changes size.
+ * Keeps an anchor element visually fixed in the viewport while a nearby container element
+ * changes size.
  *
- * Useful around expand/collapse, accordion, and tab-switch transitions
- * where the natural document flow would otherwise push focused content out
- * of (or into) the viewport. Uses a `ResizeObserver` on the container to
- * react to layout changes without polling, and `scrollBy` to nudge either
- * the page or an opt-in scroll container so the anchor's
- * `getBoundingClientRect().top` stays constant.
+ * Use it around expand and collapse, accordion, and tab-switch transitions, where the natural
+ * document flow would otherwise push focused content out of, or into, the viewport.
+ * It uses a `ResizeObserver` on the container to react to layout changes without polling.
+ * It uses `scrollBy()` to nudge either the page or an opt-in scroll container, so the
+ * anchor's `getBoundingClientRect().top` stays constant.
  */
 export function useScrollAnchor<
   TContainer extends HTMLElement = HTMLElement,

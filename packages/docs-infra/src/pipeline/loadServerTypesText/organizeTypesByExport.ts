@@ -31,12 +31,12 @@ export interface OrganizeTypesResult<T extends BaseTypeMeta> {
   variantOnlyAdditionalTypes: Record<string, T[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
-   * to only show types from that specific module.
+   * Used for namespace imports (for example, `* as Types`) to filter `additionalTypes`
+   * down to the types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
   /**
-   * Maps variant names to their per-variant typeNameMaps.
+   * Maps variant names to their per-variant `typeNameMap` objects.
    * Used for Canonical Types annotations showing which variants contain each type.
    */
   variantTypeNameMaps: Record<string, Record<string, string>>;

@@ -15,33 +15,36 @@ function RenderNull(): null {
 }
 
 /**
- * Build a self-loading {@link CoordinatedLazy} component. The returned component
- * is **isomorphic**: per render it evaluates {@link buildChunkRenderInputs} and
- * routes via `resolveChunkRender`, so one component covers build, server,
- * and client loading, and server or client rendering:
+ * Returns a self-loading {@link CoordinatedLazy} component.
+ * The returned component is **isomorphic**: on each render, it evaluates
+ * {@link buildChunkRenderInputs} and routes through `resolveChunkRender()`.
+ * One component then covers build, server, and client loading, and server or client
+ * rendering:
  *
- * - **content** (preloaded/controlled) - renders `ChunkContent` directly, so
- *   build-precomputed data lands in the server HTML. `ChunkContent` may be a
- *   server OR client component here.
- * - **server-loader / server-initial** - renders the server `ChunkServerLoader`
- *   under a Suspense boundary (server `Loader`/`InitialLoader` or a server-side
- *   `data`-mode load), so content loads and renders on the server and streams
- *   in. Requires a server (RSC) render context; supports server-component content.
- * - **client modes** (async/initial/null) - delegates to the `'use client'`
- *   {@link CoordinatedLazyClient}, which loads on the client and swaps the
- *   fallback to content. `ChunkContent` here must be a client component.
+ * - **content** (preloaded or controlled): renders `ChunkContent` directly, so
+ *   build-precomputed data lands in the server HTML.
+ *   `ChunkContent` can be a server or client component here.
+ * - **server-loader** and **server-initial**: render the server `ChunkServerLoader` under a
+ *   Suspense boundary, with the server `Loader` or `InitialLoader`, or a server-side
+ *   `data`-mode load.
+ *   The content loads and renders on the server and streams in.
+ *   It requires a server (RSC) render context, and supports server-component content.
+ * - **client modes** (async, initial, or null): delegate to the `'use client'`
+ *   {@link CoordinatedLazyClient}, which loads on the client and swaps the fallback to
+ *   content.
+ *   `ChunkContent` must be a client component here.
  *
- * The client-mode branch hands the (function-bearing) `config` to a `'use client'`
- * component, so a client-loaded chunk must render inside a client subtree - call
- * `createCoordinatedLazy` from a client module, or wrap it in a client provider
- * (for example, `abstractCreateStream`'s `ClientProvider`). Server-loaded and
- * preloaded/precomputed chunks have no such constraint - they render entirely on
- * the server path.
+ * The client-mode branch hands the `config`, which holds functions, to a `'use client'`
+ * component, so a client-loaded chunk must render inside a client subtree.
+ * Call `createCoordinatedLazy()` from a client module, or wrap it in a client provider, for
+ * example, the `ClientProvider` of `abstractCreateStream()`.
+ * Server-loaded, preloaded, and precomputed chunks have no such constraint, because they
+ * render entirely on the server path.
  *
- * The user's generic props `T` flow through to both components; `data` (type
- * `P`) is the loaded value (or the initial value while loading). Use it
- * standalone for any deferred piece (a demo, a chart, a code frame); `useStream`
- * renders a streamed list of them.
+ * Your generic props `T` flow through to both components.
+ * `data`, of type `P`, is the loaded value, or the initial value while loading.
+ * Use it on its own for any deferred piece, such as a demo, a chart, or a code frame.
+ * `useStream()` renders a streamed list of them.
  */
 export function createCoordinatedLazy<T extends {} = {}, P = unknown, O = unknown>(
   config: CreateChunkConfig<T, P, O>,

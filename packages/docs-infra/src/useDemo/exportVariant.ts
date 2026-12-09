@@ -76,7 +76,7 @@ function decodeVariantSources(variant: VariantCode): VariantCode {
 }
 
 /**
- * Extract filename from URL or return undefined if not available
+ * Returns the file name from the URL, or `undefined` when it's not available.
  */
 export function getFilenameFromVariant(variantCode: VariantCode): string | undefined {
   if (variantCode.fileName) {
@@ -90,7 +90,7 @@ export function getFilenameFromVariant(variantCode: VariantCode): string | undef
 }
 
 /**
- * Generate a unique entrypoint filename that doesn't conflict with existing files
+ * Returns a unique entry point file name that doesn't conflict with existing files.
  */
 export function generateEntrypointFilename(
   existingFiles: VariantExtraFiles,
@@ -123,7 +123,7 @@ export function generateEntrypointFilename(
 }
 
 /**
- * Generate the relative import path from entrypoint to source file
+ * Returns the relative import path from the entry point to the source file.
  */
 export function getRelativeImportPath(sourceFilename: string | undefined): string {
   if (!sourceFilename) {
@@ -136,7 +136,7 @@ export function getRelativeImportPath(sourceFilename: string | undefined): strin
 }
 
 /**
- * Default HTML template function for Vite-based demos
+ * Returns the default HTML template of Vite-based demos.
  */
 export function defaultHtmlTemplate({
   language,
@@ -167,40 +167,41 @@ export function defaultHtmlTemplate({
 }
 
 export interface ExportConfig {
-  /** The title for the demo (used in HTML title and package.json name) */
+  /** The title of the demo, used in the HTML title and the `package.json` name. */
   title?: string;
-  /** Optional prefix to add before the title */
+  /** The prefix to add before the title. */
   titlePrefix?: string;
-  /** Optional suffix to add after the title */
+  /** The suffix to add after the title. */
   titleSuffix?: string;
-  /** Description for package.json */
+  /** The description in `package.json`. */
   description?: string;
-  /** Optional prefix to add before the description */
+  /** The prefix to add before the description. */
   descriptionPrefix?: string;
-  /** Optional suffix to add after the description */
+  /** The suffix to add after the description. */
   descriptionSuffix?: string;
-  /** The variant name/identifier for this specific code variant */
+  /** The name or identifier of this specific code variant. */
   variantName?: string;
   /**
-   * Language for the HTML document (default is 'en')
+   * The language of the HTML document.
+   * By default, it's `'en'`.
    */
   language?: string;
   /**
-   * Prefix for output file paths (e.g., 'public/' for CRA, '' for Vite)
+   * The prefix for output file paths, for example, `'public/'` for CRA, or `''` for Vite.
    * @example
    * htmlPrefix: 'public/' // outputs index.html to correct depth + public/index.html
    */
   htmlPrefix?: string;
   /**
-   * Prefix for asset files (e.g., 'assets/' for CRA)
+   * The prefix for asset files, for example, `'assets/'` for CRA.
    */
   assetPrefix?: string;
   /**
-   * Prefix for code files (e.g., 'src/' for Vite)
+   * The prefix for code files, for example, `'src/'` for Vite.
    */
   sourcePrefix?: string;
   /**
-   * Custom HTML template function
+   * Returns a custom HTML template.
    * @example
    * htmlTemplate: ({ language, title, description, head, entrypoint, variant, variantName }) =>
    *   `<!doctype html><html><head><title>${title}</title>${head || ''}</head><body><div id="root"></div><script src="${entrypoint}"></script></body></html>`
@@ -215,7 +216,7 @@ export interface ExportConfig {
     variantName?: string;
   }) => string;
   /**
-   * Custom head template function for generating additional head content
+   * Returns a custom head template, for additional head content.
    * @example
    * headTemplate: ({ sourcePrefix, assetPrefix, variant, variantName }) =>
    *   `<link rel="stylesheet" href="${assetPrefix}/styles.css" />\n<meta name="theme-color" content="#000000" />`
@@ -226,39 +227,44 @@ export interface ExportConfig {
     variant?: VariantCode;
     variantName?: string;
   }) => string;
-  /** Custom React root index template function */
+  /** Returns a custom React root index template. */
   rootIndexTemplate?: (params: { importString: string; useTypescript: boolean }) => string;
-  /** Extra package.json dependencies to add */
+  /** The extra `package.json` dependencies to add. */
   dependencies?: Record<string, string>;
-  /** Extra package.json devDependencies to add */
+  /** The extra `package.json` devDependencies to add. */
   devDependencies?: Record<string, string>;
-  /** Extra package.json scripts to add */
+  /** The extra `package.json` scripts to add. */
   scripts?: Record<string, string>;
-  /** Package type: 'module' for ESM, 'commonjs' for CJS, undefined to omit */
+  /** The package type: `'module'` for ESM, `'commonjs'` for CJS, or `undefined` to omit it. */
   packageType?: 'module' | 'commonjs';
-  /** Custom package.json fields to merge */
+  /** The custom `package.json` fields to merge. */
   packageJsonFields?: Record<string, any>;
-  /** Extra tsconfig.json options to merge */
+  /** The extra `tsconfig.json` options to merge. */
   tsconfigOptions?: Record<string, any>;
-  /** Vite configuration options */
+  /** The Vite configuration options. */
   viteConfig?: Record<string, any>;
-  /** Whether to include TypeScript configuration files */
+  /** Whether to include TypeScript configuration files. */
   useTypescript?: boolean;
-  /** Custom metadata files to add */
+  /** The custom metadata files to add. */
   extraMetadataFiles?: Record<string, { source: string }>;
   /**
-   * Whether the framework handles entrypoint and HTML generation (e.g., CRA with webpack)
-   * When true, skips generating index.html and entrypoint files
+   * Whether the framework handles entry point and HTML generation, for example, CRA with
+   * webpack.
+   * When it's `true`, generating the `index.html` and entry point files is skipped.
    */
   frameworkHandlesEntrypoint?: boolean;
   /**
-   * Whether to skip adding the JavaScript link in the HTML
+   * Whether to skip adding the JavaScript link in the HTML.
    */
   htmlSkipJsLink?: boolean;
-  /** Framework-specific files that override default files (index.html, entrypoint, etc.) */
+  /**
+   * The framework-specific files that override default files, such as `index.html` and the
+   * entry point.
+   */
   frameworkFiles?: { variant?: VariantCode; globals?: VariantExtraFiles };
   /**
-   * Custom export function to use instead of the default exportVariant or exportVariantAsCra
+   * The custom export function to use instead of the default `exportVariant()` or
+   * `exportVariantAsCra()`.
    * @example
    * exportFunction: (variantCode, config) => ({ exported: customProcessedCode, rootFile: 'custom-entry.js' })
    */
@@ -267,14 +273,15 @@ export interface ExportConfig {
     config: ExportConfig,
   ) => { exported: VariantCode; rootFile: string };
   /**
-   * Transform function that runs at the very start of the export process.
-   * Can modify the variant code and metadata before any other processing happens.
+   * Transforms the variant at the very start of the export process.
+   * It can modify the variant code and metadata before any other processing happens.
    *
-   * Every source handed to this hook — `variant.source`, each
-   * `variant.extraFiles[*].source`, and each `globals[*].source` — is decoded to
-   * either a plain string or a live HAST tree (`HastRoot`); the serialized
-   * `hastCompressed` / `hastJson` shapes never reach it. Read a source as text
-   * with `stringOrHastToString`, or inspect / transform the HAST directly.
+   * Every source handed to this hook (`variant.source`, each `variant.extraFiles[*].source`,
+   * and each `globals[*].source`) is decoded to either a plain string or a live HAST tree
+   * (`HastRoot`).
+   * The serialized `hastCompressed` and `hastJson` shapes never reach it.
+   * Read a source as text with `stringOrHastToString()`, or inspect and transform the HAST
+   * directly.
    * Decoded trees are clones you own, so mutating them is safe.
    * @example
    * transformVariant: (variant, variantName, globals) => ({
@@ -288,7 +295,7 @@ export interface ExportConfig {
     globals?: VariantExtraFiles,
   ) => { variant?: VariantCode; globals?: VariantExtraFiles } | undefined;
   /**
-   * Version overrides for exported packages, including React and its type packages.
+   * The version overrides for exported packages, including React and its type packages.
    * @example
    * versions: {
    *   '@types/react': '^19',
@@ -317,7 +324,7 @@ export interface ExportConfig {
 }
 
 /**
- * Export a variant as a standalone project with metadata files properly scoped
+ * Exports a variant as a standalone project, with its metadata files properly scoped.
  */
 export function exportVariant(
   variantCode: VariantCode,

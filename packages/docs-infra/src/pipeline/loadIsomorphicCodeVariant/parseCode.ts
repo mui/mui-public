@@ -2,8 +2,8 @@ import type { Root as HastRoot } from 'hast';
 import type { Code, ParseSource } from '../../CodeHighlighter/types';
 
 /**
- * Pure function to parse code variants and their extraFiles.
- * Converts string sources to HAST nodes and handles hastJson parsing.
+ * Parses code variants and their `extraFiles` without side effects.
+ * Converts string sources to HAST nodes and handles `hastJson` parsing.
  */
 export function parseCode(code: Code, parseSource: ParseSource): Code {
   const parsed: Code = {};

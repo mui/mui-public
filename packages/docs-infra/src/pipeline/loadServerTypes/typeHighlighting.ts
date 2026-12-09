@@ -17,15 +17,15 @@ import { getHastTextContent } from './hastTypeUtils';
  */
 export type FormatInlineTypeOptions = {
   /**
-   * Maximum line width before union types in shortType fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * Maximum line width before union types in `shortType` fields are split across multiple lines.
+   * When a union type exceeds this width, it's formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
   shortTypeUnionPrintWidth?: number;
   /**
-   * Maximum line width before union types in defaultValue fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * Maximum line width before union types in `defaultValue` fields are split across multiple lines.
+   * When a union type exceeds this width, it's formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
@@ -164,7 +164,7 @@ export function formatMultilineUnionHast(hast: HastRoot): HastRoot {
  * syntax-highlighted HAST nodes. It ensures proper TypeScript context by prefixing
  * the type with `type _ =` before highlighting, then removes the prefix from the result.
  *
- * @param typeText - The type string to format (e.g., "string | number")
+ * @param typeText - The type string to format (for example, "string | number")
  * @param unionPrintWidth - Optional width threshold for multiline union formatting.
  *                          When set, unions exceeding this width are split across lines.
  * @returns A promise that resolves to a HAST root containing highlighted nodes
@@ -364,7 +364,7 @@ export function shouldShowDetailedType(name: string, type: string | undefined): 
 /**
  * Gets the short representation of a type for display in tables.
  *
- * Returns a simplified type string for complex types (e.g., "Union", "function").
+ * Returns a simplified type string for complex types (for example, "Union", "function").
  * Simple types like `string`, `number`, `boolean` return undefined (no shortening needed).
  *
  * @param name - The property name (used for special cases like className, style, render, event handlers)

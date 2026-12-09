@@ -40,7 +40,7 @@ export interface ClassNode {
 }
 
 /**
- * Formatted class metadata with plain text types and parsed markdown descriptions.
+ * Formatted class metadata with plain-text types and parsed Markdown descriptions.
  *
  * Type highlighting (type → HAST, shortType, detailedType) is deferred to
  * the loadServerTypes stage via highlightTypesMeta() after highlightTypes().
@@ -48,7 +48,7 @@ export interface ClassNode {
 export type ClassTypeMeta = {
   name: string;
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   /** Constructor parameters */
   constructorParameters: FormattedParameter[];
@@ -90,7 +90,7 @@ export interface FormattedMethod {
 export interface FormatClassOptions {
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

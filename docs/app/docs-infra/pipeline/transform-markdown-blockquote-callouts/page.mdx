@@ -1,18 +1,19 @@
 # Transform Markdown Blockquote Callouts
 
-The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables GitHub-style callout blocks in markdown. It transforms blockquotes with special markers (like `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, making it easy to style and render callouts in your documentation.
+The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables GitHub-style callout blocks in Markdown.
+It transforms blockquotes with special markers (such as `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, so you can style and render callouts in your documentation.
 
 ## Features
 
 - **GitHub-style callouts**: Supports `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` markers
-- **HTML data attributes**: Adds `data-callout-type` to blockquotes for easy styling
-- **Removes callout marker**: Cleans up the markdown so the marker does not appear in the rendered output
+- **HTML data attributes**: Adds `data-callout-type` to blockquotes for styling
+- **Removes callout marker**: Cleans up the Markdown, so the marker doesn't appear in the rendered output
 - **Works with multi-paragraph and nested content**
 - **Compatible with Next.js, MDX, and unified pipelines**
 
-## Supported Callout Types
+## Supported callout types
 
-| Marker         | Attribute Value |
+| Marker         | Attribute value |
 | :------------- | :-------------- |
 | `[!NOTE]`      | `note`          |
 | `[!TIP]`       | `tip`           |
@@ -20,9 +21,9 @@ The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables
 | `[!WARNING]`   | `warning`       |
 | `[!CAUTION]`   | `caution`       |
 
-### Default Colors
+### Default colors
 
-| Callout Type | Color  |
+| Callout type | Color  |
 | :----------- | :----- |
 | `note`       | Blue   |
 | `tip`        | Green  |
@@ -31,11 +32,12 @@ The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables
 | `caution`    | Red    |
 
 > [!NOTE]
-> These are the default colors used by GitHub. Colors may vary in your implementation, but try to maintain a similar visual hierarchy.
+> These are the default colors GitHub uses.
+> Colors may vary in your implementation, but try to keep a similar visual hierarchy.
 
 ## Example
 
-### How to Write a Callout in Markdown
+### How to write a callout in Markdown
 
 ```markdown
 > [!TIP]
@@ -50,22 +52,27 @@ The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables
 > The callout marker must be the first text in the blockquote.
 ```
 
-### Live Callout Examples
+### Live callout examples
 
 > [!NOTE]
-> This is a note callout. It uses the `[!NOTE]` marker and renders with a special style.
+> This is a note callout.
+> It uses the `[!NOTE]` marker and renders with a special style.
 
 > [!TIP]
-> This is a tip callout. Use tips for helpful suggestions or shortcuts.
+> This is a tip callout.
+> Use tips for helpful suggestions or shortcuts.
 
 > [!IMPORTANT]
-> This is an important callout. Use for critical information.
+> This is an important callout.
+> Use it for critical information.
 
 > [!WARNING]
-> This is a warning callout. Use for potential problems or risks.
+> This is a warning callout.
+> Use it for potential problems or risks.
 
 > [!CAUTION]
-> This is a caution callout. Use for things users should be careful about.
+> This is a caution callout.
+> Use it for things your readers should be careful about.
 
 You can also have multiple paragraphs:
 
@@ -76,7 +83,7 @@ You can also have multiple paragraphs:
 
 ## Usage
 
-Add the plugin to your unified/remark pipeline:
+Add the plugin to your unified or remark pipeline:
 
 ```ts
 import { unified } from 'unified';
@@ -102,19 +109,20 @@ console.log(html.toString());
 
 ## Integration
 
-This plugin is included by default in the docs-infra markdown pipeline. You can also use it in any unified/remark-based project.
+The docs-infra Markdown pipeline includes this plugin by default.
+You can also use it in any unified or remark-based project.
 
-- **Next.js/MDX**: Add to your remarkPlugins array
-- **Custom pipelines**: Use as shown above
+- **Next.js and MDX**: Add it to your `remarkPlugins` array
+- **Custom pipelines**: Use it as shown above
 
-## Best Practices
+## Best practices
 
-1. **Use only supported callout types**: Only the five types above will be recognized and styled
+1. **Use only supported callout types**: Only the five types above are recognized and styled
 2. **Start callouts at the beginning of a blockquote**: The marker must be the first text in the first paragraph
 3. **Use for notes, tips, warnings, and important info**: Reserve callouts for content that needs to stand out
 4. **Style callouts in your CSS**: Target `[data-callout-type]` attributes for custom styles
 
 ## Related
 
-- [GitHub Callouts Syntax](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) — GitHub's official callout syntax
-- [remark](https://github.com/remarkjs/remark) — Markdown processor
+- [GitHub alerts syntax](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts): GitHub's official callout syntax
+- [remark](https://github.com/remarkjs/remark): Markdown processor

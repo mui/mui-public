@@ -4,8 +4,8 @@ import type { HeadingHierarchy } from '../transformMarkdownMetadata/types';
 import type { SitemapSection } from '../../createSitemap/types';
 
 /**
- * Converts a path segment to a title
- * for example, "docs-infra" -> "Docs Infra", "components" -> "Components"
+ * Converts a path segment to a title,
+ * for example, `"docs-infra"` → `"Docs Infra"` and `"components"` → `"Components"`.
  */
 export function pathSegmentToTitle(segment: string): string {
   return segment
@@ -15,7 +15,7 @@ export function pathSegmentToTitle(segment: string): string {
 }
 
 /**
- * Recursively removes titleMarkdown fields from a heading hierarchy
+ * Recursively removes `titleMarkdown` fields from a heading hierarchy.
  */
 export function stripTitleMarkdown(hierarchy: HeadingHierarchy): Record<string, SitemapSection> {
   const result: Record<string, SitemapSection> = {};
@@ -34,8 +34,8 @@ export function stripTitleMarkdown(hierarchy: HeadingHierarchy): Record<string, 
 }
 
 /**
- * Extracts prefix and title from an import path
- * for example, "/path/to/app/docs-infra/components/page.mdx" -> { prefix: "/docs-infra/components/", title: "Docs Infra Components" }
+ * Extracts a prefix and title from an import path,
+ * for example, `"/path/to/app/docs-infra/components/page.mdx"` → `{ prefix: "/docs-infra/components/", title: "Docs Infra Components" }`.
  */
 export function extractPrefixAndTitle(
   absolutePath: string,

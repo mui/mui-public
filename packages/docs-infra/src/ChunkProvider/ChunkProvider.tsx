@@ -6,12 +6,11 @@ import type { ChunkContextValue, ChunkProviderProps } from './types';
 import type { StreamSource } from '../CoordinatedLazy/types';
 
 /**
- * Layout-level provider that supplies a client `StreamSource` to descendant
- * chunks, dynamically importing the loader module only when a chunk first needs
- * to load - so the loaders stay out of the initial bundle and are never
- * imported when chunks are precomputed/preloaded. The import promise is cached,
- * so many chunks share one fetch (mirrors how `CodeProvider` lazily provides
- * its parser/loaders).
+ * Supplies a client `StreamSource` to descendant chunks, typically from a layout.
+ * It imports the loader module only when a chunk first needs to load.
+ * The loaders stay out of the initial bundle and aren't imported when chunks are precomputed or preloaded.
+ * The import promise is cached, so many chunks share one fetch.
+ * This mirrors how `CodeProvider` lazily provides its parser and loaders.
  */
 export function ChunkProvider<P, O>({
   children,

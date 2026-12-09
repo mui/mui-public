@@ -13,8 +13,8 @@ function compress(object: any): string {
 }
 
 /**
- * Utility function for creating CodeSandbox demos
- * Returns the configuration that can be used with openWithForm
+ * Creates a CodeSandbox demo.
+ * It returns the configuration to use with `openWithForm()`.
  */
 export function createCodeSandbox({
   flattenedFiles,

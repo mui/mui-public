@@ -6,21 +6,21 @@
 
 ### usePreference
 
-Hook for specialized preference management for code demo variants and transformations.
-Builds on `useLocalStorageState` with intelligent storage key generation, prefix support,
-and automatic optimization for single-option scenarios.
+Manages the preference of a code demo variant or transformation.
+It builds on `useLocalStorageState()`, with storage key generation, prefix support, and
+automatic optimization when there's a single option.
 
 **usePreference Parameters:**
 
-| Parameter   | Type                                       | Default | Description                                                                                                                                             |
-| :---------- | :----------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| type        | `'variant' \| 'transform'`                 | -       | Type of preference, affects the storage key prefix                                                                                                      |
-| name        | `string \| string[]`                       | -       | Variant/transform name(s). Arrays are sorted and joined to form the storage key.&#xA;Single-element arrays disable persistence (no choice to remember). |
-| initializer | `string \| (() => string \| null) \| null` | `null`  | Initial value or function returning initial value                                                                                                       |
+| Parameter   | Type                                       | Default | Description                                                                                                                                                                     |
+| :---------- | :----------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| type        | `'variant' \| 'transform'`                 | -       | The type of preference, which affects the storage key prefix.                                                                                                                   |
+| name        | `string \| string[]`                       | -       | The variant or transform names.&#xA;Arrays are sorted and joined to form the storage key.&#xA;Single-element arrays disable persistence, because there's no choice to remember. |
+| initializer | `string \| (() => string \| null) \| null` | `null`  | The initial value, or a function that returns it.                                                                                                                               |
 
 **usePreference Return Value:**
 
-A tuple of \[preference, setPreference] for reading and updating the preference
+A `[preference, setPreference]` tuple for reading and updating the preference.
 
 ```tsx
 type ReturnValue = UseStorageStateHookResult;

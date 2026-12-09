@@ -1,37 +1,39 @@
 # Code Highlighter
 
-The `CodeHighlighter` component provides a powerful and flexible way to display interactive code examples with syntax highlighting, multiple variants, and live previews.
+The `CodeHighlighter` component displays interactive code examples with syntax highlighting, multiple variants, and live previews.
 It supports both static code blocks and interactive demos with component previews.
 
-The component uses the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work seamlessly across server and client boundaries, allowing progressive enhancement from static code to interactive demos.
+The component uses the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work across server and client boundaries.
+This lets you progressively enhance from static code to interactive demos.
 
 ## Features
 
 - **Syntax highlighting** with support for multiple languages using [Starry Night](https://github.com/wooorm/starry-night)
 - **Live component previews** alongside code
 - **Multiple variants** for showing different implementation styles
-- **Automatic Transformations** from TypeScript to JavaScript
+- **Automatic transformations** from TypeScript to JavaScript
 - **Lazy loading** with fallback content
 - **Lazy syntax highlighting** for performance optimization
 - **Customizable content renderers**
 - **Hybrid rendering** support for build, server, or client-time loading, parsing, and transforming
 - **webpack integration** for build-time pre-computation
 
-## Basic Usage
+## Basic usage
 
-Let's start with the fundamentals. `CodeHighlighter` can display simple code blocks with syntax highlighting, perfect for documentation where you just need to show code examples:
+`CodeHighlighter` can display code blocks with syntax highlighting, for documentation where you only need to show code examples:
 
 import { DemoCodeHighlighterCode } from './demos/code-basic';
 
 <DemoCodeHighlighterCode.Title />
 
-We can use it to highlight code snippets in various languages, like JavaScript, TypeScript, or even CSS.
+You can use it to highlight code snippets in various languages, such as JavaScript, TypeScript, or CSS.
 
 <DemoCodeHighlighterCode />
 
 [See Demo](./demos/code-basic/)
 
-But `CodeHighlighter` really shines when you want to combine working React components with their source code. This creates an interactive experience where users can see both the rendered output and the implementation.
+`CodeHighlighter` also combines working React components with their source code.
+Your users can see both the rendered output and the implementation.
 
 import { DemoCodeHighlighterDemo } from './demos/demo';
 
@@ -41,20 +43,21 @@ import { DemoCodeHighlighterDemo } from './demos/demo';
 
 [See Demo](./demos/demo/)
 
-## Demo Factory Pattern
+## Demo factory pattern
 
 > [!TIP]
 > New to the overall approach? See the broader [Built Factories Pattern](../../patterns/built-factories/) for why factories use `import.meta.url`, how variants are derived, and the server vs client split.
 
 > [!NOTE]
-> Before you can use `createDemo()` in your demos, you must first create this factory function in your repo (see the [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx#implementation) docs for details).
+> Before you can use `createDemo()` in your demos, create this factory function in your repo (see the [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx#implementation) docs for details).
 
-To unlock `CodeHighlighter`'s full potential—especially build-time optimization—you'll need to use the factory pattern. This isn't just a convention; it's **required** for precomputation to work.
+Build-time optimization requires the factory pattern.
+It isn't only a convention: precomputation doesn't work without it.
 
-The factory pattern uses `createDemo()` to structure your demos in a way that the webpack loader can process and cache at build time.
-You implement `createDemo` within your app using [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx#implementation) to define the structure and behavior of your demos.
+The factory pattern uses `createDemo()` to structure your demos so that the webpack loader can process and cache them at build time.
+You implement `createDemo()` within your app using [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx#implementation) to define the structure and behavior of your demos.
 
-### Factory Structure
+### Factory structure
 
 All demos must use this structure in an `index.ts` file:
 
@@ -77,7 +80,7 @@ import { Checkbox as Tailwind } from './tailwind/Checkbox';
 export const DemoCheckboxBasic = createDemoWithVariants(import.meta.url, { CssModules, Tailwind });
 ```
 
-### Demo File Structure
+### Demo file structure
 
 When using the factory pattern with precomputation, organize your demo files like this:
 
@@ -89,12 +92,14 @@ app/components/checkbox/demos/
     Checkbox.module.css  # Dependencies (auto-loaded)
 ```
 
-This follows Next.js' file based routing conventions, similar to how `app/components/checkbox/page.tsx` is built as a "page",
-`app/components/checkbox/demos/basic/index.ts` is built as a "demo".
+This follows the Next.js file-based routing conventions.
+Just as `app/components/checkbox/page.tsx` is built as a "page", `app/components/checkbox/demos/basic/index.ts` is built as a "demo".
 
-This also allows demo components to follow internal naming conventions, like `CheckboxBasic.tsx` that has a named export of `CheckboxBasic`, while the demo itself can be loaded by importing `./demos/basic` (without needing to specify the index file).
+Demo components can also follow internal naming conventions, such as `CheckboxBasic.tsx` with a named export of `CheckboxBasic`.
+The demo itself loads by importing `./demos/basic`, without specifying the index file.
 
-It allows imports to remain the same when variants are added, for example, `import { DemoCheckboxBasic } from './demos/basic'` will still work even if the demo is split into multiple variants.
+Imports stay the same when you add variants.
+For example, `import { DemoCheckboxBasic } from './demos/basic'` still works after the demo is split into multiple variants.
 
 ```text
 app/components/checkbox/demos/
@@ -109,17 +114,18 @@ app/components/checkbox/demos/
       Checkbox.module.css  # Dependencies (auto-loaded)
 ```
 
-### webpack Loader Integration
+### webpack loader integration
 
-The precomputation is handled by a webpack loader that processes demo files at build time, enabling caching by the contents of the demo index file and all of its dependencies.
+A webpack loader handles precomputation.
+It processes demo files at build time and caches them by the contents of the demo index file and all of its dependencies.
 
 > [!NOTE]
-> For detailed information about the webpack loader implementation, configuration, and advanced usage, see the [Precompute Loader Documentation](../../pipeline/load-precomputed-code-highlighter/page.mdx).
+> For details about the webpack loader implementation, configuration, and advanced usage, see the [Precompute Loader documentation](../../pipeline/load-precomputed-code-highlighter/page.mdx).
 
 > [!TIP]
-> **Client-Side Implementation**: For client-side loading, highlighting, and transforms, see the [Code Provider Documentation](../code-provider/page.mdx) which provides detailed examples of runtime processing.
+> **Client-side implementation**: for client-side loading, highlighting, and transforms, see the [Code Provider documentation](../code-provider/page.mdx), which provides detailed examples of runtime processing.
 
-**Important**: Precomputation only works:
+**Important**: precomputation only works:
 
 - ✓ In files matching the webpack loader pattern (default: `./app/**/demos/*/index.ts`)
 - ✓ Using `createDemo()`
@@ -127,16 +133,16 @@ The precomputation is handled by a webpack loader that processes demo files at b
 - × Not in direct `CodeHighlighter` usage
 - × Not in files outside the configured loader pattern
 
-## Advanced Features
+## Advanced features
 
-Once you've mastered the basics, `CodeHighlighter` offers several powerful features for more sophisticated use cases.
+Beyond the basics, `CodeHighlighter` offers several features for more sophisticated use cases.
 
 import { DemoCodeHighlighterDemoVariants } from './demos/demo-variants';
 
 <DemoCodeHighlighterDemoVariants.Title />
 
 Sometimes you want to show different approaches to the same problem: CSS Modules versus Tailwind, Hooks or Blocks pattern, or different implementation strategies.
-`CodeHighlighter` makes this seamless with variant switching.
+`CodeHighlighter` supports this with variant switching.
 Your components can even appear differently, but we recommend keeping them as similar as possible to avoid confusion.
 
 <DemoCodeHighlighterDemoVariants />
@@ -149,7 +155,8 @@ import { DemoCodeHighlighterCodeTransformed } from './demos/code-transformed';
 
 <DemoCodeHighlighterCodeTransformed.Title />
 
-One of CodeHighlighter's most powerful features is automatic code transformation. Write your examples in TypeScript, and users can instantly see the JavaScript equivalent:
+`CodeHighlighter` transforms code automatically.
+Write your examples in TypeScript, and your users can instantly see the JavaScript equivalent:
 
 <DemoCodeHighlighterCodeTransformed />
 
@@ -161,13 +168,11 @@ import { DemoCodeHighlighterCodeTransformedAddition } from './demos/code-transfo
 
 <DemoCodeHighlighterCodeTransformedAddition.Title />
 
-Transformers can also _add_ lines. Marking each new line with a
-`@expanding` comment — or bracketing a contiguous run with paired
-`@expanding-start` / `@expanding-end` comments — in the returned comments
-map tells the runtime to animate those lines' heights during the swap,
-mirroring how transformer-removed lines collapse. Toggle the switch to
-see a randomly generated API key constant slide in at the top of the
-snippet:
+Transformers can also _add_ lines.
+To animate the heights of added lines during the swap, mark them in the returned comments map.
+Mark each new line with an `@expanding` comment, or bracket a contiguous run with paired `@expanding-start` and `@expanding-end` comments.
+This mirrors how transformer-removed lines collapse.
+Toggle the switch to see a randomly generated API key constant slide in at the top of the snippet:
 
 <DemoCodeHighlighterCodeTransformedAddition />
 
@@ -179,8 +184,8 @@ import { DemoCodeHighlighterCodeHighlightInit } from './demos/code-highlight-ini
 
 <DemoCodeHighlighterCodeHighlightInit.Title />
 
-For code examples that you know will be above the fold, you can highlight them immediately with `highlightAfter="init"` (the default is `'idle'`).
-To keep the initial payload small, only the initially visible region is highlighted — the focused region when one is marked, otherwise the first 120-line frame.
+To highlight code examples that you know are above the fold immediately, set `highlightAfter="init"` (the default is `'idle'`).
+To keep the initial payload small, only the initially visible region is highlighted: the focused region when one is marked, otherwise the first 120-line frame.
 
 <DemoCodeHighlighterCodeHighlightInit />
 
@@ -192,22 +197,21 @@ import { DemoCodeHighlighterDemoFallback } from './demos/demo-fallback';
 
 <DemoCodeHighlighterDemoFallback.Title />
 
-Good user experience means showing meaningful feedback during loading.
-The fallback content is also what search engines and AI bots see in the initial HTML, making it crucial for SEO and content discovery.
+Show meaningful feedback during loading.
+The fallback content is also what search engines and AI bots see in the initial HTML, which makes it crucial for SEO and content discovery.
 `CodeHighlighter` supports custom loading components and skeleton loaders:
 
 <DemoCodeHighlighterDemoFallback />
 
 [See Demo](./demos/demo-fallback/)
 
-**Writing a `ContentLoading` component.** Call `useCodeFallback(props)` to read the
-fallback `source` (and, for multi-file or multi-variant fallbacks, `extraSource` /
-`extraVariants`), render it with `hastToJsx`, and wrap each file in semantic markup —
-a `<dl>` with the filename in `<dt>` and the code in `<dd>` — so crawlers and
-`transformHtmlCodeBlock` can read every file from the initial HTML. `useCodeFallback`
-also hoists the fallback up to the client, where its text is the DEFLATE dictionary
-used to decompress the `hastCompressed` source; a `ContentLoading` component that
-doesn't call it will throw. See the demo above for the full pattern.
+**Writing a `ContentLoading` component.**
+Call `useCodeFallback(props)` to read the fallback `source` (and, for multi-file or multi-variant fallbacks, `extraSource` and `extraVariants`).
+Render it with `hastToJsx()`, and wrap each file in semantic markup: a `<dl>` with the file name in `<dt>` and the code in `<dd>`.
+This lets crawlers and `transformHtmlCodeBlock` read every file from the initial HTML.
+`useCodeFallback()` also hoists the fallback up to the client, where its text is the DEFLATE dictionary used to decompress the `hastCompressed` source.
+A `ContentLoading` component that doesn't call it throws.
+See the demo above for the full pattern.
 
 ---
 
@@ -215,7 +219,9 @@ import { DemoCodeHighlighterDemoFallbackAllFiles } from './demos/demo-fallback-a
 
 <DemoCodeHighlighterDemoFallbackAllFiles.Title />
 
-When `fallbackUsesExtraFiles` is enabled, the fallback content receives all extra files from the selected variant. This means search engines and AI bots will see all the component's related files (CSS, utilities, etc.) in the initial HTML, improving content discoverability. Note that the complete list of filenames is always available for navigation, regardless of this setting:
+When `fallbackUsesExtraFiles` is enabled, the fallback content receives all extra files from the selected variant.
+Search engines and AI bots then see all the component's related files (CSS, utilities, and so on) in the initial HTML, which improves content discoverability.
+The complete list of file names is always available for navigation, regardless of this setting:
 
 <DemoCodeHighlighterDemoFallbackAllFiles />
 
@@ -227,7 +233,9 @@ import { DemoCodeHighlighterFallbackAllVariants } from './demos/demo-fallback-al
 
 <DemoCodeHighlighterFallbackAllVariants.Title />
 
-When `fallbackUsesAllVariants` is enabled, the fallback content receives data for all available variants. This ensures that search engines and AI bots can see all implementation approaches (CSS Modules, Tailwind, etc.) in the initial HTML, making your documentation more comprehensive for automated indexing. Note that the complete list of filenames is always available for navigation, regardless of this setting:
+When `fallbackUsesAllVariants` is enabled, the fallback content receives data for all available variants.
+Search engines and AI bots then see all implementation approaches (CSS Modules, Tailwind, and so on) in the initial HTML, which makes your documentation more comprehensive for automated indexing.
+The complete list of file names is always available for navigation, regardless of this setting:
 
 <DemoCodeHighlighterFallbackAllVariants />
 
@@ -242,64 +250,60 @@ import { DemoCodeHighlighterDemoServerLoaded } from './demos/demo-server-loaded'
 For more dynamic use cases, you can load code content from external sources or APIs at runtime:
 
 > [!NOTE]
-> This example uses React Server Components (RSC) to load and parse files at request time instead of relying on the webpack loader for build-time precomputation. This approach is recommended when rendering based on dynamic routes (like `app/components/[component].tsx`) where the content isn't known at build time. In these scenarios, you'd typically use the `<CodeHighlighter>` component directly rather than the factory pattern with `createDemo()`.
+> This example uses React Server Components (RSC) to load and parse files at request time instead of relying on the webpack loader for build-time precomputation.
+> We recommend this approach when rendering based on dynamic routes (such as `app/components/[component].tsx`) where the content isn't known at build time.
+> In these scenarios, you'd typically use the `<CodeHighlighter>` component directly rather than the factory pattern with `createDemo()`.
 
 <DemoCodeHighlighterDemoServerLoaded />
 
 [See Demo](./demos/demo-server-loaded/)
 
-### Client-Side Rendering
+### Client-side rendering
 
-`CodeHighlighter` can also be used on the client side, allowing you to load and parse code dynamically without server-side rendering. This is useful for applications that fetch code from APIs or databases.
+`CodeHighlighter` also works on the client, which lets you load and parse code dynamically without server-side rendering.
+This is useful for applications that fetch code from APIs or databases.
 
-You can do so by using the [`CodeProvider`](../code-provider/page.mdx) component, which provides the necessary context for CodeHighlighter to function correctly on the client.
+To do so, use the [`CodeProvider`](../code-provider/page.mdx) component, which provides the context `CodeHighlighter` needs on the client.
 
-### Controlled Code Scenarios
+### Controlled code scenarios
 
-`CodeHighlighter` also supports controlled scenarios where you need to manage code state externally. This is useful for interactive demos where code changes affect other parts of your application or when you need to synchronize code across multiple components.
+`CodeHighlighter` also supports controlled scenarios where you manage code state externally.
+This is useful for interactive demos where code changes affect other parts of your application, or when you need to synchronize code across multiple components.
 
-You can use the [`CodeControllerContext`](../code-controller-context/page.mdx) for this purpose, which provides a controlled environment for managing code state in interactive scenarios.
+For this, use the [`CodeControllerContext`](../code-controller-context/page.mdx), which provides a controlled environment for managing code state in interactive scenarios.
 
-### Payload and Timing Tuning
+### Payload and timing tuning
 
 Three lesser-known props tune how much work and how many bytes a block ships:
 
-- **`deferParsing`** (`'none' | 'json' | 'gzip'`, default `'gzip'`) — controls how
-  the precomputed AST crosses to the client in production RSC payloads: as a
-  live object (`'none'`), JSON-stringified (`'json'`), or DEFLATE-compressed
-  with the [dictionary scheme](../../pipeline/hast-utils/page.mdx#compression)
-  (`'gzip'`). The deferred forms keep the AST out of memory until the block is
-  enhanced.
-- **`enhanceAfter`** (`'init' | 'stream' | 'hydration' | 'idle'`, default
-  `'idle'`) — when the code display is enhanced with interactivity; the
-  companion to `highlightAfter` for the enhancement step.
-- **`fallbackCollapsed`** — paints only the collapsed window in the
-  `ContentLoading` fallback and defers each file's full fallback into the
-  compressed payload. This shrinks the initial HTML of a collapsed block to its
-  on-screen lines — but removes the hidden lines from the server-rendered
-  markup, so it is **only** appropriate for content that will not be crawled
-  (authenticated or internal pages). See the
-  [prop-compression pattern](../../patterns/prop-compression/page.mdx) for the
-  full trade-off.
+- **`deferParsing`** (`'none' | 'json' | 'gzip'`, default `'gzip'`): controls how the precomputed AST crosses to the client in production RSC payloads.
+  It crosses as a live object (`'none'`), JSON-stringified (`'json'`), or DEFLATE-compressed with the [dictionary scheme](../../pipeline/hast-utils/page.mdx#compression) (`'gzip'`).
+  The deferred forms keep the AST out of memory until the block is enhanced.
+- **`enhanceAfter`** (`'init' | 'stream' | 'hydration' | 'idle'`, default `'idle'`): when the code display is enhanced with interactivity.
+  It's the companion to `highlightAfter` for the enhancement step.
+- **`fallbackCollapsed`**: paints only the collapsed window in the `ContentLoading` fallback and defers each file's full fallback into the compressed payload.
+  This shrinks the initial HTML of a collapsed block to its on-screen lines.
+  It also removes the hidden lines from the server-rendered markup, so use it **only** for content that isn't crawled (authenticated or internal pages).
+  See the [prop compression pattern](../../patterns/prop-compression/page.mdx) for the full trade-off.
 
-## Authoring Recommendations
+## Authoring recommendations
 
-### Component Name
+### Component name
 
-Demos are exported as `Demo${componentName}${demoName}` for example, `DemoCheckboxBasic`
-This makes it easy to import a demo by simply typing `<DemoCheckbox`, and your IDE should display a list of existing demos to auto-import.
+Demos are exported as `Demo${componentName}${demoName}`, for example, `DemoCheckboxBasic`.
+This lets you import a demo by typing `<DemoCheckbox`, and your IDE displays a list of existing demos to auto-import.
 
-### Demo Titles
+### Demo titles
 
 We recommend exporting a `Title` component attached within your `createDemo()` factory.
-This allows us to use an automatically generated title and slug from the URL of the demo index.
-This ensures that the link for the title is consistent with links to files within the demo itself.
+This gives you an automatically generated title and slug from the URL of the demo index.
+The link for the title then stays consistent with links to files within the demo itself.
 
-for example, `./app/components/checkbox/demos/advanced-keyboard/index.ts` would generate a title of `Advanced Keyboard` and a slug of `advanced-keyboard`.
-The URL for this demo would be `/components/checkbox#advanced-keyboard` and a file within it could be `/components/checkbox#advanced-keyboard:file.ts`.
+For example, `./app/components/checkbox/demos/advanced-keyboard/index.ts` generates a title of `Advanced Keyboard` and a slug of `advanced-keyboard`.
+The URL for this demo is `/components/checkbox#advanced-keyboard`, and a file within it could be `/components/checkbox#advanced-keyboard:file.ts`.
 
-Also, when MDX is rendered in GitHub, `<DemoCheckboxAdvancedKeyboard.Title />` will be visible on the page because it contains the dot.
-The import is also visible, so readers on GitHub will see this in the place of a demo:
+Also, when GitHub renders the MDX, `<DemoCheckboxAdvancedKeyboard.Title />` is visible on the page because it contains the dot.
+The import is also visible, so readers on GitHub see this in place of a demo:
 
 ```mdx
 import { DemoCheckboxAdvancedKeyboard } from './demos/advanced-keyboard';
@@ -309,7 +313,8 @@ import { DemoCheckboxAdvancedKeyboard } from './demos/advanced-keyboard';
 Description of the demo.
 ```
 
-If this convention isn't followed, URLs might deviate for example, `/components/checkbox#advanced-keyboard` might not link to the correct demo.
+If you don't follow this convention, URLs might deviate.
+For example, `/components/checkbox#advanced-keyboard` might not link to the correct demo.
 
 ```mdx
 // This is not recommended
@@ -322,20 +327,21 @@ Description of the demo.
 <DemoCheckboxAdvancedKeyboard />
 ```
 
-This would result in the URL becoming `/components/checkbox#an-advanced-keyboard-demo`, and the file URL being `/components/checkbox#advanced-keyboard:file.ts`, which is not expected.
+The URL then becomes `/components/checkbox#an-advanced-keyboard-demo`, and the file URL becomes `/components/checkbox#advanced-keyboard:file.ts`, which isn't expected.
 
 ### Descriptions
 
-The description should be a short, concise explanation of what the demo does or why it shows a useful case.
-It is located directly in the component's docs because it can have rich contents like links, images, or other components.
-Try to avoid referring directly to the demo itself as when viewing the raw markdown, users won't see the code or renderings from the demo.
-Ideally, the reader can picture the demo in their mind without needing to see it.
+The description is a short explanation of what the demo does or why it shows a useful case.
+It's located directly in the component's docs because it can have rich contents such as links, images, or other components.
+Avoid referring directly to the demo itself, because readers of the raw Markdown don't see the code or renderings from the demo.
+Ideally, the reader can picture the demo without needing to see it.
 
-### Link to Demo
+### Link to demo
 
-Include a "See Demo" link after each demo component to allow users to navigate directly to the demo's source directory. This is especially useful when viewing the documentation in markdown editors or GitHub, where users can click the link to browse the demo files.
+Include a **See Demo** link after each demo component, so readers can navigate directly to the demo's source directory.
+This is especially useful in Markdown editors or on GitHub, where readers can click the link to browse the demo files.
 
-The link should point to the demo's directory using a relative path:
+Point the link to the demo's directory using a relative path:
 
 ```mdx
 <DemoCheckboxBasic />
@@ -343,11 +349,12 @@ The link should point to the demo's directory using a relative path:
 [See Demo](./demos/basic/)
 ```
 
-This pattern makes it easy for developers to explore the demo's implementation, understand the file structure, and reference the source code when building their own components.
+This lets developers explore the demo's implementation, understand the file structure, and reference the source code when building their own components.
 
 ### Separators
 
-Use horizontal rules (`---`) to separate different sections of the demo. This allows the description of the previous demo to be visually distinct from the next demo.
+Use horizontal rules (`---`) to separate different sections of the demo.
+This keeps the description of the previous demo visually distinct from the next demo.
 
 ```mdx
 import { DemoCheckboxBasic } from './demos/basic';
@@ -373,7 +380,7 @@ Description of the second demo.
 [See Demo](./demos/second-demo/)
 ```
 
-Within GitHub, it will display like this without rendering the demo and with `See Demo` underlined:
+On GitHub, it displays like this, without rendering the demo and with **See Demo** underlined:
 
 ```mdx
 import { DemoCheckboxBasic } from './demos/basic';
@@ -396,20 +403,22 @@ See Demo
 ```
 
 > [!TIP]
-> **For Documentation Tooling**: If you're building tooling to render these demos in a web interface, you can use a remark plugin to automatically remove the "See Demo" links and horizontal rule separators (`---`) from the rendered output, since the interactive demos provide their own navigation. See the [`transformMarkdownMetaLinks`](../../pipeline/transform-markdown-meta-links/page.mdx) plugin documentation for implementation details.
+> **For documentation tooling**: if you're building tooling to render these demos in a web interface, you can use a remark plugin to automatically remove the **See Demo** links and horizontal rule separators (`---`) from the rendered output.
+> The interactive demos provide their own navigation.
+> See the [`transformMarkdownMetaLinks`](../../pipeline/transform-markdown-meta-links/page.mdx) plugin documentation for implementation details.
 
 ## Benchmarking
 
 For performance benchmarks of the `CodeHighlighter` component, see the [Benchmarking Code Highlighter](./bench/page.tsx) page.
 
-## Build-Time vs Server Rendering vs Client Rendering
+## Build-time vs server rendering vs client rendering
 
 > [!NOTE]
 > The [`CodeControllerContext`](../code-controller-context/page.mdx) works with all three rendering methods.
 
-When rendering a code block, the user should consider the following options based on their use case:
+When rendering a code block, consider the following options based on your use case:
 
-### Build-Time (Recommended)
+### Build-time (recommended)
 
 Use the factory pattern for optimal performance:
 
@@ -424,15 +433,15 @@ Use the factory pattern for optimal performance:
 - Must use `createDemo()` in `index.ts` files
 - Must be in a demo directory structure
 
-### Server Rendering
+### Server rendering
 
-Use direct `CodeHighlighter` for dynamic content:
+Use `CodeHighlighter` directly for dynamic content:
 
 **Advantages:**
 
 - ✓ Works with dynamic content
 - ✓ Flexible component structure
-- ✓ Can still benefit from the page level cache
+- ✓ Can still benefit from the page-level cache
 
 **Trade-offs:**
 
@@ -440,7 +449,7 @@ Use direct `CodeHighlighter` for dynamic content:
 - × No per-demo build-time cache
 - × Can only be used within a Server Component
 
-### Client Rendering
+### Client rendering
 
 Use `CodeHighlighter` on the client with [`CodeProvider`](../code-provider/page.mdx):
 
@@ -457,17 +466,18 @@ Use `CodeHighlighter` on the client with [`CodeProvider`](../code-provider/page.
 - × Requires loading and highlighting functions to be bundled
 - × No automatic caching
 
-## Best Practices
+## Best practices
 
-1. **Use precompute for static content** - Enables a per-demo cache for faster builds
-2. **Implement proper loading states** - Provide `ContentLoading` for quicker hydration
-3. **Handle errors gracefully** - Loading and parsing errors propagate to the nearest React error boundary; wrap demos in one to display meaningful error messages
-4. **Optimize highlight timing** - `highlightAfter` defaults to `'idle'`; reserve `'init'` for above-the-fold code blocks
-5. **Group related variants** - Keep related code variations together
+1. **Use precompute for static content**: enables a per-demo cache for faster builds
+2. **Implement proper loading states**: provide `ContentLoading` for quicker hydration
+3. **Handle errors gracefully**: loading and parsing errors propagate to the nearest React error boundary.
+   Wrap demos in one to display meaningful error messages.
+4. **Optimize highlight timing**: `highlightAfter` defaults to `'idle'`; reserve `'init'` for above-the-fold code blocks
+5. **Group related variants**: keep related code variations together
 
 ## Troubleshooting
 
-### Common Issues
+### Common issues
 
 **Code not highlighting:**
 
@@ -477,9 +487,9 @@ Use `CodeHighlighter` on the client with [`CodeProvider`](../code-provider/page.
 
 **Loading states not showing:**
 
-- Provide `ContentLoading` component
+- Provide a `ContentLoading` component
 - Use `highlightAfter: 'stream'` for loading states
-- Check `fallbackUsesExtraFiles` settings
+- Check the `fallbackUsesExtraFiles` settings
 
 **Performance issues:**
 
@@ -501,11 +511,11 @@ Use `CodeHighlighter` on the client with [`CodeProvider`](../code-provider/page.
 
 ## Related
 
-- **[useCode](../../hooks/use-code/page.mdx)**: Build the `Content` component — file navigation, transforms, copy, and source enhancers
-- **[useDemo](../../hooks/use-demo/page.mdx)**: Build demo `Content` components that pair the rendered component with its code
-- **[CodeProvider](../code-provider/page.mdx)**: Client-side loading, highlighting, and the lazy-chunk runtime
-- **[CodeControllerContext](../code-controller-context/page.mdx)**: Controlled code state for editable blocks and live demos
-- **[abstractCreateDemo](../../factories/abstract-create-demo/page.mdx)**: Implement the `createDemo` factory for precomputed demos
+- **[useCode](../../hooks/use-code/page.mdx)**: build the `Content` component, with file navigation, transforms, copy, and source enhancers
+- **[useDemo](../../hooks/use-demo/page.mdx)**: build demo `Content` components that pair the rendered component with its code
+- **[CodeProvider](../code-provider/page.mdx)**: client-side loading, highlighting, and the lazy-chunk runtime
+- **[CodeControllerContext](../code-controller-context/page.mdx)**: controlled code state for editable blocks and live demos
+- **[abstractCreateDemo](../../factories/abstract-create-demo/page.mdx)**: implement the `createDemo()` factory for precomputed demos
 
 ## Types
 
@@ -517,7 +527,7 @@ import { TypesCodeHighlighter, TypesCodeHighlighterAdditional } from './types';
 
 [See Types](./types.md#CodeHighlighter)
 
-### CodeHighlighter Types
+### CodeHighlighter types
 
 These types are available by importing from `@mui/internal-docs-infra/CodeHighlighter/types`.
 

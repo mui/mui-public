@@ -1,22 +1,23 @@
 # Enhance Code Types
 
-A rehype plugin that transforms code identifiers into clickable links, allowing users to navigate to type documentation by clicking on type references in code snippets.
+A rehype plugin that turns code identifiers into clickable links, so your readers can click type references in code snippets to navigate to their type documentation.
 
 ---
 
 ## Overview
 
-The `enhanceCodeTypes` plugin scans syntax-highlighted code for type names and converts matching spans into links. It supports both inline `<code>` elements and code blocks within `<pre>` elements, and handles dotted chains like `Accordion.Trigger.State`.
+The `enhanceCodeTypes` plugin scans syntax-highlighted code for type names and converts matching spans into links.
+It supports both inline `<code>` elements and code blocks within `<pre>` elements, and handles dotted chains such as `Accordion.Trigger.State`.
 
-### Key Features
+### Key features
 
 - **Language-aware**: Detects the language from `class="language-*"` on `<code>` elements and gates features accordingly
 - **Platform-scoped anchor maps**: Accepts separate `js` and `css` anchor maps, resolving per code element based on language
 - **Type linking**: Converts matching type names to clickable links
-- **Dotted chain support**: Links chains like `Component.Root.Props` as a single anchor
+- **Dotted chain support**: Links chains such as `Component.Root.Props` as a single anchor
 - **Custom component support**: Optionally emits custom elements (for example, `TypeRef`) instead of `<a>` tags for interactive popovers
-- **Multiple class support**: Works with both `pl-c1` (constants) and `pl-en` (entity names/types)
-- **Nested structure handling**: Recursively processes frame/line spans in code blocks
+- **Multiple class support**: Works with both `pl-c1` (constants) and `pl-en` (entity names or types)
+- **Nested structure handling**: Recursively processes frame and line spans in code blocks
 - **Case-sensitive matching**: Only links exact matches from the anchor map
 - **Property linking**: Opt-in linking of property names inside type definitions, object literals, function calls, and JSX components
 - **Parameter linking**: Opt-in linking of function parameter names in type definitions, annotations, function declarations, and callbacks
@@ -35,7 +36,7 @@ This plugin is part of `@mui/internal-docs-infra` and doesn't need separate inst
 
 ## Usage
 
-### Basic Usage
+### Basic usage
 
 ```typescript
 import { unified } from 'unified';
@@ -64,9 +65,9 @@ console.log(String(result));
 // Output: <code class="language-tsx"><a href="#trigger" class="pl-en">Trigger</a></code>
 ```
 
-### With Type Documentation
+### With type documentation
 
-This plugin is typically used with [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) to link type references to their documentation:
+To link type references to their documentation, use this plugin with [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx):
 
 ```typescript
 import enhanceCodeTypes from '@mui/internal-docs-infra/pipeline/enhanceCodeTypes';
@@ -87,9 +88,10 @@ const linkMap = {
 const enhancers = [[enhanceCodeTypes, { linkMap }]];
 ```
 
-### typeRefComponent Option
+### typeRefComponent option
 
-By default, the plugin wraps matched identifiers in `<a>` tags. When the `typeRefComponent` option is set, it emits a custom element instead:
+By default, the plugin wraps matched identifiers in `<a>` tags.
+When you set the `typeRefComponent` option, it emits a custom element instead:
 
 ```typescript
 const processor = unified()
@@ -111,19 +113,21 @@ This produces HAST elements with the custom tag name:
 <TypeRef href="#trigger" name="Trigger" class="pl-en">Trigger</TypeRef>
 ```
 
-The custom element receives three properties:
+The custom element receives three props:
 
-- `href`: The link from the `linkMap`
-- `name`: The matched identifier text (for example, `"Trigger"` or `"Accordion.Trigger"`)
-- `className`: The original syntax highlighting class (for example, `"pl-en"`)
+- `href`: the link from the `linkMap`
+- `name`: the matched identifier text (for example, `"Trigger"` or `"Accordion.Trigger"`)
+- `className`: the original syntax highlighting class (for example, `"pl-en"`)
 
-To resolve these custom HAST elements to React components, you must include the component in the `components` map passed to `hast-util-to-jsx-runtime`. This is typically done via the `components` option in [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx).
+To resolve these custom HAST elements to React components, include the component in the `components` map passed to `hast-util-to-jsx-runtime`.
+You typically do this with the `components` option in [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx).
 
 See [`useType`](../../hooks/use-type/page.mdx) for how to build an interactive `TypeRef` component.
 
-### externalLinks Option
+### externalLinks option
 
-Types documented elsewhere, such as `HTMLElement` on MDN, can be linked with `externalLinks`, a map from a type name to its URL. It is consulted for JavaScript and TypeScript code after `linkMap`, so types documented on the page keep their page links:
+To link types documented elsewhere, such as `HTMLElement` on MDN, use `externalLinks`, a map from a type name to its URL.
+The plugin consults it for JavaScript and TypeScript code after `linkMap`, so types documented on the page keep their page links:
 
 ```typescript
 const processor = unified()
@@ -135,15 +139,18 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-Only the type name is linked. Unlike `linkMap` entries, external links never act as owners for property or parameter links, so in `const el: HTMLElement = { hidden: true }` the `hidden` property stays unlinked. A name the code declares, such as `Theme` in `interface Theme {}` or `const Theme = …`, or a name bound in scope refers to local code and stays unlinked too.
+Only the type name is linked.
+Unlike `linkMap` entries, external links never act as owners for property or parameter links.
+So in `const el: HTMLElement = { hidden: true }`, the `hidden` property stays unlinked.
+A name the code declares, such as `Theme` in `interface Theme {}` or `const Theme = …`, or a name bound in scope, refers to local code and stays unlinked too.
 
-The types factory fills `externalLinks` in from the [External Type Links](../load-server-types-text/page.mdx#embedded-metadata) section of `types.md`.
+The types factory fills in `externalLinks` from the [External Type Links](../load-server-types-text/page.mdx#embedded-metadata) section of `types.md`.
 
 ---
 
-## Transformation Examples
+## Transformation examples
 
-### Single Type Name (pl-en)
+### Single type name (pl-en)
 
 ```html
 <!-- Input (after syntax highlighting) -->
@@ -153,7 +160,7 @@ The types factory fills `externalLinks` in from the [External Type Links](../loa
 <code><a href="#inputtype" class="pl-en">InputType</a></code>
 ```
 
-### Single Type Name (pl-c1)
+### Single type name (pl-c1)
 
 ```html
 <!-- Input -->
@@ -163,7 +170,7 @@ The types factory fills `externalLinks` in from the [External Type Links](../loa
 <code><a href="#trigger" class="pl-c1">Trigger</a></code>
 ```
 
-### Dotted Chain
+### Dotted chain
 
 ```html
 <!-- Input -->
@@ -177,7 +184,7 @@ The types factory fills `externalLinks` in from the [External Type Links](../loa
 >
 ```
 
-### Three-Part Chain
+### Three-part chain
 
 ```html
 <!-- Input -->
@@ -197,9 +204,9 @@ The types factory fills `externalLinks` in from the [External Type Links](../loa
 >
 ```
 
-### Nested Structure (Code Blocks)
+### Nested structure (code blocks)
 
-Code blocks with frame/line spans are processed recursively:
+Code blocks with frame and line spans are processed recursively:
 
 ```html
 <!-- Input -->
@@ -219,7 +226,7 @@ Code blocks with frame/line spans are processed recursively:
 </code>
 ```
 
-### Multiple Matches
+### Multiple matches
 
 ```html
 <!-- Input -->
@@ -231,16 +238,16 @@ Code blocks with frame/line spans are processed recursively:
 
 ---
 
-## How It Works
+## How it works
 
-### Pattern Matching
+### Pattern matching
 
 The plugin looks for these patterns in code elements:
 
 1. **Single linkable span**: A `<span>` with class `pl-c1` or `pl-en` containing a type name
 2. **Dotted chain**: Multiple linkable spans separated by `.` text nodes
 
-### Processing Flow
+### Processing flow
 
 ```text
 Single span:
@@ -252,9 +259,10 @@ Dotted chain:
   a[href="#trigger"](span.pl-en("Accordion") + "." + span.pl-en("Trigger"))
 ```
 
-### Link Map
+### Link map
 
-The `linkMap` is a platform-scoped object with optional `js` and `css` keys. Each key maps to a `Record<string, string>` of type names to anchor hrefs:
+The `linkMap` is a platform-scoped object with optional `js` and `css` keys.
+Each key maps to a `Record<string, string>` of type names to anchor hrefs:
 
 ```typescript
 const linkMap = {
@@ -285,13 +293,14 @@ Each code element resolves its anchor map based on the detected language:
 - CSS-family languages (`css`, `scss`, `less`, `sass`) use `linkMap.css`
 - Unknown languages or bare `<code>` elements without a `language-*` class get an empty map (no linking)
 
-The plugin recursively processes nested elements (like `frame` and `line` spans) to find linkable spans at any depth, making it work with both simple inline code and complex code block structures.
+The plugin recursively processes nested elements (such as `frame` and `line` spans) to find linkable spans at any depth.
+This makes it work with both simple inline code and complex code block structures.
 
 ---
 
-## Edge Cases
+## Edge cases
 
-### Non-Matching Types
+### Non-matching types
 
 Types not in the anchor map are left unchanged:
 
@@ -305,7 +314,7 @@ Types not in the anchor map are left unchanged:
 <code class="language-tsx"><span class="pl-en">UnknownType</span></code>
 ```
 
-### Case Sensitivity
+### Case sensitivity
 
 Matching is case-sensitive:
 
@@ -319,7 +328,7 @@ Matching is case-sensitive:
 <code class="language-tsx"><span class="pl-en">trigger</span></code>
 ```
 
-### Partial Chain Matches
+### Partial chain matches
 
 Only exact chain matches are linked:
 
@@ -337,7 +346,7 @@ Only exact chain matches are linked:
 >
 ```
 
-### Non-Dot Separators
+### Non-dot separators
 
 Spans separated by text other than `.` are treated as separate matches:
 
@@ -358,21 +367,22 @@ Spans separated by text other than `.` are treated as separate matches:
 
 ---
 
-## Plugin Order
+## Plugin order
 
-This plugin should run **after** syntax highlighting plugins:
+Run this plugin **after** syntax highlighting plugins:
 
-1. `transformHtmlCodeInline` - Applies syntax highlighting
-2. `enhanceCodeTypes` - Links type references (this plugin)
-3. `enhanceCodeInline` - Consolidates tag brackets
+1. `transformHtmlCodeInline`: applies syntax highlighting
+2. `enhanceCodeTypes`: links type references (this plugin)
+3. `enhanceCodeInline`: consolidates tag brackets
 
-Running it earlier would prevent the pattern from matching since the highlighting spans wouldn't exist yet.
+If it runs earlier, the patterns don't match, because the highlighting spans don't exist yet.
 
 ---
 
-## Advanced — Language Awareness
+## Advanced — Language awareness
 
-The plugin detects the language of each `<code>` element by looking for a `class="language-*"` class (following standard markdown fenced-code conventions). Different languages enable different capabilities:
+The plugin detects the language of each `<code>` element from its `class="language-*"` class, following standard Markdown fenced-code conventions.
+Different languages enable different capabilities:
 
 | Language                         | Types | JSX | Semantics |
 | :------------------------------- | :---- | :-- | :-------- |
@@ -383,28 +393,36 @@ The plugin detects the language of each `<code>` element by looking for a `class
 | `css` / `scss` / `less` / `sass` | ✗     | ✗   | `css`     |
 | Unknown / no class               | ✗     | ✗   | —         |
 
-### What Each Capability Controls
+### What each capability controls
 
-- **Types** (`supportsTypes`): Recognition of `type Name =` definitions and `: Name =` type annotations. Without this, `type` keywords and colon-based annotations are ignored.
-- **JSX** (`supportsJsx`): Recognition of `<Component prop="value" />` syntax. Without this, `<` / `>` / `/` characters don't trigger JSX component detection.
-- **Semantics** (`semantics`): Determines the platform. `'js'` enables recognition of function calls like `func({ key: value })` and resolves the `js` anchor map. `'css'` enables CSS property linking and resolves the `css` anchor map. When absent, no platform-specific behavior or anchor map is applied.
+- **Types** (`supportsTypes`): Recognition of `type Name =` definitions and `: Name =` type annotations.
+  Without this, `type` keywords and colon-based annotations are ignored.
+- **JSX** (`supportsJsx`): Recognition of `<Component prop="value" />` syntax.
+  Without this, `<`, `>`, and `/` characters don't trigger JSX component detection.
+- **Semantics** (`semantics`): Determines the platform.
+  `'js'` enables recognition of function calls such as `func({ key: value })` and resolves the `js` anchor map.
+  `'css'` enables CSS property linking and resolves the `css` anchor map.
+  When absent, no platform-specific behavior or anchor map applies.
 
 Code elements without a recognized language class (including bare inline `<code>` without a class) get no capabilities enabled and no anchor map resolved, so no linking occurs.
 
 ---
 
-## Advanced — Property Linking
+## Advanced — Property linking
 
-The plugin can also link property names inside type definitions, object literals, function calls, and JSX components. This is opt-in via the `linkProps` option.
+The plugin can also link property names inside type definitions, object literals, function calls, and JSX components.
+To opt in, set the `linkProps` option.
 
-### Definitions vs References
+### Definitions vs references
 
 The plugin distinguishes between **definition sites** and **reference sites**:
 
-- **Type definitions** (`type Props = { label: string }`) are canonical — properties are wrapped with an `id` attribute (anchor targets) so other code can link to them.
-- **Type annotations**, **function calls**, and **JSX** are references — properties are wrapped with an `href` attribute (clickable links) pointing to the definition.
+- **Type definitions** (`type Props = { label: string }`) are canonical.
+  Their properties are wrapped with an `id` attribute (anchor targets), so other code can link to them.
+- **Type annotations**, **function calls**, and **JSX** are references.
+  Their properties are wrapped with an `href` attribute (clickable links) pointing to the definition.
 
-### Enabling Property Linking
+### Enabling property linking
 
 ```typescript
 const linkMap = {
@@ -426,13 +444,13 @@ const processor = unified()
 
 The `linkProps` option accepts:
 
-- `'shallow'`: Handles only top-level properties of known owners
-- `'deep'`: Handles nested properties with dotted paths (for example, `address.street-name`)
-- `undefined` (default): No property handling (backward compatible)
+- `'shallow'`: handles only top-level properties of known owners
+- `'deep'`: handles nested properties with dotted paths (for example, `address.street-name`)
+- `undefined` (default): no property handling (backward compatible)
 
-### Owner Detection
+### Owner detection
 
-The plugin detects "owners" — named types or functions whose properties can be enhanced:
+The plugin detects "owners": named types or functions whose properties can be enhanced:
 
 | Context             | Trigger                    | Example                          | Output                   |
 | :------------------ | :------------------------- | :------------------------------- | :----------------------- |
@@ -442,9 +460,9 @@ The plugin detects "owners" — named types or functions whose properties can be
 | **JSX**             | `<` + Linkable name        | `<Component label="hi" />`       | `<a href>` (reference)   |
 | **CSS property**    | Linkable name + `:`        | `justify-content: space-between` | `<a href>` (reference)   |
 
-### Property Linking Examples
+### Property linking examples
 
-#### Type Definition (Definition Site)
+#### Type definition (definition site)
 
 With anchor map `{ js: { 'Accordion.Root.Props': '#root.props' } }`:
 
@@ -466,7 +484,7 @@ With anchor map `{ js: { 'Accordion.Root.Props': '#root.props' } }`:
 <span id="root.props:label" class="pl-v">label</span>: ... }
 ```
 
-#### Object Literal — Function Call (Reference Site)
+#### Object literal — Function call (reference site)
 
 With anchor map `{ js: { makeItem: '#make-item' } }`:
 
@@ -478,9 +496,10 @@ With anchor map `{ js: { makeItem: '#make-item' } }`:
 <a href="#make-item" class="pl-en">makeItem</a>({ <a href="#make-item::label">label</a>: ... })
 ```
 
-Property names inside object literal arguments are plain text nodes (not wrapped in `<span>` elements). The plugin splits text nodes to extract and wrap individual properties.
+Property names inside object literal arguments are plain text nodes, not wrapped in `<span>` elements.
+The plugin splits text nodes to extract and wrap individual properties.
 
-#### JSX Attributes (Reference Site)
+#### JSX attributes (reference site)
 
 With anchor map `{ js: { Component: '#component' } }`:
 
@@ -495,9 +514,10 @@ With anchor map `{ js: { Component: '#component' } }`:
 >=<span class="pl-s">"hi"</span> />
 ```
 
-#### CSS Property Values
+#### CSS property values
 
-For CSS code blocks, a linked property name becomes an owner and its subsequent values are linked as properties. With anchor map `{ css: { 'justify-content': '#justify-content' } }`:
+For CSS code blocks, a linked property name becomes an owner, and its subsequent values are linked as properties.
+With anchor map `{ css: { 'justify-content': '#justify-content' } }`:
 
 ```html
 <!-- Input (syntax-highlighted CSS: justify-content: space-between;) -->
@@ -514,9 +534,10 @@ For CSS code blocks, a linked property name becomes an owner and its subsequent 
 >;
 ```
 
-Numeric values (for example, `8`, `1.5`) and CSS function calls (for example, `var()`, `calc()`) are excluded from value linking. The owner context ends at `;`, `{`, or `}`, so consecutive declarations each resolve independently.
+Numeric values (for example, `8` or `1.5`) and CSS function calls (for example, `var()` or `calc()`) are excluded from value linking.
+The owner context ends at `;`, `{`, or `}`, so consecutive declarations each resolve independently.
 
-#### Deep Nesting
+#### Deep nesting
 
 With `linkProps: 'deep'`, nested properties produce dotted paths:
 
@@ -531,7 +552,7 @@ With `linkProps: 'deep'`, nested properties produce dotted paths:
 
 Property names are converted to kebab-case in anchors (for example, `streetName` → `street-name`, `onValueChange` → `on-value-change`).
 
-### Property Anchor Format
+### Property anchor format
 
 Property anchors (whether used as `id` or `href`) are computed as:
 
@@ -545,11 +566,12 @@ Property anchors (whether used as `id` or `href`) are computed as:
 | **JSX** (param 0)                | `{ownerAnchor}::{prop}`    | `#component::label`              | `href`                     |
 | **CSS property**                 | `{ownerAnchor}:{value}`    | `#justify-content:space-between` | `href`                     |
 
-For function calls and JSX, the parameter index appears between the owner anchor and the property name. Parameter 0 uses `::` (zero omitted), while other parameters use `:{N}:`.
+For function calls and JSX, the parameter index appears between the owner anchor and the property name.
+Parameter 0 uses `::` (zero omitted), and other parameters use `:{N}:`.
 
-### Named Parameter Anchors
+### Named parameter anchors
 
-You can provide type-system-derived names for function parameters in the `linkMap` using the `name[N]` format:
+To provide type-system-derived names for function parameters, add `name[N]` entries to the `linkMap`:
 
 ```typescript
 const linkMap = {
@@ -573,7 +595,7 @@ Without a named entry, the fallback index-based format is used:
 // - param 1, prop "active" → href="#make-item:1:active"
 ```
 
-### typePropRefComponent Option
+### typePropRefComponent option
 
 Similar to `typeRefComponent`, the `typePropRefComponent` option emits a custom element for property handling:
 
@@ -595,17 +617,17 @@ The custom element receives:
 
 Where:
 
-- `id` / `href`: The computed property anchor (for example, `id="root.props:label"`, `href="#root.props:label"`)
-- `name`: The owner identifier (for example, `"Accordion.Root.Props"`)
-- `prop`: The kebab-case property path (for example, `"label"` or `"on-value-change"`)
+- `id` or `href`: the computed property anchor (for example, `id="root.props:label"` or `href="#root.props:label"`)
+- `name`: the owner identifier (for example, `"Accordion.Root.Props"`)
+- `prop`: the kebab-case property path (for example, `"label"` or `"on-value-change"`)
 
-### Implementation Details
+### Implementation details
 
 The plugin uses a single-pass traversal with a stack-based state machine:
 
-1. **Keyword tracking**: Detects `type`, `const`, `:`, `=` keywords to identify contexts
+1. **Keyword tracking**: Detects `type`, `const`, `:`, and `=` keywords to identify contexts
 2. **Entity tracking**: Remembers the last seen linkable name for pending ownership
-3. **Brace/paren tracking**: Counts `{` / `}` and `(` / `)` to know when owners start and end
+3. **Brace and paren tracking**: Counts `{` and `}`, and `(` and `)`, to know when owners start and end
 4. **Parameter indexing**: For function calls, tracks `,` at the top paren level to increment the parameter index
 5. **Owner stack**: Supports nested owners (for example, a function call inside a type definition)
 
@@ -613,18 +635,21 @@ State is threaded across line boundaries within code blocks, so multi-line code 
 
 ---
 
-## Advanced — Parameter Linking
+## Advanced — Parameter linking
 
-The plugin can also link function parameter names inside arrow function types, type annotations, function declarations, and callback properties. This is opt-in via the `linkParams` option.
+The plugin can also link function parameter names inside arrow function types, type annotations, function declarations, and callback properties.
+To opt in, set the `linkParams` option.
 
-### Parameter Definitions vs References
+### Parameter definitions vs references
 
 Like property linking, the plugin distinguishes between **definition sites** and **reference sites**:
 
-- **Type definitions** (`type Callback = (details: EventDetails) => void`) are canonical — parameter names are wrapped with an `id` attribute (anchor targets).
-- **Type annotations** (`const cb: Callback = (d) => {}`), **function declarations** (`function test(a, b) {}`), and **callback properties** in object literals and JSX are references — parameter names are wrapped with an `href` attribute (clickable links) pointing to the definition.
+- **Type definitions** (`type Callback = (details: EventDetails) => void`) are canonical.
+  Their parameter names are wrapped with an `id` attribute (anchor targets).
+- **Type annotations** (`const cb: Callback = (d) => {}`), **function declarations** (`function test(a, b) {}`), and **callback properties** in object literals and JSX are references.
+  Their parameter names are wrapped with an `href` attribute (clickable links) pointing to the definition.
 
-### Enabling Parameter Linking
+### Enabling parameter linking
 
 ```typescript
 const linkMap = {
@@ -644,13 +669,14 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-### Arrow Confirmation
+### Arrow confirmation
 
-The plugin only activates parameter linking when parentheses are followed by `=>` or `{`, confirming a function context. Plain parenthesized expressions like `(value)` without an arrow are left unchanged.
+The plugin only activates parameter linking when parentheses are followed by `=>` or `{`, which confirms a function context.
+Plain parenthesized expressions such as `(value)` without an arrow are left unchanged.
 
-### Parameter Linking Examples
+### Parameter linking examples
 
-#### Callback Type Definition (Definition Site)
+#### Callback type definition (definition site)
 
 With anchor map `{ js: { Callback: '#callback' } }`:
 
@@ -672,9 +698,9 @@ With anchor map `{ js: { Callback: '#callback' } }`:
 <span class="pl-k">void</span>
 ```
 
-When a named anchor is provided (for example, `'Callback[0]': '#callback:details'`), the named value is used as the `id` instead.
+When you provide a named anchor (for example, `'Callback[0]': '#callback:details'`), the named value is used as the `id` instead.
 
-#### Type Annotation (Reference Site)
+#### Type annotation (reference site)
 
 With anchor map `{ js: { Callback: '#callback', 'Callback[0]': '#callback:details' } }`:
 
@@ -693,9 +719,10 @@ With anchor map `{ js: { Callback: '#callback', 'Callback[0]': '#callback:detail
 >) <span class="pl-k">=></span> {}
 ```
 
-At reference sites, the parameter's **position** determines its anchor. The actual parameter name at the call site (here `d`) doesn't affect the lookup — only its index matters.
+At reference sites, the parameter's **position** determines its anchor.
+The actual parameter name at the call site (here `d`) doesn't affect the lookup; only its index matters.
 
-#### Positional Fallback
+#### Positional fallback
 
 Without a named `Callback[0]` entry in the anchor map, the plugin falls back to an index-based anchor:
 
@@ -707,7 +734,7 @@ Without a named `Callback[0]` entry in the anchor map, the plugin falls back to 
 <a href="#callback:details" data-param="d" class="pl-v">d</a>
 ```
 
-#### Function Declaration (Reference Site)
+#### Function declaration (reference site)
 
 With anchor map `{ js: { test: '#test', 'test[0]': '#test:first', 'test[1]': '#test:second' } }`:
 
@@ -725,7 +752,7 @@ With anchor map `{ js: { test: '#test', 'test[0]': '#test:first', 'test[1]': '#t
 <a href="#typeb" class="pl-en">TypeB</a>) {}
 ```
 
-#### Callback Property (Deep Nesting)
+#### Callback property (deep nesting)
 
 When combined with `linkProps: 'deep'`, callback properties inside type definitions get both property anchors and parameter anchors:
 
@@ -744,9 +771,10 @@ When combined with `linkProps: 'deep'`, callback properties inside type definiti
 >: <a href="#x" class="pl-en">X</a>) <span class="pl-k">=></span> <span class="pl-k">void</span>
 ```
 
-The parameter anchor (`opts:callback[0]`) chains the owner, the property path, and the positional index. When a named anchor is provided (for example, `'Opts:callback[0]': '#opts:callback:details'`), the named value is used instead.
+The parameter anchor (`opts:callback[0]`) chains the owner, the property path, and the positional index.
+When you provide a named anchor (for example, `'Opts:callback[0]': '#opts:callback:details'`), the named value is used instead.
 
-### Parameter Anchor Format
+### Parameter anchor format
 
 | Context                          | Anchor format               | Example                | Attribute |
 | :------------------------------- | :-------------------------- | :--------------------- | :-------- |
@@ -759,16 +787,17 @@ The parameter anchor (`opts:callback[0]`) chains the owner, the property path, a
 | **Deep callback** (named)        | `{propAnchor}:{namedParam}` | `#type:callback:first` | `href`    |
 | **Deep callback** (positional)   | `{propAnchor}[{N}]`         | `#type:callback[0]`    | `href`    |
 
-### Destructuring Parameters
+### Destructuring parameters
 
-The plugin correctly handles destructured parameters. Commas inside `{ }` or `[ ]` destructuring patterns are not counted as parameter separators:
+The plugin handles destructured parameters.
+Commas inside `{ }` or `[ ]` destructuring patterns don't count as parameter separators:
 
 ```typescript
 // Input: const cb: Callback = ({ a, b }, second) => {}
 // second is parameter index 1, not 2
 ```
 
-### typeParamRefComponent Option
+### typeParamRefComponent option
 
 Similar to `typePropRefComponent`, the `typeParamRefComponent` option emits a custom element for parameter references:
 
@@ -790,41 +819,50 @@ The custom element receives:
 
 Where:
 
-- `id` / `href`: The computed parameter anchor (for example, `id="callback[0]"`, `href="#callback:details"`)
-- `name`: The owner identifier (for example, `"Callback"`)
-- `param`: The parameter name as it appears in the code (for example, `"details"`)
+- `id` or `href`: the computed parameter anchor (for example, `id="callback[0]"` or `href="#callback:details"`)
+- `name`: the owner identifier (for example, `"Callback"`)
+- `param`: the parameter name as it appears in the code (for example, `"details"`)
 
-### Feature Gating
+### Feature gating
 
-- `linkParams` works independently of `linkProps` — you can enable one without the other
+- `linkParams` works independently of `linkProps`: you can enable one without the other
 - Parameter linking only applies to JavaScript-family languages (`ts`, `tsx`, `js`, `jsx`), not CSS
 - Only `pl-v` spans (variable-class) inside function parentheses are treated as parameters
 
 ---
 
-## Advanced — Scope Linking
+## Advanced — Scope linking
 
-The plugin can link variable references (`pl-smi` spans) back to the type from their declaration, establishing a scope-aware chain from usage to documentation. This is opt-in via the `linkScope` option.
+The plugin can link variable references (`pl-smi` spans) back to the type from their declaration.
+This establishes a scope-aware chain from usage to documentation.
+To opt in, set the `linkScope` option.
 
-### Scope Analysis Pass
+### Scope analysis pass
 
 When `linkScope` is enabled, the plugin performs a single-pass scope analysis:
 
 1. **Declaration tracking**: When a variable or parameter is declared with a type annotation (for example, `x: TypeA`), the plugin records a _scope binding_ for `x` in the current scope.
-2. **Scope stack**: The plugin maintains a stack of lexical scopes. `{` pushes a new scope, `}` pops it. Function bodies push `kind: 'function'` scopes; bare blocks push `kind: 'block'` scopes.
-3. **Variable resolution**: When a `pl-smi` span (variable reference) is encountered, the plugin walks up the scope stack looking for a matching binding. If found, the span is replaced with a link.
+2. **Scope stack**: The plugin maintains a stack of lexical scopes.
+   `{` pushes a new scope, and `}` pops it.
+   Function bodies push `kind: 'function'` scopes; bare blocks push `kind: 'block'` scopes.
+3. **Variable resolution**: When the plugin encounters a `pl-smi` span (variable reference), it walks up the scope stack looking for a matching binding.
+   If it finds one, it replaces the span with a link.
 
-The analysis is conservative and single-pass — only syntactically explicit bindings are tracked. Uncertain cases stay unlinked.
+The analysis is conservative and single-pass: only syntactically explicit bindings are tracked.
+Uncertain cases stay unlinked.
 
-### Design Principles
+### Design principles
 
-- **Proven origin**: Only type-annotated declarations create scope bindings. Untyped `function test(x)` does not link `x`.
-- **Nearest wins**: Inner scopes shadow outer scopes. `const x: TypeB` inside a block overrides `param x: TypeA` from the outer function.
-- **No hoisting**: Use-before-declare is not linked. Variables are only resolved after their declaration.
+- **Proven origin**: Only type-annotated declarations create scope bindings.
+  Untyped `function test(x)` doesn't link `x`.
+- **Nearest wins**: Inner scopes shadow outer scopes.
+  `const x: TypeB` inside a block overrides `param x: TypeA` from the outer function.
+- **No hoisting**: Use-before-declare isn't linked.
+  Variables are only resolved after their declaration.
 - **No provenance, no link**: If the plugin cannot determine a variable's type with certainty, it stays unlinked.
 - **Ambiguity reset**: Ternary `:`, nested destructuring, and renamed destructured params are conservatively excluded.
 
-### Enabling Scope Linking
+### Enabling scope linking
 
 ```typescript
 const linkMap = {
@@ -843,7 +881,7 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-### Binding Sources
+### Binding sources
 
 The plugin creates scope bindings from these declaration patterns:
 
@@ -856,9 +894,10 @@ The plugin creates scope bindings from these declaration patterns:
 | **Unannotated callback param** | `call((x) => { ... })`        | `'param'`    | `href` from `call[0][0]` |
 | **Typed callback param**       | `call((x: TypeA) => { ... })` | `'type'`     | `href` from `TypeA`      |
 
-### Scoping Rules
+### Scoping rules
 
-`const` and `let` are block-scoped — they are visible only within the innermost `{ }` block where they are declared. `var` and function parameters are function-scoped — they are visible throughout the entire function body, including nested blocks.
+`const` and `let` are block-scoped: they're visible only within the innermost `{ }` block where they're declared.
+`var` and function parameters are function-scoped: they're visible throughout the entire function body, including nested blocks.
 
 ```typescript
 function outer(x: TypeA) {
@@ -876,9 +915,9 @@ function outer(x: TypeA) {
 }
 ```
 
-### Scope Linking Examples
+### Scope linking examples
 
-#### Function Parameter
+#### Function parameter
 
 With anchor map `{ js: { TypeA: '#type-a' } }`:
 
@@ -896,7 +935,7 @@ With anchor map `{ js: { TypeA: '#type-a' } }`:
 }
 ```
 
-#### Const Variable
+#### Const variable
 
 ```html
 <!-- Input (syntax-highlighted: { const x: TypeB = val; use(x) }) -->
@@ -908,7 +947,7 @@ With anchor map `{ js: { TypeA: '#type-a' } }`:
 <a href="#type-b" class="pl-en">TypeB</a> <span class="pl-k">=</span> val; <a href="#type-b">x</a> }
 ```
 
-#### Destructured Parameter
+#### Destructured parameter
 
 When a function parameter is destructured, each destructured property gets a `'prop'` binding with property path resolution:
 
@@ -926,16 +965,16 @@ When a function parameter is destructured, each destructured property gets a `'p
 ...
 ```
 
-#### Closure — Inner Function Resolves Outer Param
+#### Closure — Inner function resolves outer param
 
 ```typescript
 // function outer(x: TypeA) { function inner() { use(x) } }
 // x in inner() resolves to TypeA from the outer scope
 ```
 
-The scope stack allows inner functions to see bindings from outer scopes.
+The scope stack lets inner functions see bindings from outer scopes.
 
-#### Arrow Function Body
+#### Arrow function body
 
 ```html
 <!-- Input (syntax-highlighted: const cb = (x: TypeA) => { use(x) }) -->
@@ -951,9 +990,10 @@ The scope stack allows inner functions to see bindings from outer scopes.
 ...
 ```
 
-Arrow functions with block bodies (`=> { ... }`) create function scopes. Expression-bodied arrows (`=> expr`) do not create scopes, so their parameters cannot be resolved.
+Arrow functions with block bodies (`=> { ... }`) create function scopes.
+Expression-bodied arrows (`=> expr`) don't create scopes, so their parameters can't be resolved.
 
-### Positional Callback Inference
+### Positional callback inference
 
 When an unannotated callback is passed to a known function, the plugin infers parameter bindings from positional anchor map entries:
 
@@ -969,24 +1009,25 @@ const linkMap = {
 
 The key format is `{functionName}[{argIndex}][{paramIndex}]`:
 
-- `callFunction[0][0]` — first parameter of the first callback argument
-- `callFunction[0][1]` — second parameter of the first callback argument
-- `callFunction[1][0]` — first parameter of the second callback argument
+- `callFunction[0][0]`: first parameter of the first callback argument
+- `callFunction[0][1]`: second parameter of the first callback argument
+- `callFunction[1][0]`: first parameter of the second callback argument
 
 ```typescript
 // Input: callFunction((a, b) => { use(a); use(b) })
 // a resolves to callFunction[0][0], b resolves to callFunction[0][1]
 ```
 
-Positional inference only creates bindings when the corresponding anchor map entry exists. If `callFunction[0][0]` is not in the anchor map, the parameter stays unlinked.
+Positional inference only creates bindings when the corresponding anchor map entry exists.
+If `callFunction[0][0]` isn't in the anchor map, the parameter stays unlinked.
 
-### What Stays Unlinked
+### What stays unlinked
 
 The plugin conservatively excludes several patterns:
 
 | Pattern                   | Example                         | Reason                                           |
 | :------------------------ | :------------------------------ | :----------------------------------------------- |
-| **Use-before-declare**    | `use(x); const x: Type = ...`   | No hoisting — binding doesn't exist yet          |
+| **Use-before-declare**    | `use(x); const x: Type = ...`   | No hoisting: the binding doesn't exist yet       |
 | **Untyped parameter**     | `function f(x) { use(x) }`      | No type provenance to link to                    |
 | **Expression arrow body** | `(x: Type) => x`                | No block body, so no function scope is created   |
 | **Nested destructuring**  | `function f({ a: { b } }: T)`   | Deep destructuring has uncertain provenance      |
@@ -994,31 +1035,34 @@ The plugin conservatively excludes several patterns:
 | **Ternary colon**         | `const x = cond ? a : Type`     | `:` is a ternary operator, not a type annotation |
 | **Unknown variable**      | `use(unknown)`                  | No matching binding in any scope                 |
 
-### Feature Interaction
+### Feature interaction
 
-- `linkScope` works independently of `linkParams` — scope-derived variable references link even when `linkParams` is `false` (parameter definitions stay unlinked, but their body references still resolve).
-- When both `linkScope` and `linkParams` are enabled, parameters are linked at their definition site (via `linkParams`) and their body references are also linked (via `linkScope`).
-- `linkScope` works with `linkProps` — destructured parameter properties can produce `'prop'` scope bindings that link to owner property anchors.
+- `linkScope` works independently of `linkParams`.
+  Scope-derived variable references link even when `linkParams` is `false`: parameter definitions stay unlinked, but their body references still resolve.
+- When both `linkScope` and `linkParams` are enabled, parameters are linked at their definition site (through `linkParams`), and their body references are also linked (through `linkScope`).
+- `linkScope` works with `linkProps`: destructured parameter properties can produce `'prop'` scope bindings that link to owner property anchors.
 - Scope linking only applies to JavaScript-family languages (`ts`, `tsx`, `js`, `jsx`), not CSS.
 
 ---
 
-## Advanced — Value Tracking
+## Advanced — Value tracking
 
-The plugin can track the literal values of `const` declarations and annotate later variable references with those values. This enables downstream components to display resolved values (for example, default values, configuration constants) directly in the documentation.
+The plugin can track the literal values of `const` declarations and annotate later variable references with those values.
+This lets downstream components display resolved values (for example, default values or configuration constants) directly in the documentation.
 
-### Value Capture
+### Value capture
 
 When `linkValues` is enabled, the plugin extends the scope analysis to capture literal values:
 
 1. **Declaration capture**: When a `const` declaration is followed by a literal value (`'hello'`, `42`, `true`), the plugin records a _value binding_ for that variable name in the current scope.
-2. **Object literal capture**: When a `const` declaration is followed by `{ ... }`, the plugin collects all top-level `key: value` pairs into a _value-object binding_. Only properties with literal values (strings, numbers, booleans) are tracked.
-3. **Array literal capture** (requires `linkArrays`): When a `const` declaration is followed by `[ ... ]`, the plugin collects all element values — literals and resolved variable references — into a single array value binding.
+2. **Object literal capture**: When a `const` declaration is followed by `{ ... }`, the plugin collects all top-level `key: value` pairs into a _value-object binding_.
+   Only properties with literal values (strings, numbers, and booleans) are tracked.
+3. **Array literal capture** (requires `linkArrays`): When a `const` declaration is followed by `[ ... ]`, the plugin collects all element values—literals and resolved variable references—into a single array value binding.
 4. **Scalar expression evaluation**: Simple scalar expressions composed from tracked values, literals, and supported operators are evaluated and stored as value bindings.
 5. **Template literal evaluation**: Simple template literals and simple `${identifier}` interpolations are converted into expression tokens and evaluated when possible.
 6. **Variable resolution**: When a `pl-smi` span (variable reference) resolves to a value binding, the plugin annotates it with `data-value` and `data-name` attributes.
 
-### Enabling Value Tracking
+### Enabling value tracking
 
 ```typescript
 const processor = unified()
@@ -1031,7 +1075,7 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-### Supported Value Types
+### Supported value types
 
 | Value type     | Example                     | Tracked value                      | Option required |
 | :------------- | :-------------------------- | :--------------------------------- | :-------------- |
@@ -1043,9 +1087,9 @@ const processor = unified()
 | **Expression** | `const n = 1 + 2 * 3`       | `7`                                | `linkValues`    |
 | **Template**   | ``const x = `hi ${name}` `` | `'hi world'` or partial expression | `linkValues`    |
 
-### Value Tracking Examples
+### Value tracking examples
 
-#### Simple String Const
+#### Simple string const
 
 ```html
 <!-- Input (syntax-highlighted: const x = 'hello'; use(x)) -->
@@ -1060,7 +1104,7 @@ const processor = unified()
 >; <span data-value="'hello'" data-name="x">x</span>
 ```
 
-#### Object Literal with Dot Access
+#### Object literal with dot access
 
 When a `const` is initialized with an object literal, dot-access expressions resolve to individual property values:
 
@@ -1086,7 +1130,7 @@ When the object is referenced without dot access, the full shape is used:
 <span data-value="{ a: 'one', b: 'two' }" data-name="obj">obj</span>
 ```
 
-#### Array Literal
+#### Array literal
 
 With `linkArrays: true`:
 
@@ -1102,9 +1146,10 @@ With `linkArrays: true`:
 <span data-value="['one', 'two']" data-name="arr">arr</span>
 ```
 
-#### Array with Variable Composition
+#### Array with variable composition
 
-Array elements can reference previously tracked `const` variables. Their values are resolved at the point of array construction:
+Array elements can reference previously tracked `const` variables.
+Their values are resolved at the point of array construction:
 
 ```typescript
 const a = 'x';
@@ -1115,7 +1160,7 @@ use(arr); // data-value="['x', 'y']"
 
 This requires both `linkValues: true` (to track `a` and `b`) and `linkArrays: true` (to track `arr`).
 
-#### Scalar Expression Evaluation
+#### Scalar expression evaluation
 
 Simple scalar expressions are evaluated and annotated at both the definition site and later references:
 
@@ -1128,12 +1173,13 @@ Supported forms include:
 
 - Numeric arithmetic with `+`, `-`, `*`, and `/`
 - String concatenation with `+`
-- Mixed string/number concatenation such as `'item-' + 3`
+- Mixed string and number concatenation, such as `'item-' + 3`
 - Expressions composed from previously tracked scalar values
 
-Object-valued and array-valued bindings are excluded from expression evaluation. For example, `const x = arr + 'b'` is not tracked even when `arr` itself is tracked.
+Object-valued and array-valued bindings are excluded from expression evaluation.
+For example, `const x = arr + 'b'` isn't tracked, even when `arr` itself is tracked.
 
-#### Template Literals
+#### Template literals
 
 Simple template literals are tracked as string values:
 
@@ -1152,14 +1198,14 @@ use(greeting); // data-value="'hello world'"
 
 Interpolation parsing is whitespace-tolerant for simple identifier forms such as `${ name }`.
 
-When the interpolated variable is not tracked, the plugin keeps a partial expression instead of bailing out:
+When the interpolated variable isn't tracked, the plugin keeps a partial expression instead of bailing out:
 
 ```typescript
 const label = `prefix-${name}-suffix`;
 // data-value="'prefix-' + name + '-suffix'"
 ```
 
-### Interaction with Type Bindings
+### Interaction with type bindings
 
 When a variable has both a type annotation and a literal value, the type annotation takes priority:
 
@@ -1168,11 +1214,12 @@ const x: TypeA = 'hello';
 use(x); // Links to TypeA, not annotated with 'hello'
 ```
 
-Type annotations provide stronger provenance — the value is a runtime detail, while the type is the semantic contract.
+Type annotations provide stronger provenance: the value is a runtime detail, and the type is the semantic contract.
 
-### Only `const` Is Tracked
+### Only `const` is tracked
 
-Only `const` declarations create value bindings. `let` and `var` are mutable, so their values cannot be reliably tracked:
+Only `const` declarations create value bindings.
+`let` and `var` are mutable, so their values can't be reliably tracked:
 
 ```typescript
 const a = 'stable'; // Tracked ✓
@@ -1180,7 +1227,7 @@ let b = 'mutable'; // Not tracked ✗
 var c = 'hoisted'; // Not tracked ✗
 ```
 
-### Deferred Binding And Statement Boundaries
+### Deferred binding and statement boundaries
 
 The plugin uses a deferred binding strategy to avoid false captures while still supporting complete scalar expressions:
 
@@ -1190,18 +1237,20 @@ const y = 42 + 1; // Tracked — evaluates to 43
 const z = fn('hi'); // NOT tracked — function call result
 ```
 
-The literal value is stored as a candidate and only committed at the next statement boundary (`;`, newline, or end of code). If any operator, function call, or additional expression token appears after the literal, the candidate is invalidated.
+The literal value is stored as a candidate and only committed at the next statement boundary (`;`, newline, or end of code).
+If any operator, function call, or additional expression token appears after the literal, the candidate is invalidated.
 
-For definition-site wrapping, line comments terminate the annotated expression region, while inline block comments remain part of the wrapped source when they occur inside a valid expression:
+For definition-site wrapping, line comments terminate the annotated expression region.
+Inline block comments stay part of the wrapped source when they occur inside a valid expression:
 
 ```typescript
 const a = 1 + 2; // wrapper covers `1 + 2`
 const b = 1 + /* comment */ 2; // wrapper covers `1 + /* comment */ 2`
 ```
 
-### typeValueRefComponent Option
+### typeValueRefComponent option
 
-When `typeValueRefComponent` is set, the plugin emits a custom element instead of a plain `<span>` for value references:
+When you set `typeValueRefComponent`, the plugin emits a custom element instead of a plain `<span>` for value references:
 
 ```typescript
 const processor = unified()
@@ -1217,19 +1266,19 @@ const processor = unified()
 
 The custom element receives:
 
-- `value`: The tracked literal value (for example, `"'hello'"`, `"42"`, `"{ a: 'one' }"`)
-- `name`: The variable or expression name (for example, `"x"`, `"obj.key"`)
+- `value`: the tracked literal value (for example, `"'hello'"`, `"42"`, or `"{ a: 'one' }"`)
+- `name`: the variable or expression name (for example, `"x"` or `"obj.key"`)
 
 ```html
 <!-- Output with typeValueRefComponent: 'TypeValueRef' -->
 <TypeValueRef value="'hello'" name="x">x</TypeValueRef>
 ```
 
-### What Stays Untracked
+### What stays untracked
 
 | Pattern                             | Example                      | Reason                                                                  |
 | :---------------------------------- | :--------------------------- | :---------------------------------------------------------------------- |
-| **Mutable variable**                | `let x = 'hello'`            | Value may change — unreliable                                           |
+| **Mutable variable**                | `let x = 'hello'`            | Value may change, so it's unreliable                                    |
 | **Function call result**            | `const x = fn('hello')`      | Return value is unknown                                                 |
 | **Unsupported interpolation**       | ``const x = `${a + b}` ``    | Complex interpolation expression                                        |
 | **Member access interpolation**     | ``const x = `${obj.prop}` `` | Interpolation is not a simple identifier                                |
@@ -1237,20 +1286,22 @@ The custom element receives:
 | **Unresolved dot/bracket access**   | `const x = obj.key`          | Property access result is unknown unless resolved from a tracked object |
 | **Without linkScope**               | `linkScope: false`           | Value tracking requires scope analysis                                  |
 
-### Value Tracking Feature Interaction
+### Value tracking feature interaction
 
-- `linkValues` requires `linkScope` to be enabled — without scope analysis, variable references cannot be resolved.
-- `linkArrays` works independently of `linkValues` — you can track arrays without tracking scalar values, and vice versa. However, array element variable resolution requires `linkValues` to be enabled for the referenced variables.
+- `linkValues` requires `linkScope` to be enabled: without scope analysis, variable references can't be resolved.
+- `linkArrays` works independently of `linkValues`: you can track arrays without tracking scalar values, and vice versa.
+  However, array element variable resolution requires `linkValues` to be enabled for the referenced variables.
 - When a variable has both a type binding (from a type annotation) and a value binding, the type binding takes priority.
 - Value tracking only applies to JavaScript-family languages (`ts`, `tsx`, `js`, `jsx`), not CSS.
 
 ---
 
-## Advanced — Module Import Linking
+## Advanced — Module import linking
 
-The plugin can link import specifiers (the module path string) to documentation pages and automatically register imported identifiers for downstream linking. This is opt-in via the `moduleLinkMap` option.
+The plugin can link import specifiers (the module path string) to documentation pages, and register imported identifiers for downstream linking.
+To opt in, set the `moduleLinkMap` option.
 
-### Enabling Module Import Linking
+### Enabling module import linking
 
 ```typescript
 const processor = unified()
@@ -1276,46 +1327,50 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-### Import Processing
+### Import processing
 
 When the plugin encounters an import statement, it:
 
-1. **Links the module specifier string** — the `'@base-ui/react'` part of `import { Accordion } from '@base-ui/react'` becomes a clickable link to the module's `href`.
-2. **Registers imported identifiers** — named imports are looked up in the module's `exports` map and added to both the `linkMap` and scope stack, so subsequent usages of the imported identifiers are linked automatically.
-3. **Annotates unresolved imports** — when a module specifier doesn't match any entry in `moduleLinkMap`, a `data-import` attribute is added to the string span, making unresolved imports discoverable in the DOM.
+1. **Links the module specifier string**: the `'@base-ui/react'` part of `import { Accordion } from '@base-ui/react'` becomes a clickable link to the module's `href`.
+2. **Registers imported identifiers**: it looks up named imports in the module's `exports` map and adds them to both the `linkMap` and the scope stack.
+   Later usages of the imported identifiers are then linked.
+3. **Annotates unresolved imports**: when a module specifier doesn't match any entry in `moduleLinkMap`, it adds a `data-import` attribute to the string span.
+   This makes unresolved imports discoverable in the DOM.
 
-### Supported Import Forms
+### Supported import forms
 
-All standard JavaScript/TypeScript import forms and CSS `@import` are supported:
+All standard JavaScript and TypeScript import forms, and CSS `@import`, are supported:
 
-#### Named Imports
+#### Named imports
 
 ```typescript
 import { Accordion, useDialogRoot } from '@base-ui/react';
 //       ^^^^^^^^^ registered via exports   ^^^^^^^^^^^^^^^^^^ linked to href
 ```
 
-Each imported name is looked up in `exports`. If found, the identifier is registered so later usages like `<Accordion />` or `useDialogRoot()` are linked.
+Each imported name is looked up in `exports`.
+If found, the identifier is registered, so later usages such as `<Accordion />` or `useDialogRoot()` are linked.
 
-#### Aliased Named Imports
+#### Aliased named imports
 
 ```typescript
 import { Accordion as MyAccordion } from '@base-ui/react';
 //                    ^^^^^^^^^^^ registered under the local alias
 ```
 
-The local alias (`MyAccordion`) is what gets registered. The `exports` map is consulted using the original name (`Accordion`).
+The local alias (`MyAccordion`) is what gets registered.
+The `exports` map is consulted using the original name (`Accordion`).
 
-#### `{ default as X }` Imports
+#### `{ default as X }` imports
 
 ```typescript
 import { default as Base } from '@base-ui/react';
 //                  ^^^^ registered using defaultSlug
 ```
 
-`import { default as X }` is treated equivalently to `import X from '...'` — the local name is resolved using `defaultSlug`.
+`import { default as X }` is treated like `import X from '...'`: the local name is resolved using `defaultSlug`.
 
-#### Default Imports
+#### Default imports
 
 ```typescript
 import React from '@base-ui/react';
@@ -1324,7 +1379,7 @@ import React from '@base-ui/react';
 
 The default import name is linked using the module's `defaultSlug` (or the global `defaultImportSlug` fallback).
 
-#### Namespace Imports
+#### Namespace imports
 
 ```typescript
 import * as BaseUI from '@base-ui/react';
@@ -1333,18 +1388,20 @@ import * as BaseUI from '@base-ui/react';
 BaseUI.Accordion; // resolves via dot-access against exports
 ```
 
-Namespace imports create a module binding. Dot-access like `BaseUI.Accordion` is resolved against the module's `exports` map.
+Namespace imports create a module binding.
+Dot-access such as `BaseUI.Accordion` is resolved against the module's `exports` map.
 
-#### Dynamic Imports
+#### Dynamic imports
 
 ```typescript
 const mod = import('@base-ui/react');
 //                 ^^^^^^^^^^^^^^^^^^ linked to href
 ```
 
-Simple dynamic imports with a single string literal are linked. Computed dynamic imports like `import('@pkg/' + name)` are correctly excluded.
+Simple dynamic imports with a single string literal are linked.
+Computed dynamic imports such as `import('@pkg/' + name)` are excluded.
 
-#### Side-Effect Imports
+#### Side-effect imports
 
 ```typescript
 import '@base-ui/react';
@@ -1363,7 +1420,7 @@ import '@base-ui/react';
 
 CSS imports are resolved against the `css` key of `moduleLinkMap`.
 
-### ModuleLinkMapEntry Shape
+### ModuleLinkMapEntry shape
 
 Each entry in the module link map has the following shape:
 
@@ -1378,11 +1435,13 @@ interface ModuleLinkMapEntry {
 }
 ```
 
-- **`href`** — The base URL. All slugs are appended to this.
-- **`defaultSlug`** — Used for `import X from '...'`, `import { default as X } from '...'`, and `import * as X from '...'` (the namespace identifier itself). Falls back to the global `defaultImportSlug` option.
-- **`exports`** — Maps each named export to a slug (appended to `href`) and an optional `title` used as the type name for scope resolution.
+- **`href`**: The base URL.
+  All slugs are appended to it.
+- **`defaultSlug`**: Used for `import X from '...'`, `import { default as X } from '...'`, and `import * as X from '...'` (the namespace identifier itself).
+  Falls back to the global `defaultImportSlug` option.
+- **`exports`**: Maps each named export to a slug (appended to `href`) and an optional `title` used as the type name for scope resolution.
 
-### Unresolved Import Annotation
+### Unresolved import annotation
 
 When `moduleLinkMap` is provided but a module specifier doesn't match any entry, the plugin adds `data-import="<specifier>"` to the string span:
 
@@ -1393,13 +1452,14 @@ When `moduleLinkMap` is provided but a module specifier doesn't match any entry,
 </span>
 ```
 
-This makes it easy for downstream tooling to discover which import specifiers lack documentation links. The annotation is only added for statically resolvable imports — computed dynamic imports like `import('@pkg/' + name)` are never annotated.
+Downstream tooling can then discover which import specifiers lack documentation links.
+The annotation is only added for statically resolvable imports: computed dynamic imports such as `import('@pkg/' + name)` are never annotated.
 
-### Code-Level Import Summary
+### Code-level import summary
 
 In addition to per-span `data-import` annotations, the plugin sets two summary attributes on the `<code>` element itself:
 
-- **`data-imports`** — a JSON object of all resolved imports, keyed by module specifier:
+- **`data-imports`**: a JSON object of all resolved imports, keyed by module specifier:
 
   ```json
   {
@@ -1413,17 +1473,21 @@ In addition to per-span `data-import` annotations, the plugin sets two summary a
   }
   ```
 
-  Only actually-imported exports appear in the `exports` array (not all available exports from the module entry). Entries are deduplicated by `slug`, so multiple local aliases of the same export (for example, `import Foo from 'pkg'; import { default as Bar } from 'pkg'`) produce a single entry — the first alias encountered wins. Default imports use the local name as `title`, and side-effect or dynamic imports have an empty `exports` array.
+  Only exports that are actually imported appear in the `exports` array, not all available exports from the module entry.
+  Entries are deduplicated by `slug`, so multiple local aliases of the same export (for example, `import Foo from 'pkg'; import { default as Bar } from 'pkg'`) produce a single entry.
+  The first alias encountered wins.
+  Default imports use the local name as `title`, and side-effect or dynamic imports have an empty `exports` array.
 
-- **`data-imports-missing`** — a JSON array of module specifiers that were not found in `moduleLinkMap`:
+- **`data-imports-missing`**: a JSON array of module specifiers that weren't found in `moduleLinkMap`:
 
   ```json
   ["unknown-module", "@other/pkg"]
   ```
 
-Both attributes are omitted when empty. Together they give downstream tooling a complete picture of the code block's import dependencies without re-parsing.
+Both attributes are omitted when empty.
+Together, they give downstream tooling a complete picture of the code block's import dependencies without re-parsing.
 
-### Platform Scoping
+### Platform scoping
 
 Like `linkMap`, the `moduleLinkMap` is platform-scoped:
 
@@ -1431,21 +1495,22 @@ Like `linkMap`, the `moduleLinkMap` is platform-scoped:
 - CSS-family code elements (`css`, `scss`, `less`, `sass`) resolve against `moduleLinkMap.css`
 - `@import` is only recognized in CSS-family code elements; JavaScript `import` is only recognized in JavaScript-family code elements
 
-### Module Import Feature Interaction
+### Module import feature interaction
 
-- Module import linking works independently of `linkScope` — identifiers are registered in both the `linkMap` and scope stack regardless of scoping options.
-- When `linkScope` is enabled, imported identifiers participate in scope resolution just like manually declared type bindings.
-- `moduleLinkMap` does not modify the original `linkMap` object — registered identifiers are written to a runtime copy.
+- Module import linking works independently of `linkScope`: identifiers are registered in both the `linkMap` and the scope stack, regardless of scoping options.
+- When `linkScope` is enabled, imported identifiers participate in scope resolution like manually declared type bindings.
+- `moduleLinkMap` doesn't modify the original `linkMap` object: registered identifiers are written to a runtime copy.
 
 ---
 
-## Advanced — Export Parsing
+## Advanced — Export parsing
 
-For JavaScript-family code blocks (`ts`, `tsx`, `js`, `jsx`), the plugin automatically parses `export` statements and records metadata about each export.
+For JavaScript-family code blocks (`ts`, `tsx`, `js`, `jsx`), the plugin parses `export` statements and records metadata about each export.
 
-### Export `id` Anchors
+### Export `id` anchors
 
-Every export receives an `id` attribute for anchor linking. For single-name exports (declarations, defaults), the `id` is set on the `export` keyword span:
+Every export receives an `id` attribute for anchor linking.
+For single-name exports (declarations and defaults), the `id` is set on the `export` keyword span:
 
 ```html
 <!-- export function Button() {} -->
@@ -1465,11 +1530,11 @@ For export lists (`export { a, b }`), each identifier span inside the braces rec
 <span class="pl-smi" id="bar">bar</span> };
 ```
 
-This makes it easy for downstream tooling to scroll to or highlight a specific export by anchor.
+Downstream tooling can then scroll to or highlight a specific export by anchor.
 
-### Supported Export Forms
+### Supported export forms
 
-The plugin recognizes the following export patterns:
+The plugin recognizes these export patterns:
 
 ```typescript
 // Named declarations
@@ -1497,11 +1562,11 @@ export { a, b } from './module'; // kind: 'unknown'
 export * from './module'; // kind: 'unknown' (name: '*')
 ```
 
-### Code-Level Export Summary
+### Code-level export summary
 
 The plugin sets a summary attribute on the `<code>` element:
 
-- **`data-exports`** — a JSON array of all exports found in the code block:
+- **`data-exports`**: a JSON array of all exports found in the code block:
 
   ```json
   [
@@ -1514,27 +1579,43 @@ The plugin sets a summary attribute on the `<code>` element:
   ```
 
   Each entry contains:
-  - `name` — the exported name (or `"default"` for default exports, `"*"` for star re-exports). For CSS class exports, the plugin emits a single `"default"` export that models the generated CSS module object.
-  - `kind` — one of `'function'`, `'const'`, `'let'`, `'var'`, `'type'`, `'interface'`, `'class'`, `'enum'`, `'object'`, or `'unknown'`. Arrow function exports (`export const fn = () => {}`) are recorded as `'function'`. `'unknown'` is used when the declaration type cannot be determined (for example, default expression exports, named export lists, re-exports).
-  - `type` — _(optional)_ the type annotation or inferred literal type for non-object `const`/`let`/`var` exports. When a type annotation is present (for example, `export const x: MyType = ...`), the annotation name is used. Otherwise, simple literal values (strings, numbers, booleans) are captured. Omitted when the type cannot be determined (for example, function call results).
-  - `properties` — _(optional)_ a structured key/value map for `kind: 'object'` exports. CSS class exports use this to store selector literals, for example `{ button: '.button' }`.
-  - `typeHref` — _(optional)_ the resolved href for the type annotation, when found in the `linkMap`. Omitted for literal types or when the type is not in the link map.
+  - `name`: the exported name (or `"default"` for default exports, and `"*"` for star re-exports).
+    For CSS class exports, the plugin emits a single `"default"` export that models the generated CSS module object.
+  - `kind`: one of `'function'`, `'const'`, `'let'`, `'var'`, `'type'`, `'interface'`, `'class'`, `'enum'`, `'object'`, or `'unknown'`.
+    Arrow function exports (`export const fn = () => {}`) are recorded as `'function'`.
+    `'unknown'` is used when the declaration type can't be determined (for example, default expression exports, named export lists, and re-exports).
+  - `type`: _(optional)_ the type annotation or inferred literal type for non-object `const`, `let`, or `var` exports.
+    When a type annotation is present (for example, `export const x: MyType = ...`), the annotation name is used.
+    Otherwise, simple literal values (strings, numbers, and booleans) are captured.
+    Omitted when the type can't be determined (for example, function call results).
+  - `properties`: _(optional)_ a structured key-value map for `kind: 'object'` exports.
+    CSS class exports use this to store selector literals, for example, `{ button: '.button' }`.
+  - `typeHref`: _(optional)_ the resolved href for the type annotation, when found in the `linkMap`.
+    Omitted for literal types or when the type isn't in the link map.
 
-For CSS-family code blocks, bare class selectors are aggregated into a single default export object. A selector like `.button {}` is recorded as `{ name: 'default', kind: 'object', properties: { button: '.button' } }`, while `.test-one {}` contributes `testOne: '.test-one'` to the same `properties` object. The bare definition receives an `id` matching the normalized property name. Compound selectors such as `.button:hover`, `.button[data-state="open"]`, or `.button span` do not create additional exports; instead, when the bare definition appears earlier in the same block, the `.button` occurrence links back to the bare definition anchor.
+For CSS-family code blocks, bare class selectors are aggregated into a single default export object.
+A selector such as `.button {}` is recorded as `{ name: 'default', kind: 'object', properties: { button: '.button' } }`, and `.test-one {}` contributes `testOne: '.test-one'` to the same `properties` object.
+The bare definition receives an `id` matching the normalized property name.
+Compound selectors such as `.button:hover`, `.button[data-state="open"]`, or `.button span` don't create additional exports.
+Instead, when the bare definition appears earlier in the same block, the `.button` occurrence links back to the bare definition anchor.
 
-Selectors wrapped in `:global(...)` are excluded from both exports and back-linking. This applies to all forms: simple (`:global(.button)`), multi-selector (`:global(.a, .b)`), compound (`:global(.button:hover)`), nested functional selectors (`:global(:where(.button))`, `:global(:is(.a, .b))`), and the shorthand space-separated syntax (`:global .button`).
+Selectors wrapped in `:global(...)` are excluded from both exports and back-linking.
+This applies to all forms: simple (`:global(.button)`), multi-selector (`:global(.a, .b)`), compound (`:global(.button:hover)`), nested functional selectors (`:global(:where(.button))`, `:global(:is(.a, .b))`), and the shorthand space-separated syntax (`:global .button`).
 
-Selectors wrapped in `:local(...)` are treated identically to bare selectors — `:local(.button) {}` produces an export just like `.button {}` does. In CSS Modules, all selectors are implicitly local by default, so `:local(...)` simply makes the default behavior explicit. Compound selectors like `:local(.button):hover` are not treated as bare definitions, consistent with how plain `.button:hover` is handled.
+Selectors wrapped in `:local(...)` are treated like bare selectors: `:local(.button) {}` produces an export, as `.button {}` does.
+In CSS Modules, all selectors are local by default, so `:local(...)` makes the default behavior explicit.
+Compound selectors such as `:local(.button):hover` aren't treated as bare definitions, consistent with how plain `.button:hover` is handled.
 
-The attribute is omitted when no exports are found. This gives downstream tooling a complete picture of the code block's exports without re-parsing.
+The attribute is omitted when no exports are found.
+It gives downstream tooling a complete picture of the code block's exports without re-parsing.
 
 ---
 
-## Integration with Type Documentation
+## Integration with type documentation
 
-### Automatic Anchor Map Generation
+### Automatic anchor map generation
 
-When used with [`loadPrecomputedTypes`](../load-precomputed-types/page.mdx), the anchor map is automatically generated from your type exports and returned as a platform-scoped object:
+When used with [`loadPrecomputedTypes`](../load-precomputed-types/page.mdx), the anchor map is generated from your type exports and returned as a platform-scoped object:
 
 ```typescript
 // Generated automatically from your types — scoped under `js`
@@ -1549,7 +1630,7 @@ const linkMap = loadPrecomputedTypes(...);
 // }
 ```
 
-### Type Slug Property
+### Type slug property
 
 Each type in the processed output includes a `slug` property that matches the anchor:
 
@@ -1576,8 +1657,8 @@ import { TypesEnhanceCodeTypes } from './types';
 
 ## Related
 
-- [Enhance Code Inline](../enhance-code-inline/page.mdx) - Consolidates HTML tag brackets
-- [Transform HTML Code Inline](../transform-html-code-inline/page.mdx) - Applies syntax highlighting to inline code
-- [Load Precomputed Types](../load-precomputed-types/page.mdx) - Generates the anchor map automatically
-- [Abstract Create Types](../../factories/abstract-create-types/page.mdx) - Create custom type documentation components
-- [Use Type](../../hooks/use-type/page.mdx) - Look up individual type data for interactive popovers
+- [Enhance Code Inline](../enhance-code-inline/page.mdx): consolidates HTML tag brackets
+- [Transform HTML Code Inline](../transform-html-code-inline/page.mdx): applies syntax highlighting to inline code
+- [Load Precomputed Types](../load-precomputed-types/page.mdx): generates the anchor map
+- [Abstract Create Types](../../factories/abstract-create-types/page.mdx): create custom type documentation components
+- [Use Type](../../hooks/use-type/page.mdx): look up individual type data for interactive popovers

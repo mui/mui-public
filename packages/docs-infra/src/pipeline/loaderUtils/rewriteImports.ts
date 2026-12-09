@@ -11,8 +11,8 @@ interface RewriteReplacement {
 }
 
 /**
- * Converts import statements to const declarations set to null.
- * This preserves variable names while removing the actual imports.
+ * Converts import statements to `const` declarations set to `null`.
+ * It preserves variable names while removing the actual imports.
  * Useful when precomputing data that makes the imports unnecessary.
  *
  * @param source - The source code to process
@@ -105,7 +105,7 @@ export function rewriteImportsToNull(
 
 /**
  * Removes entire import statements for the specified import paths.
- * This removes the full import line, not just the path.
+ * It removes the full import line, not only the path.
  *
  * @param source - The source code to process
  * @param importPathsToRemove - Set of import paths whose entire import statements should be removed
@@ -140,9 +140,9 @@ export function removeImports(
 }
 
 /**
- * Efficiently rewrites import paths using position data.
- * This avoids regex parsing and uses precise position information for replacement.
- * Works for both JavaScript/TypeScript and CSS imports.
+ * Rewrites import paths using position data.
+ * It avoids regex parsing and uses precise position information for replacement.
+ * Works for both JavaScript or TypeScript and CSS imports.
  *
  * @param source - The source code to process
  * @param importPathMapping - Map from original import paths to new import paths

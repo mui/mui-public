@@ -1,11 +1,13 @@
 # Load Server Page Index
 
-The `loadServerPageIndex` utility reads a markdown file and extracts page metadata for use in sitemaps. It parses the markdown content, extracts titles, descriptions, sections, and keywords, and derives additional metadata like URL prefix from the file path.
+The `loadServerPageIndex()` utility reads a Markdown file and extracts page metadata for use in sitemaps.
+It parses the Markdown content, extracts titles, descriptions, sections, and keywords, and derives additional metadata like the URL prefix from the file path.
 
 > [!NOTE]
-> This function is primarily used internally by [`loadServerSitemap`](../load-server-sitemap/page.mdx) to process individual page files. Most users won't need to call it directly.
+> [`loadServerSitemap()`](../load-server-sitemap/page.mdx) uses this function internally to process individual page files.
+> You usually don't need to call it directly.
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { loadServerPageIndex } from '@mui/internal-docs-infra/pipeline/loadServerPageIndex';
@@ -18,17 +20,17 @@ const pageData = await loadServerPageIndex('file:///path/to/docs-infra/component
 
 The function:
 
-- Reads the markdown file content
-- Parses it using `markdownToMetadata` to extract page data
-- Derives URL prefix and section title from the file path
+- Reads the Markdown file content
+- Parses it using `markdownToMetadata()` to extract page data
+- Derives the URL prefix and section title from the file path
 - Strips unnecessary AST nodes to reduce size
 - Returns a `SitemapSectionData` object
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Loading a Single Page Index
+### Loading a single page index
 
 ```ts
 import { loadServerPageIndex } from '@mui/internal-docs-infra/pipeline/loadServerPageIndex';
@@ -53,9 +55,9 @@ const data = await loadServerPageIndex('file:///app/docs-infra/functions/page.md
 // }
 ```
 
-### With Custom Root Context
+### With custom root context
 
-When your files are not at the default location:
+When your files aren't at the default location:
 
 ```ts
 import { createLoadServerPageIndex } from '@mui/internal-docs-infra/pipeline/loadServerPageIndex';
@@ -70,11 +72,11 @@ const data = await loadPageIndex('file:///custom/docs/root/components/page.mdx')
 
 ---
 
-## Path Processing
+## Path processing
 
 The loader automatically processes file paths to generate useful metadata.
 
-### Path Segment to Title
+### Path segment to title
 
 Converts kebab-case path segments to Title Case:
 
@@ -86,9 +88,9 @@ pathSegmentToTitle('code-highlighter'); // 'Code Highlighter'
 pathSegmentToTitle('abstract-create-demo'); // 'Abstract Create Demo'
 ```
 
-### URL Prefix Generation
+### URL prefix generation
 
-The `extractPrefixAndTitle` function generates URL prefixes from directory structure:
+The `extractPrefixAndTitle()` function generates URL prefixes from the directory structure:
 
 ```ts
 import { extractPrefixAndTitle } from '@mui/internal-docs-infra/pipeline/loadServerPageIndex';
@@ -104,33 +106,33 @@ extractPrefixAndTitle('/src/app/page.mdx', '/src/app');
 ```
 
 > [!NOTE]
-> `extractPrefixAndTitle` expects absolute file paths (without `file://` prefix), not file URLs.
+> `extractPrefixAndTitle()` expects absolute file paths (without the `file://` prefix), not file URLs.
 
-### Filtered Path Segments
+### Filtered path segments
 
 The following are automatically removed from paths:
 
-- **`src`** - Only if at the start
-- **`app`** - Only if at the start (or after `src`)
-- **Route groups** - Segments in parentheses like `(public)`, `(content)`
-- **Empty segments** - Including `.` and empty strings
+- **`src`**: only if at the start
+- **`app`**: only if at the start (or after `src`)
+- **Route groups**: segments in parentheses like `(public)`, `(content)`
+- **Empty segments**: including `.` and empty strings
 
 ---
 
-## Data Optimization
+## Data optimization
 
 The loader automatically optimizes the metadata to reduce bundle size:
 
-### Stripped Fields
+### Stripped fields
 
-- **`descriptionMarkdown`** - Raw markdown AST for descriptions (can be 50%+ of size)
-- **`titleMarkdown`** - Raw markdown AST for section titles
+- **`descriptionMarkdown`**: raw Markdown AST for descriptions (can be 50%+ of the size)
+- **`titleMarkdown`**: raw Markdown AST for section titles
 
-### Normalized Fields
+### Normalized fields
 
-- **`children: {}`** - Empty children objects are converted to `undefined`
+- **`children: {}`**: empty children objects are converted to `undefined`
 
-### Example Output
+### Example output
 
 Before optimization:
 
@@ -196,7 +198,7 @@ import { TypesLoadServerPageIndex, TypesLoadServerPageIndexAdditional } from './
 
 [See Types](./types.md#stripTitleMarkdown)
 
-## Additional Types
+## Additional types
 
 <TypesLoadServerPageIndexAdditional />
 
@@ -204,5 +206,5 @@ import { TypesLoadServerPageIndex, TypesLoadServerPageIndexAdditional } from './
 
 ## Related
 
-- [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) - Remark plugin that extracts metadata
-- [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx) - Build-time sitemap processing
+- [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx): Remark plugin that extracts metadata
+- [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx): build-time sitemap processing

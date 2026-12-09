@@ -16,14 +16,14 @@ interface LoadServerCodeSourceOptions {
   storeAt?: StoreAtMode;
   /**
    * Prefixes for comments that should be stripped from the source output.
-   * Comments starting with these prefixes will be removed from the returned source.
-   * They can still be collected via `notableCommentsPrefix`.
+   * Comments starting with these prefixes are removed from the returned source.
+   * To still collect them, use `notableCommentsPrefix`.
    * @example ['@highlight', '@internal']
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in the result.
-   * Comments starting with these prefixes will be returned in the `comments` field.
+   * Comments starting with these prefixes are returned in the `comments` field.
    * @example ['@highlight', '@focus']
    */
   notableCommentsPrefix?: string[];
@@ -41,20 +41,20 @@ async function readFileFromUrl(url: string): Promise<string> {
 }
 
 /**
- * Default loadServerCodeSource function that reads a file and extracts its dependencies.
- * This function is used to load source files for demos, resolving their imports and dependencies.
+ * Reads a file and extracts its dependencies.
+ * It loads source files for demos, resolving their imports and dependencies.
  * It reads the source file, resolves its imports, and returns the processed source along with any
- * additional files and dependencies that were found.
+ * additional files and dependencies it found.
  */
 export const loadServerCodeSource = createLoadServerCodeSource();
 
 /**
- * Creates a loadSource function that reads a file and extracts its dependencies.
+ * Creates a `loadSource()` function that reads a file and extracts its dependencies.
  *
- * @param options.storeAt - Controls how imports are stored in extraFiles:
- *   - 'canonical': Full resolved path (e.g., '../Component/index.js')
- *   - 'import': Import path with file extension (e.g., '../Component.js')
- *   - 'flat': Flattened to current directory with rewritten imports (e.g., './Component.js')
+ * @param options.storeAt - Controls how imports are stored in `extraFiles`:
+ *   - `'canonical'`: full resolved path (for example, `'../Component/index.js'`)
+ *   - `'import'`: import path with file extension (for example, `'../Component.js'`)
+ *   - `'flat'`: flattened to the current directory with rewritten imports (for example, `'./Component.js'`)
  * @param options.removeCommentsWithPrefix - Prefixes for comments to strip from source
  * @param options.notableCommentsPrefix - Prefixes for comments to collect
  */

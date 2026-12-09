@@ -29,9 +29,9 @@ import {
 export type DescriptionReplacement = {
   /** Regex pattern string to match in descriptions */
   pattern: string;
-  /** Replacement string (supports regex replacement syntax like $1) */
+  /** Replacement string (supports regex replacement syntax like `$1`) */
   replacement: string;
-  /** Regex flags (e.g. 'g', 'm', 'gm'). Defaults to no flags. */
+  /** Regex flags (for example, `'g'`, `'m'`, `'gm'`). Defaults to no flags. */
   flags?: string;
 };
 
@@ -65,29 +65,29 @@ export function applyDescriptionReplacements(
 }
 
 /**
- * Formatted property metadata with plain text types and parsed markdown descriptions.
+ * Formatted property metadata with plain-text types and parsed Markdown descriptions.
  *
- * Type highlighting (type → HAST, shortType, detailedType) is deferred to
- * the loadServerTypes stage via highlightTypesMeta() after highlightTypes().
+ * Type highlighting (type → HAST, `shortType`, `detailedType`) is deferred to
+ * the `loadServerTypes()` stage with `highlightTypesMeta()` after `highlightTypes()`.
  */
 export interface FormattedProperty {
-  /** Plain text type string */
+  /** Plain-text type string */
   typeText: string;
-  /** Plain text default value */
+  /** Plain-text default value */
   defaultText?: string;
   /** Whether the property is required */
   required?: true;
-  /** Description as parsed markdown HAST */
+  /** Description as parsed Markdown HAST */
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
-  /** Example usage as parsed markdown HAST */
+  /** Example usage as parsed Markdown HAST */
   example?: HastRoot;
-  /** Plain text version of example for markdown generation */
+  /** Plain-text version of example for Markdown generation */
   exampleText?: string;
-  /** `@see` references as parsed markdown HAST */
+  /** `@see` references as parsed Markdown HAST */
   see?: HastRoot;
-  /** Plain text version of `@see` references for markdown generation */
+  /** Plain-text version of `@see` references for Markdown generation */
   seeText?: string;
 }
 
@@ -95,45 +95,45 @@ export interface FormattedProperty {
  * Formatted enum member metadata.
  */
 export interface FormattedEnumMember {
-  /** Description of the enum member as parsed markdown HAST */
+  /** Description of the enum member as parsed Markdown HAST */
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
-  /** Type annotation from JSDoc @type tag */
+  /** Type annotation from the JSDoc `@type` tag */
   type?: string;
 }
 
 /**
  * Formatted parameter metadata for functions and hooks.
  *
- * Type highlighting is deferred to the loadServerTypes stage via
- * highlightTypesMeta() after highlightTypes().
+ * Type highlighting is deferred to the `loadServerTypes()` stage with
+ * `highlightTypesMeta()` after `highlightTypes()`.
  */
 export interface FormattedParameter {
   /** Parameter name */
   name: string;
-  /** Plain text type string */
+  /** Plain-text type string */
   typeText: string;
-  /** Plain text default value */
+  /** Plain-text default value */
   defaultText?: string;
   /** Whether the parameter is optional */
   optional?: true;
-  /** Description from JSDoc as parsed markdown HAST */
+  /** Description from JSDoc as parsed Markdown HAST */
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
-  /** Example usage as parsed markdown HAST */
+  /** Example usage as parsed Markdown HAST */
   example?: HastRoot;
-  /** Plain text version of example for markdown generation */
+  /** Plain-text version of example for Markdown generation */
   exampleText?: string;
-  /** `@see` references as parsed markdown HAST */
+  /** `@see` references as parsed Markdown HAST */
   see?: HastRoot;
-  /** Plain text version of `@see` references for markdown generation */
+  /** Plain-text version of `@see` references for Markdown generation */
   seeText?: string;
 }
 
 /**
- * Extract a human-readable label from a URL (e.g. "github.com" from "http://github.com/foo").
+ * Extract a human-readable label from a URL (for example, "github.com" from "http://github.com/foo").
  */
 function labelFromUrl(url: string): string {
   try {
@@ -296,15 +296,15 @@ function ensureExampleFenced(exampleText: string): string {
  */
 export type FormatInlineTypeOptions = {
   /**
-   * Maximum line width before union types in shortType fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * Maximum line width before union types in `shortType` fields are split across multiple lines.
+   * When a union type exceeds this width, it's formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
   shortTypeUnionPrintWidth?: number;
   /**
-   * Maximum line width before union types in defaultValue fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * Maximum line width before union types in `defaultValue` fields are split across multiple lines.
+   * When a union type exceeds this width, it's formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
@@ -439,7 +439,7 @@ export interface FormatPropertiesOptions {
   exportNames: string[];
   typeNameMap: Record<string, string>;
   isComponentContext?: boolean;
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;
@@ -450,7 +450,7 @@ export interface FormatPropertiesOptions {
 /**
  * Formats component or hook properties into a structured object with plain text types.
  *
- * Each property includes its type (as plain text), description (parsed markdown),
+ * Each property includes its type (as plain text), description (parsed Markdown),
  * and default value. Type highlighting (type → HAST, shortType, detailedType) is
  * deferred to the loadServerTypes stage via highlightTypesMeta() after highlightTypes().
  *
@@ -565,7 +565,7 @@ export async function formatProperties(
 export interface FormatParametersOptions {
   exportNames: string[];
   typeNameMap: Record<string, string>;
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;
@@ -576,7 +576,7 @@ export interface FormatParametersOptions {
 /**
  * Formats function or hook parameters into a structured object.
  *
- * Each parameter includes its type (as plain text string), description (parsed markdown as HAST),
+ * Each parameter includes its type (as plain text string), description (parsed Markdown as HAST),
  * default value, and whether it's optional. Type highlighting is deferred to the
  * loadServerTypes stage via highlightTypesMeta() after highlightTypes().
  */
@@ -729,7 +729,7 @@ export function formatDetailedType(type: tae.AnyType, options: FormatDetailedTyp
 /**
  * Formats an enum type into a structured object mapping enum values to their metadata.
  *
- * The result includes each enum member's description (parsed markdown as HAST) and type
+ * The result includes each enum member's description (parsed Markdown as HAST) and type
  * information from JSDoc tags. Members are sorted by their value for consistent output.
  */
 export async function formatEnum(

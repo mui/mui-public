@@ -8,13 +8,13 @@ import {
 } from './hastDictionary';
 
 /**
- * Decompress a base64-encoded DEFLATE payload that was compressed with
- * `compressHast`. Returns the original JSON string.
+ * Decompresses a base64-encoded DEFLATE payload that was compressed with
+ * `compressHast()`. Returns the original JSON string.
  *
  * When `textContent` is provided, the first 4 bytes of the decoded payload
- * are treated as a dictionary checksum. If the checksum does not match the
- * dictionary built from `textContent`, a `HastDictionaryMismatchError` is
- * thrown — this prevents silently rendering corrupted data.
+ * are treated as a dictionary checksum. If the checksum doesn't match the
+ * dictionary built from `textContent`, it throws a `HastDictionaryMismatchError`,
+ * which prevents silently rendering corrupted data.
  *
  * When `textContent` is omitted, only the static dictionary is used for
  * decompression and no checksum verification is performed.
@@ -46,10 +46,10 @@ export function decompressHast(base64: string, textContent?: string): string {
 }
 
 /**
- * Decompress a base64-encoded DEFLATE payload asynchronously.
+ * Decompresses a base64-encoded DEFLATE payload asynchronously.
  * Returns the original JSON string.
  *
- * See `decompressHast` for `textContent` semantics.
+ * For the `textContent` semantics, see `decompressHast()`.
  */
 export function decompressHastAsync(base64: string, textContent?: string): Promise<string> {
   const raw = decode(base64);

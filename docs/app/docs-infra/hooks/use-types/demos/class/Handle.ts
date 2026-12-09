@@ -48,7 +48,7 @@ export class Handle {
   }
 
   /**
-   * Toggles the dialog open/closed state.
+   * Toggles the dialog between open and closed.
    */
   toggle(): void {
     this.isOpen = !this.isOpen;

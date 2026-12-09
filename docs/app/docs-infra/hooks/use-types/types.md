@@ -6,12 +6,12 @@
 
 ### useTypes
 
-Hook for accessing types props in TypesTable components.
+Returns the types props of a `TypesTable` component.
 
-When rendered inside a `TypesDataProvider`, automatically registers
-the main type and additional types into the context so they can be
-looked up by name via `useType(name)`, and registers their properties
-so they can be looked up via `useTypeProp(typeName, propName)`.
+Inside a `TypesDataProvider`, it registers the main type and additional
+types in the context, so `useType(name)` can look them up by name.
+It also registers their properties, so `useTypeProp(typeName, propName)`
+can look them up.
 
 **useTypes Parameters:**
 
@@ -34,15 +34,15 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedClassProperty = {
-  /** Plain text default value */
+  /** Plain-text default value */
   defaultText?: string;
   /** Whether the property is required */
   required?: true;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
-  /** Plain text version of example for markdown generation */
+  /** Plain-text version of example for Markdown generation */
   exampleText?: string;
-  /** Plain text version of `@see` references for markdown generation */
+  /** Plain-text version of `@see` references for Markdown generation */
   seeText?: string;
   /** Whether this is a static property */
   isStatic?: boolean;
@@ -72,7 +72,7 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedClassTypeMeta = {
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   name: string;
   /** Type parameters (generics) if any */
@@ -92,7 +92,7 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedComponentTypeMeta = {
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   name: string;
   /** Markdown description. Rendered using the `components` MDX map configured in `createTypes()`. */
@@ -110,7 +110,7 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedEnumMember = {
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   /** Full type signature. Rendered by the `TypePre` component configured in `createTypes()`. */
   type?: React.ReactNode;
@@ -128,12 +128,12 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedFunctionTypeMeta = {
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   name: string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain-text version of `returnValue` for Markdown generation (when `returnValue` is a string) */
   returnValueText?: string;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain-text version of `returnValueDescription` for Markdown generation */
   returnValueDescriptionText?: string;
   /** Original type name when return value was expanded from a named type reference */
   returnValueTypeName?: string;
@@ -155,7 +155,7 @@ type EnhancedHookParameter = EnhancedParameter | EnhancedProperty;
 
 ### EnhancedHookReturnValue
 
-Discriminated union for hook return values.
+The return value of a hook, as a discriminated union.
 
 ```typescript
 type EnhancedHookReturnValue =
@@ -175,12 +175,12 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedHookTypeMeta = {
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   name: string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain-text version of `returnValue` for Markdown generation (when `returnValue` is a string) */
   returnValueText?: string;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain-text version of `returnValueDescription` for Markdown generation */
   returnValueDescriptionText?: string;
   /** Original type name when return value was expanded from a named type reference */
   returnValueTypeName?: string;
@@ -219,18 +219,18 @@ type EnhancedMethod = {
 
 ### EnhancedParameter
 
-An enhanced function/hook parameter with HAST fields converted to React nodes.
+An enhanced function or hook parameter with HAST fields converted to React nodes.
 The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedParameter = {
-  /** Plain text default value */
+  /** Plain-text default value */
   defaultText?: string;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
-  /** Plain text version of example for markdown generation */
+  /** Plain-text version of example for Markdown generation */
   exampleText?: string;
-  /** Plain text version of `@see` references for markdown generation */
+  /** Plain-text version of `@see` references for Markdown generation */
   seeText?: string;
   /** Parameter name */
   name: string;
@@ -260,15 +260,15 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedProperty = {
-  /** Plain text default value */
+  /** Plain-text default value */
   defaultText?: string;
   /** Whether the property is required */
   required?: true;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
-  /** Plain text version of example for markdown generation */
+  /** Plain-text version of example for Markdown generation */
   exampleText?: string;
-  /** Plain text version of `@see` references for markdown generation */
+  /** Plain-text version of `@see` references for Markdown generation */
   seeText?: string;
   /** Full type signature. Rendered by the `TypePre` component configured in `createTypes()`. */
   type: React.ReactNode;
@@ -303,12 +303,12 @@ type EnhancedRawEnumMember = {
 
 ### EnhancedRawTypeMeta
 
-Enhanced raw/alias type metadata with React nodes instead of HAST.
+Enhanced raw or alias type metadata with React nodes instead of HAST.
 The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedRawTypeMeta = {
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   /** Display name for this type (may include dots like "Component.Root.State") */
   name: string;

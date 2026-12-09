@@ -18,7 +18,7 @@ type default = Plugin<[TransformMarkdownCodeOptions | undefined]>
 type TransformMarkdownCodeOptions = {
   /**
    * Default language to apply to inline code that doesn't have an explicit `{:lang}` suffix.
-   * Set to `false` to disable default highlighting for inline code.
+   * To disable default highlighting for inline code, set it to `false`.
    * @default 'tsx'
    */
   defaultInlineCodeLanguage?: string | false;

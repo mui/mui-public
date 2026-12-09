@@ -2,13 +2,13 @@ import { normalizeCommentContent } from '../loaderUtils/normalizeCommentContent'
 
 /**
  * The prefix used to identify emphasis comments in source code.
- * Comments starting with this prefix will be processed for emphasis.
+ * Comments starting with this prefix are processed for emphasis.
  */
 export const EMPHASIS_COMMENT_PREFIX = '@highlight';
 
 /**
  * The prefix used to identify focus-only comments in source code.
- * Comments starting with this prefix will mark the region as focused without highlighting.
+ * Comments starting with this prefix mark the region as focused without highlighting it.
  */
 export const FOCUS_COMMENT_PREFIX = '@focus';
 

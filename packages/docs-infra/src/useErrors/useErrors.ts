@@ -5,12 +5,13 @@ type Errors = {
 };
 
 /**
- * Provides access to error state in an isomorphic error handling system.
- * Implements the Props Context Layering pattern to work seamlessly across
- * server and client boundaries.
+ * Returns the error state of an isomorphic error handling system.
+ * It implements the Props Context Layering pattern, to work across server and client
+ * boundaries.
  *
- * @param props - Optional props containing fallback errors (typically from SSR)
- * @returns Object containing the current errors array (context errors take precedence over props)
+ * @param props - The props with fallback errors, typically from SSR.
+ * @returns An object with the current errors array.
+ *   Context errors take precedence over props.
  */
 export function useErrors(props?: Errors): Errors {
   const context = useErrorsContext();

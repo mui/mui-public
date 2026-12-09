@@ -10,13 +10,13 @@ A simple component that displays a title and optional children.
 
 **Root Props:**
 
-| Prop          | Type                                                     | Default | Description                                                                                               |
-| :------------ | :------------------------------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------- |
-| onStateChange | `((details: Component.Root.ChangeEventDetails) => void)` | -       | Callback fired when the state changes.&#xA;Receives the event details containing previous and new states. |
-| partState     | `Component.Part.State`                                   | -       | Optional state from the Part component.&#xA;This demonstrates cross-component type references.            |
-| title\*       | `string`                                                 | -       | The title to display                                                                                      |
-| disabled      | `boolean`                                                | -       | Whether the component is disabled                                                                         |
-| children      | `React.ReactNode`                                        | -       | Child elements                                                                                            |
+| Prop          | Type                                                     | Default | Description                                                                                        |
+| :------------ | :------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------- |
+| onStateChange | `((details: Component.Root.ChangeEventDetails) => void)` | -       | Runs when the state changes.&#xA;It receives the event details, with the previous and new states.  |
+| partState     | `Component.Part.State`                                   | -       | The optional state from the Part component.&#xA;This demonstrates cross-component type references. |
+| title\*       | `string`                                                 | -       | The title to display.                                                                              |
+| disabled      | `boolean`                                                | -       | Whether the component is disabled.                                                                 |
+| children      | `React.ReactNode`                                        | -       | The child elements.                                                                                |
 
 **Root Data Attributes:**
 
@@ -33,9 +33,9 @@ Re-export of [Root](#root) props.
 
 ```typescript
 type ComponentRootState = {
-  /** Whether the component is disabled */
+  /** Whether the component is disabled. */
   disabled: boolean;
-  /** Whether the component is active */
+  /** Whether the component is active. */
   active: boolean;
 };
 ```
@@ -44,9 +44,9 @@ type ComponentRootState = {
 
 ```typescript
 type ComponentRootChangeEventDetails = {
-  /** The previous state */
+  /** The previous state. */
   previousState: Component.Root.State;
-  /** The new state */
+  /** The new state. */
   newState: Component.Root.State;
 };
 ```
@@ -57,12 +57,12 @@ A simple component that displays a title and optional children.
 
 **Part Props:**
 
-| Prop     | Type              | Default | Description                       |
-| :------- | :---------------- | :------ | :-------------------------------- |
-| input    | `InputType`       | -       | -                                 |
-| title\*  | `string`          | -       | The title to display              |
-| disabled | `boolean`         | -       | Whether the component is disabled |
-| children | `React.ReactNode` | -       | Child elements                    |
+| Prop     | Type              | Default | Description                        |
+| :------- | :---------------- | :------ | :--------------------------------- |
+| input    | `InputType`       | -       | -                                  |
+| title\*  | `string`          | -       | The title to display.              |
+| disabled | `boolean`         | -       | Whether the component is disabled. |
+| children | `React.ReactNode` | -       | The child elements.                |
 
 **Part Data Attributes:**
 
@@ -79,9 +79,9 @@ Re-export of [Part](#part) props.
 
 ```typescript
 type ComponentPartState = {
-  /** Whether the part is visible */
+  /** Whether the part is visible. */
   visible: boolean;
-  /** Whether the part is expanded */
+  /** Whether the part is expanded. */
   expanded: boolean;
 };
 ```

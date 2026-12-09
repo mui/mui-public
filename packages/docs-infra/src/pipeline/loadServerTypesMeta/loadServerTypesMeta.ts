@@ -57,7 +57,7 @@ export type TypesMeta =
       type: 'class';
       name: string;
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootState") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootState") */
       aliases?: string[];
       data: ClassTypeMeta;
     }
@@ -65,7 +65,7 @@ export type TypesMeta =
       type: 'component';
       name: string;
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootProps") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootProps") */
       aliases?: string[];
       data: ComponentTypeMeta;
     }
@@ -89,7 +89,7 @@ export type TypesMeta =
       type: 'raw';
       name: string;
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootState") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootState") */
       aliases?: string[];
       data: RawTypeMeta;
     };
@@ -97,19 +97,19 @@ export type TypesMeta =
 const functionName = 'Load Server Types Meta';
 
 export interface LoadServerTypesMetaOptions {
-  /** Absolute path to the types.md file (used for deriving paths) */
+  /** Absolute path to the `types.md` file (used for deriving paths) */
   typesMarkdownPath: string;
   /** Root context directory (workspace root) */
   rootContext: string;
   /**
    * Map of variant name to file path (relative or package path).
-   * Each variant is an entrypoint whose types are extracted independently then merged.
-   * For single component: `{ Default: '@base-ui/react/checkbox' }`
-   * For multiple: `{ Checkbox: '@base-ui/react/checkbox', Button: '@base-ui/react/button' }`
+   * Each variant is an entry point whose types are extracted independently, then merged.
+   * For a single component: `{ Default: '@base-ui/react/checkbox' }`
+   * For multiple components: `{ Checkbox: '@base-ui/react/checkbox', Button: '@base-ui/react/button' }`
    */
   variants?: Record<string, string>;
   /**
-   * When true, resolves library paths to their source files for watching.
+   * When `true`, resolves library paths to their source files for watching.
    * Useful during development to watch the original source rather than built files.
    */
   watchSourceDirectly?: boolean;
@@ -120,10 +120,10 @@ export interface LoadServerTypesMetaOptions {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
+   * When not provided, all qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior for most projects.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    *
    * @example undefined // Collect all qualifying external types (recommended)
    * @example '^(Orientation|Alignment|Side)$' // Only include specific types
@@ -153,8 +153,8 @@ export interface LoadServerTypesMetaResult extends OrganizeTypesResult<TypesMeta
   typeNameMap?: Record<string, string>;
   /**
    * External types discovered during formatting.
-   * These are types referenced in props/params that are not publicly exported,
-   * but whose definitions are useful for documentation (e.g., union types).
+   * These are types referenced in props or parameters that aren't publicly exported,
+   * but whose definitions are useful for documentation (for example, union types).
    * Map from type name to its definition string.
    */
   externalTypes: Record<string, string>;
@@ -170,14 +170,14 @@ export interface LoadServerTypesMetaResult extends OrganizeTypesResult<TypesMeta
 /**
  * Loads and formats TypeScript types from source files.
  *
- * This function handles:
- * - Loading TypeScript configuration
+ * It handles:
+ * - Loading the TypeScript configuration
  * - Resolving library source files and variants
- * - Processing types via worker thread
+ * - Processing types in a worker thread
  * - Formatting component, hook, function, and raw types
- * - Collecting external types referenced in props/params
+ * - Collecting external types referenced in props or parameters
  *
- * The result can be used by syncTypes for markdown generation or by other consumers.
+ * `syncTypes()` uses the result for Markdown generation, and other consumers can use it too.
  */
 export async function loadServerTypesMeta(
   options: LoadServerTypesMetaOptions,

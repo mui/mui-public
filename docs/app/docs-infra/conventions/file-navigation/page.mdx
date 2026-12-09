@@ -1,9 +1,9 @@
-# File Navigation
+# File navigation
 
-A consistent file structure makes it easy to find what you need.
+A consistent file structure helps you find what you need.
 The patterns below apply across the repository.
 
-## Quick Reference
+## Quick reference
 
 | What you need      | Pattern                                          | Search shortcut        |
 | :----------------- | :----------------------------------------------- | :--------------------- |
@@ -18,47 +18,45 @@ The patterns below apply across the repository.
 | Demos              | `docs/app/**/demos/*/index.ts`                   | `/component-name/demo` |
 | Tests              | `packages/*/src/*/*.test.ts`                     | `/functionName.te`     |
 
-All search shortcuts are designed for `Ctrl/Cmd + P` (quick open).
-Prefix your query with a leading `/` to match only exact directory names
-and avoid collisions with similarly named files.
+All search shortcuts are designed for quick open: <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>P</kbd> on macOS).
+Prefix your query with a `/` to match only exact directory names and avoid collisions with similarly named files.
 For example, searching `/Dialog` avoids results for `AlertDialog` or `useDialog`.
 
-The trailing character in each shortcut targets the start of the filename:
-`/functionName.` matches `functionName.ts` (the source), while
-`/component-name/p` matches `page.mdx` inside that directory.
+The trailing character in each shortcut targets the start of the file name.
+`/functionName.` matches `functionName.ts` (the source), and `/component-name/p` matches `page.mdx` inside that directory.
 This keeps results precise with minimal typing.
 
-## Source Files
+## Source files
 
-### Export Definitions
+### Export definitions
 
 > `packages/*/src/*/index.ts`
 
-Each entrypoint has an index file that defines exactly what is publicly exported.
-In most cases there should be a single re-export: `export * from './functionName';`
+Each entry point has an index file that defines exactly what it exports publicly.
+In most cases, it has a single re-export: `export * from './functionName';`
 
-### Function Source
+### Function source
 
 > `packages/*/src/functionName/functionName.ts`
 
 Functions use camelCase.
 
-### Component Source
+### Component source
 
 > `packages/*/src/ComponentName/ComponentName.tsx`
 
 Components use PascalCase to differentiate them from plain functions.
 
-### Hook Source
+### Hook source
 
 > `packages/*/src/useHookName/useHookName.ts`
 
 Hooks use camelCase with a `use` prefix.
 
-For all source files, only public API should be exported from the main file.
+For all source files, the main file exports only the public API.
 Internal helpers belong in separate files within the same directory.
 
-## Documentation Files
+## Documentation files
 
 Documentation paths use kebab-case to produce readable URLs.
 
@@ -67,59 +65,54 @@ Documentation paths use kebab-case to produce readable URLs.
 > `docs/app/**/page.mdx`
 
 Every documentation topic has a `page.mdx` entry.
-See [Page Metadata](#page-metadata) for how titles and descriptions
-are extracted from these files.
+See [Page metadata](#page-metadata) for how titles and descriptions are extracted from these files.
 
-### Page Index
+### Page index
 
 > `docs/app/*/page.mdx`
 
-A page index lists all pages within a group (for example, `components`, `hooks`).
+A page index lists all pages within a group (for example, `components` or `hooks`).
 
-### Type Reference
+### Type reference
 
 > `docs/app/**/types.md`
 
-The `types.md` file provides a human-optimized view of the component's API
-instead of relying on IDE tooling or reading source directly.
+The `types.md` file provides a human-optimized view of the component's API, so you don't need IDE tooling or the source.
 It appears before `types.ts` in search results because `.md` sorts before `.ts` alphabetically.
 
-### Type Config
+### Type config
 
 > `docs/app/**/types.ts`
 
-The `types.ts` file configures which source components are included in the
-generated `types.md`. It imports directly from source, making it the bridge
-between documentation and implementation.
+The `types.ts` file configures which source components the generated `types.md` includes.
+It imports directly from source, which makes it the bridge between documentation and implementation.
 
 ### Demos
 
 > `docs/app/**/demos/*/index.ts`
 
-Demos are organized in a `demos` directory with a subdirectory per demo.
-Each demo has an `index.ts` that wraps the component with `createDemo`.
-For demos with multiple variants (for example, CSS Modules and Tailwind CSS),
-use `createDemoWithVariants` instead.
+Demos live in a `demos` directory, with a subdirectory per demo.
+Each demo has an `index.ts` that wraps the component with `createDemo()`.
+For demos with multiple variants (for example, CSS Modules and Tailwind CSS), use `createDemoWithVariants()` instead.
 
 ## Tests
 
 > `packages/*/src/*/*.test.ts`
 
-Test files live next to the source they cover. For example,
-`packages/*/src/functionName/functionName.test.ts` tests `functionName.ts`.
+Test files live next to the source they cover.
+For example, `packages/*/src/functionName/functionName.test.ts` tests `functionName.ts`.
 
 To find tests for a given module, search `/functionName.te`.
 
-## Page Metadata
+## Page metadata
 
-Page titles and descriptions are derived automatically from the content:
+Page titles and descriptions come from the content:
 
-- **Title** - extracted from the first `# h1` heading.
-- **Description** - extracted from the first paragraph immediately after the h1.
+- **Title**: the first `# h1` heading.
+- **Description**: the first paragraph right after the h1.
 
-At build time, `transformMarkdownMetadata` reads these and generates a
-`metadata` export. You can override or extend this by adding an explicit
-export at the end of the file:
+At build time, `transformMarkdownMetadata` reads these and generates a `metadata` export.
+To override or extend it, add an explicit export at the end of the file:
 
 ```mdx
 export const metadata = {
@@ -128,13 +121,13 @@ export const metadata = {
 };
 ```
 
-Manually supplied fields take precedence; anything omitted is still
-auto-filled from the page content.
+Fields you supply take precedence.
+Anything you omit still comes from the page content.
 
-## Following Imports
+## Following imports
 
-All documentation files lead inward through imports and links, just like navigating a website.
-Use search to find a starting point, then `Ctrl/Cmd + Click` on an import or link to go deeper.
+All documentation files lead inward through imports and links, like navigating a website.
+Use search to find a starting point, then <kbd>Ctrl</kbd>+click (<kbd>Cmd</kbd>+click on macOS) an import or link to go deeper.
 
 For example, searching `/dialog/p` opens the Dialog page, which leads to:
 
@@ -143,9 +136,9 @@ For example, searching `/dialog/p` opens the Dialog page, which leads to:
 - **Source**: `../../src/Dialog/Dialog.tsx` (imported in `types.ts`)
 - **Related pages**: `../alert-dialog/page.mdx` (linked from the page)
 
-### Navigating Without Prior Knowledge
+### Navigating without prior knowledge
 
-When starting from scratch, follow the import chain from the root:
+To start from scratch, follow the import chain from the root:
 
 ```ascii
 /README.md
@@ -163,7 +156,7 @@ When starting from scratch, follow the import chain from the root:
                     └── ./demos/basic/UseDialogBasic.tsx
 ```
 
-## Related Conventions
+## Related conventions
 
-- [Markdown First](../markdown-first/page.mdx) - why every page should work as static markdown.
-- [Fragment Delimiters](../fragment-delimiters/page.mdx) - URL fragment hierarchy using `:`.
+- [Markdown First](../markdown-first/page.mdx): why every page should work as static Markdown.
+- [Fragment Delimiters](../fragment-delimiters/page.mdx): URL fragment hierarchy using `:`.

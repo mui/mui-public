@@ -8,47 +8,46 @@ import { resolvePageIndexCacheKey, PAGE_INDEX_CACHE_NAMESPACE } from './resolveP
 import type { SitemapSectionData } from '../../createSitemap/types';
 
 /**
- * Options for creating a loadServerPageIndex function
+ * Options for `createLoadServerPageIndex()`.
  */
 export interface CreateLoadServerPageIndexOptions {
   /**
    * The root context directory for resolving relative paths.
-   * Defaults to process.cwd().
+   * Defaults to `process.cwd()`.
    */
   rootContext?: string;
   /**
-   * Directory for the sha256-validated JSON cache of parsed page indexes.
+   * Directory for the SHA-256-validated JSON cache of parsed page indexes.
    *
-   * When set, a read first checks the page-index cache in `cacheDir`; on a hash
-   * match it returns the cached data and skips the markdown parse, and on a miss it
+   * When set, a read first checks the page-index cache in `cacheDir`. On a hash
+   * match, it returns the cached data and skips the Markdown parse. On a miss, it
    * parses, writes the cache, and returns. When unset, no cache is read or written.
    */
   cacheDir?: string;
 }
 
 /**
- * Function type for loading page index data from a markdown file
+ * A function that loads page index data from a Markdown file.
  */
 export type LoadServerPageIndex = (filePath: string) => Promise<SitemapSectionData | null>;
 
 /**
- * Default loadServerPageIndex function that loads page index data from a markdown file.
- * This function uses process.cwd() as the root context for resolving relative paths.
+ * Loads page index data from a Markdown file.
+ * It uses `process.cwd()` as the root context for resolving relative paths.
  */
 export const loadServerPageIndex: LoadServerPageIndex = createLoadServerPageIndex();
 
 /**
- * Creates a loadServerPageIndex function with custom options.
+ * Creates a `loadServerPageIndex()` function with custom options.
  *
- * This factory function creates a LoadServerPageIndex implementation that:
- * 1. Reads the markdown file from the provided file path
- * 2. Returns a cached `SitemapSectionData` when `cacheDir` is set and the markdown is unchanged
- * 3. Otherwise parses the markdown to extract metadata using markdownToMetadata
- * 4. Enriches the metadata with prefix and title derived from the file path
+ * The returned `LoadServerPageIndex` function:
+ * 1. Reads the Markdown file from the provided file path
+ * 2. Returns a cached `SitemapSectionData` when `cacheDir` is set and the Markdown is unchanged
+ * 3. Otherwise parses the Markdown to extract metadata with `markdownToMetadata()`
+ * 4. Enriches the metadata with a prefix and title derived from the file path
  * 5. Pre-populates the cache (when `cacheDir` is set) for the next cold read
  *
  * @param options - Configuration options for the loader
- * @returns LoadServerPageIndex function that takes a file path and returns Promise<SitemapSectionData | null>
  */
 export function createLoadServerPageIndex(
   options: CreateLoadServerPageIndexOptions = {},

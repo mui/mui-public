@@ -484,14 +484,14 @@ function processJsImports(
 
 /**
  * Processes imports based on the specified storage mode, automatically handling
- * source rewriting when needed (for example, for 'flat' mode). Works for both JavaScript and simple file types.
+ * source rewriting when needed (for example, for the `'flat'` mode). Works for both JavaScript and simple file types.
  *
  * @param source - The original source code
- * @param importResult - The result from parseImports
+ * @param importResult - The result from `parseImports()`
  * @param storeAt - How to process the imports
- * @param isJsFile - Whether this is a JavaScript file (false = basic processing for CSS/JSON/etc.)
+ * @param isJsFile - Whether this is a JavaScript file (`false` means basic processing for CSS, JSON, etc.)
  * @param resolvedPathsMap - Map from import paths to resolved file paths (only needed for JavaScript files)
- * @returns Object with processed source and extraFiles mapping
+ * @returns Object with the processed source and the `extraFiles` mapping
  */
 export function processRelativeImports(
   source: string,

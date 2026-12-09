@@ -2,7 +2,7 @@ import type { Root as HastRoot, RootContent, Element as HastElement, ElementCont
 import { hasClassName, isFrameSpan } from '../parseSource/isFrameSpan';
 
 /**
- * Strip all non-structural `<span>` elements from a HAST tree while preserving
+ * Strips all non-structural `<span>` elements from a HAST tree while preserving
  * semantic structure and text content. Produces a "links-only" version of the
  * tree suitable as a lightweight server-rendered fallback for deferred highlighting.
  *
@@ -14,7 +14,7 @@ import { hasClassName, isFrameSpan } from '../parseSource/isFrameSpan';
  *   height in sync with the fully-highlighted render
  * - `<a>` elements: preserved, children recursively processed
  * - text nodes: preserved, adjacent text nodes merged
- * - other elements (pre, code, etc.): preserved, children recursively processed
+ * - other elements (`<pre>`, `<code>`, etc.): preserved, children recursively processed
  *
  * Does not mutate the input tree.
  */

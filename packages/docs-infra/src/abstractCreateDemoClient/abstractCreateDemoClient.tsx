@@ -27,11 +27,10 @@ type AbstractCreateDemoClientOptions<C extends DefaultController> = {
 };
 
 /**
- * Abstract factory function for creating demo client providers.
- * This creates a provider component that supplies externals to child components.
+ * Creates a demo client provider: a component that supplies externals to child components.
  *
- * @param options Configuration options for the demo client factory
- * @returns A function that creates demo client providers
+ * @param options The configuration options of the demo client factory.
+ * @returns A function that creates demo client providers.
  */
 export function abstractCreateDemoClient<C extends DefaultController>(
   options: AbstractCreateDemoClientOptions<C>,

@@ -1,14 +1,16 @@
-# HAST (Hypertext Abstract Syntax Tree)
+# HAST (hypertext abstract syntax tree)
 
-HAST is the core data structure used throughout this package for syntax highlighting and markdown processing. Understanding HAST helps you work effectively with the docs infra.
+HAST is the core data structure that this package uses for syntax highlighting and Markdown processing.
+Understanding HAST helps you work effectively with the docs infra.
 
 ---
 
 ## What is HAST?
 
-HAST (Hypertext Abstract Syntax Tree) is a specification for representing HTML as an abstract syntax tree. In this package, HAST serves as an intermediate format that bridges the gap between raw source code and rendered React components.
+HAST (hypertext abstract syntax tree) is a specification for representing HTML as an abstract syntax tree.
+In this package, HAST is an intermediate format between raw source code and rendered React components.
 
-**Key Characteristics:**
+**Key characteristics:**
 
 - An abstract syntax tree format for HTML
 - Contains syntax highlighting metadata
@@ -21,35 +23,37 @@ HAST (Hypertext Abstract Syntax Tree) is a specification for representing HTML a
 
 Using HAST as an intermediate format provides several critical benefits for documentation infrastructure:
 
-### Build-time Optimization
+### Build-time optimization
 
-Syntax highlighting is computed once during compilation, not on every page load or request. This means:
+Syntax highlighting is computed once during compilation, not on every page load or request.
+This means:
 
-- Complex parsing happens during build, not in the browser or on the server per-request
+- Complex parsing happens during the build, not in the browser or on the server per request
 - Highlighting results are cached and reused across builds
-- Users receive pre-processed, ready-to-render content
+- Your users receive preprocessed, ready-to-render content
 
-### Zero Runtime Overhead
+### Zero runtime overhead
 
 No parsing or highlighting libraries are needed in the client bundle or server runtime:
 
-- Smaller JavaScript bundles shipped to users
+- Smaller JavaScript bundles shipped to your users
 - Faster page loads and better performance
 - No server-side processing of syntax highlighting on each request
 - No client-side processing of syntax highlighting
 
 > [!NOTE]
-> While server-side highlighting (for example, with React Server Components) can offload work from the client, it still requires processing on every request. Build-time HAST generation eliminates this overhead entirely by computing highlighting once and caching the results.
+> While server-side highlighting (for example, with React Server Components) can offload work from the client, it still requires processing on every request.
+> Build-time HAST generation removes this overhead by computing highlighting once and caching the results.
 
-### Framework Agnostic
+### Framework-agnostic
 
 HAST can be converted to any framework's component format:
 
-- React via `hastToJsx()`
+- React through `hastToJsx()`
 - Vue, Svelte, or other frameworks with appropriate converters
-- Enables sharing documentation infrastructure across different tech stacks
+- Lets you share documentation infrastructure across different tech stacks
 
-### Customizable Rendering
+### Customizable rendering
 
 Unlike plain HTML strings, HAST can be converted to actual React components with custom handlers:
 
@@ -58,21 +62,22 @@ Unlike plain HTML strings, HAST can be converted to actual React components with
 - Use React Server Components for dynamic content
 - Apply context-aware rendering logic
 
-This is not possible with plain HTML strings, which can only be rendered via `dangerouslySetInnerHTML` without component-level control.
+This isn't possible with plain HTML strings, which can only be rendered through `dangerouslySetInnerHTML` without component-level control.
 
-### Rich Plugin Ecosystem
+### Rich plugin ecosystem
 
-HAST is part of the [unified](https://unifiedjs.com/) ecosystem, which provides a vast collection of plugins for transforming content:
+HAST is part of the [unified](https://unifiedjs.com/) ecosystem, which provides a large collection of plugins for transforming content:
 
-- **Rehype plugins**: Transform HAST trees (for example, syntax highlighting, link processing, image optimization)
-- **Remark plugins**: Process markdown before HAST conversion
-- **Composable pipelines**: Chain multiple transformations together
-- **Community ecosystem**: Hundreds of existing plugins available
-- **Runtime transformations**: Easily transform HAST at runtime without reparsing HTML or using regex
+- **Rehype plugins**: transform HAST trees (for example, syntax highlighting, link processing, and image optimization)
+- **Remark plugins**: process Markdown before HAST conversion
+- **Composable pipelines**: chain multiple transformations together
+- **Community ecosystem**: hundreds of existing plugins
+- **Runtime transformations**: transform HAST at runtime without reparsing HTML or using regex
 
-This plugin architecture allows you to build sophisticated content processing pipelines without writing transform logic from scratch. Since HAST is already a structured tree, you can traverse and modify it directly without the overhead of parsing HTML strings or the fragility of regex replacements.
+This plugin architecture lets you build sophisticated content processing pipelines without writing transform logic from scratch.
+Because HAST is already a structured tree, you can traverse and modify it directly, without the overhead of parsing HTML strings or the fragility of regex replacements.
 
-### Efficient Caching
+### Efficient caching
 
 webpack can cache HAST as JSON between builds:
 
@@ -82,7 +87,7 @@ webpack can cache HAST as JSON between builds:
 
 ---
 
-## Data Flow
+## Data flow
 
 The typical flow of data through the HAST pipeline:
 
@@ -133,7 +138,7 @@ type HastContent = HastElement | HastText;
 
 ### Example
 
-Here's what a simple HAST structure looks like for highlighted code:
+Here's what a basic HAST structure looks like for highlighted code:
 
 ```json
 {
@@ -163,9 +168,9 @@ Here's what a simple HAST structure looks like for highlighted code:
 }
 ```
 
-This represents: `const x` with syntax highlighting classes applied.
+This represents `const x` with syntax highlighting classes applied.
 
-### Security Considerations
+### Security considerations
 
 When working with HAST from untrusted sources (for example, JSON from external APIs or user-generated content), sanitize the HAST tree before converting it to React components:
 
@@ -184,51 +189,54 @@ const safeContent = hastToJsx(sanitizedHast);
 The [`hast-util-sanitize`](https://github.com/syntax-tree/hast-util-sanitize) package removes potentially dangerous elements and attributes, preventing XSS attacks.
 
 > [!NOTE]
-> For HAST generated at build time by this package (from `loadPrecomputedCodeHighlighter` or `loadPrecomputedTypes`), sanitization is not necessary since the content comes from your own source files.
+> HAST that this package generates at build time (from `loadPrecomputedCodeHighlighter` or `loadPrecomputedTypes`) doesn't need sanitization, because the content comes from your own source files.
 
 ---
 
-## Key Functions
+## Key functions
 
 ### Creating HAST
 
-- [`parseSource`](../../pipeline/parse-source/page.mdx): Converts source code to HAST with syntax highlighting using Starry Night
+- [`parseSource`](../../pipeline/parse-source/page.mdx): converts source code to HAST with syntax highlighting using Starry Night
 
 ### Converting HAST
 
-- [`hastToJsx`](../../pipeline/hast-utils/page.mdx): Converts HAST nodes to React elements
-- [`hastOrJsonToJsx`](../../pipeline/hast-utils/page.mdx): Handles both HAST and serialized JSON formats
+- [`hastToJsx`](../../pipeline/hast-utils/page.mdx): converts HAST nodes to React elements
+- [`hastOrJsonToJsx`](../../pipeline/hast-utils/page.mdx): handles both HAST and serialized JSON formats
 
 ### Transforming HAST
 
 HAST transformers follow a naming convention based on which AST they operate on:
 
-**Rehype plugins** (operate on HAST/HTML AST):
+**Rehype plugins** (operate on HAST, the HTML AST):
 
-- [`transformHtmlCodeBlock`](../../pipeline/transform-html-code-block/page.mdx): Processes `<pre><code>` blocks in HAST and precomputes syntax highlighting data
-- [`transformHtmlCodeInline`](../../pipeline/transform-html-code-inline/page.mdx): Applies inline syntax highlighting to HAST
+- [`transformHtmlCodeBlock`](../../pipeline/transform-html-code-block/page.mdx): processes `<pre><code>` blocks in HAST and precomputes syntax highlighting data
+- [`transformHtmlCodeInline`](../../pipeline/transform-html-code-inline/page.mdx): applies inline syntax highlighting to HAST
 - All `transformHtml*` functions work with HAST nodes
 
-**Remark plugins** (operate on MDAST/Markdown AST):
+**Remark plugins** (operate on MDAST, the Markdown AST):
 
-- [`transformMarkdownCode`](../../pipeline/transform-markdown-code/page.mdx): Groups markdown code fences with variants and converts to semantic HTML/HAST
+- [`transformMarkdownCode`](../../pipeline/transform-markdown-code/page.mdx): groups Markdown code fences with variants and converts them to semantic HTML (HAST)
 - All `transformMarkdown*` functions work with MDAST, often producing HAST as output
 
 **React hooks** (consume HAST at runtime):
 
-- [`useTypes`](../../hooks/use-types/page.mdx): Converts type metadata (HAST) to React nodes
+- [`useTypes`](../../hooks/use-types/page.mdx): converts type metadata (HAST) to React nodes
 
 ### Enhancing HAST
 
-Enhancers are rehype plugins that add visual annotations to an existing HAST tree **without changing its plain text output**. They may add wrapper elements, CSS class names, `data-*` attributes, or metadata — but must never modify or remove text nodes.
+Enhancers are rehype plugins that add visual annotations to an existing HAST tree **without changing its plain text output**.
+They may add wrapper elements, CSS class names, `data-*` attributes, or metadata, but must never modify or remove text nodes.
 
-This constraint prevents layout shift: during initial render, the browser shows a plain text version of the code. When the enhanced HAST replaces it, the text must remain identical so the swap is seamless.
+This constraint prevents layout shift.
+During the initial render, the browser shows a plain text version of the code.
+When the enhanced HAST replaces it, the text must remain identical so the swap is seamless.
 
 **Built-in enhancers:**
 
-- [`enhanceCodeInline`](../../pipeline/enhance-code-inline/page.mdx): Fixes tag bracket wrapping, reclassifies syntax tokens, and styles nullish values
-- [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx): Links type identifiers and properties to documentation anchors
-- [`enhanceCodeEmphasis`](../../pipeline/enhance-code-emphasis/page.mdx): Adds emphasis styling to code elements
+- [`enhanceCodeInline`](../../pipeline/enhance-code-inline/page.mdx): fixes tag bracket wrapping, reclassifies syntax tokens, and styles nullish values
+- [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx): links type identifiers and props to documentation anchors
+- [`enhanceCodeEmphasis`](../../pipeline/enhance-code-emphasis/page.mdx): adds emphasis styling to code elements
 
 **Enhancers vs transformers:**
 
@@ -240,16 +248,16 @@ This constraint prevents layout shift: during initial render, the browser shows 
 
 Enhancers are used in two contexts:
 
-- **Code highlighting**: Passed as `sourceEnhancers` to [`CodeHighlighter`](../../components/code-highlighter/page.mdx) or [`useCode`](../../hooks/use-code/page.mdx) (these use the `SourceEnhancer` function signature)
-- **Type documentation**: Passed as `enhancers` to [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) (these are standard rehype `PluggableList` entries)
+- **Code highlighting**: passed as `sourceEnhancers` to [`CodeHighlighter`](../../components/code-highlighter/page.mdx) or [`useCode`](../../hooks/use-code/page.mdx) (these use the `SourceEnhancer` function signature)
+- **Type documentation**: passed as `enhancers` to [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) (these are standard rehype `PluggableList` entries)
 
 ---
 
-## Usage in This Package
+## Usage in this package
 
-HAST is used extensively throughout the docs-infra package:
+The docs-infra package uses HAST extensively:
 
-### Code Highlighting
+### Code highlighting
 
 The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component works with HAST:
 
@@ -257,32 +265,32 @@ The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component wo
 - HAST is stored in the bundle as JSON
 - At runtime, HAST is converted to React components
 
-### Type Documentation
+### Type documentation
 
 The [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loader:
 
 - Extracts TypeScript types and formats them as HAST
-- JSDoc descriptions are parsed as markdown HAST
-- Type signatures get syntax highlighting as HAST
-- All HAST is embedded in the bundle
+- Parses JSDoc descriptions as Markdown HAST
+- Applies syntax highlighting to type signatures as HAST
+- Embeds all HAST in the bundle
 
 ---
 
-## Performance Benefits
+## Performance benefits
 
 Using HAST provides measurable performance improvements over both client-side and server-side highlighting:
 
-### Build Time
+### Build time
 
-- **First build**: Slightly slower due to parsing and highlighting
-- **Incremental builds**: Fast due to caching (only changed files reprocessed)
+- **First build**: slightly slower due to parsing and highlighting
+- **Incremental builds**: fast due to caching (only changed files are reprocessed)
 
 ### Runtime
 
-- **Bundle size**: Smaller (no syntax highlighting libraries)
-- **Parse time**: Zero (already parsed at build time)
-- **Render time**: Fast (direct conversion to React elements)
-- **Server load**: None (no per-request processing)
+- **Bundle size**: smaller (no syntax highlighting libraries)
+- **Parse time**: zero (already parsed at build time)
+- **Render time**: fast (direct conversion to React elements)
+- **Server load**: none (no per-request processing)
 
 ### Comparison
 
@@ -290,40 +298,40 @@ For a documentation site with 100 code examples:
 
 **Client-side highlighting:**
 
-- Bundle size: +50KB (highlighting library)
-- Time to interactive: +200ms (parsing and highlighting)
-- CPU usage: High (processing all examples in browser)
-- Server load: None
+- Bundle size: +50 KB (highlighting library)
+- Time to interactive: +200 ms (parsing and highlighting)
+- CPU usage: high (processing all examples in the browser)
+- Server load: none
 
 **Server-side highlighting (per request):**
 
-- Bundle size: Optimal (no client libraries)
-- Time to first byte: +50ms (processing on server)
-- CPU usage: Minimal client, high server
-- Server load: High (processing on every request)
+- Bundle size: optimal (no client libraries)
+- Time to first byte: +50 ms (processing on the server)
+- CPU usage: minimal on the client, high on the server
+- Server load: high (processing on every request)
 
 **Build-time HAST (this approach):**
 
-- Bundle size: Optimal (no highlighting libraries)
-- Time to interactive: Instant (pre-rendered)
-- CPU usage: Minimal (just rendering)
-- Server load: None (processed once at build time)
+- Bundle size: optimal (no highlighting libraries)
+- Time to interactive: instant (prerendered)
+- CPU usage: minimal (rendering only)
+- Server load: none (processed once at build time)
 
 ---
 
-## Related Specifications
+## Related specifications
 
 HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 
-- **[HAST Specification](https://github.com/syntax-tree/hast)**: Official HAST format specification
-- **[MDAST](https://github.com/syntax-tree/mdast)**: Markdown Abstract Syntax Tree (input format)
-- **[Unified](https://unifiedjs.com/)**: The plugin ecosystem that works with HAST
+- **[HAST specification](https://github.com/syntax-tree/hast)**: the official HAST format specification
+- **[MDAST](https://github.com/syntax-tree/mdast)**: the Markdown abstract syntax tree (input format)
+- **[unified](https://unifiedjs.com/)**: the plugin ecosystem that works with HAST
 
 ---
 
-## Best Practices
+## Best practices
 
-### When to Use HAST
+### When to use HAST
 
 **Build-time HAST is ideal for:**
 
@@ -331,10 +339,11 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 - Content that rarely changes or changes with deployments
 - Syntax highlighting that can be computed once and cached
 - Scenarios where you want zero runtime highlighting overhead
-- Projects with build pipelines that support loaders/plugins
+- Projects with build pipelines that support loaders or plugins
 
 > [!NOTE]
-> Build-time HAST can still be enhanced and transformed at server or client render-time without reparsing. Since it's already a structured tree, you can traverse and modify it efficiently for dynamic customization while keeping the expensive syntax highlighting precomputed.
+> You can still enhance and transform build-time HAST at server or client render time without reparsing.
+> Because it's already a structured tree, you can traverse and modify it efficiently for dynamic customization, while the expensive syntax highlighting stays precomputed.
 
 **Server-side rendering (RSC) works well for:**
 
@@ -346,7 +355,7 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 
 **Client-side rendering is necessary for:**
 
-- Truly dynamic, user-generated content that can't be pre-processed
+- Truly dynamic, user-generated content that can't be preprocessed
 - Interactive code editors or playgrounds
 - When neither build-time nor server-side processing is available
 - Progressive enhancement scenarios
@@ -359,11 +368,12 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 - Combine approaches based on content type and requirements
 
 > [!TIP]
-> The choice isn't binary - you can use different approaches for different types of content in the same application. For example, use build-time HAST for documentation pages while using server-side rendering for user-generated content sections.
+> The choice isn't binary: you can use different approaches for different types of content in the same application.
+> For example, use build-time HAST for documentation pages and server-side rendering for user-generated content sections.
 
-### Runtime Enhancement Examples
+### Runtime enhancement examples
 
-You can still customize precomputed HAST at render-time on the server or client without reparsing HTML or using regex.
+You can still customize precomputed HAST at render time on the server or client, without reparsing HTML or using regex.
 
 - Component mapping (replace elements with React components):
 

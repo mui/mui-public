@@ -150,7 +150,7 @@ export interface HighlightedProperty extends Omit<
   see?: HastField;
   /** Syntax-highlighted type as HAST */
   type: HastField;
-  /** Short simplified type for table display (e.g., "Union", "function") */
+  /** Short simplified type for table display (for example, "Union", "function") */
   shortType?: HastField;
   /** Default value with syntax highlighting as HAST */
   default?: HastField;
@@ -160,7 +160,7 @@ export interface HighlightedProperty extends Omit<
 
 /**
  * Highlighted class property with syntax-highlighted HAST fields.
- * Extends HighlightedProperty with class-specific modifiers.
+ * Extends `HighlightedProperty` with class-specific modifiers.
  */
 export interface HighlightedClassProperty extends HighlightedProperty {
   /** Whether this is a static property */
@@ -184,7 +184,7 @@ export interface HighlightedParameter extends Omit<
   see?: HastField;
   /** Syntax-highlighted type as HAST */
   type: HastField;
-  /** Short simplified type for table display (e.g., "Union", "function") */
+  /** Short simplified type for table display (for example, "Union", "function") */
   shortType?: HastField;
   /** Default value with syntax highlighting as HAST */
   default?: HastField;
@@ -208,7 +208,7 @@ export interface HighlightedHookTypeMeta extends Omit<
 > {
   parameters?: HighlightedParameter[];
   returnValue: Record<string, HighlightedProperty> | HastField;
-  /** Expanded return type with resolved type references (only when returnValue is HastRoot) */
+  /** Expanded return type with resolved type references (only when `returnValue` is a `HastRoot`) */
   returnValueDetailedType?: HastField;
   /** Description of the return value as HAST */
   returnValueDescription?: HastField;
@@ -229,7 +229,7 @@ export interface HighlightedFunctionTypeMeta extends Omit<
 > {
   parameters?: HighlightedParameter[];
   returnValue: Record<string, HighlightedProperty> | HastField;
-  /** Expanded return type with resolved type references (only when returnValue is HastRoot) */
+  /** Expanded return type with resolved type references (only when `returnValue` is a `HastRoot`) */
   returnValueDetailedType?: HastField;
   /** Description of the return value as HAST */
   returnValueDescription?: HastField;
@@ -292,30 +292,30 @@ export interface HighlightedRawTypeMeta extends Omit<
   enumMembers?: HighlightedEnumMemberMeta[];
   /**
    * Highlighted properties extracted from the type.
-   * JSDoc comments are extracted from the formattedCode via `extractTypeProps`
+   * JSDoc comments are extracted from the `formattedCode` with `extractTypeProps()`
    * and added here with syntax-highlighted HAST fields.
-   * Property paths use dot-notation for nested objects (e.g., `appearance.theme`).
+   * Property paths use dot notation for nested objects (for example, `appearance.theme`).
    */
   properties?: Record<string, HighlightedProperty>;
 }
 
 /**
- * Highlighted TypesMeta with highlighted type fields.
+ * A `TypesMeta` with highlighted type fields.
  */
 export type HighlightedTypesMeta =
   | {
       type: 'component';
       name: string;
-      /** The anchor slug for linking to this type (e.g., "trigger" or "trigger.state") */
+      /** The anchor slug for linking to this type (for example, "trigger" or "trigger.state") */
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootProps") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootProps") */
       aliases?: string[];
       data: HighlightedComponentTypeMeta;
     }
   | {
       type: 'hook';
       name: string;
-      /** The anchor slug for linking to this type (e.g., "usescrolllock") */
+      /** The anchor slug for linking to this type (for example, "usescrolllock") */
       slug?: string;
       /** Alternative names this type can be looked up by */
       aliases?: string[];
@@ -324,7 +324,7 @@ export type HighlightedTypesMeta =
   | {
       type: 'function';
       name: string;
-      /** The anchor slug for linking to this type (e.g., "createtheme") */
+      /** The anchor slug for linking to this type (for example, "createtheme") */
       slug?: string;
       /** Alternative names this type can be looked up by */
       aliases?: string[];
@@ -333,7 +333,7 @@ export type HighlightedTypesMeta =
   | {
       type: 'class';
       name: string;
-      /** The anchor slug for linking to this type (e.g., "handle") */
+      /** The anchor slug for linking to this type (for example, "handle") */
       slug?: string;
       /** Alternative names this type can be looked up by */
       aliases?: string[];
@@ -342,9 +342,9 @@ export type HighlightedTypesMeta =
   | {
       type: 'raw';
       name: string;
-      /** The anchor slug for linking to this type (e.g., "trigger.props") */
+      /** The anchor slug for linking to this type (for example, "trigger.props") */
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootState") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootState") */
       aliases?: string[];
       data: HighlightedRawTypeMeta;
     };

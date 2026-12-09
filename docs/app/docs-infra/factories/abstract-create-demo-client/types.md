@@ -6,20 +6,19 @@
 
 ### abstractCreateDemoClient
 
-Abstract factory function for creating demo client providers.
-This creates a provider component that supplies externals to child components.
+Creates a demo client provider: a component that supplies externals to child components.
 
 **Parameters:**
 
-| Parameter | Type                                                 | Default | Description                                       |
-| :-------- | :--------------------------------------------------- | :------ | :------------------------------------------------ |
-| options   | `AbstractCreateDemoClientOptions<DefaultController>` | -       | Configuration options for the demo client factory |
-| url       | `string`                                             | -       | -                                                 |
-| meta?     | `CreateDemoClientMeta<DefaultController>`            | -       | -                                                 |
+| Parameter | Type                                                 | Default | Description                                           |
+| :-------- | :--------------------------------------------------- | :------ | :---------------------------------------------------- |
+| options   | `AbstractCreateDemoClientOptions<DefaultController>` | -       | The configuration options of the demo client factory. |
+| url       | `string`                                             | -       | -                                                     |
+| meta?     | `CreateDemoClientMeta<DefaultController>`            | -       | -                                                     |
 
 **Return Value:**
 
-A function that creates demo client providers
+A function that creates demo client providers.
 
 ```tsx
 type ReturnValue = React.ComponentType<{ children: React.ReactNode }>;

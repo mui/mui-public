@@ -116,7 +116,7 @@ export type FallbackVariants = {
  *
  * @param url - File URL for the variant
  * @param initialVariant - Name of the initial variant to load
- * @param loaded - Previously loaded Code object, if any
+ * @param loaded - Previously loaded `Code` object, if any
  * @param options - Optional loading configuration
  */
 export async function loadCodeFallback(

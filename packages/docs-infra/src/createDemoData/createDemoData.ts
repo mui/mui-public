@@ -5,11 +5,13 @@ import type { CreateDemoDataMeta, DemoData, DemoGlobalData, DemoGlobalProvider }
 /**
  * Creates demo data for displaying code examples with syntax highlighting.
  * A variant is a different implementation style of the same component.
- * Returns a data object containing demo metadata and components instead of a complete demo component.
- * Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
- * @param url Depends on `import.meta.url` to determine the source file location.
- * @param variants The variants of the component to be rendered in the demo.
- * @param meta Additional meta for the demo.
+ * It returns a data object with the demo metadata and components, instead of a complete demo
+ * component.
+ * To create a complete demo component rather than only demo data, we recommend
+ * `abstractCreateDemo()`.
+ * @param url The source file location, from `import.meta.url`.
+ * @param variants The variants of the component to render in the demo.
+ * @param meta The additional metadata of the demo.
  */
 export function createDemoDataWithVariants<
   T extends React.ComponentType<any> = React.ComponentType,
@@ -51,11 +53,13 @@ export function createDemoDataWithVariants<
 
 /**
  * Creates demo data for displaying code examples with syntax highlighting.
- * Returns a data object containing demo metadata and components instead of a complete demo component.
- * Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
- * @param url Depends on `import.meta.url` to determine the source file location.
- * @param component The component to be rendered in the demo.
- * @param meta Additional meta for the demo.
+ * It returns a data object with the demo metadata and components, instead of a complete demo
+ * component.
+ * To create a complete demo component rather than only demo data, we recommend
+ * `abstractCreateDemo()`.
+ * @param url The source file location, from `import.meta.url`.
+ * @param component The component to render in the demo.
+ * @param meta The additional metadata of the demo.
  */
 export function createDemoData<T extends React.ComponentType<any> = React.ComponentType>(
   url: string,
@@ -69,9 +73,9 @@ export function createDemoData<T extends React.ComponentType<any> = React.Compon
  * Creates a demo data object for a global provider component with different variants.
  *
  * @param url The URL of the demo file.
- * @param globalProviders The variants of the global provider to be rendered in the demo.
- * @param meta Additional metadata for the demo data.
- * @returns Demo data object.
+ * @param globalProviders The variants of the global provider to render in the demo.
+ * @param meta The additional metadata of the demo data.
+ * @returns The demo data object.
  */
 export function createDemoGlobalWithVariants(
   url: string,
@@ -85,9 +89,9 @@ export function createDemoGlobalWithVariants(
  * Creates a demo data object for a global provider component.
  *
  * @param url The URL of the demo file.
- * @param globalProvider The global provider to be rendered in the demo.
- * @param meta Additional metadata for the demo data.
- * @returns Demo data object.
+ * @param globalProvider The global provider to render in the demo.
+ * @param meta The additional metadata of the demo data.
+ * @returns The demo data object.
  */
 export function createDemoGlobal(
   url: string,

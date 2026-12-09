@@ -1,10 +1,13 @@
 # Parse Create Factory Call
 
-The `parseCreateFactoryCall` utility is a generic source-code parser for `createX(import.meta.url, …)`-style factory calls. Given the source of a file, it locates the first `createSomething(import.meta.url, …)` call, resolves any imported variants against the file's URL, and returns a structured result describing the variants, options, named exports, and surrounding imports.
+The `parseCreateFactoryCall()` utility is a generic source-code parser for `createX(import.meta.url, …)`-style factory calls.
+Given the source of a file, it locates the first `createSomething(import.meta.url, …)` call and resolves any imported variants against the file's URL.
+It returns a structured result describing the variants, options, named exports, and surrounding imports.
 
-It is the shared primitive that powers all of the docs-infra server loaders ([`loadServerCodeMeta`](../load-server-code-meta/), [`loadServerSitemap`](../load-server-sitemap/), [`loadPrecomputedTypes`](../load-precomputed-types/), and the precomputed code highlighter). It can also be used directly inside a custom [`CodeProvider`](../../components/code-provider/) — for example, to discover the variants of a remote demo from raw text fetched over HTTP.
+It's the shared primitive behind all of the docs-infra server loaders ([`loadServerCodeMeta`](../load-server-code-meta/), [`loadServerSitemap`](../load-server-sitemap/), [`loadPrecomputedTypes`](../load-precomputed-types/), and the precomputed code highlighter).
+You can also use it directly inside a custom [`CodeProvider`](../../components/code-provider/), for example, to discover the variants of a remote demo from raw text fetched over HTTP.
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { parseCreateFactoryCall } from '@mui/internal-docs-infra/pipeline/parseCreateFactoryCall';
@@ -28,11 +31,14 @@ factory?.options; // {}
 
 The function returns `null` when no `createX(…)` call is found.
 
-The second argument is the URL (or absolute path) of the file the source came from. It is used to resolve relative imports — every variant URL in the result is the import specifier resolved against this URL. Both `file://` URLs and `http(s)://` URLs are accepted, so the function can run anywhere: at build time against local files, in the browser against fetched remote sources, or on the edge.
+The second argument is the URL (or absolute path) of the file the source came from.
+The function uses it to resolve relative imports: every variant URL in the result is the import specifier resolved against this URL.
+It accepts both `file://` and `http(s)://` URLs.
+The function can run anywhere: at build time against local files, in the browser against fetched remote sources, or on the edge.
 
 ---
 
-## Common Patterns
+## Common patterns
 
 ### Single component shorthand
 
@@ -51,7 +57,8 @@ factory?.variants; // { Default: 'file:///src/Component' }
 
 ### Named exports
 
-When variants come from named imports, the original export name is captured in `namedExports`. Default imports map to `undefined`:
+When variants come from named imports, `namedExports` captures the original export name.
+Default imports map to `undefined`:
 
 ```ts
 const source = `
@@ -76,7 +83,7 @@ This is what lets server loaders reconstruct a working module that re-exports ea
 
 ### Factory options
 
-The third argument to a factory — when present — is parsed as a plain object literal:
+The third argument to a factory, when present, is parsed as a plain object literal:
 
 ```ts
 const source = `
@@ -95,7 +102,9 @@ factory?.options; // { name: 'My demo', skipPrecompute: true }
 
 ### Fetching demos from a remote source
 
-`parseCreateFactoryCall` doesn't care where the source came from — it accepts `file://`, `http://`, and `https://` URLs and uses WHATWG `URL` resolution for the latter. That makes it the natural building block for a [`CodeProvider`](../../components/code-provider/) that fetches demos from GitHub or any other HTTP source:
+`parseCreateFactoryCall()` doesn't care where the source came from.
+It accepts `file://`, `http://`, and `https://` URLs, and uses WHATWG `URL` resolution for the latter.
+That makes it the natural building block for a [`CodeProvider`](../../components/code-provider/) that fetches demos from GitHub or any other HTTP source:
 
 ```ts
 import { parseCreateFactoryCall } from '@mui/internal-docs-infra/pipeline/parseCreateFactoryCall';
@@ -118,7 +127,9 @@ See the [GitHub fetch demo](../../components/code-provider/page.mdx#advanced-fea
 
 ### Replacing precomputed values
 
-`replacePrecomputeValue` is a companion utility (also exported from this module) that splices a `precompute` value into the `options` argument of a parsed factory call without re-printing the rest of the file. The byte offsets recorded on `ParsedCreateFactory` (`argumentsStartIndex` / `argumentsEndIndex`) make this a pure string replacement — comments, whitespace, and surrounding code are preserved.
+`replacePrecomputeValue()` is a companion utility, also exported from this module.
+It splices a `precompute` value into the `options` argument of a parsed factory call without reprinting the rest of the file.
+The byte offsets recorded on `ParsedCreateFactory` (`argumentsStartIndex` and `argumentsEndIndex`) make this a pure string replacement that preserves comments, whitespace, and surrounding code.
 
 ```ts
 import {
@@ -136,19 +147,21 @@ const updated = replacePrecomputeValue(
 );
 ```
 
-This is the same primitive that powers the precomputed loaders ([`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/), [`loadPrecomputedTypes`](../load-precomputed-types/), [`loadPrecomputedSitemap`](../load-precomputed-sitemap/)) and is exposed here so custom precompute pipelines can reuse it.
+It's the same primitive that powers the precomputed loaders ([`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/), [`loadPrecomputedTypes`](../load-precomputed-types/), and [`loadPrecomputedSitemap`](../load-precomputed-sitemap/)).
+It's exposed here so custom precompute pipelines can reuse it.
 
 ---
 
-## How It Works
+## How it works
 
-1. **Find call** — Scans the source for the first identifier matching `create[A-Z]…(` and validates that it is a real call expression (not inside a comment or string).
-2. **Parse arguments** — Splits the argument list using an internal TypeScript-aware tokenizer that understands generics, type assertions, arrow functions, and nested object literals.
-3. **Resolve imports** — Cross-references the variant identifiers against the file's `import` statements, then resolves each relative path against `fileUrl`. `file://` URLs use POSIX `path.resolve` (preserving cross-platform behavior); `http://` and `https://` URLs use WHATWG `URL` resolution.
-4. **Collect metadata** — Extracts `namedExports` (so consumers can re-emit working ES module code), `options` (the third argument), and `externals` (for runtime resolution).
-5. **Return positions** — Records the byte offsets of the call's argument list so callers can rewrite the call without re-printing the file.
+1. **Find call**: scans the source for the first identifier matching `create[A-Z]…(` and validates that it's a real call expression (not inside a comment or string).
+2. **Parse arguments**: splits the argument list using an internal TypeScript-aware tokenizer that understands generics, type assertions, arrow functions, and nested object literals.
+3. **Resolve imports**: cross-references the variant identifiers against the file's `import` statements, then resolves each relative path against `fileUrl`.
+   `file://` URLs use POSIX `path.resolve()` (preserving cross-platform behavior); `http://` and `https://` URLs use WHATWG `URL` resolution.
+4. **Collect metadata**: extracts `namedExports` (so consumers can re-emit working ES module code), `options` (the third argument), and `externals` (for runtime resolution).
+5. **Return positions**: records the byte offsets of the call's argument list, so callers can rewrite the call without reprinting the file.
 
-The function is fully isomorphic — it never touches the filesystem and works in browsers, Node.js, and edge runtimes.
+The function is fully isomorphic: it never touches the filesystem and works in browsers, Node.js, and edge runtimes.
 
 ## Types
 
@@ -172,6 +185,6 @@ import { TypesParseCreateFactoryCall, TypesParseCreateFactoryCallAdditional } fr
 
 [See Types](./types.md#replacePrecomputeValue)
 
-## Additional Types
+## Additional types
 
 <TypesParseCreateFactoryCallAdditional />

@@ -52,36 +52,39 @@ export interface UseCodeFallbackResult {
   extraSource?: Record<string, UseCodeFallbackFile>;
   extraVariants?: Record<string, UseCodeFallbackVariantResult>;
   /**
-   * `true` when the surrounding `CodeHighlighter` uses `fallbackCollapsed`, so
-   * `source` is only the collapsed window. A `ContentLoading` should disable any
-   * expand control while this is set — the hidden lines arrive with the full
-   * content, not the fallback.
+   * Whether `source` is only the collapsed window.
+   * It's `true` when the surrounding `CodeHighlighter` uses `fallbackCollapsed`.
+   * While it's set, disable any expand control in a `ContentLoading`, because the hidden
+   * lines arrive with the full content, not the fallback.
    */
   collapsed?: boolean;
   /**
-   * Line counts for the displayed file, threaded from the server (the compact
-   * `source` has dropped `root.data`, where they live). A `ContentLoading` mirrors
-   * them onto the fallback `<code>` as `data-total-lines` / `data-focused-lines` so
-   * it matches the hydrated `<Pre>`. `focusedLines` is the visible-window size —
-   * forced to 0 here when `collapseToEmpty` empties the painted window, so it stays
-   * consistent with the demoted `source`. `collapsible` is threaded separately
-   * from the enhancer/loader because counts alone cannot describe whether the
-   * collapsed frame structure has hidden content to expand into.
+   * The line counts for the displayed file, threaded from the server.
+   * The compact `source` has dropped `root.data`, where they live.
+   * A `ContentLoading` mirrors them onto the fallback `<code>` as `data-total-lines` and
+   * `data-focused-lines`, so it matches the hydrated `<Pre>`.
+   * `focusedLines` is the visible-window size.
+   * It's forced to `0` when `collapseToEmpty` empties the painted window, so it stays
+   * consistent with the demoted `source`.
+   * `collapsible` is threaded separately from the enhancer and loader, because counts alone
+   * can't describe whether the collapsed frame structure has hidden content to expand into.
    */
   totalLines?: number;
   focusedLines?: number;
   collapsible?: boolean;
   /**
-   * Ready-to-render `<code>` for the displayed file — the rendered `source` with
-   * `data-filename` / `data-collapsible` / `data-total-lines` / `data-focused-lines`
-   * and the `language-{language}` class already applied, matching `<Pre>`. Drop it
-   * into a `<pre>` so a `ContentLoading` needn't re-wire (or drift from) those
-   * attributes. `null` when there's no source to paint.
+   * The ready-to-render `<code>` for the displayed file.
+   * It's the rendered `source` with `data-filename`, `data-collapsible`, `data-total-lines`,
+   * `data-focused-lines`, and the `language-{language}` class already applied, matching `<Pre>`.
+   * Put it in a `<pre>` so a `ContentLoading` doesn't need to rewire, or drift from, those
+   * attributes.
+   * It's `null` when there's no source to paint.
    */
   code?: React.ReactNode;
   /**
-   * Whether independently lazy content may begin loading. Deferred precompute
-   * keeps this false until its scheduler starts, so both requests run together.
+   * Whether independently lazy content may begin loading.
+   * A deferred precompute keeps it `false` until its scheduler starts, so both requests run
+   * together.
    */
   canLoadContent?: boolean;
 }
@@ -143,16 +146,17 @@ function convertVariantSource(
 }
 
 /**
- * Hook for `ContentLoading` components to hoist fallback data
+ * Returns the fallback data of a `ContentLoading` component, ready to render, and hoists it
  * to `CodeHighlighterClient` for text-dictionary derivation.
  *
- * On the server-rendered path, Code is stripped of `fallback` entries
- * and the data arrives on ContentLoading as `source`/`extraSource` props
- * in compact `FallbackNode[]` format. This hook converts them back to
- * `HastRoot` for rendering and hoists the compact form for dictionaries.
+ * On the server-rendered path, `Code` is stripped of `fallback` entries, and the data arrives
+ * on `ContentLoading` as the `source` and `extraSource` props in compact `FallbackNode[]`
+ * format.
+ * The hook converts them back to `HastRoot` for rendering, and hoists the compact form for
+ * dictionaries.
  *
- * On the client-loaded path, `useInitialData` already hoists directly,
- * so this hook simply passes props through.
+ * On the client-loaded path, `useInitialData()` already hoists directly, so the hook passes
+ * props through.
  *
  * @example
  * ```tsx

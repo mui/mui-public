@@ -41,38 +41,42 @@ const createSourceParserLazy = () =>
   import('../pipeline/parseSource/parseSource').then((mod) => mod.createParseSource([]));
 
 interface CodeProviderLazyProps {
-  /** Child components that will have access to the code handling context */
+  /** The child components that have access to the code handling context. */
   children: React.ReactNode;
-  /** Function to load code metadata from a URL */
+  /** Loads code metadata from a URL. */
   loadCodeMeta?: LoadCodeMeta;
-  /** Function to load specific variant metadata */
+  /** Loads the metadata of a specific variant. */
   loadVariantMeta?: LoadVariantMeta;
-  /** Function to load raw source code and dependencies */
+  /** Loads raw source code and its dependencies. */
   loadSource?: LoadSource;
   sourceEnhancers?: SourceEnhancers;
   /**
-   * Warm grammars at the provider level instead of waiting for each block to
-   * load its own on demand. Pass a list of language names (`'tsx'`, `'css'`) or
-   * scope names (`'source.tsx'`) to preload exactly those (one chunk each), or
-   * `'all'` to fetch the single ~146&nbsp;KB grammar barrel up front. Useful for
-   * a layout that knows it will render code in a fixed set of languages, or one
-   * with many languages where a single fetch beats many per-language chunks.
-   * Omit it (the default) to keep grammars fully lazy and per-language.
+   * The grammars to warm at the provider level, instead of waiting for each block to load its
+   * own on demand:
+   * - a list of language names (`'tsx'`, `'css'`) or scope names (`'source.tsx'`): preloads
+   *   exactly those, one chunk each.
+   * - `'all'`: fetches the single ~146&nbsp;KB grammar barrel up front.
+   *
+   * Use it in a layout that renders code in a fixed set of languages, or in one with many
+   * languages, where a single fetch beats many per-language chunks.
+   * By default, grammars stay fully lazy and per-language.
    */
   preloadGrammars?: 'all' | string[];
 }
 
 /**
- * Lazy counterpart to `CodeProvider`: the same context, but the heavy functions
- * (the variant/fallback loaders and the transform-delta computer that pulls
- * `jsondiffpatch`) are loaded via dynamic `import()` on demand instead of bundled.
- * Use this as the general default to keep them out of the initial bundle.
+ * Provides the same context as `CodeProvider`, but loads the heavy functions on demand with a
+ * dynamic `import()` instead of bundling them.
+ * The heavy functions are the variant and fallback loaders, and the transform-delta computer
+ * that pulls in `jsondiffpatch`.
+ * Use it as the general default, to keep them out of the initial bundle.
  *
- * It renders its own `PreloadProvider`, so the heavy-chunk fetches dedupe across
- * every code block in its subtree - and `CodeHighlighter`'s first-render
- * speculative preload shares the same promise the eventual consumer resolves -
- * with no extra wiring. (Cross-page network fetches of an identical chunk are
- * deduped by the browser module cache regardless.)
+ * It renders its own `PreloadProvider`, so the heavy-chunk fetches are deduplicated across
+ * every code block in its subtree, with no extra wiring.
+ * The first-render speculative preload of `CodeHighlighter` shares the same promise that the
+ * eventual consumer resolves.
+ * The browser module cache deduplicates cross-page network fetches of an identical chunk
+ * regardless.
  */
 export function CodeProviderLazy({ children, ...rest }: CodeProviderLazyProps) {
   return (

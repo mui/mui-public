@@ -1,4 +1,4 @@
-# API Reference
+# API reference
 
 See the [usage guide](./usage.md) for worked examples and the
 [output format](./output-format.md) for the returned data shape.
@@ -8,7 +8,7 @@ See the [usage guide](./usage.md) for worked examples and the
 ### `createProgram`
 
 Re-export of TypeScript's `createProgram` from the `typescript` peer dependency
-installed next to `@mui/internal-typescript-api-extractor`. It has the same overloads/signature as
+installed next to `@mui/internal-typescript-api-extractor`. It has the same overloads and signature as
 `typescript.createProgram` and returns a `Program`.
 
 ### `loadConfig(tsConfigPath: string)`
@@ -28,8 +28,8 @@ Parses a single TypeScript file and returns the extracted API information.
   - `options`: TypeScript compiler options
   - `parserOptions`: Optional parser configuration
 - **Returns:** `ResolvedModuleNode` by default, or `SyntaxOnlyModuleNode` when
-  `parserOptions.typeOperatorOutput` is the literal `'syntaxOnly'`. A dynamic
-  `ParserOptions` value returns their union.
+  `parserOptions.typeOperatorOutput` is the literal `'syntaxOnly'`.
+  A dynamic `ParserOptions` value returns their union.
 
 ### `parseFromProgram(filePath: string, program: Program, parserOptions?: ParserOptions)`
 
@@ -41,8 +41,8 @@ parsing multiple files.
   - `program`: TypeScript program instance
   - `parserOptions`: Optional parser configuration
 - **Returns:** `ResolvedModuleNode` by default, or `SyntaxOnlyModuleNode` when
-  `parserOptions.typeOperatorOutput` is the literal `'syntaxOnly'`. A dynamic
-  `ParserOptions` value returns their union.
+  `parserOptions.typeOperatorOutput` is the literal `'syntaxOnly'`.
+  A dynamic `ParserOptions` value returns their union.
 
 ## Parser options
 
@@ -64,21 +64,23 @@ interface ParserOptions {
 ```
 
 `shouldResolveObject` decides whether an object's shape is expanded or reduced to
-a bare object. Returning `undefined` falls back to
-`(propertyDepth === 0 || propertyCount <= 50) && depth <= 10`. A bare object
-keeps its index signature and is marked with `propertiesOmitted: true` (see
-[Output Format](./output-format.md#objects)).
+a bare object.
+Returning `undefined` falls back to
+`(propertyDepth === 0 || propertyCount <= 50) && depth <= 10`.
+A bare object keeps its index signature and is marked with `propertiesOmitted: true` (see
+[Output format](./output-format.md#objects)).
 
 `depth` counts every type on the resolution stack, while `propertyDepth` counts
-only the property (and index signature) values traversed to reach the object. A
-`propertyDepth` of `0` means the object is the export's own type or something
-reached from it through composition alone - aliases, unions, intersections, and
-the parameter and return types of its call signatures. The default rule applies
-the property-count limit only above that, so a large component prop list is
+only the property (and index signature) values traversed to reach the object.
+A `propertyDepth` of `0` means the object is the export's own type or something
+reached from it through composition alone—aliases, unions, intersections, and
+the parameter and return types of its call signatures.
+The default rule applies the property-count limit only above that, so a large component prop list is
 reported in full while its individual props stay bounded.
 
 When `onWarning` is omitted, recoverable parser warnings are printed with
-`console.warn`. Provide `onWarning` to collect or format them yourself.
+`console.warn()`.
+Provide `onWarning` to collect or format them yourself.
 
 ## Parser warnings
 

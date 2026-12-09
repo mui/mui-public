@@ -29,8 +29,8 @@ const COMPOUND_EXTENSIONS = [
 
 /**
  * Extracts the filename and extension from a URL or file path.
- * This function is isomorphic and works in both Node.js and browser environments.
- * It properly handles compound extensions like .module.css, .d.ts, .test.js, etc.
+ * It's isomorphic and works in both Node.js and browser environments.
+ * It handles compound extensions like `.module.css`, `.d.ts`, `.test.js`, etc.
  *
  * @param url - The URL or file path to extract the filename from
  * @returns An object containing the filename and extension

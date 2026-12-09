@@ -1,17 +1,18 @@
 # With Docs Infra
 
-The `withDocsInfra` function is a Next.js configuration plugin that sets up webpack loaders, Turbopack rules, and page extensions required for MUI docs infrastructure. It automatically configures code highlighting loaders for demo files and provides sensible defaults for documentation sites.
+The `withDocsInfra()` function is a Next.js configuration plugin that sets up the webpack loaders, Turbopack rules, and page extensions that MUI docs infrastructure requires.
+It automatically configures code highlighting loaders for demo files and provides sensible defaults for documentation sites.
 
 ## Features
 
 - Configures webpack and Turbopack loaders for demo files (`index.ts` and `client.ts`)
-- Sets up page extensions to support `.md`, `.mdx`, `.ts`, `.tsx`, `.js`, `.jsx` files
+- Sets up page extensions to support `.md`, `.mdx`, `.ts`, `.tsx`, `.js`, and `.jsx` files
 - Enables export output mode by default for static site generation
 - Provides extensible patterns for custom demo file structures
-- Optionally auto-generates demo `client.ts` and `page.tsx` files via `pnpm docs-infra validate`
-- Includes companion `getDocsInfraMdxOptions` for MDX plugin configuration
+- Optionally auto-generates demo `client.ts` and `page.tsx` files through `pnpm docs-infra validate`
+- Includes the companion `getDocsInfraMdxOptions()` for MDX plugin configuration
 
-## Basic Usage
+## Basic usage
 
 ```js
 // next.config.mjs
@@ -24,7 +25,7 @@ const nextConfig = {
 export default withDocsInfra()(nextConfig);
 ```
 
-## Advanced Configuration
+## Advanced configuration
 
 ```js
 // next.config.mjs
@@ -103,21 +104,21 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-## Default Configurations
+## Default configurations
 
-### Page Extensions
+### Page extensions
 
-By default, `withDocsInfra` enables these page extensions:
+By default, `withDocsInfra()` enables these page extensions:
 
-- `js`, `jsx` - JavaScript files
-- `md`, `mdx` - Markdown files
-- `ts`, `tsx` - TypeScript files
+- `js`, `jsx`: JavaScript files
+- `md`, `mdx`: Markdown files
+- `ts`, `tsx`: TypeScript files
 
-### Demo File Patterns
+### Demo file patterns
 
 The plugin automatically configures loaders for these patterns:
 
-**Turbopack Rules:**
+**Turbopack rules:**
 
 ```js
 {
@@ -130,7 +131,7 @@ The plugin automatically configures loaders for these patterns:
 }
 ```
 
-**webpack Rules:**
+**webpack rules:**
 
 ```js
 {
@@ -142,9 +143,9 @@ The plugin automatically configures loaders for these patterns:
 }
 ```
 
-## MDX Integration
+## MDX integration
 
-Use `getDocsInfraMdxOptions` to configure MDX with docs-infra plugins:
+Use `getDocsInfraMdxOptions()` to configure MDX with docs-infra plugins:
 
 ```js
 import { withDocsInfra, getDocsInfraMdxOptions } from '@mui/internal-docs-infra/withDocsInfra';
@@ -178,9 +179,9 @@ const withMDX = createMDX({
 });
 ```
 
-### Controlling Index Generation
+### Controlling index generation
 
-The `extractToIndex` option is passed via `getDocsInfraMdxOptions`, not `withDocsInfra`:
+Pass the `extractToIndex` option through `getDocsInfraMdxOptions()`, not `withDocsInfra()`:
 
 ```js
 // Disable index generation
@@ -205,24 +206,23 @@ const withMDX = createMDX({
 export default withDocsInfra()(withMDX(nextConfig));
 ```
 
-## Default MDX Plugins
+## Default MDX plugins
 
-### Remark Plugins (Markdown processing)
+### Remark plugins (Markdown processing)
 
-- `remark-gfm` - GitHub Flavored Markdown support
-- [`transformMarkdownRelativePaths`](../transform-markdown-relative-paths/page.mdx) - Convert relative paths for docs
-- [`transformMarkdownBlockquoteCallouts`](../transform-markdown-blockquote-callouts/page.mdx) - Convert blockquotes to callouts
-- [`transformMarkdownCode`](../transform-markdown-code/page.mdx) - Process code blocks
+- `remark-gfm`: GitHub Flavored Markdown support
+- [`transformMarkdownRelativePaths`](../transform-markdown-relative-paths/page.mdx): converts relative paths for docs
+- [`transformMarkdownBlockquoteCallouts`](../transform-markdown-blockquote-callouts/page.mdx): converts blockquotes to callouts
+- [`transformMarkdownCode`](../transform-markdown-code/page.mdx): processes code blocks
 
-### Rehype Plugins (HTML processing)
+### Rehype plugins (HTML processing)
 
-- [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) - Transform HTML code elements
+- [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx): transforms HTML code elements
 
-### Code Emphasis Configuration
+### Code emphasis configuration
 
-Use `demoEmphasisOptions` on `withDocsInfra()` for demo loader output. Use
-`codeBlockEmphasisOptions` on `getDocsInfraMdxOptions()` for authored MDX code blocks,
-and on `withDocsInfra()` for code blocks rendered from generated type metadata.
+Use `demoEmphasisOptions` on `withDocsInfra()` for demo loader output.
+Use `codeBlockEmphasisOptions` on `getDocsInfraMdxOptions()` for authored MDX code blocks, and on `withDocsInfra()` for code blocks rendered from generated type metadata.
 
 ```js
 const withMDX = createMDX({
@@ -246,7 +246,7 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-## Example: Custom Demo Structure
+## Example: custom demo structure
 
 If your demos follow a different pattern (for example, `demo-variant/index.ts`):
 
@@ -259,18 +259,16 @@ const nextConfig = withDocsInfra({
 })({});
 ```
 
-This will configure loaders for paths like:
+This configures loaders for paths like:
 
 - `./app/components/demos/Button/demo-variant/index.ts`
 - `./app/components/demos/Button/demo-basic/client.ts`
 
-## Auto-generating Demo `client.ts` Files
+## Auto-generating demo `client.ts` files
 
-Live demos require a sibling `client.ts` next to each `index.ts` so the
-`ClientProvider` can carry the demo's externals into the browser bundle.
-Maintaining these files by hand is repetitive, so `withDocsInfra` accepts a
-`requireDemoClient` option that lets [`pnpm docs-infra validate`](../../commands/validate/page.mdx)
-create and wire them up automatically.
+Live demos require a sibling `client.ts` next to each `index.ts`, so the `ClientProvider` can carry the demo's externals into the browser bundle.
+Maintaining these files by hand is repetitive.
+`withDocsInfra()` accepts a `requireDemoClient` option that lets [`pnpm docs-infra validate`](../../commands/validate/page.mdx) create and wire them up automatically.
 
 ```js
 // next.config.mjs
@@ -289,9 +287,8 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-With the option set, every demo `index.ts` matched by a demo loader rule is
-expected to have a sibling `client.ts`. Running validate locally creates the
-file when missing and patches the demo's `index.ts`:
+With the option set, every demo `index.ts` matched by a demo loader rule is expected to have a sibling `client.ts`.
+Running validate locally creates the file when missing and patches the demo's `index.ts`:
 
 ```ts
 // Auto-generated client.ts
@@ -318,19 +315,17 @@ export const DemoBasicCheckbox = createDemo(import.meta.url, BasicCheckbox, {
 
 Notes:
 
-- Existing `client.ts` files are never overwritten — customise them freely.
-- The `index.ts` patch only ever adds an `import ClientProvider from './client';`
-  and a `ClientProvider` entry in the meta object. Other content is left alone.
-- In CI (`CI=true`), missing `client.ts` files or unwired `index.ts` files
-  cause validate to fail with the same "Run this command locally" error used
-  for stale indexes and types.
+- Existing `client.ts` files are never overwritten, so you can customize them freely.
+- The `index.ts` patch only ever adds an `import ClientProvider from './client';` and a `ClientProvider` entry in the meta object.
+  Other content is left alone.
+- In CI (`CI=true`), missing `client.ts` files or unwired `index.ts` files cause validate to fail.
+  It fails with the same "Run this command locally" error used for stale indexes and types.
 
-## Auto-generating Demo `page.tsx` Files
+## Auto-generating demo `page.tsx` files
 
-Each demo can also be browsed on its own route. Rather than hand-writing a
-`page.tsx` next to every demo, `withDocsInfra` accepts a `requireDemoPage` option
-that lets [`pnpm docs-infra validate`](../../commands/validate/page.mdx) create
-them automatically.
+Each demo can also be browsed on its own route.
+Rather than hand-writing a `page.tsx` next to every demo, use the `requireDemoPage` option of `withDocsInfra()`.
+It lets [`pnpm docs-infra validate`](../../commands/validate/page.mdx) create them automatically.
 
 ```js
 // next.config.mjs
@@ -343,9 +338,8 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-Validate reads the demo's named export from the `create*` factory call in
-`index.ts` and writes a `page.tsx` that renders it as the route's default
-export:
+Validate reads the demo's named export from the `create*` factory call in `index.ts`.
+It then writes a `page.tsx` that renders it as the route's default export:
 
 ```ts
 // index.ts
@@ -369,23 +363,21 @@ export default function Page() {
 
 Notes:
 
-- A `page.tsx` is only created when neither a `page.tsx` nor a `page.ts` already
-  exists, so demos with a hand-written page (for example, one that wraps the
-  demo with extra layout) are left untouched.
-- The export name comes from the factory call, so the generated import always
-  matches the demo's real export — it is not derived from the folder name.
-- In CI (`CI=true`), missing `page.tsx` files cause validate to fail with the
-  same "Run this command locally" error used for stale indexes and types.
+- A `page.tsx` is only created when neither a `page.tsx` nor a `page.ts` already exists.
+  Demos with a hand-written page (for example, one that wraps the demo with extra layout) are left untouched.
+- The export name comes from the factory call, so the generated import always matches the demo's real export.
+  It isn't derived from the folder name.
+- In CI (`CI=true`), missing `page.tsx` files cause validate to fail with the same "Run this command locally" error used for stale indexes and types.
 
-## How It Works
+## How it works
 
-1. **Page Extensions**: Configures Next.js to recognize additional file types as pages
-2. **Export Output**: Enables static export mode for documentation sites
-3. **Turbopack Rules**: Sets up fast refresh and bundling for demo files in development
-4. **webpack Rules**: Configures production bundling with appropriate loaders
-5. **Pattern Conversion**: Converts glob patterns to webpack regex for file matching
+1. **Page extensions**: configures Next.js to recognize additional file types as pages
+2. **Export output**: enables static export mode for documentation sites
+3. **Turbopack rules**: sets up fast refresh and bundling for demo files in development
+4. **webpack rules**: configures production bundling with appropriate loaders
+5. **Pattern conversion**: converts glob patterns to webpack regex for file matching
 
-## Integration Example
+## Integration example
 
 Complete Next.js configuration for a docs site:
 
@@ -415,20 +407,24 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-## Automatic Index Generation
+## Automatic index generation
 
-By default, the plugin automatically extracts page metadata and maintains parent directory indexes. See examples in [Controlling Index Generation](#controlling-index-generation) above.
+By default, the plugin automatically extracts page metadata and maintains parent directory indexes.
+See examples in [Controlling index generation](#controlling-index-generation) above.
 
-The default filter `{ include: ['app', 'src/app'], exclude: [] }` processes all pages in both `app/` and `src/app/` directories (without trailing slashes - they're added automatically during matching). Index files (for example, `app/page.mdx`, `app/components/page.mdx`) are automatically excluded to prevent them from creating parent indexes. The base directory is automatically detected from `process.cwd()`.
+The default filter `{ include: ['app', 'src/app'], exclude: [] }` processes all pages in both the `app/` and `src/app/` directories.
+The paths have no trailing slashes; they're added automatically during matching.
+Index files (for example, `app/page.mdx`, `app/components/page.mdx`) are automatically excluded to prevent them from creating parent indexes.
+The base directory is automatically detected from `process.cwd()`.
 
 For complete details, see the [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) documentation.
 
-## When to Use
+## When to use
 
 - **Required** for any Next.js app using MUI docs-infra components
 - When building documentation sites with live demos
 - When you need automatic code highlighting for demo files
-- When using MDX with docs-infra markdown transformations
+- When using MDX with docs-infra Markdown transformations
 
 ## Types
 
@@ -452,11 +448,11 @@ import { TypesWithDocsInfra, TypesWithDocsInfraAdditional } from './types';
 
 [See Types](./types.md#withDeploymentConfig)
 
-## Additional Types
+## Additional types
 
 <TypesWithDocsInfraAdditional />
 
 ## Related
 
-- [`loadPrecomputedCodeHighlighterClient`](../load-precomputed-code-highlighter-client/page.mdx) - Loader for demo client files
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Component that renders highlighted demos
+- [`loadPrecomputedCodeHighlighterClient`](../load-precomputed-code-highlighter-client/page.mdx): loader for demo client files
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): component that renders highlighted demos

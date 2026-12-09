@@ -6,23 +6,21 @@
 
 ### useCodeWindow
 
-Layered helper that combines `useScrollAnchor` with the additional
-choreography needed when expanding/collapsing a syntax-highlighted code
-block.
+Combines `useScrollAnchor()` with the additional choreography needed to expand and collapse
+a syntax-highlighted code block.
 
-On top of the page-scroll compensation provided by `useScrollAnchor`, it:
+On top of the page-scroll compensation that `useScrollAnchor()` provides, it:
 
-- Selects an anchor inside the container (highlighted or focus frame),
-  falling back to the toggle when the primary anchor is offscreen on
-  collapse.
-- Drives a `data-scrollbar-gutter` attribute on the inner `<pre>` so the
-  consumer's CSS can swap between a real horizontal scrollbar and
-  equivalent `padding-bottom` without a snap.
-- Smoothly returns the `<code>` element's `scrollLeft` to `0` on
-  collapse via a compositor-driven transform, so the focused region
-  (which usually starts at column 0) is back in view after collapse.
+- selects an anchor inside the container, a highlighted or focus frame, and falls back to
+  the toggle when the primary anchor is offscreen on collapse;
+- drives a `data-scrollbar-gutter` attribute on the inner `<pre>`, so the consumer's CSS
+  can swap between a real horizontal scrollbar and equivalent `padding-bottom` without a
+  snap;
+- smoothly returns the `<code>` element's `scrollLeft` to `0` on collapse, through a
+  compositor-driven transform, so the focused region, which usually starts at column 0, is
+  back in view after collapse.
 
-The hook expects a structure like:
+The hook expects a structure like this one:
 
 ```jsx
 <div ref={containerRef}>
@@ -33,8 +31,8 @@ The hook expects a structure like:
 </div>
 ```
 
-Anchor selection and the collapsible probe are configurable so it works
-with any highlighter that marks frames with data attributes.
+The anchor selection and the collapsible probe are configurable, so it works with any
+highlighter that marks frames with data attributes.
 
 **useCodeWindow Parameters:**
 
@@ -55,37 +53,39 @@ type ReturnValue = UseCodeWindowResult<HTMLElement, HTMLElement>;
 ```typescript
 type UseCodeWindowOptions = {
   /**
-   * Duration of the expand transition in ms. Should match the CSS
-   * transition on the collapsible container. Used to size the
-   * page-scroll compensation window.
+   * The duration of the expand transition, in milliseconds.
+   * It should match the CSS transition on the collapsible container.
+   * It sizes the page-scroll compensation window.
    * @default 350
    */
   expandDuration?: number;
   /**
-   * Duration of the collapse transition in ms. Should match the CSS
-   * transition on the collapsible container.
+   * The duration of the collapse transition, in milliseconds.
+   * It should match the CSS transition on the collapsible container.
    * @default 350
    */
   collapseDuration?: number;
   /**
-   * Duration of the smooth scroll-back animation that returns the
-   * `<code>` element's `scrollLeft` to `0` on collapse. Set to `0`
-   * to disable. Honors `prefers-reduced-motion`.
+   * The duration of the smooth scroll-back animation that returns the `<code>` element's
+   * `scrollLeft` to `0` on collapse.
+   * Set it to `0` to disable the animation.
+   * It honors `prefers-reduced-motion`.
    * @default 300
    */
   scrollBackDuration?: number;
   /**
-   * CSS selector(s) used to find the anchor element inside the
-   * container. The first match wins. Falls back to the toggle ref
-   * when no match exists, or when the match is offscreen on collapse.
+   * The CSS selectors that find the anchor element inside the container.
+   * The first match wins.
+   * When there's no match, or the match is offscreen on collapse, the toggle ref is used
+   * instead.
    * @default '[data-frame-type="highlighted"], [data-frame-type="focus"]'
    */
   anchorSelector?: string;
   /**
-   * CSS selector that, when present inside the `<pre>`, opts the
-   * expand transition into the scrollbar-gutter animation. Useful
-   * when expansion can reveal previously hidden long lines and the
-   * horizontal scrollbar would otherwise appear with a snap.
+   * The CSS selector that, when it matches inside the `<pre>`, opts the expand transition into
+   * the scrollbar-gutter animation.
+   * Use it when expanding can reveal hidden long lines, and the horizontal scrollbar would
+   * otherwise appear with a snap.
    * @default '[data-collapsible]'
    */
   collapsibleProbeSelector?: string;
@@ -99,34 +99,35 @@ type UseCodeWindowResult<
   ToggleElement extends HTMLElement = HTMLElement,
   ScrollElement extends HTMLElement = HTMLElement,
 > = {
-  /** Ref to attach to the collapsible container element. */
+  /** The ref to attach to the collapsible container element. */
   containerRef: React.RefObject<HTMLDivElement | null>;
   /**
-   * Optional ref to attach to a scrollable ancestor that should be
-   * compensated instead of the page. Attach it when the code block is
-   * rendered as a fixed-height "window" (its own `overflow: auto` region)
-   * so the anchor stays put against the panel's own scroll rather than the
-   * page. When left unattached, the page is compensated — the right default
-   * for code that grows the document flow. Forwarded from `useScrollAnchor`.
+   * The optional ref to attach to a scrollable ancestor that's compensated instead of the
+   * page.
+   * Attach it when the code block renders as a fixed-height window, with its own
+   * `overflow: auto` region, so the anchor stays put against the panel's own scroll rather than
+   * the page.
+   * When it's not attached, the page is compensated, which is right for code that grows the
+   * document flow.
+   * It's forwarded from `useScrollAnchor()`.
    *
-   * When attached, this element is also treated as the horizontal scroll
-   * owner: the scrollbar-gutter swap (`data-scrollbar-gutter`) and the
-   * collapse scroll-back run on it instead of the inner `<pre>`. Use this when
-   * the window owns both scroll axes so the horizontal scrollbar sits at the
-   * window's edge (in view) rather than at the bottom of the inner `<pre>`,
-   * which can extend past the window's height and scroll out of view. Your
-   * gutter CSS must then key off this element's attribute.
+   * When attached, this element also owns the horizontal scroll: the scrollbar-gutter swap
+   * (`data-scrollbar-gutter`) and the collapse scroll-back run on it instead of the inner
+   * `<pre>`.
+   * Use it when the window owns both scroll axes, so the horizontal scrollbar sits at the
+   * window's edge, in view, rather than at the bottom of the inner `<pre>`, which can extend
+   * past the window's height and scroll out of view.
+   * Your gutter CSS must then key off this element's attribute.
    */
   scrollContainerRef: React.RefObject<ScrollElement | null>;
   /**
-   * Ref to attach to the toggle element. Used as a fallback anchor
-   * when the primary anchor is offscreen on collapse.
+   * The ref to attach to the toggle element.
+   * It's the fallback anchor when the primary anchor is offscreen on collapse.
    */
   toggleRef: React.RefObject<ToggleElement | null>;
   /**
-   * Call **just before** flipping the expanded/collapsed state. The
-   * page will scroll so the anchor element stays put while the
-   * container animates.
+   * Scrolls the page so the anchor element stays put while the container animates.
+   * Call it **just before** flipping the expanded or collapsed state.
    */
   anchorScroll: (direction: 'collapse' | 'expand') => void;
 };

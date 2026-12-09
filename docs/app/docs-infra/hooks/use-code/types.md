@@ -65,50 +65,59 @@ type UseCodeOpts = {
   initialVariant?: string;
   initialTransform?: string;
   /**
-   * Controls hash removal behavior when user interacts with file tabs:
-   * - 'remove-hash': Remove entire hash (default)
-   * - 'remove-filename': Remove only filename, keep variant in hash
+   * How the URL hash is removed when your users interact with file tabs:
+   * - `'remove-hash'`: removes the entire hash.
+   * - `'remove-filename'`: removes only the file name, and keeps the variant in the hash.
+   *
+   * By default, it's `'remove-hash'`.
    */
   fileHashMode?: 'remove-hash' | 'remove-filename';
   /**
-   * Controls when to save hash variant to localStorage:
-   * - 'on-load': Save immediately when page loads with hash
-   * - 'on-interaction': Save only when user clicks a tab (default)
-   * - 'never': Never save hash variant to localStorage
+   * When to save the hash variant to `localStorage`:
+   * - `'on-load'`: saves it as soon as the page loads with a hash.
+   * - `'on-interaction'`: saves it only when your users click a tab.
+   * - `'never'`: never saves it.
+   *
+   * By default, it's `'on-interaction'`.
    */
   saveHashVariantToLocalStorage?: 'on-load' | 'on-interaction' | 'never';
   /**
-   * Array of enhancer functions to apply to parsed HAST sources.
-   * Enhancers receive the HAST root, comments extracted from source, and filename.
-   * Runs asynchronously when code changes.
+   * The enhancer functions to apply to parsed HAST sources.
+   * Enhancers receive the HAST root, the comments extracted from the source, and the file name.
+   * They run asynchronously when the code changes.
    */
   sourceEnhancers?: SourceEnhancer[];
-  /** Disables editing of the code block even when a CodeControllerContext is present. */
+  /**
+   * Whether editing of the code block is disabled, even when a `CodeControllerContext` is
+   * present.
+   */
   disabled?: boolean;
   /**
-   * Called when the code block is asked to expand its collapsed window — most
-   * importantly from the editor itself, when the caret navigates past the
-   * visible region (e.g. `ArrowUp` at the top of a collapsed block). Fires
-   * synchronously, *before* the expansion re-renders, so a host can capture the
-   * still-collapsed layout and engage a scroll anchor (e.g. `useCodeWindow`'s
-   * `anchorScroll('expand')`) — matching the timing of a click on the expand
-   * toggle. Without this, keyboard-driven expansion would jump the viewport
-   * instead of smoothly anchoring it.
+   * Called when the code block is asked to expand its collapsed window.
+   * Most importantly, the editor calls it when the caret navigates past the visible region,
+   * for example, on <kbd>Arrow Up</kbd> at the top of a collapsed block.
+   * It's called synchronously, *before* the expansion renders again, so a host can capture the
+   * still-collapsed layout and engage a scroll anchor, for example, the
+   * `anchorScroll('expand')` of `useCodeWindow()`.
+   * This matches the timing of a click on the expand toggle.
+   * Without it, keyboard-driven expansion would jump the viewport instead of smoothly anchoring
+   * it.
    */
   onExpand?: () => void;
   /**
-   * Discards all controller-owned edits before a collapsed focused source is
-   * expanded. The selected variant, file, and transform are preserved.
+   * Whether to discard all controller-owned edits before a collapsed focused source expands.
+   * The selected variant, file, and transform are preserved.
    */
   resetOnExpand?: boolean;
   /**
-   * Selects whether copy and export actions use controlled source or the
-   * initial repository source. Defaults to `'current'`.
+   * The source that copy and export actions use: the controlled source or the initial
+   * repository source.
+   * By default, it's `'current'`.
    */
   actionSource?: ActionSource;
   /**
-   * Controls the selected transform. When supplied, internal stored transform
-   * preferences do not override this value.
+   * The selected transform, for controlled mode.
+   * When it's supplied, internal stored transform preferences don't override it.
    */
   selectedTransform?: string | null;
   /** Called when a transform is selected in controlled mode. */
@@ -126,26 +135,26 @@ type UseCodeResult<T extends {} = {}> = {
   files: { name: string; slug?: string; component: React.ReactNode }[];
   selectedFile: React.ReactNode;
   selectedFileLines: number;
-  /** Number of source lines shown by the collapsed editor. */
+  /** The number of source lines the collapsed editor shows. */
   selectedFileFocusedLines: number;
   /** Whether the selected file has distinct collapsed and complete views. */
   selectedFileCollapsible: boolean;
   /** Whether collapsed editing uses a contiguous focused projection. */
   selectedFileHasFocusProjection: boolean;
-  /** Canonical repository filename before a transform renames the display. */
+  /** The canonical repository file name, before a transform renames the display. */
   selectedFileOriginalName: string | undefined;
   selectedFileName: string | undefined;
   /**
-   * URL of the currently selected file, derived from the selected variant's
-   * `url`, the file's name, and its `relativeUrl` (when set). `undefined` when
-   * the variant has no `url` or the URL cannot be resolved.
+   * The URL of the selected file, derived from the selected variant's `url`, the file's name,
+   * and its `relativeUrl` when set.
+   * It's `undefined` when the variant has no `url`, or the URL can't be resolved.
    */
   selectedFileUrl: string | undefined;
   /**
-   * Slug for the currently selected file. Always derived from the canonical
-   * (original) file name — transforms are a view preference and do not
-   * produce separate slugs. Useful for building permalinks (for example, `#${slug}`)
-   * that survive transform changes.
+   * The slug of the selected file.
+   * It's always derived from the canonical, original file name, because transforms are a view
+   * preference and don't produce separate slugs.
+   * Use it to build permalinks, for example, `#${slug}`, that survive transform changes.
    */
   selectedFileSlug: string | undefined;
   selectFileName: (fileName: string) => void;
@@ -155,52 +164,58 @@ type UseCodeResult<T extends {} = {}> = {
   setExpanded: (expanded: boolean) => void;
   copy: (event: React.MouseEvent) => Promise<void>;
   /**
-   * Copies all files in the current variant to the clipboard as a Markdown
-   * snippet (heading + per-file fenced code blocks).
+   * Copies all files in the current variant to the clipboard as a Markdown snippet: a heading
+   * and a fenced code block per file.
    */
   copyMarkdown: (event: React.MouseEvent) => Promise<void>;
   availableTransforms: string[];
   selectedTransform: string | null | undefined;
   selectTransform: (transformName: string | null) => void;
-  /** Whether the surrounding controller currently owns edited source. */
+  /** Whether the surrounding controller owns edited source. */
   hasControlledEdits: boolean;
   /**
-   * Whether edit mode is currently on. `true` by default; starts `false` when the block
-   * opts in via `initialDisabled` — per demo through the `createDemo` `meta`, or across a
-   * factory's demos through `createDemoFactory`. While `false` the block renders
-   * read-only and the live-editing engine is not even warmed; flip it with
-   * `setEditable`. Independent of `editActivation`, which governs *when* the engine
-   * loads once editing is on, and of `disabled`, which turns editing off permanently.
+   * Whether edit mode is on.
+   * By default, it's `true`.
+   * It starts `false` when the block opts in through `initialDisabled`, per demo through the
+   * `createDemo()` `meta`, or across a factory's demos through `createDemoFactory()`.
+   * While it's `false`, the block renders read-only, and the live-editing engine isn't even
+   * warmed.
+   * Flip it with `setEditable`.
+   * It's independent of `editActivation`, which governs *when* the engine loads once editing
+   * is on, and of `disabled`, which turns editing off permanently.
    */
   editable: boolean;
   /**
-   * Turns edit mode on or off. `undefined` when the block can't be edited at all — no
-   * `CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled` — so
-   * a toggle button can render only when this is defined. Toggling off keeps the
-   * reader's edits (use `reset` to discard them).
+   * Turns edit mode on or off.
+   * It's `undefined` when the block can't be edited at all, because there's no
+   * `CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled`.
+   * Render a toggle button only when it's defined.
+   * Turning editing off keeps the reader's edits.
+   * To discard them, use `reset`.
    */
   setEditable?: (editable: boolean) => void;
   /**
-   * Replace the source of the currently selected file (or `fileName` when
-   * provided) in the controlled code. Internal hooks may pass additional
-   * arguments (caret position, pre-parsed HAST) that are not part of the
-   * public contract.
+   * Replaces the source of the selected file, or of `fileName` when provided, in the
+   * controlled code.
+   * Internal hooks may pass additional arguments, such as the caret position or pre-parsed
+   * HAST, that aren't part of the public contract.
    */
   setSource?: (source: string, fileName?: string) => void;
   /**
-   * Clears the entire controlled code state back to `undefined`, discarding
-   * user edits across **all variants and files** owned by the surrounding
-   * `CodeControllerContext` (not just the currently selected file or
-   * variant). Only available when a `CodeControllerContext` with `setCode`
-   * is in scope and editing is not disabled.
+   * Clears the entire controlled code state back to `undefined`, discarding the edits across
+   * **all variants and files** owned by the surrounding `CodeControllerContext`, not only the
+   * selected file or variant.
+   * It's available only when a `CodeControllerContext` with `setCode` is in scope and editing
+   * isn't disabled.
    */
   reset?: () => void;
   /**
-   * Re-fetches the block's data on the client by re-running the full variant
-   * loader, then swaps in the fresh result while keeping the current highlighted
-   * output visible until the new tree lands (stale-while-revalidate). Invalidates
-   * the pre-parsed HAST cache. `undefined` (or a no-op) for a block with no `url`
-   * to re-fetch from, or with no `CodeProvider` in scope.
+   * Fetches the block's data again on the client by rerunning the full variant loader.
+   * It then swaps in the fresh result, keeping the current highlighted output visible until the
+   * new tree lands (stale-while-revalidate).
+   * It invalidates the pre-parsed HAST cache.
+   * It's `undefined`, or does nothing, for a block with no `url` to fetch from, or with no
+   * `CodeProvider` in scope.
    */
   refresh?: () => void;
   userProps: UserProps<T>;

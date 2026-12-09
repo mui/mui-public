@@ -1,14 +1,16 @@
 # Use Preference
 
-The `usePreference` hook provides specialized preference management for code demo variants and transformations. It builds on `useLocalStorageState` with intelligent storage key generation, prefix support, and automatic optimization for single-option scenarios.
+The `usePreference()` hook provides specialized preference management for code demo variants and transformations.
+It builds on `useLocalStorageState()` with intelligent storage key generation, prefix support, and automatic optimization for single-option scenarios.
 
-## Basic Usage
+## Basic usage
 
 import { DemoUsePreferenceVariantSelector } from './demos/variant-selector';
 
 <DemoUsePreferenceVariantSelector.Title />
 
-The hook remembers user preferences across sessions. Try selecting different variants and refreshing the page - your choice will be preserved.
+The hook remembers user preferences across sessions. Try selecting different variants and refreshing the page.
+The page keeps your choice.
 
 <DemoUsePreferenceVariantSelector />
 
@@ -16,9 +18,9 @@ The hook remembers user preferences across sessions. Try selecting different var
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Variant Preferences
+### Variant preferences
 
 ```tsx
 import { usePreference } from '@mui/internal-docs-infra/usePreference';
@@ -50,7 +52,7 @@ function ButtonVariantSelector() {
 }
 ```
 
-### Transform Preferences
+### Transform preferences
 
 Code language or format selection.
 
@@ -89,9 +91,9 @@ function CodeLanguageToggle() {
 
 ---
 
-## Advanced Usage
+## Advanced usage
 
-### With Custom Prefix
+### With custom prefix
 
 ```tsx
 import { usePreference, PreferencesProvider } from '@mui/internal-docs-infra/usePreference';
@@ -124,7 +126,7 @@ function ComponentWithPreferences() {
 }
 ```
 
-### Multiple Preferences
+### Multiple preferences
 
 Manage multiple independent preferences in a single component.
 
@@ -187,19 +189,19 @@ import { TypesUsePreference, TypesUsePreferenceAdditional } from './types';
 
 [See Types](./types.md#usePreferences)
 
-## Additional Types
+## Additional types
 
 <TypesUsePreferenceAdditional />
 
 ---
 
-## How It Works
+## How it works
 
-### Intelligent Optimization
+### Intelligent optimization
 
-The hook automatically skips localStorage for single-option scenarios:
+The hook automatically skips `localStorage` for single-option scenarios:
 
-### Demo Configuration Panel
+### Demo configuration panel
 
 ```tsx
 import { usePreference } from '@mui/internal-docs-infra/usePreference';
@@ -253,11 +255,11 @@ function DemoConfigPanel() {
 }
 ```
 
-## Implementation Details
+## Implementation details
 
-### Storage Key Format
+### Storage key format
 
-The hook generates localStorage keys based on the type and name parameters:
+The hook generates `localStorage` keys based on the type and name parameters:
 
 ```typescript
 // Single option - no localStorage needed
@@ -269,9 +271,9 @@ usePreference('variant', ['contained', 'outlined', 'text']);
 // → Storage key: "_docs_variant_pref:contained:outlined:text"
 ```
 
-### Storage Key Algorithm
+### Storage key algorithm
 
-Keys are generated based on type and name:
+The hook generates keys based on type and name:
 
 ```typescript
 const key = React.useMemo(() => {
@@ -287,9 +289,9 @@ const key = React.useMemo(() => {
 }, [name]);
 ```
 
-### Prefix System
+### Prefix system
 
-Default prefixes can be overridden via context:
+You can override the default prefixes via context:
 
 ```typescript
 // Default: "_docs_variant_pref" or "_docs_transform_pref"
@@ -298,20 +300,20 @@ Default prefixes can be overridden via context:
 
 ---
 
-- **Demo variant selection** - When users can choose between component variants
-- **Code transform preferences** - TypeScript/JavaScript, different syntax styles
-- **Multi-option scenarios** - Any case where users choose from multiple options
-- **Persistent UI state** - Remember user choices across sessions
+- **Demo variant selection**: When users can choose between component variants
+- **Code transform preferences**: TypeScript or JavaScript, different syntax styles
+- **Multi-option scenarios**: Any case where users choose from multiple options
+- **Persistent UI state**: Remember user choices across sessions
 
-**When NOT to use:**
+**When not to use:**
 
-- **Single options** - Hook automatically optimizes this case (no persistence)
-- **Non-demo preferences** - Use `useLocalStorageState` directly for general preferences
-- **Complex objects** - This hook is designed for string preferences only
+- **Single options**: The hook automatically optimizes this case (no persistence)
+- **Non-demo preferences**: Use `useLocalStorageState()` directly for general preferences
+- **Complex objects**: This hook is designed for string preferences only
 
 ---
 
 ## Related
 
-- [`useLocalStorageState`](../use-local-storage-state/page.mdx) - Underlying persistence mechanism
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Common use case for variant preferences
+- [`useLocalStorageState()`](../use-local-storage-state/page.mdx)—Underlying persistence mechanism
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx)—Common use case for variant preferences

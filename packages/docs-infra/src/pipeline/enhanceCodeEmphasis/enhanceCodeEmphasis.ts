@@ -1328,23 +1328,22 @@ function reconcileLineAndFrameEmphasis(
  *
  * Supports six patterns:
  *
- * 1. **Single line emphasis** - `@highlight` emphasizes its line.
- * 2. **Multiline emphasis** - `@highlight-start` and `@highlight-end`
+ * 1. **Single-line emphasis**: `@highlight` emphasizes its line.
+ * 2. **Multiline emphasis**: `@highlight-start` and `@highlight-end`
  *    emphasize the lines between them.
- * 3. **Multiline with description** - add a quoted description after
+ * 3. **Multiline with description**: add a quoted description after
  *    `@highlight-start`.
- * 4. **Text highlight** - `@highlight-text "Heading 1"` emphasizes matching text.
- * 5. **Focused highlight** - combine `@highlight` with `@focus` to emphasize a line
+ * 4. **Text highlight**: `@highlight-text "Heading 1"` emphasizes matching text.
+ * 5. **Focused highlight**: combine `@highlight` with `@focus` to emphasize a line
  *    and select it for the collapsed preview.
- * 6. **Focus only** - `@focus-start` and `@focus-end` select preview lines
+ * 6. **Focus only**: `@focus-start` and `@focus-end` select preview lines
  *    without emphasizing them.
  *
- * Frames are restructured with `data-frame-type` attributes for focused and highlighted
- * regions. A highlight nested inside a focus frame receives line-level `data-hl` so both
- * layers remain visible. Set `emitFrameIndent` to add the shared indent level to region frames.
+ * The enhancer marks focused and highlighted regions with `data-frame-type` attributes on their frames.
+ * A highlight nested inside a focus frame receives line-level `data-hl`, so both
+ * layers stay visible. To add the shared indent level to region frames, set the `emitFrameIndent` option.
  *
  * @param options - Optional configuration for padding frames
- * @returns A `SourceEnhancer` function
  *
  * @example
  * ```ts
@@ -1492,9 +1491,9 @@ export function createEnhanceCodeEmphasis(
 }
 
 /**
- * Default source enhancer that renders `@highlight` emphasis and uses `@focus`
- * to select the collapsed preview. Uses no padding frames by default. Use
- * `createEnhanceCodeEmphasis` for configurable padding.
+ * Renders `@highlight` emphasis and uses `@focus` to select the collapsed preview.
+ * By default, it adds no padding frames. To configure padding, use
+ * `createEnhanceCodeEmphasis()` instead.
  *
  * @example
  * ```ts

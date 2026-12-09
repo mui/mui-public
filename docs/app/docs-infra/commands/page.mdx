@@ -10,7 +10,9 @@
 
 ## Validate
 
-The `validate` command ensures that committed files match the expected output. It processes all `page.mdx` files to verify parent indexes are up-to-date, all `types.ts` files to ensure generated `types.md` documentation is current, and — when `withDocsInfra` is configured with `requireDemoClient` or `requireDemoPage` — ensures every demo `index.ts` has a sibling `client.ts` wired through `ClientProvider` and/or a sibling `page.tsx` that renders the demo as its own route.
+The `validate` command ensures that committed files match the expected output.
+It processes all `page.mdx` files to verify that parent indexes are up to date, and all `types.ts` files to ensure that the generated `types.md` documentation is current.
+When `withDocsInfra()` is configured with `requireDemoClient` or `requireDemoPage`, it also ensures that every demo `index.ts` has a sibling `client.ts` wired through `ClientProvider` and/or a sibling `page.tsx` that renders the demo as its own route.
 
 <details>
 
@@ -21,22 +23,22 @@ The `validate` command ensures that committed files match the expected output. I
   - Arguments
   - Options
   - Examples
-    - Validate All Indexes
-    - Validate Specific Sections
-    - Use Visible Description
-    - Validate Only Indexes
-    - Validate Only Types
-  - How It Works
-    - Index Validation
-    - Types Validation
-    - Demo Client Validation
-    - Demo Page Validation
-    - CI Mode
+    - Validate all indexes
+    - Validate specific sections
+    - Use visible description
+    - Validate only indexes
+    - Validate only types
+  - How it works
+    - Index validation
+    - Types validation
+    - Demo client validation
+    - Demo page validation
+    - CI mode
   - Output
-    - When All Files Are Current
-    - When Files Need Updates
-    - CI Failure
-  - Marker Files
+    - When all files are current
+    - When files need updates
+    - CI failure
+  - Marker files
   - Integration with transformMarkdownMetadata
   - Related
 

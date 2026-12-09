@@ -1,18 +1,18 @@
 /**
- * Converts a file:// URL to a portable path format that can be used with path-module (POSIX-only).
+ * Converts a `file://` URL to a portable path format that can be used with `path-module` (POSIX-only).
  *
- * This function is designed to work with isomorphic code that uses path-module,
- * which only supports POSIX paths. The key insight is that by stripping the `file://`
- * prefix and normalizing backslashes to forward slashes, we get a path that:
- * - On Unix: `/home/user/file.ts` - works directly with path-module
- * - On Windows: `/C:/Users/file.ts` - also works with path-module because it starts with `/`
+ * It's designed to work with isomorphic code that uses `path-module`,
+ * which only supports POSIX paths. Stripping the `file://` prefix and
+ * normalizing backslashes to forward slashes gives a path that:
+ * - On Unix: `/home/user/file.ts` works directly with `path-module`
+ * - On Windows: `/C:/Users/file.ts` also works with `path-module` because it starts with `/`
  *
- * The resulting path is NOT a valid filesystem path on Windows, but it's a valid
- * POSIX-style path for path manipulation. Use `fileURLToPath` from the `url` module
- * when you need to access the actual filesystem.
+ * The resulting path isn't a valid filesystem path on Windows, but it's a valid
+ * POSIX-style path for path manipulation. To access the actual filesystem,
+ * use `fileURLToPath()` from the `url` module.
  *
- * @param fileUrl - A file:// URL or absolute path (with forward slashes)
- * @returns A portable path starting with `/` that works with path-module
+ * @param fileUrl - A `file://` URL or absolute path (with forward slashes)
+ * @returns A portable path starting with `/` that works with `path-module`
  *
  * @example
  * // Unix file URL
@@ -53,13 +53,13 @@ export function fileUrlToPortablePath(fileUrl: string): string {
 }
 
 /**
- * Converts a portable path back to a file:// URL.
+ * Converts a portable path back to a `file://` URL.
  *
- * This is the inverse of `fileUrlToPortablePath`. It takes a portable path
- * (which always starts with `/`) and converts it back to a proper file:// URL.
+ * It's the inverse of `fileUrlToPortablePath()`. It takes a portable path
+ * (which always starts with `/`) and converts it back to a proper `file://` URL.
  *
  * @param portablePath - A portable path starting with `/`
- * @returns A file:// URL
+ * @returns A `file://` URL
  *
  * @example
  * // Unix path

@@ -6,7 +6,7 @@
 
 ### addHiddenInput
 
-Helper to create HTML form element with hidden inputs
+Adds a hidden input with the given name and value to an HTML form element.
 
 **Parameters:**
 
@@ -24,8 +24,8 @@ type ReturnValue = void;
 
 ### createCodeSandbox
 
-Utility function for creating CodeSandbox demos
-Returns the configuration that can be used with openWithForm
+Creates a CodeSandbox demo.
+It returns the configuration to use with `openWithForm()`.
 
 **createCodeSandbox Properties:**
 
@@ -43,7 +43,7 @@ Returns the configuration that can be used with openWithForm
 
 ### createStackBlitz
 
-Create StackBlitz configuration for use with openWithForm
+Creates the StackBlitz configuration to use with `openWithForm()`.
 
 **createStackBlitz Properties:**
 
@@ -63,7 +63,7 @@ Create StackBlitz configuration for use with openWithForm
 
 ### defaultHtmlTemplate
 
-Default HTML template function for Vite-based demos
+Returns the default HTML template of Vite-based demos.
 
 **defaultHtmlTemplate Properties:**
 
@@ -83,7 +83,7 @@ type ReturnValue = string;
 
 ### exportVariant
 
-Export a variant as a standalone project with metadata files properly scoped
+Exports a variant as a standalone project, with its metadata files properly scoped.
 
 **Parameters:**
 
@@ -101,8 +101,8 @@ Export a variant as a standalone project with metadata files properly scoped
 
 ### exportVariantAsCra
 
-Export a VariantCode as a Create React App template
-Returns an object with the exported VariantCode and entrypoint path
+Exports a `VariantCode` as a Create React App template.
+It returns an object with the exported `VariantCode` and the entry point path.
 
 **Parameters:**
 
@@ -120,9 +120,9 @@ Returns an object with the exported VariantCode and entrypoint path
 
 ### flattenCodeVariant
 
-Flatten a VariantCode into a flat files structure
-Resolves relative paths and handles metadata file scoping
-Uses addPathsToVariant for path resolution logic
+Flattens a `VariantCode` into a flat files structure.
+Resolves relative paths and handles metadata file scoping.
+Uses `addPathsToVariant()` for the path resolution logic.
 
 **Parameters:**
 
@@ -138,7 +138,7 @@ type ReturnValue = FlattenedFiles;
 
 ### generateEntrypointFilename
 
-Generate a unique entrypoint filename that doesn't conflict with existing files
+Returns a unique entry point file name that doesn't conflict with existing files.
 
 **Parameters:**
 
@@ -157,7 +157,7 @@ type ReturnValue = string;
 
 ### getFilenameFromVariant
 
-Extract filename from URL or return undefined if not available
+Returns the file name from the URL, or `undefined` when it's not available.
 
 **Parameters:**
 
@@ -173,7 +173,7 @@ type ReturnValue = string | undefined;
 
 ### getRelativeImportPath
 
-Generate the relative import path from entrypoint to source file
+Returns the relative import path from the entry point to the source file.
 
 **Parameters:**
 
@@ -189,8 +189,8 @@ type ReturnValue = string;
 
 ### openWithForm
 
-Generic function to create and submit a form for opening online demo platforms
-This function creates HTML elements and should be used in browser contexts
+Creates and submits a form that opens an online demo platform.
+It creates HTML elements, so use it in browser contexts.
 
 **openWithForm Properties:**
 
@@ -218,46 +218,46 @@ type ReturnValue = void;
 
 **useDemo Return Value:**
 
-| Property                       | Type                                                                                                                             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| component                      | `string \| number \| bigint \| true \| ReactElement \| Iterable<React.ReactNode, any, any> \| Promise<AwaitedReactNode> \| null` | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| error                          | `string \| null`                                                                                                                 | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| focusRef                       | `React.RefObject<HTMLButtonElement \| null>`                                                                                     | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| resetFocus                     | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| openStackBlitz                 | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| openCodeSandbox                | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| name                           | `string \| undefined`                                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| slug                           | `string \| undefined`                                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| variants                       | `string[]`                                                                                                                       | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectedVariant                | `string`                                                                                                                         | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectVariant                  | `((variant: string \| null) => void)`                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| files                          | `({ name: string; slug?: string; component: React.ReactNode })[]`                                                                | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectedFile                   | `React.ReactNode`                                                                                                                | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectedFileLines              | `number`                                                                                                                         | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectedFileFocusedLines       | `number`                                                                                                                         | Number of source lines shown by the collapsed editor.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| selectedFileCollapsible        | `boolean`                                                                                                                        | Whether the selected file has distinct collapsed and complete views.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| selectedFileHasFocusProjection | `boolean`                                                                                                                        | Whether collapsed editing uses a contiguous focused projection.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| selectedFileOriginalName       | `string \| undefined`                                                                                                            | Canonical repository filename before a transform renames the display.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| selectedFileName               | `string \| undefined`                                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectedFileUrl                | `string \| undefined`                                                                                                            | URL of the currently selected file, derived from the selected variant's&#xA;`url`, the file's name, and its `relativeUrl` (when set). `undefined` when&#xA;the variant has no `url` or the URL cannot be resolved.                                                                                                                                                                                                                                                                                                  |
-| selectedFileSlug               | `string \| undefined`                                                                                                            | Slug for the currently selected file. Always derived from the canonical&#xA;(original) file name — transforms are a view preference and do not&#xA;produce separate slugs. Useful for building permalinks (for example, `#${slug}`)&#xA;that survive transform changes.                                                                                                                                                                                                                                             |
-| selectFileName                 | `((fileName: string) => void)`                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| allFilesSlugs                  | `({ fileName: string; slug: string; variantName: string })[]`                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| expanded                       | `boolean`                                                                                                                        | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| expand                         | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| setExpanded                    | `((expanded: boolean) => void)`                                                                                                  | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| copy                           | `((event: React.MouseEvent) => Promise<void>)`                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| copyMarkdown                   | `((event: React.MouseEvent) => Promise<void>)`                                                                                   | Copies all files in the current variant to the clipboard as a Markdown&#xA;snippet (heading + per-file fenced code blocks).                                                                                                                                                                                                                                                                                                                                                                                         |
-| availableTransforms            | `string[]`                                                                                                                       | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectedTransform              | `string \| null \| undefined`                                                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| selectTransform                | `((transformName: string \| null) => void)`                                                                                      | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| hasControlledEdits             | `boolean`                                                                                                                        | Whether the surrounding controller currently owns edited source.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| editable                       | `boolean`                                                                                                                        | Whether edit mode is currently on. `true` by default; starts `false` when the block&#xA;opts in via `initialDisabled` — per demo through the `createDemo` `meta`, or across a&#xA;factory's demos through `createDemoFactory`. While `false` the block renders&#xA;read-only and the live-editing engine is not even warmed; flip it with&#xA;`setEditable`. Independent of `editActivation`, which governs _when_ the engine&#xA;loads once editing is on, and of `disabled`, which turns editing off permanently. |
-| setEditable                    | `((editable: boolean) => void) \| undefined`                                                                                     | Turns edit mode on or off. `undefined` when the block can't be edited at all — no&#xA;`CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled` — so&#xA;a toggle button can render only when this is defined. Toggling off keeps the&#xA;reader's edits (use `reset` to discard them).                                                                                                                                                                                                        |
-| setSource                      | `((source: string, fileName?: string) => void) \| undefined`                                                                     | Replace the source of the currently selected file (or `fileName` when&#xA;provided) in the controlled code. Internal hooks may pass additional&#xA;arguments (caret position, pre-parsed HAST) that are not part of the&#xA;public contract.                                                                                                                                                                                                                                                                        |
-| reset                          | `(() => void) \| undefined`                                                                                                      | Clears the entire controlled code state back to `undefined`, discarding&#xA;user edits across **all variants and files** owned by the surrounding&#xA;`CodeControllerContext` (not just the currently selected file or&#xA;variant). Only available when a `CodeControllerContext` with `setCode`&#xA;is in scope and editing is not disabled.                                                                                                                                                                      |
-| refresh                        | `(() => void) \| undefined`                                                                                                      | Re-fetches the block's data on the client by re-running the full variant&#xA;loader, then swaps in the fresh result while keeping the current highlighted&#xA;output visible until the new tree lands (stale-while-revalidate). Invalidates&#xA;the pre-parsed HAST cache. `undefined` (or a no-op) for a block with no `url`&#xA;to re-fetch from, or with no `CodeProvider` in scope.                                                                                                                             |
-| userProps                      | `UserProps<{}>`                                                                                                                  | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Property                       | Type                                                                                                                             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| component                      | `string \| number \| bigint \| true \| ReactElement \| Iterable<React.ReactNode, any, any> \| Promise<AwaitedReactNode> \| null` | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| error                          | `string \| null`                                                                                                                 | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| focusRef                       | `React.RefObject<HTMLButtonElement \| null>`                                                                                     | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| resetFocus                     | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| openStackBlitz                 | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| openCodeSandbox                | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| name                           | `string \| undefined`                                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| slug                           | `string \| undefined`                                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| variants                       | `string[]`                                                                                                                       | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectedVariant                | `string`                                                                                                                         | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectVariant                  | `((variant: string \| null) => void)`                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| files                          | `({ name: string; slug?: string; component: React.ReactNode })[]`                                                                | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectedFile                   | `React.ReactNode`                                                                                                                | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectedFileLines              | `number`                                                                                                                         | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectedFileFocusedLines       | `number`                                                                                                                         | The number of source lines the collapsed editor shows.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| selectedFileCollapsible        | `boolean`                                                                                                                        | Whether the selected file has distinct collapsed and complete views.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| selectedFileHasFocusProjection | `boolean`                                                                                                                        | Whether collapsed editing uses a contiguous focused projection.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| selectedFileOriginalName       | `string \| undefined`                                                                                                            | The canonical repository file name, before a transform renames the display.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| selectedFileName               | `string \| undefined`                                                                                                            | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectedFileUrl                | `string \| undefined`                                                                                                            | The URL of the selected file, derived from the selected variant's `url`, the file's name,&#xA;and its `relativeUrl` when set.&#xA;It's `undefined` when the variant has no `url`, or the URL can't be resolved.                                                                                                                                                                                                                                                                                                                                  |
+| selectedFileSlug               | `string \| undefined`                                                                                                            | The slug of the selected file.&#xA;It's always derived from the canonical, original file name, because transforms are a view&#xA;preference and don't produce separate slugs.&#xA;Use it to build permalinks, for example, `#${slug}`, that survive transform changes.                                                                                                                                                                                                                                                                           |
+| selectFileName                 | `((fileName: string) => void)`                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| allFilesSlugs                  | `({ fileName: string; slug: string; variantName: string })[]`                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| expanded                       | `boolean`                                                                                                                        | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| expand                         | `(() => void)`                                                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| setExpanded                    | `((expanded: boolean) => void)`                                                                                                  | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| copy                           | `((event: React.MouseEvent) => Promise<void>)`                                                                                   | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| copyMarkdown                   | `((event: React.MouseEvent) => Promise<void>)`                                                                                   | Copies all files in the current variant to the clipboard as a Markdown snippet: a heading&#xA;and a fenced code block per file.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| availableTransforms            | `string[]`                                                                                                                       | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectedTransform              | `string \| null \| undefined`                                                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| selectTransform                | `((transformName: string \| null) => void)`                                                                                      | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| hasControlledEdits             | `boolean`                                                                                                                        | Whether the surrounding controller owns edited source.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| editable                       | `boolean`                                                                                                                        | Whether edit mode is on.&#xA;By default, it's `true`.&#xA;It starts `false` when the block opts in through `initialDisabled`, per demo through the&#xA;`createDemo()` `meta`, or across a factory's demos through `createDemoFactory()`.&#xA;While it's `false`, the block renders read-only, and the live-editing engine isn't even&#xA;warmed.&#xA;Flip it with `setEditable`.&#xA;It's independent of `editActivation`, which governs _when_ the engine loads once editing&#xA;is on, and of `disabled`, which turns editing off permanently. |
+| setEditable                    | `((editable: boolean) => void) \| undefined`                                                                                     | Turns edit mode on or off.&#xA;It's `undefined` when the block can't be edited at all, because there's no&#xA;`CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled`.&#xA;Render a toggle button only when it's defined.&#xA;Turning editing off keeps the reader's edits.&#xA;To discard them, use `reset`.                                                                                                                                                                                                             |
+| setSource                      | `((source: string, fileName?: string) => void) \| undefined`                                                                     | Replaces the source of the selected file, or of `fileName` when provided, in the&#xA;controlled code.&#xA;Internal hooks may pass additional arguments, such as the caret position or pre-parsed&#xA;HAST, that aren't part of the public contract.                                                                                                                                                                                                                                                                                              |
+| reset                          | `(() => void) \| undefined`                                                                                                      | Clears the entire controlled code state back to `undefined`, discarding the edits across&#xA;**all variants and files** owned by the surrounding `CodeControllerContext`, not only the&#xA;selected file or variant.&#xA;It's available only when a `CodeControllerContext` with `setCode` is in scope and editing&#xA;isn't disabled.                                                                                                                                                                                                           |
+| refresh                        | `(() => void) \| undefined`                                                                                                      | Fetches the block's data again on the client by rerunning the full variant loader.&#xA;It then swaps in the fresh result, keeping the current highlighted output visible until the&#xA;new tree lands (stale-while-revalidate).&#xA;It invalidates the pre-parsed HAST cache.&#xA;It's `undefined`, or does nothing, for a block with no `url` to fetch from, or with no&#xA;`CodeProvider` in scope.                                                                                                                                            |
+| userProps                      | `UserProps<{}>`                                                                                                                  | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Additional Types
 
@@ -265,33 +265,36 @@ type ReturnValue = void;
 
 ```typescript
 type ExportConfig = {
-  /** The title for the demo (used in HTML title and package.json name) */
+  /** The title of the demo, used in the HTML title and the `package.json` name. */
   title?: string;
-  /** Optional prefix to add before the title */
+  /** The prefix to add before the title. */
   titlePrefix?: string;
-  /** Optional suffix to add after the title */
+  /** The suffix to add after the title. */
   titleSuffix?: string;
-  /** Description for package.json */
+  /** The description in `package.json`. */
   description?: string;
-  /** Optional prefix to add before the description */
+  /** The prefix to add before the description. */
   descriptionPrefix?: string;
-  /** Optional suffix to add after the description */
+  /** The suffix to add after the description. */
   descriptionSuffix?: string;
-  /** The variant name/identifier for this specific code variant */
+  /** The name or identifier of this specific code variant. */
   variantName?: string;
-  /** Language for the HTML document (default is 'en') */
+  /**
+   * The language of the HTML document.
+   * By default, it's `'en'`.
+   */
   language?: string;
   /**
-   * Prefix for output file paths (e.g., 'public/' for CRA, '' for Vite)
+   * The prefix for output file paths, for example, `'public/'` for CRA, or `''` for Vite.
    * @example htmlPrefix: 'public/' // outputs index.html to correct depth + public/index.html
    */
   htmlPrefix?: string;
-  /** Prefix for asset files (e.g., 'assets/' for CRA) */
+  /** The prefix for asset files, for example, `'assets/'` for CRA. */
   assetPrefix?: string;
-  /** Prefix for code files (e.g., 'src/' for Vite) */
+  /** The prefix for code files, for example, `'src/'` for Vite. */
   sourcePrefix?: string;
   /**
-   * Custom HTML template function
+   * Returns a custom HTML template.
    * @example
    * htmlTemplate: ({ language, title, description, head, entrypoint, variant, variantName }) =>
    *   `<!doctype html><html><head><title>${title}</title>${head || ''}</head><body><div id="root"></div><script src="${entrypoint}"></script></body></html>`
@@ -306,7 +309,7 @@ type ExportConfig = {
     variantName?: string;
   }) => string;
   /**
-   * Custom head template function for generating additional head content
+   * Returns a custom head template, for additional head content.
    * @example
    * headTemplate: ({ sourcePrefix, assetPrefix, variant, variantName }) =>
    *   `<link rel="stylesheet" href="${assetPrefix}/styles.css" />\n<meta name="theme-color" content="#000000" />`
@@ -317,37 +320,42 @@ type ExportConfig = {
     variant?: VariantCode;
     variantName?: string;
   }) => string;
-  /** Custom React root index template function */
+  /** Returns a custom React root index template. */
   rootIndexTemplate?: (params: { importString: string; useTypescript: boolean }) => string;
-  /** Extra package.json dependencies to add */
+  /** The extra `package.json` dependencies to add. */
   dependencies?: Record<string, string>;
-  /** Extra package.json devDependencies to add */
+  /** The extra `package.json` devDependencies to add. */
   devDependencies?: Record<string, string>;
-  /** Extra package.json scripts to add */
+  /** The extra `package.json` scripts to add. */
   scripts?: Record<string, string>;
-  /** Package type: 'module' for ESM, 'commonjs' for CJS, undefined to omit */
+  /** The package type: `'module'` for ESM, `'commonjs'` for CJS, or `undefined` to omit it. */
   packageType?: 'module' | 'commonjs';
-  /** Custom package.json fields to merge */
+  /** The custom `package.json` fields to merge. */
   packageJsonFields?: Record<string, any>;
-  /** Extra tsconfig.json options to merge */
+  /** The extra `tsconfig.json` options to merge. */
   tsconfigOptions?: Record<string, any>;
-  /** Vite configuration options */
+  /** The Vite configuration options. */
   viteConfig?: Record<string, any>;
-  /** Whether to include TypeScript configuration files */
+  /** Whether to include TypeScript configuration files. */
   useTypescript?: boolean;
-  /** Custom metadata files to add */
+  /** The custom metadata files to add. */
   extraMetadataFiles?: Record<string, { source: string }>;
   /**
-   * Whether the framework handles entrypoint and HTML generation (e.g., CRA with webpack)
-   * When true, skips generating index.html and entrypoint files
+   * Whether the framework handles entry point and HTML generation, for example, CRA with
+   * webpack.
+   * When it's `true`, generating the `index.html` and entry point files is skipped.
    */
   frameworkHandlesEntrypoint?: boolean;
-  /** Whether to skip adding the JavaScript link in the HTML */
+  /** Whether to skip adding the JavaScript link in the HTML. */
   htmlSkipJsLink?: boolean;
-  /** Framework-specific files that override default files (index.html, entrypoint, etc.) */
+  /**
+   * The framework-specific files that override default files, such as `index.html` and the
+   * entry point.
+   */
   frameworkFiles?: { variant?: VariantCode; globals?: VariantExtraFiles };
   /**
-   * Custom export function to use instead of the default exportVariant or exportVariantAsCra
+   * The custom export function to use instead of the default `exportVariant()` or
+   * `exportVariantAsCra()`.
    * @example exportFunction: (variantCode, config) => ({ exported: customProcessedCode, rootFile: 'custom-entry.js' })
    */
   exportFunction?: (
@@ -355,14 +363,15 @@ type ExportConfig = {
     config: ExportConfig,
   ) => { exported: VariantCode; rootFile: string };
   /**
-   * Transform function that runs at the very start of the export process.
-   * Can modify the variant code and metadata before any other processing happens.
+   * Transforms the variant at the very start of the export process.
+   * It can modify the variant code and metadata before any other processing happens.
    *
-   * Every source handed to this hook — `variant.source`, each
-   * `variant.extraFiles[*].source`, and each `globals[*].source` — is decoded to
-   * either a plain string or a live HAST tree (`HastRoot`); the serialized
-   * `hastCompressed` / `hastJson` shapes never reach it. Read a source as text
-   * with `stringOrHastToString`, or inspect / transform the HAST directly.
+   * Every source handed to this hook (`variant.source`, each `variant.extraFiles[*].source`,
+   * and each `globals[*].source`) is decoded to either a plain string or a live HAST tree
+   * (`HastRoot`).
+   * The serialized `hastCompressed` and `hastJson` shapes never reach it.
+   * Read a source as text with `stringOrHastToString()`, or inspect and transform the HAST
+   * directly.
    * Decoded trees are clones you own, so mutating them is safe.
    * @example
    * transformVariant: (variant, variantName, globals) => ({
@@ -376,7 +385,7 @@ type ExportConfig = {
     globals?: VariantExtraFiles,
   ) => { variant?: VariantCode; globals?: VariantExtraFiles } | undefined;
   /**
-   * Version overrides for exported packages, including React and its type packages.
+   * The version overrides for exported packages, including React and its type packages.
    * @example
    * versions: {
    *   '@types/react': '^19',
@@ -440,61 +449,70 @@ type UseDemoOpts = {
   initialVariant?: string;
   initialTransform?: string;
   /**
-   * Controls hash removal behavior when user interacts with file tabs:
-   * - 'remove-hash': Remove entire hash (default)
-   * - 'remove-filename': Remove only filename, keep variant in hash
+   * How the URL hash is removed when your users interact with file tabs:
+   * - `'remove-hash'`: removes the entire hash.
+   * - `'remove-filename'`: removes only the file name, and keeps the variant in the hash.
+   *
+   * By default, it's `'remove-hash'`.
    */
   fileHashMode?: 'remove-hash' | 'remove-filename';
   /**
-   * Controls when to save hash variant to localStorage:
-   * - 'on-load': Save immediately when page loads with hash
-   * - 'on-interaction': Save only when user clicks a tab (default)
-   * - 'never': Never save hash variant to localStorage
+   * When to save the hash variant to `localStorage`:
+   * - `'on-load'`: saves it as soon as the page loads with a hash.
+   * - `'on-interaction'`: saves it only when your users click a tab.
+   * - `'never'`: never saves it.
+   *
+   * By default, it's `'on-interaction'`.
    */
   saveHashVariantToLocalStorage?: 'on-load' | 'on-interaction' | 'never';
   /**
-   * Array of enhancer functions to apply to parsed HAST sources.
-   * Enhancers receive the HAST root, comments extracted from source, and filename.
-   * Runs asynchronously when code changes.
+   * The enhancer functions to apply to parsed HAST sources.
+   * Enhancers receive the HAST root, the comments extracted from the source, and the file name.
+   * They run asynchronously when the code changes.
    */
   sourceEnhancers?: SourceEnhancer[];
-  /** Disables editing of the code block even when a CodeControllerContext is present. */
+  /**
+   * Whether editing of the code block is disabled, even when a `CodeControllerContext` is
+   * present.
+   */
   disabled?: boolean;
   /**
-   * Called when the code block is asked to expand its collapsed window — most
-   * importantly from the editor itself, when the caret navigates past the
-   * visible region (e.g. `ArrowUp` at the top of a collapsed block). Fires
-   * synchronously, *before* the expansion re-renders, so a host can capture the
-   * still-collapsed layout and engage a scroll anchor (e.g. `useCodeWindow`'s
-   * `anchorScroll('expand')`) — matching the timing of a click on the expand
-   * toggle. Without this, keyboard-driven expansion would jump the viewport
-   * instead of smoothly anchoring it.
+   * Called when the code block is asked to expand its collapsed window.
+   * Most importantly, the editor calls it when the caret navigates past the visible region,
+   * for example, on <kbd>Arrow Up</kbd> at the top of a collapsed block.
+   * It's called synchronously, *before* the expansion renders again, so a host can capture the
+   * still-collapsed layout and engage a scroll anchor, for example, the
+   * `anchorScroll('expand')` of `useCodeWindow()`.
+   * This matches the timing of a click on the expand toggle.
+   * Without it, keyboard-driven expansion would jump the viewport instead of smoothly anchoring
+   * it.
    */
   onExpand?: () => void;
   /**
-   * Discards all controller-owned edits before a collapsed focused source is
-   * expanded. The selected variant, file, and transform are preserved.
+   * Whether to discard all controller-owned edits before a collapsed focused source expands.
+   * The selected variant, file, and transform are preserved.
    */
   resetOnExpand?: boolean;
   /**
-   * Selects whether copy and export actions use controlled source or the
-   * initial repository source. Defaults to `'current'`.
+   * The source that copy and export actions use: the controlled source or the initial
+   * repository source.
+   * By default, it's `'current'`.
    */
   actionSource?: ActionSource;
   /**
-   * Controls the selected transform. When supplied, internal stored transform
-   * preferences do not override this value.
+   * The selected transform, for controlled mode.
+   * When it's supplied, internal stored transform preferences don't override it.
    */
   selectedTransform?: string | null;
   /** Called when a transform is selected in controlled mode. */
   onSelectedTransformChange?: (transform: string | null) => void;
   codeSandboxUrlPrefix?: string;
   stackBlitzPrefix?: string;
-  /** Common export configuration applied to both StackBlitz and CodeSandbox */
+  /** The common export configuration, applied to both StackBlitz and CodeSandbox. */
   export?: ExportConfig;
-  /** StackBlitz-specific export configuration (merged with common export config) */
+  /** The StackBlitz-specific export configuration, merged with the common export configuration. */
   exportStackBlitz?: ExportConfig;
-  /** CodeSandbox-specific export configuration (merged with common export config) */
+  /** The CodeSandbox-specific export configuration, merged with the common export configuration. */
   exportCodeSandbox?: ExportConfig;
 };
 ```

@@ -4,7 +4,7 @@ This guide covers how to set up your development environment and contribute to `
 
 ---
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
@@ -28,7 +28,7 @@ pnpm release:build
 pnpm docs:dev
 ```
 
-### Development Commands
+### Development commands
 
 | Command                        | Description                                      |
 | :----------------------------- | :----------------------------------------------- |
@@ -49,11 +49,12 @@ pnpm docs:dev
 
 ---
 
-## Development Workflow
+## Development workflow
 
 ### 1. Write tests first
 
-Create or modify tests before changing implementation. When fixing bugs, write a failing test that reproduces the issue first:
+Create or modify tests before changing implementation.
+When fixing bugs, write a failing test that reproduces the issue first:
 
 ```text
 src/{functionName}/{functionName}.test.ts      # Unit tests
@@ -82,7 +83,7 @@ pnpm release:build && pnpm typescript && pnpm eslint && pnpm prettier && pnpm te
 
 ---
 
-## Project Structure
+## Project structure
 
 ```ascii
 packages/docs-infra/
@@ -109,7 +110,7 @@ docs/app/docs-infra/
 
 ---
 
-## Code Conventions
+## Code conventions
 
 ### Naming
 
@@ -128,7 +129,7 @@ Functions are named `{Purpose}{Object}` for alphabetical sorting:
 
 React components use `{Object}{Purpose}`: `CodeHighlighter`, `CodeProvider`.
 
-### File Organization
+### File organization
 
 ```text
 src/{functionName}/
@@ -141,19 +142,19 @@ src/{functionName}/
 └── index.ts                    # Re-exports
 ```
 
-### Code Style
+### Code style
 
-- **ESM only** - No CommonJS
-- **Named exports** - Avoid default exports
-- **Type-safe** - Minimize `any`, prefer `unknown` with narrowing
-- **async/await** - Avoid `.then()` chains
-- **Parallelize** - Use `Promise.all()` for independent async operations
+- **ESM only**: No CommonJS
+- **Named exports**: Avoid default exports
+- **Type-safe**: Minimize `any`, prefer `unknown` with narrowing
+- **async/await**: Avoid `.then()` chains
+- **Parallelize**: Use `Promise.all()` for independent async operations
 
 ---
 
-## Testing Guidelines
+## Testing guidelines
 
-### Unit Tests
+### Unit tests
 
 - Test each helper function independently
 - Use generic placeholder data (for example, `Button`, `Checkbox`)
@@ -169,7 +170,7 @@ describe('parseSource', () => {
 });
 ```
 
-### Integration Tests
+### Integration tests
 
 - Cover real user scenarios
 - Serve as supplemental documentation
@@ -186,9 +187,9 @@ describe('user can highlight code', () => {
 
 ---
 
-## Adding a New Feature
+## Adding a new feature
 
-### New Function
+### New function
 
 1. Create `src/{functionName}/{functionName}.ts`
 2. Add tests at `src/{functionName}/{functionName}.test.ts`
@@ -196,22 +197,22 @@ describe('user can highlight code', () => {
 4. Add to `package.json` exports
 5. Document at `docs/app/docs-infra/functions/{function-name}/page.mdx`
 
-### New Component
+### New component
 
 1. Create `src/{ComponentName}/{ComponentName}.tsx`
-2. Keep TSX minimal - extract logic to `.ts` files
+2. Keep TSX minimal; extract logic to `.ts` files
 3. Mark client components with `'use client'`
 4. Document at `docs/app/docs-infra/components/{component-name}/page.mdx`
 
-### New webpack Loader
+### New webpack loader
 
 1. Create `src/pipeline/loadPrecomputed{Name}/loadPrecomputed{Name}.ts`
-2. Add to `withDocsInfra` default patterns if appropriate
+2. Add to `withDocsInfra()` default patterns if appropriate
 3. Document configuration options
 
 ---
 
-## File Conventions
+## File conventions
 
 This extends [Next.js filesystem conventions](https://nextjs.org/docs/app/api-reference/file-conventions) with special handling for documentation files.
 
@@ -221,7 +222,7 @@ import { FileConventions } from '@/components/FileConventions';
 
 ---
 
-## Workspace Commands
+## Workspace commands
 
 When working with workspace packages, use the `-F` flag:
 
@@ -237,17 +238,19 @@ pnpm dedupe
 ```
 
 > [!WARNING]
-> Do not manually edit `package.json` to add/remove dependencies. Use pnpm commands to keep ordering deterministic.
+> Do not manually edit `package.json` to add/remove dependencies.
+> Use pnpm commands to keep ordering deterministic.
 
 ---
 
 ## Versioning
 
-The package uses `0.x.0` versioning to allow breaking changes while working toward a stable `1.0.0`. Breaking changes should improve developer experience and be documented in the changelog.
+The package uses `0.x.0` versioning to allow breaking changes while working toward a stable `1.0.0`.
+Breaking changes should improve developer experience and be documented in the changelog.
 
 ---
 
-## Getting Help
+## Getting help
 
 - Read the [Architecture](../architecture/page.mdx) to understand system design
 - Check existing tests for usage examples

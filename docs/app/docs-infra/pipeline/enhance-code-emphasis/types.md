@@ -11,20 +11,20 @@ uses `@focus` to select the collapsed preview.
 
 Supports six patterns:
 
-1. **Single line emphasis** - `@highlight` emphasizes its line.
-2. **Multiline emphasis** - `@highlight-start` and `@highlight-end`
+1. **Single-line emphasis**: `@highlight` emphasizes its line.
+2. **Multiline emphasis**: `@highlight-start` and `@highlight-end`
    emphasize the lines between them.
-3. **Multiline with description** - add a quoted description after
+3. **Multiline with description**: add a quoted description after
    `@highlight-start`.
-4. **Text highlight** - `@highlight-text "Heading 1"` emphasizes matching text.
-5. **Focused highlight** - combine `@highlight` with `@focus` to emphasize a line
+4. **Text highlight**: `@highlight-text "Heading 1"` emphasizes matching text.
+5. **Focused highlight**: combine `@highlight` with `@focus` to emphasize a line
    and select it for the collapsed preview.
-6. **Focus only** - `@focus-start` and `@focus-end` select preview lines
+6. **Focus only**: `@focus-start` and `@focus-end` select preview lines
    without emphasizing them.
 
-Frames are restructured with `data-frame-type` attributes for focused and highlighted
-regions. A highlight nested inside a focus frame receives line-level `data-hl` so both
-layers remain visible. Set `emitFrameIndent` to add the shared indent level to region frames.
+The enhancer marks focused and highlighted regions with `data-frame-type` attributes on their frames.
+A highlight nested inside a focus frame receives line-level `data-hl`, so both
+layers stay visible. To add the shared indent level to region frames, set the `emitFrameIndent` option.
 
 **Parameters:**
 
@@ -34,17 +34,15 @@ layers remain visible. Set `emitFrameIndent` to add the shared indent level to r
 
 **Return Value:**
 
-A `SourceEnhancer` function
-
 ```tsx
 type ReturnValue = SourceEnhancer;
 ```
 
 ### enhanceCodeEmphasis
 
-Default source enhancer that renders `@highlight` emphasis and uses `@focus`
-to select the collapsed preview. Uses no padding frames by default. Use
-`createEnhanceCodeEmphasis` for configurable padding.
+Renders `@highlight` emphasis and uses `@focus` to select the collapsed preview.
+By default, it adds no padding frames. To configure padding, use
+`createEnhanceCodeEmphasis()` instead.
 
 **Parameters:**
 
@@ -65,7 +63,7 @@ type ReturnValue = HastRoot | Promise<HastRoot>;
 ### EMPHASIS_COMMENT_PREFIX
 
 The prefix used to identify emphasis comments in source code.
-Comments starting with this prefix will be processed for emphasis.
+Comments starting with this prefix are processed for emphasis.
 
 ```typescript
 type EMPHASIS_COMMENT_PREFIX = '@highlight';
@@ -79,17 +77,17 @@ Metadata for an emphasized line.
 type EmphasisMeta = {
   /** Optional description for this emphasis */
   description?: string;
-  /** Position: 'single' for single-line, 'start'/'end' for multiline range bounds, undefined for middle */
+  /** The line's position: `'single'` for a single line, `'start'` or `'end'` for the bounds of a multiline range, and `undefined` for a line in the middle */
   position?: 'single' | 'start' | 'end';
-  /** Whether this is a strong emphasis (description ended with !) */
+  /** Whether this is a strong emphasis (the description ends with `!`) */
   strong?: boolean;
   /** For text highlighting: the specific texts to highlight within the line */
   highlightTexts?: string[];
   /** Whether this line's region selects the collapsed preview */
   focus?: boolean;
-  /** Whether the line itself should receive data-hl. True for highlight directives and false for focus-only directives. */
+  /** Whether the line itself receives `data-hl`. `true` for highlight directives and `false` for focus-only directives. */
   lineHighlight: boolean;
-  /** How many containing highlight ranges wrap this line (used for mark data-hl propagation) */
+  /** How many containing highlight ranges wrap this line (used for `<mark>` `data-hl` propagation) */
   containingRangeDepth?: number;
   /** Optional per-directive padding override for this region */
   paddingFrameMaxSize?: number;
@@ -106,14 +104,14 @@ type EmphasisMeta = {
 
 ### EnhanceCodeEmphasisOptions
 
-Options for the enhance code emphasis factory.
+Options for `createEnhanceCodeEmphasis()`.
 
 ```typescript
 type EnhanceCodeEmphasisOptions = {
   /**
    * Maximum number of padding lines above and below the focused region.
    * Padding frames provide surrounding context for the previewed code.
-   * Set to 0 or omit to disable padding frames.
+   * To disable padding frames, set it to `0` or omit it.
    */
   paddingFrameMaxSize?: number;
   /**
@@ -129,9 +127,9 @@ type EnhanceCodeEmphasisOptions = {
   /**
    * How to handle a focused region that exceeds `focusFramesMaxSize`.
    *
-   * - `'truncate'` (default) — keep the first `focusFramesMaxSize` lines visible
-   *   as a window and hide the overflow.
-   * - `'hide'` — produce no visible-window frame at all: the block collapses to
+   * - `'truncate'`: keeps the first `focusFramesMaxSize` lines visible
+   *   as a window and hides the overflow.
+   * - `'hide'`: produces no visible-window frame at all; the block collapses to
    *   nothing (`focusedLines === 0`) while staying `collapsible`, so the collapsed
    *   state is empty and expanding reveals the whole source.
    *
@@ -145,15 +143,15 @@ type EnhanceCodeEmphasisOptions = {
    * When `true`, throws an error if a `@highlight-text` match has to be
    * fragmented across element boundaries (producing `data-hl-part` spans).
    * Wrapping multiple complete elements in a single `data-hl` span is still
-   * allowed — only boundary-straddling matches are rejected.
+   * allowed; only boundary-straddling matches are rejected.
    */
   strictHighlightText?: boolean;
   /**
-   * When `true`, emits a `data-frame-indent` attribute on highlighted/focus
-   * region frames indicating the shared leading indent level. Consumers can
-   * use this to visually shift collapsible regions horizontally when
-   * surrounding context lines are hidden. Off by default since most demos
-   * don't need it and it bloats the rendered HTML.
+   * When `true`, emits a `data-frame-indent` attribute on highlighted and focus
+   * region frames, holding the shared leading indent level. Consumers can
+   * use it to shift collapsible regions horizontally when
+   * surrounding context lines are hidden. It's off by default because most demos
+   * don't need it, and it bloats the rendered HTML.
    *
    * Indent and padding are alternatives for conveying surrounding context.
    * Combining this with the `paddingFrameMaxSize` option throws (configure one
@@ -168,7 +166,7 @@ type EnhanceCodeEmphasisOptions = {
 ### FOCUS_COMMENT_PREFIX
 
 The prefix used to identify focus-only comments in source code.
-Comments starting with this prefix will mark the region as focused without highlighting.
+Comments starting with this prefix mark the region as focused without highlighting it.
 
 ```typescript
 type FOCUS_COMMENT_PREFIX = '@focus';
@@ -198,8 +196,8 @@ type FrameRange = {
   regionIndex?: number;
   /**
    * Present on frames created by splitting an oversized region via `focusFramesMaxSize`.
-   * - `'visible'` — the focused window kept visible when collapsed.
-   * - `'hidden'`  — the overflow portion hidden when collapsed.
+   * - `'visible'`: the focused window kept visible when collapsed.
+   * - `'hidden'`: the overflow portion hidden when collapsed.
    */
   truncated?: 'visible' | 'hidden';
   /** Marks the frame an explicit `@focus` selects for the collapsed preview. */

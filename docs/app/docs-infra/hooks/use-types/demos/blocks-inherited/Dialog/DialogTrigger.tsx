@@ -2,8 +2,8 @@ import * as React from 'react';
 
 export interface DialogTriggerProps {
   /**
-   * CSS class applied to the trigger element.
-   * Can be a string or a function that receives the state.
+   * The CSS class applied to the trigger element.
+   * It can be a string, or a function that receives the state.
    */
   className?: string | ((state: DialogTriggerState) => string);
   /**
@@ -11,7 +11,7 @@ export interface DialogTriggerProps {
    */
   disabled?: boolean;
   /**
-   * Child elements.
+   * The child elements.
    */
   children?: React.ReactNode;
 }

@@ -6,29 +6,28 @@
 
 ### ChunkServerLoader
 
-Server render path for a chunk: an async server component that produces the
-content on the server, to be rendered under a Suspense boundary so React
-streams the fallback until it resolves (per-chunk Suspense). It is a plain
-async render function (no Node-only imports), so it bundles harmlessly with
-the client surface - it just never runs there.
+Renders a chunk's content on the server, as an async server component.
+Render it under a Suspense boundary, so React streams the fallback until it resolves
+(per-chunk Suspense).
+It's a plain async render function with no Node-only imports, so it bundles harmlessly
+with the client surface, where it never runs.
 
-With `initial`, it renders the server `InitialLoader` (the quick initial
-state). Otherwise it prefers the server `Loader` component (dynamically
-imported, never shipped to the client), falling back to a server-side
-`data`-mode `load`. When none applies it renders the loading placeholder (the
-client then takes over).
+With `initial`, it renders the server `InitialLoader`, the quick initial state.
+Otherwise, it prefers the server `Loader` component, which is dynamically imported and
+never shipped to the client, and falls back to a server-side `data`-mode `load`.
+When none applies, it renders the loading placeholder, and the client then takes over.
 
-Readiness/coordination is a client concern, so there is no gate here - the
-parent Suspense owns the fallback, and the streamed content hydrates into the
-client swap.
+Readiness and coordination are client concerns, so there's no gate here.
+The parent Suspense owns the fallback, and the streamed content hydrates into the client
+swap.
 
 **ChunkServerLoader Properties:**
 
-| Property | Type                            | Default | Description                                                                               |
-| :------- | :------------------------------ | :------ | :---------------------------------------------------------------------------------------- |
-| config\* | `CreateChunkConfig<{}, P, O>`   | -       | -                                                                                         |
-| props    | `ChunkComponentProps<{}, P, O>` | -       | -                                                                                         |
-| initial  | `boolean`                       | -       | Render the server `InitialLoader` (the quick initial state) instead of the full `Loader`. |
+| Property | Type                            | Default | Description                                                                                          |
+| :------- | :------------------------------ | :------ | :--------------------------------------------------------------------------------------------------- |
+| config\* | `CreateChunkConfig<{}, P, O>`   | -       | -                                                                                                    |
+| props    | `ChunkComponentProps<{}, P, O>` | -       | -                                                                                                    |
+| initial  | `boolean`                       | -       | Whether to render the server `InitialLoader`, the quick initial state, instead of the full `Loader`. |
 
 **Return Value:**
 
@@ -38,61 +37,64 @@ type ReturnValue = Promise<ReactElement | null>;
 
 ### CoordinatedLazy
 
-Show `fallback` until `ready` (and the page-coordinated swap conditions) are
-met, then swap to `content`. The fallback is force-mounted once so its
-`useCoordinatedFallback` hoist runs even when the content is precomputed; the
-hoisted data is handed down to `content` via `useCoordinatedContent`.
+Shows `fallback` until `ready` and the page-coordinated swap conditions are met, then swaps
+to `content`.
+The fallback is force-mounted once, so its `useCoordinatedFallback()` hoist runs even when
+the content is precomputed.
+The hoisted data is handed down to `content` through `useCoordinatedContent()`.
 
-Generalizes the state-driven fallback<->content swap from
-`CodeHighlighterClient`. Advanced consumers that need to fold the hoisted data
-into their own `ready` computation should use [`useCoordinatedSwap`](#usecoordinatedswap)
+It generalizes the state-driven fallback-to-content swap from `CodeHighlighterClient`.
+To fold the hoisted data into your own `ready` computation, use [`useCoordinatedSwap`](#usecoordinatedswap)
 directly instead of this component.
 
 **CoordinatedLazy Props:**
 
-| Prop         | Type                                           | Default | Description                                                                                                                                                                                                                                                                                                                                                            |
-| :----------- | :--------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| awaitContent | `boolean`                                      | -       | Hold the swap until the content reports it has loaded, mounting the content&#xA;behind the fallback so a code-split (for example, `LazyContent`) content can load in&#xA;the background and reveal only once its chunk has arrived. See&#xA;.                                                                                                                          |
-| content\*    | `React.ReactNode`                              | -       | Full content, shown after the swap. Pre-rendered on the server.                                                                                                                                                                                                                                                                                                        |
-| data         | `Record<string, unknown>`                      | -       | Arbitrary parent->fallback data exposed to the fallback subtree.                                                                                                                                                                                                                                                                                                       |
-| defer        | `boolean`                                      | -       | Hold the swap while real async work is in flight even though `ready`.                                                                                                                                                                                                                                                                                                  |
-| fallback     | `React.ReactNode`                              | -       | Loading placeholder; force-mounted once so its hoist hook runs.                                                                                                                                                                                                                                                                                                        |
-| gate         | `SettleGate`                                   | -       | Settle gate to register this swap with. When omitted, the ambient gate from&#xA;a surrounding coordinator (for example, the `useStream` controller, via&#xA;[`CoordinatedGateContext`](#coordinatedgatecontext)) is used instead. The page-global gate is&#xA;always registered on top of either, so a page-wide coordinated commit waits&#xA;for the swap regardless. |
-| holdGate     | `boolean`                                      | -       | Hold the settle gate open without re-showing the fallback (content stays&#xA;rendered). See .                                                                                                                                                                                                                                                                          |
-| preload      | `((hoisted: Record<string, unknown>) => void)` | -       | Speculative preload hook. See :&#xA;fired with the hoisted data so the consumer can start dynamic imports of&#xA;helpers in parallel with loading the full content.                                                                                                                                                                                                    |
-| ready\*      | `boolean`                                      | -       | Whether the content's data is ready to display.                                                                                                                                                                                                                                                                                                                        |
-| requireHoist | `boolean`                                      | -       | Hold the swap until the fallback hoists at least once.                                                                                                                                                                                                                                                                                                                 |
-| skipFallback | `boolean`                                      | -       | Skip the fallback entirely.                                                                                                                                                                                                                                                                                                                                            |
+| Prop         | Type                                           | Default | Description                                                                                                                                                                                                                                                                                                                                                                          |
+| :----------- | :--------------------------------------------- | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| awaitContent | `boolean`                                      | -       | Whether to hold the swap until the content reports it has loaded.&#xA;The content mounts behind the fallback, so code-split content, for example, `LazyContent`,&#xA;can load in the background and reveal only once its chunk has arrived.&#xA;See .                                                                                                                                |
+| content\*    | `React.ReactNode`                              | -       | The full content, shown after the swap. It's prerendered on the server.                                                                                                                                                                                                                                                                                                              |
+| data         | `Record<string, unknown>`                      | -       | The arbitrary data the parent passes to the fallback subtree.                                                                                                                                                                                                                                                                                                                        |
+| defer        | `boolean`                                      | -       | Whether to hold the swap while real async work is in flight, even when `ready`.                                                                                                                                                                                                                                                                                                      |
+| fallback     | `React.ReactNode`                              | -       | The loading placeholder. It's force-mounted once, so its hoist hook runs.                                                                                                                                                                                                                                                                                                            |
+| gate         | `SettleGate`                                   | -       | The settle gate to register this swap with.&#xA;When it's omitted, the ambient gate from a surrounding coordinator, for example, the&#xA;`useStream()` controller through [`CoordinatedGateContext`](#coordinatedgatecontext), is used instead.&#xA;The page-global gate is always registered on top of either, so a page-wide coordinated&#xA;commit waits for the swap regardless. |
+| holdGate     | `boolean`                                      | -       | Whether to hold the settle gate open without showing the fallback again, so the content&#xA;stays rendered.&#xA;See .                                                                                                                                                                                                                                                                |
+| preload      | `((hoisted: Record<string, unknown>) => void)` | -       | The speculative preload hook, called with the hoisted data.&#xA;It lets the consumer start dynamic imports of helpers in parallel with loading the full&#xA;content.&#xA;See .                                                                                                                                                                                                       |
+| ready\*      | `boolean`                                      | -       | Whether the content's data is ready to display.                                                                                                                                                                                                                                                                                                                                      |
+| requireHoist | `boolean`                                      | -       | Whether to hold the swap until the fallback hoists at least once.                                                                                                                                                                                                                                                                                                                    |
+| skipFallback | `boolean`                                      | -       | Whether to skip the fallback entirely.                                                                                                                                                                                                                                                                                                                                               |
 
 ### createCoordinatedLazy
 
-Build a self-loading [`CoordinatedLazy`](#coordinatedlazy) component. The returned component
-is **isomorphic**: per render it evaluates `buildChunkRenderInputs` and
-routes via `resolveChunkRender`, so one component covers build, server,
-and client loading, and server or client rendering:
+Returns a self-loading [`CoordinatedLazy`](#coordinatedlazy) component.
+The returned component is **isomorphic**: on each render, it evaluates
+`buildChunkRenderInputs` and routes through `resolveChunkRender()`.
+One component then covers build, server, and client loading, and server or client
+rendering:
 
-- **content** (preloaded/controlled) - renders `ChunkContent` directly, so
-  build-precomputed data lands in the server HTML. `ChunkContent` may be a
-  server OR client component here.
-- **server-loader / server-initial** - renders the server `ChunkServerLoader`
-  under a Suspense boundary (server `Loader`/`InitialLoader` or a server-side
-  `data`-mode load), so content loads and renders on the server and streams
-  in. Requires a server (RSC) render context; supports server-component content.
-- **client modes** (async/initial/null) - delegates to the `'use client'`
-  `CoordinatedLazyClient`, which loads on the client and swaps the
-  fallback to content. `ChunkContent` here must be a client component.
+- **content** (preloaded or controlled): renders `ChunkContent` directly, so
+  build-precomputed data lands in the server HTML.
+  `ChunkContent` can be a server or client component here.
+- **server-loader** and **server-initial**: render the server `ChunkServerLoader` under a
+  Suspense boundary, with the server `Loader` or `InitialLoader`, or a server-side
+  `data`-mode load.
+  The content loads and renders on the server and streams in.
+  It requires a server (RSC) render context, and supports server-component content.
+- **client modes** (async, initial, or null): delegate to the `'use client'`
+  `CoordinatedLazyClient`, which loads on the client and swaps the fallback to
+  content.
+  `ChunkContent` must be a client component here.
 
-The client-mode branch hands the (function-bearing) `config` to a `'use client'`
-component, so a client-loaded chunk must render inside a client subtree - call
-`createCoordinatedLazy` from a client module, or wrap it in a client provider
-(for example, `abstractCreateStream`'s `ClientProvider`). Server-loaded and
-preloaded/precomputed chunks have no such constraint - they render entirely on
-the server path.
+The client-mode branch hands the `config`, which holds functions, to a `'use client'`
+component, so a client-loaded chunk must render inside a client subtree.
+Call `createCoordinatedLazy()` from a client module, or wrap it in a client provider, for
+example, the `ClientProvider` of `abstractCreateStream()`.
+Server-loaded, preloaded, and precomputed chunks have no such constraint, because they
+render entirely on the server path.
 
-The user's generic props `T` flow through to both components; `data` (type
-`P`) is the loaded value (or the initial value while loading). Use it
-standalone for any deferred piece (a demo, a chart, a code frame); `useStream`
-renders a streamed list of them.
+Your generic props `T` flow through to both components.
+`data`, of type `P`, is the loaded value, or the initial value while loading.
+Use it on its own for any deferred piece, such as a demo, a chart, or a code frame.
+`useStream()` renders a streamed list of them.
 
 **Parameters:**
 
@@ -108,7 +110,7 @@ type ReturnValue = React.ComponentType<ChunkComponentProps<{}, P, O>>;
 
 ### IsInitial
 
-Decide whether the preloaded value is enough to render the initial state.
+A function that returns whether the preloaded value is enough to render the initial state.
 
 **Parameters:**
 
@@ -124,7 +126,7 @@ type ReturnValue = boolean;
 
 ### IsLoaded
 
-Decide whether the preloaded value is enough to render the full content.
+A function that returns whether the preloaded value is enough to render the full content.
 
 **Parameters:**
 
@@ -141,11 +143,12 @@ type ReturnValue = boolean;
 ### LazyComponentImport
 
 A dynamic import of a component, in the standard `() => import('./X')` shape.
-The imported module's `default` export is the component. The component may be
-authored as a server OR client component: on the client it is only ever
-rendered when the consumer routed to the client path, and a server-only
-component should resolve (via a conditional export) to a client stub that
-throws if rendered - so importing it is harmless, only execution is guarded.
+The imported module's `default` export is the component.
+You can author the component as a server or client component.
+On the client, it's rendered only when the consumer routed to the client path.
+A server-only component should resolve, through a conditional export, to a client stub that
+throws if rendered.
+Importing it is then harmless, and only execution is guarded.
 
 **Return Value:**
 
@@ -155,44 +158,47 @@ type ReturnValue = Promise<{ default: React.ComponentType<T> }>;
 
 ### LazyContent
 
-Lazily import a component and render it once its chunk has loaded, reporting
-readiness to the settle gate - so the page can coordinate the swap and a
+Lazily imports a component and renders it once its chunk has loaded.
+It reports readiness to the settle gate, so the page can coordinate the swap and a
 `StreamController` can reflect it in `loading`.
 
-The import runs in an effect (not `React.lazy` + Suspense) on purpose: the swap
-that reveals this content mounts/unmounts the subtree around a pending `import()`,
-and a Suspense boundary that comes and goes around a pending promise trips React's
-async-info-on-boundary tracking ("cleaning up async info that was not on the
-parent Suspense boundary"). Loading in an effect avoids a Suspense boundary
-entirely, and renders only the fallback during SSR (effects don't run there).
+The import runs in an effect, not with `React.lazy()` and Suspense, on purpose.
+The swap that reveals this content mounts and unmounts the subtree around a pending
+`import()`.
+A Suspense boundary that comes and goes around a pending promise trips React's
+async-info-on-boundary tracking ("cleaning up async info that was not on the parent
+Suspense boundary").
+Loading in an effect avoids a Suspense boundary entirely, and renders only the fallback
+during SSR, where effects don't run.
 
-The import factory is captured once (via lazy `useState`), so an inline
-`content={() => import('./X')}` doesn't restart the import every render. While
-the module loads, the explicit `fallback` (or, if none, the coordinating swap's
-fallback from [`CoordinatedContentContext`](#coordinatedcontentcontext)) is shown - so the same
-placeholder keeps covering the load, with no empty flash.
+The import factory is captured once, through a lazy `useState()`, so an inline
+`content={() => import('./X')}` doesn't restart the import on every render.
+While the module loads, the explicit `fallback` is shown, or, if there's none, the
+coordinating swap's fallback from [`CoordinatedContentContext`](#coordinatedcontentcontext).
+The same placeholder then keeps covering the load, with no empty flash.
 
 **LazyContent Props:**
 
-| Prop      | Type                      | Default | Description                                                                                                                                                                                                                                                                                   |
-| :-------- | :------------------------ | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| content\* | `LazyComponentImport<{}>` | -       | Dynamic import of the component to render.                                                                                                                                                                                                                                                    |
-| fallback  | `React.ReactNode`         | -       | Placeholder shown while the module loads. Defaults to `null`.                                                                                                                                                                                                                                 |
-| gate      | `SettleGate`              | -       | Additional settle gate to report readiness to once the component has loaded&#xA;and mounted (for example, a `useStream` controller gate). The page-global gate is&#xA;always registered too. Client path only - the server path streams via&#xA;Suspense and has no client gate to report to. |
-| props     | `{}`                      | -       | Props forwarded to the imported component.                                                                                                                                                                                                                                                    |
+| Prop      | Type                      | Default | Description                                                                                                                                                                                                                                                                                                                          |
+| :-------- | :------------------------ | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| content\* | `LazyComponentImport<{}>` | -       | The dynamic import of the component to render.                                                                                                                                                                                                                                                                                       |
+| fallback  | `React.ReactNode`         | -       | The placeholder shown while the module loads. By default, it's `null`.                                                                                                                                                                                                                                                               |
+| gate      | `SettleGate`              | -       | The additional settle gate to report readiness to, once the component has loaded and&#xA;mounted, for example, a `useStream()` controller gate.&#xA;The page-global gate is always registered too.&#xA;It applies to the client path only, because the server path streams through Suspense and&#xA;has no client gate to report to. |
+| props     | `{}`                      | -       | The props forwarded to the imported component.                                                                                                                                                                                                                                                                                       |
 
 ### LazyContentServer
 
-Server variant of [`LazyContent`](#lazycontent): an async server component that awaits
-the dynamic import and renders the component. Render it under a Suspense
-boundary so React streams the `fallback` until the import resolves, then
-streams the resolved component in. It is a plain async render function (no
-Node-only imports), so it bundles harmlessly with the client surface - it
-just never runs there.
+Awaits a dynamic import and renders the component, as the server variant of
+[`LazyContent`](#lazycontent).
+Render it under a Suspense boundary, so React streams the `fallback` until the import
+resolves, then streams the resolved component in.
+It's a plain async render function with no Node-only imports, so it bundles harmlessly
+with the client surface, where it never runs.
 
-Readiness is a client-side concern (the swap and gate live on the client), so
-there is no gate here - `fallback`/`gate` on the shared props are ignored by
-the server path (the parent Suspense owns the fallback).
+Readiness is a client-side concern, because the swap and gate live on the client, so
+there's no gate here.
+The server path ignores `fallback` and `gate` on the shared props, because the parent
+Suspense owns the fallback.
 
 **Parameters:**
 
@@ -208,28 +214,32 @@ type ReturnValue = Promise<ReactElement>;
 
 ### resolveChunkRender
 
-Pure render-decision for a chunk. Given already-evaluated inputs (so it is
-decoupled from the config shape and the `isLoaded`/`isInitial` predicate
-signatures), picks which branch to render.
+Returns which branch to render for a chunk, as a pure render decision.
+It takes already evaluated inputs, so it's decoupled from the config shape and the
+signatures of the `isLoaded` and `isInitial` predicates.
 
 The key distinction is between _having_ a paint and _fetching_ one:
 
-- `isLoaded` -> the full content is in hand -> render it (not loading).
-- `isInitial` -> the **initial paint is already in hand** (but not the full
-  content). The initial is the fallback, so we never fetch another one; we
-  load the full content behind it (a server loader: `Loader` or a data
-  `source.load`), or, when there is none, render the content directly and let
-  it own the client swap (`content-initial`).
-- otherwise (no paint in hand at all) -> render a quick initial first on the
-  server (server `InitialLoader` or data `source.initial`), else load the full
-  on the server, else let the client attempt it (loading via a `ChunkProvider`).
+- `isLoaded`: the full content is in hand, so it renders it, not loading.
+- `isInitial`: the **initial paint is already in hand**, but not the full content.
+  The initial is the fallback, so another one is never fetched.
+  The full content loads behind it, through a server loader: `Loader` or a data
+  `source.load`.
+  When there's none, the content renders directly and owns the client swap
+  (`content-initial`).
+- otherwise, with no paint in hand at all: it renders a quick initial first on the server,
+  through the server `InitialLoader` or a data `source.initial`.
+  Failing that, it loads the full content on the server.
+  Failing that, it lets the client attempt it, loading through a `ChunkProvider`.
 
-The loader functions on the config (`source`/`Loader`/`InitialLoader`) all run
-on the SERVER (`buildChunkRenderInputs` folds a `data`-mode `source` into the
-server flags), so a source never produces a client mode; `attempt-initial-client`
-is reached only when no server provider applies, and it loads from a
-`ChunkProvider` source on the client. `isLoaded` wins over everything; a quick
-initial wins over the full load so the user sees something fast.
+The loader functions on the config (`source`, `Loader`, and `InitialLoader`) all run on the
+_server_, because `buildChunkRenderInputs()` folds a `data`-mode `source` into the server
+flags.
+A source then never produces a client mode.
+`attempt-initial-client` is reached only when no server provider applies, and it loads from
+a `ChunkProvider` source on the client.
+`isLoaded` wins over everything, and a quick initial wins over the full load, so your users
+see something fast.
 
 **Parameters:**
 
@@ -245,17 +255,18 @@ type ReturnValue = ChunkRenderDecision;
 
 ### useChunk
 
-Load a single chunk's data on the client (props-context-layering: when the
-data already arrived via `preloaded`, no fetch happens). Handles the
-`controlled`/`preloaded` short-circuit and a quick `initial` value shown while
-the full `data`-mode `load` resolves.
+Loads a single chunk's data on the client.
+When the data already arrived through `preloaded`, no fetch happens
+(props-context-layering).
+It handles the `controlled` and `preloaded` short-circuit, and a quick `initial` value shown
+while the full `data`-mode `load` resolves.
 
-Returns a `refresh()` that re-runs the loader with stale-while-revalidate, and
-(opt-in via `config.revalidateOnIdle`) schedules one such refresh on the first
-idle period after the chunk has loaded.
+It returns a `refresh()` that reruns the loader with stale-while-revalidate.
+With `config.revalidateOnIdle`, it also schedules one such refresh on the first idle period
+after the chunk has loaded.
 
-Used by the component [`createCoordinatedLazy`](#createcoordinatedlazy) produces; consumers can
-also call it directly for a custom chunk renderer.
+The component that [`createCoordinatedLazy`](#createcoordinatedlazy) produces uses it.
+You can also call it directly for a custom chunk renderer.
 
 **useChunk Parameters:**
 
@@ -272,10 +283,10 @@ type ReturnValue = UseChunkResult<P>;
 
 ### useCoordinatedContent
 
-Read the data the fallback hoisted, from inside the full content. Lets the
-content use what the fallback fetched (for example, a decompression dictionary)
-without the consumer threading it through props. Returns an empty map when
-rendered outside a `CoordinatedLazy`.
+Returns the data the fallback hoisted, from inside the full content.
+It lets the content use what the fallback fetched, for example, a decompression
+dictionary, without threading it through props.
+It returns an empty map when rendered outside a `CoordinatedLazy`.
 
 **useCoordinatedContent Return Value:**
 
@@ -285,14 +296,15 @@ type ReturnValue = Record<string, unknown>;
 
 ### useCoordinatedFallback
 
-Called by a fallback (loading) component to optionally hoist data the full
-content will need and to signal that it mounted. Returns the parent->fallback
-`data` and whether this fallback's `CoordinatedLazy` is nested inside an
-outer, still-loading one. Generalizes `useCodeFallback`.
+Returns the `data` the parent passes to a fallback, and whether this fallback's
+`CoordinatedLazy` is nested inside an outer one that's still loading.
+Call it from a fallback (loading) component to signal that it mounted, and optionally to
+hoist data the full content needs.
+It generalizes `useCodeFallback()`.
 
-Pass a memoized `hoistData` map; each entry is hoisted up to the swap, where
-it is folded into the consumer's `ready` decision and handed down to the full
-content via `useCoordinatedContent`.
+Pass a memoized `hoistData` map.
+Each entry is hoisted up to the swap, where it's folded into the consumer's `ready`
+decision and handed down to the full content through `useCoordinatedContent()`.
 
 **useCoordinatedFallback Parameters:**
 
@@ -308,7 +320,7 @@ type ReturnValue = UseCoordinatedFallbackResult;
 
 ### useCoordinatedGate
 
-Read the ambient settle gate, or `null` when there is no surrounding coordinator.
+Returns the ambient settle gate, or `null` when there's no surrounding coordinator.
 
 **useCoordinatedGate Return Value:**
 
@@ -318,11 +330,13 @@ type ReturnValue = SettleGate | null;
 
 ### useCoordinatedSwap
 
-The generalized fallback<->content swap state machine extracted from
-`CodeHighlighterClient`. Decides whether to show the fallback or the content,
-owns the force-mount-once behavior, collects data hoisted up from the
-fallback, suppresses nested-fallback flicker, and registers with a settle
-gate so the page can coordinate when every initial swap has landed.
+Runs the generalized fallback-to-content swap state machine, extracted from
+`CodeHighlighterClient`.
+It decides whether to show the fallback or the content, and owns the force-mount-once
+behavior.
+It collects data hoisted up from the fallback, and suppresses nested-fallback flicker.
+It registers with a settle gate, so the page can coordinate when every initial swap has
+landed.
 
 `showFallback` is the generalization of `isFallbackRendered`:
 
@@ -348,62 +362,65 @@ type ReturnValue = UseCoordinatedSwapResult;
 
 ### ChunkComponentProps
 
-Props accepted by the component returned from [`createCoordinatedLazy`](#createcoordinatedlazy).
+The props of the component that [`createCoordinatedLazy`](#createcoordinatedlazy) returns.
 
 ```typescript
 type ChunkComponentProps<T extends {} = {}, P = unknown, O = unknown> = {
-  /** Build-time/precomputed value for this chunk. */
+  /** The build-time, precomputed value of this chunk. */
   preloaded?: P;
-  /** Authoritative/controlled value: render content directly, never the loaders. */
+  /** Whether the value is authoritative, or controlled. The content then renders directly, never the loaders. */
   controlled?: boolean;
   /**
-   * Force client-side rendering: ignore the server `Loader`/`InitialLoader` for
-   * this render so the decision routes to a content/client branch instead. Lets
-   * a consumer that *configures* server loaders statically opt out of them
-   * per-render (e.g. when no server loading functions are available, or the
-   * caller explicitly wants the client to drive). Has no effect once
-   * `isLoaded`/`controlled` already render the content.
+   * Whether to force client-side rendering.
+   * The server `Loader` and `InitialLoader` are ignored for this render, so the decision
+   * routes to a content or client branch instead.
+   * It lets a consumer that *configures* server loaders statically opt out of them per render,
+   * for example, when no server loading functions are available, or the caller wants the
+   * client to drive.
+   * It has no effect once `isLoaded` or `controlled` already render the content.
    */
   forceClient?: boolean;
   /**
-   * Per-render override for the `isInitial` decision input (whether the initial
-   * paint is already in hand). Mirrors how `controlled` overrides `isLoaded`:
-   * lets a consumer whose initial-readiness depends on per-render context it
-   * cannot express as a pure `config.isInitial(preloaded)` predicate compute it
-   * in its own router and pass the result. Takes precedence over
-   * `config.isInitial`.
+   * The per-render override of the `isInitial` decision input, that is, whether the initial
+   * paint is already in hand.
+   * It mirrors how `controlled` overrides `isLoaded`.
+   * Use it when the initial readiness depends on per-render context that a pure
+   * `config.isInitial(preloaded)` predicate can't express: compute it in your own router and
+   * pass the result.
+   * It takes precedence over `config.isInitial`.
    */
   isInitial?: boolean;
   /**
-   * For the server render modes (`server-loader`/`server-initial`), block the
-   * server render on the loader instead of streaming a fallback: render the
-   * server loader *without* a Suspense boundary, so its content lands in the
-   * initial HTML (e.g. for no-JS / crawler SSR). When unset (the default) the
-   * loader streams under Suspense, showing `ChunkLoading` until it resolves.
+   * Whether to block the server render on the loader instead of streaming a fallback, in the
+   * server render modes (`server-loader` and `server-initial`).
+   * The server loader then renders *without* a Suspense boundary, so its content lands in the
+   * initial HTML, for example, for no-JS or crawler SSR.
+   * By default, the loader streams under Suspense, showing `ChunkLoading` until it resolves.
    */
   awaitServerLoad?: boolean;
   /**
-   * Skip the initial-loader stage: ignore the `InitialLoader` / source-`initial`
-   * for this render so a not-yet-loaded chunk loads the full content directly
-   * rather than fetching a quick initial first. For consumers that have no
-   * loading UI to show an initial paint into (so a 2-stage initial->full load
-   * would be wasted).
+   * Whether to skip the initial-loader stage.
+   * The `InitialLoader` and the source's `initial` are ignored for this render, so a chunk
+   * that hasn't loaded yet loads the full content directly, rather than fetching a quick
+   * initial first.
+   * Use it when you have no loading UI to show an initial paint in, so a two-stage load would
+   * be wasted.
    */
   skipInitialLoad?: boolean;
-  /** Per-render loader options (merged over the config's `loaderOptions`). */
+  /** The per-render loader options, merged over the config's `loaderOptions`. */
   loaderOptions?: O;
-  /** User generic props forwarded to `ChunkContent` / `ChunkLoading`. */
+  /** Your generic props, forwarded to `ChunkContent` and `ChunkLoading`. */
   userProps?: T;
-  /** Settle gate to register with (defaults to the surrounding controller / page). */
+  /** The settle gate to register with. By default, it's the surrounding controller's or the page's. */
   gate?: SettleGate;
 };
 ```
 
 ### ChunkContentProps
 
-Props the full chunk content receives. Mirrors `ContentProps<T>`: the user's
-generic props `T` are merged in, plus the resolved `data` (of type `P`) and a
-`loading` flag (`false` once the full data is in).
+The props the full chunk content receives.
+It mirrors `ContentProps<T>`: your generic props `T` are merged in, plus the resolved `data`
+of type `P` and a `loading` flag, which is `false` once the full data is in.
 
 ```typescript
 type ChunkContentProps<T extends {} = {}, P = unknown> = {
@@ -416,9 +433,9 @@ type ChunkContentProps<T extends {} = {}, P = unknown> = {
 
 ### ChunkLoadingProps
 
-Props the loading placeholder receives. Mirrors `ContentLoadingProps<T>`:
-`loading` is always `true`, and `data` carries whatever initial/preloaded
-value is available (of type `P`).
+The props the loading placeholder receives.
+It mirrors `ContentLoadingProps<T>`: `loading` is always `true`, and `data` carries
+whatever initial or preloaded value of type `P` is available.
 
 ```typescript
 type ChunkLoadingProps<T extends {} = {}, P = unknown> = { data?: P; loading: true } & T;
@@ -426,7 +443,7 @@ type ChunkLoadingProps<T extends {} = {}, P = unknown> = { data?: P; loading: tr
 
 ### ChunkRenderDecision
 
-Result of `resolveChunkRender`.
+The result of `resolveChunkRender()`.
 
 ```typescript
 type ChunkRenderDecision = { mode: ChunkRenderMode; loading: boolean };
@@ -434,17 +451,17 @@ type ChunkRenderDecision = { mode: ChunkRenderMode; loading: boolean };
 
 ### ChunkRenderInputs
 
-Already-evaluated inputs to `resolveChunkRender` (decoupled from config shape).
+The already evaluated inputs of `resolveChunkRender()`, decoupled from the config shape.
 
 ```typescript
 type ChunkRenderInputs = {
-  /** Evaluated `isLoaded(preloaded)` (or the controlled override). */
+  /** The evaluated `isLoaded(preloaded)`, or the controlled override. */
   isLoaded: boolean;
-  /** Evaluated `isInitial(preloaded)`. */
+  /** The evaluated `isInitial(preloaded)`. */
   isInitial: boolean;
-  /** A server initial is configured: an `InitialLoader`, or a `data`-mode `source.initial`. */
+  /** Whether a server initial is configured: an `InitialLoader`, or a `data`-mode `source.initial`. */
   hasServerInitial: boolean;
-  /** A server full loader is configured: a `Loader`, or a `data`-mode `source.load`. */
+  /** Whether a server full loader is configured: a `Loader`, or a `data`-mode `source.load`. */
   hasServerLoader: boolean;
 };
 ```
@@ -460,7 +477,7 @@ type ChunkRenderMode =
 
 ### ChunkSwapConfig
 
-Swap timing forwarded to the underlying `CoordinatedLazy`.
+The swap timing forwarded to the underlying `CoordinatedLazy`.
 
 ```typescript
 type ChunkSwapConfig = { defer?: boolean; requireHoist?: boolean; channelKey?: string | null };
@@ -468,9 +485,9 @@ type ChunkSwapConfig = { defer?: boolean; requireHoist?: boolean; channelKey?: s
 
 ### CoordinatedContentContext
 
-Carries the data the fallback hoisted down into the full content. A
-`CoordinatedLazy` provides it around `content` after the swap; content reads
-it via [`useCoordinatedContent`](#usecoordinatedcontent).
+Carries the data the fallback hoisted down into the full content.
+A `CoordinatedLazy` provides it around `content` after the swap, and the content reads it
+through [`useCoordinatedContent`](#usecoordinatedcontent).
 
 ```typescript
 type CoordinatedContentContext = React.Context<CoordinatedContentContextValue>;
@@ -478,24 +495,25 @@ type CoordinatedContentContext = React.Context<CoordinatedContentContextValue>;
 
 ### CoordinatedContentContextValue
 
-The data the fallback hoisted, handed down to the full content so it can use
-what the fallback fetched (for example, a DEFLATE dictionary). Read via
-[`useCoordinatedContent`](#usecoordinatedcontent).
+The data the fallback hoisted, handed down to the full content so it can use what the
+fallback fetched, for example, a DEFLATE dictionary.
+Read it with [`useCoordinatedContent`](#usecoordinatedcontent).
 
 ```typescript
 type CoordinatedContentContextValue = {
   hoisted: Record<string, unknown>;
   /**
-   * The content calls this once it has loaded (its dynamic import resolved), so
-   * the swap can register readiness with the settle gate. Used by `LazyContent`.
+   * Reports that the content has loaded, that is, its dynamic import resolved.
+   * The swap can then register readiness with the settle gate.
+   * `LazyContent` uses it.
    */
   reportReady?: () => void;
   /**
-   * The loading fallback to show *while a dynamically-imported content loads*.
-   * After the swap reveals the content, a `LazyContent` shows this as its own
-   * Suspense fallback during the `import()` - so the same placeholder the swap
-   * showed keeps covering the load, with no empty flash. Generalizes "hand the
-   * `ContentLoading` to the lazy content".
+   * The loading fallback to show *while dynamically imported content loads*.
+   * After the swap reveals the content, a `LazyContent` shows it as its own Suspense fallback
+   * during the `import()`.
+   * The same placeholder the swap showed keeps covering the load, with no empty flash.
+   * It generalizes handing the `ContentLoading` to the lazy content.
    */
   fallback?: React.ReactNode;
 };
@@ -503,12 +521,13 @@ type CoordinatedContentContextValue = {
 
 ### CoordinatedFallbackContext
 
-Provided by a `CoordinatedLazy` to its fallback subtree while the fallback is
-shown. Carries the upward hoist channel and the nested-suppression flag.
+Carries the upward hoist channel and the nested-suppression flag.
+A `CoordinatedLazy` provides it to its fallback subtree while the fallback is shown.
 
-`undefined` outside a fallback subtree: a fallback reads it via
-`useCoordinatedFallback`, and a nested `CoordinatedLazy` detects its presence
-to know it is rendered inside an outer instance's still-loading fallback.
+Its value is `undefined` outside a fallback subtree.
+A fallback reads it through `useCoordinatedFallback()`.
+A nested `CoordinatedLazy` detects its presence to know that it's rendered inside an outer
+instance's fallback that's still loading.
 
 ```typescript
 type CoordinatedFallbackContext = React.Context<CoordinatedFallbackContextValue | undefined>;
@@ -516,47 +535,52 @@ type CoordinatedFallbackContext = React.Context<CoordinatedFallbackContextValue 
 
 ### CoordinatedFallbackContextValue
 
-Provided by a [`CoordinatedLazy`](#coordinatedlazy) to its fallback subtree while the
-fallback is shown. Carries the upward hoist channel and the
-nested-suppression flag. Generalizes `CodeHighlighterFallbackContext`
+The value a [`CoordinatedLazy`](#coordinatedlazy) provides to its fallback subtree while the fallback is
+shown.
+It carries the upward hoist channel and the nested-suppression flag.
+It generalizes `CodeHighlighterFallbackContext`
 (`{ extraVariants, setFallbackHasts, onHookCalled }`).
 
 ```typescript
 type CoordinatedFallbackContextValue = {
   /**
-   * Hoist a keyed value up to the swap so it can be folded into the consumer's
-   * `ready` decision and handed down to the full content via
-   * [`CoordinatedContentContextValue`](#coordinatedcontentcontextvalue). Generalizes `setFallbackHasts`.
+   * Hoists a keyed value up to the swap.
+   * The value can then be folded into the consumer's `ready` decision and handed down to the
+   * full content through [`CoordinatedContentContextValue`](#coordinatedcontentcontextvalue).
+   * It generalizes `setFallbackHasts`.
    */
   hoist?: (key: string, value: unknown) => void;
   /**
-   * Signal that the fallback's hoist hook ran. The generic swap force-mounts
-   * the fallback on its own, so this is optional - consumers (e.g.
-   * `CodeHighlighter`) use it to validate that the loading component wired its
-   * hoist hook. Generalizes `onHookCalled`.
+   * Signals that the fallback's hoist hook ran.
+   * The generic swap force-mounts the fallback on its own, so it's optional.
+   * Consumers, for example, `CodeHighlighter`, use it to validate that the loading component
+   * wired its hoist hook.
+   * It generalizes `onHookCalled`.
    */
   onReady?: () => void;
   /**
-   * `true` when this instance is nested inside an outer `CoordinatedLazy` still
-   * showing its own fallback. The inner stays in fallback while set, collapsing
-   * a "fallback -> content -> fallback -> content" flicker into one transition.
-   * Generalizes `isNestedInsideOuterFallback`.
+   * Whether this instance is nested inside an outer `CoordinatedLazy` that still shows its own
+   * fallback.
+   * While it's set, the inner instance stays in fallback, collapsing a
+   * fallback–content–fallback–content flicker into one transition.
+   * It generalizes `isNestedInsideOuterFallback`.
    */
   isNested?: boolean;
-  /** Arbitrary parent->fallback data (generalizes `extraVariants`). */
+  /** The arbitrary data the parent passes to the fallback. It generalizes `extraVariants`. */
   data?: Record<string, unknown>;
 };
 ```
 
 ### CoordinatedGateContext
 
-The ambient settle gate that a [`CoordinatedLazy`](#coordinatedlazy) swap registers with
-when it isn't given an explicit `gate` prop. A coordinator (for example, the
-`useStream` controller) provides its gate here so every swap rendered beneath
-it reports into the same gate - that is how a group's `loading` reflects each
-piece's swap without threading a `gate` prop through every one. `null` outside
-any coordinator, in which case the swap registers only with the page-global
-gate.
+Provides the ambient settle gate that a [`CoordinatedLazy`](#coordinatedlazy) swap registers with when it
+has no explicit `gate` prop.
+A coordinator, for example, the `useStream()` controller, provides its gate here, so every
+swap rendered beneath it reports into the same gate.
+That's how a group's `loading` reflects each piece's swap without threading a `gate` prop
+through every one.
+Its value is `null` outside any coordinator, and the swap then registers only with the
+page-global gate.
 
 ```typescript
 type CoordinatedGateContext = React.Context<SettleGate | null>;
@@ -564,48 +588,50 @@ type CoordinatedGateContext = React.Context<SettleGate | null>;
 
 ### CoordinatedLazyProps
 
-Props for [`CoordinatedLazy`](#coordinatedlazy).
+The props of [`CoordinatedLazy`](#coordinatedlazy).
 
 ```typescript
 type CoordinatedLazyProps = {
-  /** Full content, shown after the swap. Pre-rendered on the server. */
+  /** The full content, shown after the swap. It's prerendered on the server. */
   content: React.ReactNode;
-  /** Loading placeholder; force-mounted once so its hoist hook runs. */
+  /** The loading placeholder. It's force-mounted once, so its hoist hook runs. */
   fallback?: React.ReactNode;
   /** Whether the content's data is ready to display. */
   ready: boolean;
-  /** Hold the swap while real async work is in flight even though `ready`. */
+  /** Whether to hold the swap while real async work is in flight, even when `ready`. */
   defer?: boolean;
   /**
-   * Hold the settle gate open without re-showing the fallback (content stays
-   * rendered). See .
+   * Whether to hold the settle gate open without showing the fallback again, so the content
+   * stays rendered.
+   * See .
    */
   holdGate?: boolean;
-  /** Skip the fallback entirely. */
+  /** Whether to skip the fallback entirely. */
   skipFallback?: boolean;
-  /** Hold the swap until the fallback hoists at least once. */
+  /** Whether to hold the swap until the fallback hoists at least once. */
   requireHoist?: boolean;
   /**
-   * Hold the swap until the content reports it has loaded, mounting the content
-   * behind the fallback so a code-split (for example, `LazyContent`) content can load in
-   * the background and reveal only once its chunk has arrived. See
-   * .
+   * Whether to hold the swap until the content reports it has loaded.
+   * The content mounts behind the fallback, so code-split content, for example, `LazyContent`,
+   * can load in the background and reveal only once its chunk has arrived.
+   * See .
    */
   awaitContent?: boolean;
   /**
-   * Settle gate to register this swap with. When omitted, the ambient gate from
-   * a surrounding coordinator (for example, the `useStream` controller, via
-   * [`CoordinatedGateContext`](#coordinatedgatecontext)) is used instead. The page-global gate is
-   * always registered on top of either, so a page-wide coordinated commit waits
-   * for the swap regardless.
+   * The settle gate to register this swap with.
+   * When it's omitted, the ambient gate from a surrounding coordinator, for example, the
+   * `useStream()` controller through [`CoordinatedGateContext`](#coordinatedgatecontext), is used instead.
+   * The page-global gate is always registered on top of either, so a page-wide coordinated
+   * commit waits for the swap regardless.
    */
   gate?: SettleGate;
-  /** Arbitrary parent->fallback data exposed to the fallback subtree. */
+  /** The arbitrary data the parent passes to the fallback subtree. */
   data?: Record<string, unknown>;
   /**
-   * Speculative preload hook. See :
-   * fired with the hoisted data so the consumer can start dynamic imports of
-   * helpers in parallel with loading the full content.
+   * The speculative preload hook, called with the hoisted data.
+   * It lets the consumer start dynamic imports of helpers in parallel with loading the full
+   * content.
+   * See .
    */
   preload?: (hoisted: Record<string, unknown>) => void;
 };
@@ -613,55 +639,59 @@ type CoordinatedLazyProps = {
 
 ### CreateChunkConfig
 
-Configuration for [`createCoordinatedLazy`](#createcoordinatedlazy).
+The configuration of [`createCoordinatedLazy`](#createcoordinatedlazy).
 
 ```typescript
 type CreateChunkConfig<T extends {} = {}, P = unknown, O = unknown> = {
   /** The full content component. */
   ChunkContent: React.ComponentType<ChunkContentProps<T, P>>;
-  /** The loading placeholder. Defaults to a component that renders `null`. */
+  /** The loading placeholder. By default, it's a component that renders `null`. */
   ChunkLoading?: React.ComponentType<ChunkLoadingProps<T, P>>;
-  /** Whether the preloaded value suffices for the full content. */
+  /** Returns whether the preloaded value suffices for the full content. */
   isLoaded?: IsLoaded<P>;
-  /** Whether the preloaded value suffices for the initial state. */
+  /** Returns whether the preloaded value suffices for the initial state. */
   isInitial?: IsInitial<P>;
   /**
-   * Data source (discriminated by `mode`). Its loader functions run **on the
-   * server only** - a `data`-mode source is executed by `ChunkServerLoader`
-   * (`source.load` for the full content, `source.initial` for a quick streamed
-   * paint) and never serialized into a Client Component. To load on the *client*,
-   * supply the source through a `ChunkProvider` (which lazily imports it)
-   * rather than this field. (Calling `useChunk` directly inside your own client
-   * component with a `source` is still fine - no server/client boundary is
-   * crossed there.)
+   * The data source, discriminated by `mode`.
+   * Its loader functions run **on the server only**.
+   * `ChunkServerLoader` executes a `data`-mode source, with `source.load` for the full content
+   * and `source.initial` for a quick streamed paint, and never serializes it into a Client
+   * Component.
+   * To load on the *client*, supply the source through a `ChunkProvider`, which lazily
+   * imports it, rather than this field.
+   * Calling `useChunk()` with a `source` directly inside your own client component is still
+   * fine, because no server-client boundary is crossed there.
    */
   source?: StreamSource<P, O>;
   /**
-   * Server component rendered (under Suspense) to produce the full content.
-   * Always dynamically imported, and only imported when the render decision
-   * routes to it - so it never reaches the client bundle.
+   * The server component rendered, under Suspense, to produce the full content.
+   * It's always dynamically imported, and only when the render decision routes to it, so it
+   * never reaches the client bundle.
    */
   Loader?: LazyComponentImport<ChunkContentProps<T, P>>;
-  /** Server component rendered (under Suspense) to produce the initial state. */
+  /** The server component rendered, under Suspense, to produce the initial state. */
   InitialLoader?: LazyComponentImport<ChunkContentProps<T, P>>;
-  /** Swap timing forwarded to `CoordinatedLazy`. */
+  /** The swap timing forwarded to `CoordinatedLazy`. */
   swap?: ChunkSwapConfig;
-  /** Default options passed to the source loaders. */
+  /** The default options passed to the source loaders. */
   loaderOptions?: O;
   /**
-   * The `ChunkContent` component performs its own client-side loading and
-   * fallback->content swap. When set, the client-driven render modes render
-   * `ChunkContent` directly (with `loading: true`) instead of wrapping it in the
-   * framework's [`useChunk`](#usechunk)+swap (`CoordinatedLazyClient`) - so a
-   * self-managing content (e.g. one already built on `useCoordinatedSwap`) is not
-   * double-swapped. Server and content/`content-initial` modes are unaffected.
+   * Whether the `ChunkContent` component performs its own client-side loading and
+   * fallback-to-content swap.
+   * When it's set, the client-driven render modes render `ChunkContent` directly, with
+   * `loading: true`, instead of wrapping it in the framework's [`useChunk`](#usechunk) and swap
+   * (`CoordinatedLazyClient`).
+   * Self-managing content, for example, content already built on `useCoordinatedSwap()`, then
+   * isn't swapped twice.
+   * The server, `content`, and `content-initial` modes are unaffected.
    */
   contentManagesSwap?: boolean;
   /**
-   * Opt into stale-while-revalidate: once the chunk has loaded, automatically
-   * re-run the loader once on the first idle period (via `requestIdleCallback`)
-   * to refresh potentially-stale data in the background. Client-only. The chunk
-   * keeps showing its current data while the refresh is in flight.
+   * Whether to opt into stale-while-revalidate.
+   * Once the chunk has loaded, the loader reruns once on the first idle period, through
+   * `requestIdleCallback()`, to refresh potentially stale data in the background.
+   * It's client-only.
+   * The chunk keeps showing its current data while the refresh is in flight.
    */
   revalidateOnIdle?: boolean;
 };
@@ -669,21 +699,22 @@ type CreateChunkConfig<T extends {} = {}, P = unknown, O = unknown> = {
 
 ### LazyContentProps
 
-Props for `LazyContent` / `LazyContentServer`.
+The props of `LazyContent` and `LazyContentServer`.
 
 ```typescript
 type LazyContentProps<T extends {} = {}> = {
-  /** Dynamic import of the component to render. */
+  /** The dynamic import of the component to render. */
   content: LazyComponentImport<T>;
-  /** Props forwarded to the imported component. */
+  /** The props forwarded to the imported component. */
   props?: T;
-  /** Placeholder shown while the module loads. Defaults to `null`. */
+  /** The placeholder shown while the module loads. By default, it's `null`. */
   fallback?: React.ReactNode;
   /**
-   * Additional settle gate to report readiness to once the component has loaded
-   * and mounted (for example, a `useStream` controller gate). The page-global gate is
-   * always registered too. Client path only - the server path streams via
-   * Suspense and has no client gate to report to.
+   * The additional settle gate to report readiness to, once the component has loaded and
+   * mounted, for example, a `useStream()` controller gate.
+   * The page-global gate is always registered too.
+   * It applies to the client path only, because the server path streams through Suspense and
+   * has no client gate to report to.
    */
   gate?: SettleGate;
 };
@@ -691,17 +722,15 @@ type LazyContentProps<T extends {} = {}> = {
 
 ### StreamSource
 
-Where a chunk's data comes from - a **discriminated union** on `mode`, so
-each strategy is strongly typed with no overloads or runtime return-type
-sniffing:
+Where a chunk's data comes from.
+It's a **discriminated union** on `mode`, so each strategy is strongly typed, with no
+overloads or runtime return-type sniffing:
 
-- `'data'` - load the chunk's data directly (optionally with a quick
-  `initial` value first).
-- `'urls'` - split into per-chunk URLs (`loadUrls`), then load each URL's
-  data (`loadChunk`); supports an initial pass.
-- `'stream'` - push chunks into the passed array over time and `yield` after
-  each, for progressive reveal (the generator's return is the last-chunk
-  signal).
+- `'data'`: loads the chunk's data directly, optionally with a quick `initial` value first.
+- `'urls'`: splits into per-chunk URLs (`loadUrls`), then loads each URL's data
+  (`loadChunk`). It supports an initial pass.
+- `'stream'`: pushes chunks into the passed array over time and calls `yield` after each,
+  for progressive reveal. The generator's return is the last-chunk signal.
 
 ```typescript
 type StreamSource<P = unknown, O = unknown> =
@@ -725,9 +754,10 @@ type StreamSource<P = unknown, O = unknown> =
 
 ### StreamUrlsResult
 
-Result of a `urls`-mode loader: the chunk URLs to load individually, rather
-than the data itself. `lastChunk` marks the final URL for last-chunk
-completion when the total isn't known up front.
+The result of a `urls`-mode loader: the chunk URLs to load individually, rather than the
+data itself.
+`lastChunk` marks the final URL, for last-chunk completion when the total isn't known up
+front.
 
 ```typescript
 type StreamUrlsResult = { chunks: URL[]; lastChunk?: boolean };
@@ -735,20 +765,21 @@ type StreamUrlsResult = { chunks: URL[]; lastChunk?: boolean };
 
 ### UseChunkResult
 
-Result of [`useChunk`](#usechunk).
+The result of [`useChunk`](#usechunk).
 
 ```typescript
 type UseChunkResult<P> = {
-  /** The chunk's data: the loaded value, or the initial/preloaded value while loading. */
+  /** The chunk's data: the loaded value, or the initial or preloaded value while loading. */
   data: P | undefined;
-  /** `true` until the full data has loaded. */
+  /** Whether the full data is still loading. */
   loading: boolean;
-  /** `true` while a background refresh is in flight; the current `data` stays visible. */
+  /** Whether a background refresh is in flight. The current `data` stays visible meanwhile. */
   revalidating: boolean;
   /**
-   * Re-run the `data`-mode loader and swap in fresh data, keeping the current
-   * data visible meanwhile (stale-while-revalidate). Aborts any prior in-flight
-   * refresh. A no-op for non-`data` sources or when no source resolves.
+   * Reruns the `data`-mode loader and swaps in fresh data, keeping the current data visible
+   * meanwhile (stale-while-revalidate).
+   * It aborts any earlier refresh still in flight.
+   * It does nothing for sources other than `data`, or when no source resolves.
    */
   refresh: () => Promise<void>;
 };
@@ -756,66 +787,70 @@ type UseChunkResult<P> = {
 
 ### UseCoordinatedFallbackResult
 
-Result of [`useCoordinatedFallback`](#usecoordinatedfallback).
+The result of [`useCoordinatedFallback`](#usecoordinatedfallback).
 
 ```typescript
 type UseCoordinatedFallbackResult = {
-  /** Parent->fallback data provided via . */
+  /** The data the parent passes to the fallback, through . */
   data?: Record<string, unknown>;
-  /** Whether this fallback's `CoordinatedLazy` is nested inside an outer, still-loading one. */
+  /** Whether this fallback's `CoordinatedLazy` is nested inside an outer one that's still loading. */
   isNested: boolean;
 };
 ```
 
 ### UseCoordinatedSwapOptions
 
-Options for [`useCoordinatedSwap`](#usecoordinatedswap).
+The options of [`useCoordinatedSwap`](#usecoordinatedswap).
 
 ```typescript
 type UseCoordinatedSwapOptions = {
   /** Whether the content's data is ready to display. */
   ready: boolean;
-  /** Hold the swap while real async work is still in flight even though `ready`. */
+  /** Whether to hold the swap while real async work is still in flight, even when `ready`. */
   defer?: boolean;
   /**
-   * Hold the settle gate open WITHOUT re-showing the fallback - the content stays
-   * rendered while the page-wide coordination waits. Unlike `defer` (which holds
-   * the rendered fallback), this only affects gate registration, for content that
-   * has swapped in but is still finishing deferred work it gates internally (e.g.
-   * the code highlighter rendering plain text, then highlighting in place).
+   * Whether to hold the settle gate open *without* showing the fallback again.
+   * The content stays rendered while the page-wide coordination waits.
+   * Unlike `defer`, which holds the rendered fallback, it only affects gate registration.
+   * Use it for content that has swapped in but is still finishing deferred work it gates
+   * internally, for example, the code highlighter rendering plain text, then highlighting in
+   * place.
    */
   holdGate?: boolean;
   /** Whether a fallback element exists to show. */
   hasFallback: boolean;
-  /** Skip the fallback entirely. */
+  /** Whether to skip the fallback entirely. */
   skipFallback?: boolean;
-  /** Additionally hold the swap until the fallback hoists at least once. */
+  /** Whether to also hold the swap until the fallback hoists at least once. */
   requireHoist?: boolean;
   /**
-   * Hold the swap until the content reports it has loaded. The consumer mounts
-   * the content (e.g. a `LazyContent`) while the fallback is shown so it can
-   * load in the background, returning `null` until ready and then calling the
-   * content context's `reportReady` - so a code-split content component loads
-   * behind the placeholder and reveals only once its chunk has arrived.
+   * Whether to hold the swap until the content reports it has loaded.
+   * The consumer mounts the content, for example, a `LazyContent`, while the fallback is
+   * shown, so it can load in the background.
+   * The content returns `null` until it's ready, then calls the content context's
+   * `reportReady`.
+   * A code-split content component then loads behind the placeholder, and reveals only once
+   * its chunk has arrived.
    */
   awaitContent?: boolean;
   /**
-   * Settle gate to register this swap with. When omitted, the ambient gate from
-   * a surrounding coordinator (for example, the `useStream` controller, via
-   * [`CoordinatedGateContext`](#coordinatedgatecontext)) is used instead. The page-global gate is
-   * always registered on top of either, so a page-wide coordinated commit waits
-   * for the swap regardless.
+   * The settle gate to register this swap with.
+   * When it's omitted, the ambient gate from a surrounding coordinator, for example, the
+   * `useStream()` controller through [`CoordinatedGateContext`](#coordinatedgatecontext), is used instead.
+   * The page-global gate is always registered on top of either, so a page-wide coordinated
+   * commit waits for the swap regardless.
    */
   gate?: SettleGate;
-  /** Arbitrary parent->fallback data exposed via the fallback context. */
+  /** The arbitrary data the parent passes to the fallback, exposed through the fallback context. */
   data?: Record<string, unknown>;
   /**
-   * Fired as soon as the fallback hoists data, with the hoisted map. Lets the
-   * consumer kick off dynamic `import()`s of heavy helpers it can tell from the
-   * data it will need - in parallel with loading the full content, instead of
-   * the content mounting and then requesting them in a serial roundtrip. Should
-   * be idempotent (the module cache dedups within a graph); cross-instance
-   * dedup is the layout provider's job.
+   * Called with the hoisted map as soon as the fallback hoists data.
+   * It lets the consumer start dynamic `import()` calls of the heavy helpers the data shows it
+   * needs.
+   * They then load in parallel with the full content, instead of after the content mounts, in
+   * a serial round trip.
+   * It should be idempotent, because the module cache deduplicates only within a graph.
+   * Cross-instance deduplication is the layout provider's job.
    */
   preload?: (hoisted: Record<string, unknown>) => void;
 };
@@ -823,27 +858,28 @@ type UseCoordinatedSwapOptions = {
 
 ### UseCoordinatedSwapResult
 
-Result of [`useCoordinatedSwap`](#usecoordinatedswap).
+The result of [`useCoordinatedSwap`](#usecoordinatedswap).
 
 ```typescript
 type UseCoordinatedSwapResult = {
-  /** Whether the fallback branch should mount this render. */
+  /** Whether the fallback branch mounts in this render. */
   showFallback: boolean;
-  /** Context value to provide to the fallback subtree. */
+  /** The context value to provide to the fallback subtree. */
   fallbackContext: CoordinatedFallbackContextValue;
-  /** Data hoisted up from the fallback so far, keyed. */
+  /** The keyed data hoisted up from the fallback so far. */
   hoisted: Record<string, unknown>;
-  /** `true` while the fallback is being shown. */
+  /** Whether the fallback is shown. */
   loading: boolean;
-  /** In `awaitContent` mode, whether the content has reported it loaded. */
+  /** Whether the content has reported it loaded, in `awaitContent` mode. */
   contentReady: boolean;
-  /** Passed to the content (via the content context) so it can report it loaded. */
+  /** Reports that the content loaded. It's passed to the content through the content context. */
   reportContentReady: () => void;
   /**
-   * Hoist a keyed value up to the swap directly (the same channel the fallback's
-   * `useCoordinatedFallback` uses). Lets the consumer populate the hoisted map
-   * from outside the fallback subtree - e.g. a client-loaded data path that has
-   * no fallback mounted but still needs to feed the hoisted dictionary.
+   * Hoists a keyed value up to the swap directly, through the same channel the fallback's
+   * `useCoordinatedFallback()` uses.
+   * It lets the consumer populate the hoisted map from outside the fallback subtree, for
+   * example, a client-loaded data path that has no fallback mounted but still needs to feed the
+   * hoisted dictionary.
    */
   hoist: (key: string, value: unknown) => void;
 };

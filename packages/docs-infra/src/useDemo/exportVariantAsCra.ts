@@ -9,8 +9,8 @@ import { exportVariant } from './exportVariant';
 import type { ExportConfig } from './exportVariant';
 
 /**
- * Export a VariantCode as a Create React App template
- * Returns an object with the exported VariantCode and entrypoint path
+ * Exports a `VariantCode` as a Create React App template.
+ * It returns an object with the exported `VariantCode` and the entry point path.
  */
 export function exportVariantAsCra(
   variantCode: VariantCode,

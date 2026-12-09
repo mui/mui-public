@@ -2,8 +2,8 @@
 import * as React from 'react';
 
 /**
- * Hook for managing URL hash state with SSR support
- * @returns A tuple of [hash, setHash] where hash is the current URL hash (without '#') and setHash updates it
+ * Manages the URL hash as state, with support for server-side rendering.
+ * @returns A tuple of `[hash, setHash]`: `hash` is the current URL hash without the `#`, and `setHash()` updates it.
  */
 export function useUrlHashState(): [
   string | null,

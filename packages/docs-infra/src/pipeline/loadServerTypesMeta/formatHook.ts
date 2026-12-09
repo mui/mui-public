@@ -21,7 +21,7 @@ import type { HastRoot } from '../../CodeHighlighter/types';
 export type HookTypeMeta = {
   name: string;
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   /** Ordered function parameters */
   parameters?: FormattedParameter[];
@@ -32,18 +32,18 @@ export type HookTypeMeta = {
    */
   expandedProperties?: Record<string, FormattedProperty>;
   returnValue: Record<string, FormattedProperty> | string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain-text version of `returnValue` for Markdown generation (when `returnValue` is a string) */
   returnValueText?: string;
-  /** Description of the return value (parsed markdown as HAST) */
+  /** Description of the return value (parsed Markdown as HAST) */
   returnValueDescription?: HastRoot;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain-text version of `returnValueDescription` for Markdown generation */
   returnValueDescriptionText?: string;
 };
 
 export interface FormatHookOptions {
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

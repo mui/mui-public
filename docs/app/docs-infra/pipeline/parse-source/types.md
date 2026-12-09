@@ -7,14 +7,14 @@
 ### createParseSource
 
 Initializes Starry Night and returns a configured `parseSource` function.
-Only needs to be called once per application; the instance is stored globally
+Call it once per application; it stores the instance globally
 for reuse across calls.
 
-With no `initialScopes`, loads ALL grammars via the (lazy) `./grammars` barrel
-— the eager `CodeProvider` / Node / build-time behavior, so the heavy TextMate
-JSON is split into its own chunk but fully available. Pass `initialScopes`
-(possibly `[]`) to create a lean instance that registers grammars on demand
-via [`registerGrammars`](#registergrammars) — the `CodeProviderLazy` per-language path.
+With no `initialScopes`, it loads all grammars through the lazy `./grammars` barrel.
+This is the eager behavior of `CodeProvider`, Node, and build time: the heavy TextMate
+JSON is split into its own chunk but fully available. To create a lean instance that
+registers grammars on demand with [`registerGrammars`](#registergrammars), pass `initialScopes`
+(possibly `[]`). This is the per-language path of `CodeProviderLazy`.
 
 **Parameters:**
 
@@ -36,13 +36,13 @@ Gets the grammar scope from a language name.
 
 **Parameters:**
 
-| Parameter | Type     | Default | Description                                                 |
-| :-------- | :------- | :------ | :---------------------------------------------------------- |
-| language  | `string` | -       | The language name (for example, 'tsx', 'css', 'typescript') |
+| Parameter | Type     | Default | Description                                                       |
+| :-------- | :------- | :------ | :---------------------------------------------------------------- |
+| language  | `string` | -       | The language name (for example, `'tsx'`, `'css'`, `'typescript'`) |
 
 **Return Value:**
 
-The grammar scope or undefined if not recognized
+The grammar scope, or `undefined` if it isn't recognized
 
 ```tsx
 type ReturnValue = string | undefined;
@@ -50,17 +50,17 @@ type ReturnValue = string | undefined;
 
 ### parsePlainText
 
-Parses source into a line-guttered HAST **without** syntax highlighting — the
-raw text wrapped in the same `.line`/`.frame` structure `parseSource` produces,
-just no starry-night tokenization. It is a `ParseSource` so it can be dropped
+Parses source into a line-guttered HAST **without** syntax highlighting: the
+raw text wrapped in the same `.line` and `.frame` structure that `parseSource()` produces,
+but without Starry Night tokenization. It's a `ParseSource`, so it can be dropped
 into the loader in place of the highlighting parser.
 
-Used for the deferred (un-highlighted) fallback: the enhancer pipeline needs the
-line/frame structure to compute focus windows and truncation, but the syntax
-colors are exactly the part being deferred — so we skip them. Cheap (no grammar,
-no `getInstance`); the frames it produces collapse back to text via `buildRootFallback`.
+Used for the deferred (unhighlighted) fallback. The enhancer pipeline needs the
+line and frame structure to compute focus windows and truncation, but the syntax
+colors are exactly the part being deferred, so it skips them. It's cheap (no grammar,
+no `getInstance()`), and the frames it produces collapse back to text with `buildRootFallback()`.
 
-Takes only `source` (it ignores file name / language since it never highlights) but
+Takes only `source` (it ignores the file name and language because it never highlights) but
 stays structurally assignable to `ParseSource`, so it drops into the loader in place
 of the highlighting parser.
 
@@ -142,7 +142,7 @@ type ReturnValue = void;
 
 ### extensionMap
 
-Light-weight grammar metadata maps. These can be statically imported without
+Lightweight grammar metadata maps. These can be statically imported without
 pulling in the heavy TextMate grammar JSON payloads (which live in
 `./grammars.ts` and should be loaded via dynamic `import('./grammars')` so
 the bundler can code-split them into their own chunk).
@@ -154,7 +154,7 @@ type extensionMap = Record<string, string>;
 ### languageToGrammarMap
 
 Maps simplified language names back to grammar scope names.
-Used when `language` prop is provided instead of fileName.
+Used when the `language` prop is provided instead of `fileName`.
 
 ```typescript
 type languageToGrammarMap = Record<string, string>;

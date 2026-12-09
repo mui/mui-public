@@ -1,15 +1,16 @@
 # Docs Infra
 
-Build-time optimized documentation infrastructure for React and Next.js sites. This package powers MUI's documentation with syntax-highlighted code demos, auto-extracted TypeScript API references, and client-side search.
+Build-time optimized documentation infrastructure for React and Next.js sites.
+This package powers the documentation of MUI products with syntax-highlighted code demos, auto-extracted TypeScript API references, and client-side search.
 
-## Key Features
+## Key features
 
-- **Code Demos** with syntax highlighting, multiple variants (CSS Modules, Tailwind), and live previews
-- **Type Documentation** automatically extracted from TypeScript at build time
+- **Code demos** with syntax highlighting, multiple variants (CSS Modules, Tailwind CSS), and live previews
+- **Type documentation** automatically extracted from TypeScript at build time
 - **Search** with [Orama](https://github.com/oramasearch/orama)-powered client-side indexing
-- **Zero runtime overhead** - heavy processing happens during build via webpack loaders
+- **Zero runtime overhead**—heavy processing happens during the build, in webpack loaders
 
-## Core Concepts
+## Core concepts
 
 New to the codebase? Start with the [Architecture](./overview/architecture/page.mdx) page to understand how the build-time optimization, factory pattern, and data flows work together.
 
@@ -37,22 +38,23 @@ export default withDocsInfra()(nextConfig);
 
 ## Documentation
 
-- [Architecture](./overview/architecture/page.mdx) - System design, data flows, and key decisions
-- [Components](./components/page.mdx) - `CodeHighlighter`, `CodeProvider`, context providers
-- [Hooks](./hooks/page.mdx) - `useCode`, `useDemo`, `useTypes`, `useSearch`
-- [Commands](./commands/page.mdx) - CLI tools for validation
-- [Factories](./factories/page.mdx) - `createDemo`, `createTypesMeta`, factory patterns
-- [Pipeline](./pipeline/page.mdx) - Loaders, transformers, enhancers, and build-time tools
-- [Patterns](./patterns/page.mdx) - Architectural patterns and best practices
-- [Conventions](./conventions/page.mdx) - Filesystem and coding conventions
+- [Architecture](./overview/architecture/page.mdx)—System design, data flows, and key decisions
+- [Components](./components/page.mdx)—`CodeHighlighter`, `CodeProvider`, and context providers
+- [Hooks](./hooks/page.mdx)—`useCode()`, `useDemo()`, `useTypes()`, and `useSearch()`
+- [Commands](./commands/page.mdx)—CLI tools for validation
+- [Factories](./factories/page.mdx)—`createDemo()`, `createTypesMeta()`, and factory patterns
+- [Pipeline](./pipeline/page.mdx)—Loaders, transformers, enhancers, and build-time tools
+- [Patterns](./patterns/page.mdx)—Architectural patterns and best practices
+- [Conventions](./conventions/page.mdx)—Filesystem and coding conventions
 
 ## Contributing
 
 See the [Contributing guide](./overview/contributing/page.mdx).
 
-## License & Use
+## License & use
 
 This project is licensed under the [MIT License](https://github.com/mui/mui-public/blob/master/LICENSE).
 
 > [!WARNING]
-> This is an internal project, and is not intended for public use. No support or stability guarantees are provided.
+> This is an internal project, and is not intended for public use.
+> No support or stability guarantees are provided.

@@ -45,28 +45,29 @@ import { pageSettleGate } from './pageSettleGate';
 const gate = pageSettleGate;
 
 /**
- * Register a source that may cause a layout shift once it settles. Call the
- * returned function when the source has reached its stable post-hydration
- * layout. Idempotent — calling it more than once is a no-op.
+ * Registers a source that may cause a layout shift once it settles.
+ * Call the returned function when the source has reached its stable post-hydration layout.
+ * The function is idempotent: calling it more than once does nothing.
  */
 export function registerLayoutShiftSource(): () => void {
   return gate.register();
 }
 
 /**
- * Whether the page's initial layout-shifting swaps have settled. `true` before
- * any source registers (nothing to wait for) and once every registered source
- * has settled.
+ * Returns whether the page's initial layout-shifting swaps have settled.
+ * It's `true` before any source registers, with nothing to wait for, and once every
+ * registered source has settled.
  */
 export function layoutShiftsSettled(): boolean {
   return gate.isSettled();
 }
 
 /**
- * Resolves once {@link layoutShiftsSettled} is `true`. Returns `null`
- * synchronously when already settled so callers can take a fast path (mirrors
- * `useHighlightGate`). Rejects with an `AbortError` if `signal` aborts first,
- * so a superseding coordination announce can abandon the wait.
+ * Returns a promise that resolves once {@link layoutShiftsSettled} is `true`.
+ * It returns `null` synchronously when already settled, so callers can take a fast path,
+ * mirroring `useHighlightGate()`.
+ * It rejects with an `AbortError` if `signal` aborts first, so a superseding coordination
+ * announce can abandon the wait.
  */
 export function whenLayoutShiftsSettled(signal?: AbortSignal): Promise<void> | null {
   return gate.whenSettled(signal);

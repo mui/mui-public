@@ -4,8 +4,8 @@ This package hosts the tools that help create the documentation.
 
 ## Documentation
 
-This is stored in the `docs` top-level directory.
+The documentation lives in the top-level `docs` directory.
 
-[Read in Markdown](../../docs/app/docs-infra/page.mdx)
+[Read the docs-infra docs in Markdown](../../docs/app/docs-infra/page.mdx)
 
-[Read in Browser](https://mui-internal.netlify.app/docs-infra)
+[Read the docs-infra docs in the browser](https://mui-internal.netlify.app/docs-infra)

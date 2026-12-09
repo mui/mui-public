@@ -44,13 +44,13 @@ const transformEngineLoaderEager: TransformEngineLoader = () =>
 
 /**
  * Provides client-side functions for fetching source code and highlighting it.
- * Designed for cases where you need to render code blocks or demos based on
- * client-side state or dynamic content loading.
+ * Use it to render code blocks or demos based on client-side state or dynamic content
+ * loading.
  *
- * The heavy functions are bundled eagerly here, so they resolve instantly with
- * no fetch - best when a layout will definitely render code. To keep them out of
- * the initial bundle (loaded on demand, deduped across the page), use
- * `CodeProviderLazy` instead.
+ * The heavy functions are bundled eagerly, so they resolve instantly with no fetch.
+ * It fits best when a layout always renders code.
+ * To keep them out of the initial bundle, loaded on demand and deduplicated across the page,
+ * use `CodeProviderLazy` instead.
  */
 export function CodeProvider({
   children,
@@ -59,13 +59,13 @@ export function CodeProvider({
   loadSource,
   sourceEnhancers,
 }: {
-  /** Child components that will have access to the code handling context */
+  /** The child components that have access to the code handling context. */
   children: React.ReactNode;
-  /** Function to load code metadata from a URL */
+  /** Loads code metadata from a URL. */
   loadCodeMeta?: LoadCodeMeta;
-  /** Function to load specific variant metadata */
+  /** Loads the metadata of a specific variant. */
   loadVariantMeta?: LoadVariantMeta;
-  /** Function to load raw source code and dependencies */
+  /** Loads raw source code and its dependencies. */
   loadSource?: LoadSource;
   sourceEnhancers?: SourceEnhancers;
 }) {

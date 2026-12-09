@@ -13,8 +13,8 @@ import {
 import type { OrderingConfig } from './order';
 
 /**
- * Common data returned by both syncTypes and loadServerTypesText.
- * This is the shared contract consumed by loadServerTypes.
+ * The types data that both `syncTypes()` and `loadServerTypesText()` return,
+ * and that `loadServerTypes()` consumes.
  */
 export interface TypesSourceData extends OrganizeTypesResult<TypesMeta> {
   /** External types discovered in the file */
@@ -28,30 +28,30 @@ export interface TypesSourceData extends OrganizeTypesResult<TypesMeta> {
   typeNameMap: Record<string, string>;
   /** All dependencies that should be watched for changes */
   allDependencies: string[];
-  /** Whether the types.md file was updated (false if loaded from existing file) */
+  /** Whether the `types.md` file was updated (`false` if loaded from an existing file) */
   updated: boolean;
 }
 
 /**
- * Options for the types.md parse cache.
+ * Options for the `types.md` parse cache.
  *
- * When both are set, the parse of types.md is cached at `{cacheDir}/types-text/{route}.json`,
- * keyed by the sha256 of the file content (plus ordering), mirroring the page-index cache.
+ * When both are set, the parse of `types.md` is cached at `{cacheDir}/types-text/{route}.json`,
+ * keyed by the SHA-256 of the file content (plus ordering), mirroring the page-index cache.
  */
 export interface LoadServerTypesTextCacheOptions {
-  /** Directory for the sha256-validated JSON cache of parsed types.md files. */
+  /** Directory for the SHA-256-validated JSON cache of parsed `types.md` files. */
   cacheDir?: string;
-  /** Root context directory used to derive the cache key/route. */
+  /** Root context directory used to derive the cache key and route. */
   rootContext?: string;
 }
 
 /**
- * Load and parse a types.md file into TypesMeta[].
+ * Loads and parses a `types.md` file into `TypesMeta[]`.
  *
- * @param fileUrl - file:// URL to the types.md file
- * @param ordering - optional ordering config that affects how types are sorted
- * @param cache - optional parse-cache configuration
- * @returns Parsed types and external types
+ * @param fileUrl - The `file://` URL of the `types.md` file
+ * @param ordering - The ordering config that sets how types are sorted
+ * @param cache - The parse-cache configuration
+ * @returns The parsed types and external types
  */
 export function loadServerTypesText(
   fileUrl: string,

@@ -1,4 +1,4 @@
-# Bundle Size Checker
+# Bundle size checker
 
 A tool to check and track the bundle size of MUI packages.
 
@@ -6,7 +6,7 @@ A tool to check and track the bundle size of MUI packages.
 
 - Measures minified and gzipped bundle sizes of packages and components
 - Compares bundle sizes between versions
-- Generates markdown reports
+- Generates Markdown reports
 - Uploads snapshots to S3 for persistent storage and comparison
 
 ## Usage
@@ -19,12 +19,12 @@ bundle-size-checker [options]
 
 Options:
 
-- `--analyze`: Creates a report for each bundle (using rollup-plugin-visualizer)
-- `--debug`: Build with readable output (no name mangling or whitespace collapse, but still tree-shake)
-- `--verbose`: Show more detailed information during compilation
-- `--output`, `-o`: Path to output the size snapshot JSON file
-- `--filter`, `-F`: Filter entry points by glob pattern(s) applied to their IDs
-- `--concurrency`, `-c`: Number of workers to use for parallel processing
+- `--analyze`: creates a report for each bundle (using `rollup-plugin-visualizer`)
+- `--debug`: builds with readable output (no name mangling or whitespace collapse, but still tree-shakes)
+- `--verbose`: shows more detailed information during compilation
+- `--output`, `-o`: path to output the size snapshot JSON file
+- `--filter`, `-F`: filters entry points by glob patterns applied to their IDs
+- `--concurrency`, `-c`: number of workers to use for parallel processing
 
 ### Configuration
 
@@ -87,35 +87,35 @@ export default defineConfig(async () => {
 });
 ```
 
-### S3 Upload
+### S3 upload
 
-When the `upload` configuration is provided, the snapshot will be uploaded to S3 after generation.
+When you provide the `upload` configuration, the CLI uploads the snapshot to S3 after generation.
 
-The snapshot will be uploaded to:
+The snapshot is uploaded to:
 
 ```bash
 s3://mui-org-ci/artifacts/{project}/{commit-sha}/size-snapshot.json
 ```
 
-The following tags will be applied:
+The following tags are applied:
 
-- `isPullRequest`: 'yes' or 'no'
-- `branch`: The branch name
+- `isPullRequest`: `'yes'` or `'no'`
+- `branch`: the branch name
 
 Required AWS environment variables:
 
 - `AWS_ACCESS_KEY_ID` or `AWS_ACCESS_KEY_ID_ARTIFACTS`
 - `AWS_SECRET_ACCESS_KEY` or `AWS_SECRET_ACCESS_KEY_ARTIFACTS`
-- `AWS_REGION` or `AWS_REGION_ARTIFACTS` (defaults to 'eu-central-1')
+- `AWS_REGION` or `AWS_REGION_ARTIFACTS` (defaults to `'eu-central-1'`)
 
-If the upload fails, the CLI will exit with an error code.
+If the upload fails, the CLI exits with an error code.
 
 ## API
 
 The library exports the following functions:
 
-- `defineConfig`: Helper for defining configuration with TypeScript support
-- `loadConfig`: Loads configuration from file
-- `calculateSizeDiff`: Calculates size differences between snapshots
-- `renderMarkdownReport`: Generates markdown reports from size comparisons
-- `fetchSnapshot`: Fetches size snapshots from S3
+- `defineConfig()`: helper for defining configuration with TypeScript support
+- `loadConfig()`: loads configuration from a file
+- `calculateSizeDiff()`: calculates size differences between snapshots
+- `renderMarkdownReport()`: generates Markdown reports from size comparisons
+- `fetchSnapshot()`: fetches size snapshots from S3

@@ -19,7 +19,7 @@ import type { ExternalTypesCollector } from './externalTypes';
 import type { HastRoot } from '../../CodeHighlighter/types';
 
 /**
- * Formatted function metadata with plain text types and parsed markdown descriptions.
+ * Formatted function metadata with plain-text types and parsed Markdown descriptions.
  *
  * Type highlighting (type → HAST, shortType, detailedType) is deferred to
  * the loadServerTypes stage via highlightTypesMeta() after highlightTypes().
@@ -27,7 +27,7 @@ import type { HastRoot } from '../../CodeHighlighter/types';
 export type FunctionTypeMeta = {
   name: string;
   description?: HastRoot;
-  /** Plain text version of description for markdown generation */
+  /** Plain-text version of description for Markdown generation */
   descriptionText?: string;
   /** Ordered function parameters */
   parameters?: FormattedParameter[];
@@ -37,20 +37,20 @@ export type FunctionTypeMeta = {
    * say "Properties" instead of "Parameters".
    */
   expandedProperties?: Record<string, FormattedProperty>;
-  /** Return value - either plain text string or object with properties (like hook return values) */
+  /** Return value: either a plain-text string or an object with properties (like hook return values) */
   returnValue: Record<string, FormattedProperty> | string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain-text version of `returnValue` for Markdown generation (when `returnValue` is a string) */
   returnValueText?: string;
-  /** Description of the return value (parsed markdown as HAST) */
+  /** Description of the return value (parsed Markdown as HAST) */
   returnValueDescription?: HastRoot;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain-text version of `returnValueDescription` for Markdown generation */
   returnValueDescriptionText?: string;
 };
 
 export interface FormatFunctionOptions {
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

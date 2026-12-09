@@ -1,18 +1,19 @@
 # Transform HTML Code Block
 
-A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into precomputed data for the CodeHighlighter component. This plugin extracts source code from HTML, processes it through syntax highlighting and transformations, then stores the results for efficient client-side rendering.
+A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into precomputed data for the `CodeHighlighter` component.
+This plugin extracts source code from HTML, processes it through syntax highlighting and transformations, then stores the results for efficient client-side rendering.
 
 ## Overview
 
 This plugin is typically used in the **second stage** of a markdown-to-HTML processing pipeline, after [`transformMarkdownCode`](../transform-markdown-code/page.mdx) has converted markdown code blocks into HTML structures.
 
-## Key Features
+## Key features
 
 - **Multiple code variants**: Process multiple languages or versions within a single code block
 - **Automatic language detection**: Determines file types from `class="language-*"` attributes
 - **Custom variant names**: Supports `data-variant` attribute for explicit naming
 - **Custom filenames**: Supports `data-filename` attribute for specific file extensions
-- **Opt-in transformations**: Code blocks are only transformed when marked with `data-transform="true"`
+- **Opt-in transformations**: Transforms code blocks only when they're marked with `data-transform="true"`
 - **Built-in transformations**: Includes TypeScript-to-JavaScript conversion for marked blocks
 - **Syntax highlighting**: Pre-processes code for faster client rendering
 - **Lenient emphasis defaults**: Explicit `@focus` regions keep up to 25 lines of surrounding context and up to 60 visible focused lines before collapsing; `@highlight` remains visual-only
@@ -20,7 +21,7 @@ This plugin is typically used in the **second stage** of a markdown-to-HTML proc
 - **Ignore comment stripping**: Automatically removes tool-specific ignore comments (`prettier-ignore`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`) that are noise in documentation
 - **Error handling**: Gracefully handles processing errors
 
-## Installation & Usage
+## Installation & usage
 
 ```typescript
 import { unified } from 'unified';
@@ -30,7 +31,7 @@ import transformHtmlCodeBlock from '@mui/internal-docs-infra/pipeline/transformH
 const processor = unified().use(rehypeParse).use(transformHtmlCodeBlock).use(rehypeStringify);
 ```
 
-## Optional Configuration
+## Optional configuration
 
 You can override the site-wide fallback emphasis window for authored inline code blocks:
 
@@ -44,25 +45,24 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-These values are only the default fallback used by the plugin. Per-block `@padding` and `@min`
+These values are only the default fallback used by the plugin.
+Per-block `@padding` and `@min`
 directives still take precedence when they are present in the source.
 
 Pass `oversizedFocus: 'hide'` to make blocks whose focused region exceeds `focusFramesMaxSize`
-collapse to nothing (an empty collapsed window) instead of showing a truncated slice. See
-[`enhanceCodeEmphasis`](../enhance-code-emphasis/page.mdx#collapsing-to-nothing-with-oversizedfocus-hide)
+collapse to nothing (an empty collapsed window) instead of showing a truncated slice.
+See [`enhanceCodeEmphasis`](../enhance-code-emphasis/page.mdx#collapsing-to-nothing-with-oversizedfocus-hide)
 for details.
 
 ### Collapse to empty (`collapseToEmpty`)
 
-`collapseToEmpty` is a **render-time** flag that collapses a code block to an _empty_ window: the whole
-block is hidden until the reader expands it. Unlike `oversizedFocus: 'hide'` (which only affects
-oversized regions and is baked into the precomputed HAST), `collapseToEmpty` never changes the HAST — it
-only rewrites how frames render, demoting every collapsed-visible frame (`focus`, `highlighted`,
-`padding-*`) to a hidden variant so the existing collapse CSS hides everything. It is orthogonal to
-the expanded state.
+`collapseToEmpty` is a **render-time** flag that collapses a code block to an _empty_ window: the whole block stays hidden until the reader expands it.
+Unlike `oversizedFocus: 'hide'` (which only affects oversized regions and is baked into the precomputed HAST), `collapseToEmpty` never changes the HAST.
+It only rewrites how frames render, demoting every collapsed-visible frame (`focus`, `highlighted`, `padding-*`) to a hidden variant so the existing collapse CSS hides everything.
+It is orthogonal to the expanded state.
 
 The three collapse states are: **expanded** (all code), **collapsed** (focus window), and
-**collapsed-to-empty** (nothing — this flag).
+**collapsed-to-empty** (nothing—this flag).
 
 Set it per block with a fence flag:
 
@@ -87,19 +87,20 @@ const processor = unified()
 ```
 
 The same flag is available on `CodeHighlighter` (`<CodeHighlighter collapseToEmpty />`) and on demos
-created with `createDemo` (`createDemo(url, Component, { collapseToEmpty: true })` or
-`<Demo collapseToEmpty />`). A demo factory can default all of its demos to collapse-to-empty with
+created with `createDemo()` (`createDemo(url, Component, { collapseToEmpty: true })` or
+`<Demo collapseToEmpty />`).
+A demo factory can default all of its demos to collapse-to-empty with
 `collapseToEmpty: true`, and individual demos opt out with `showCollapsedFocus` (meta or
 `<Demo showCollapsedFocus />`).
 
 ### Start expanded (`initialExpanded`)
 
-`initialExpanded` controls whether a collapsible block starts expanded. Like `collapseToEmpty`, it is
-a render-time flag that lives on the content channel (so the loading fallback honors it). Set it per
-block (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `), as a `transformHtmlCodeBlock`
+`initialExpanded` controls whether a collapsible block starts expanded.
+Like `collapseToEmpty`, it is a render-time flag that lives on the content channel (so the loading fallback honors it).
+Set it per block (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `), as a `transformHtmlCodeBlock`
 option (site-wide default), on `CodeHighlighter` (`<CodeHighlighter initialExpanded />`), or on a
-demo (`createDemo(url, Component, { initialExpanded: true })` / `<Demo initialExpanded />`). A demo
-factory can default all of its demos to start expanded with `initialExpanded: true`, and individual
+demo (`createDemo(url, Component, { initialExpanded: true })` / `<Demo initialExpanded />`).
+A demo factory can default all of its demos to start expanded with `initialExpanded: true`, and individual
 demos opt out with `initialCollapsed` (meta or `<Demo initialCollapsed />`).
 
 ### With Next.js and MDX
@@ -123,9 +124,9 @@ export default withMDX({
 });
 ```
 
-## Input Examples
+## Input examples
 
-### Single Code Block
+### Single code block
 
 ```html
 <pre><code class="language-typescript">
@@ -134,9 +135,9 @@ console.log(greeting);
 </code></pre>
 ```
 
-### Multiple Code Variants
+### Multiple code variants
 
-Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits — a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
+Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits—a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
 
 ```html
 <section>
@@ -159,9 +160,10 @@ Multi-variant input arrives as the semantic structure that [`transformMarkdownCo
 </section>
 ```
 
-The variant name comes from the `<figcaption>` text (with the ` variant` suffix stripped), falling back to the first file's `data-variant` attribute. A standalone `<dl>` (without a `<section>` wrapper) is treated as a single variant, with `<dt>` elements naming the files.
+The variant name comes from the `<figcaption>` text (with the ` variant` suffix stripped), falling back to the first file's `data-variant` attribute.
+A standalone `<dl>` (without a `<section>` wrapper) is treated as a single variant, with `<dt>` elements naming the files.
 
-### Custom Filenames
+### Custom filenames
 
 ```html
 <pre><code class="language-javascript" data-filename="app.jsx">
@@ -170,9 +172,10 @@ export default App;
 </code></pre>
 ```
 
-### Code Block Transformations
+### Code block transformations
 
-By default, code blocks are processed for syntax highlighting only. To enable transformations (like TypeScript-to-JavaScript conversion), explicitly mark the code block:
+By default, the plugin processes code blocks for syntax highlighting only.
+To enable transformations (like TypeScript-to-JavaScript conversion), explicitly mark the code block:
 
 ```html
 <pre><code class="language-typescript" data-transform="true">
@@ -181,7 +184,7 @@ console.log(greeting);
 </code></pre>
 ```
 
-This will generate both the original TypeScript and the transformed JavaScript versions.
+This generates both the original TypeScript and the transformed JavaScript versions.
 
 ## Output
 
@@ -203,11 +206,11 @@ After processing, the plugin:
 </pre>
 ```
 
-## Data Attributes
+## Data attributes
 
 The following `data-*` attributes are supported on code elements:
 
-### Reserved Attributes (handled internally)
+### Reserved attributes (handled internally)
 
 | Attribute               | Purpose                                                                                                       |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
@@ -218,11 +221,13 @@ The following `data-*` attributes are supported on code elements:
 | `data-slug`             | URL slug for the demo, passed through to the output `<pre>` element                                           |
 | `data-display-comments` | Keeps `@highlight`/`@focus` comments visible in the rendered source (set by the `displayComments` fence flag) |
 
-The two output attributes, `data-precompute` and `data-content-props`, are also reserved — they are never forwarded as custom props.
+The two output attributes, `data-precompute` and `data-content-props`, are also reserved.
+The plugin never forwards them as custom props.
 
-### Custom Attributes (passed to content component)
+### Custom attributes (passed to content component)
 
-Any other `data-*` attributes on the code element are serialized as JSON in the `data-content-props` attribute on the output `<pre>` element. These can be used by your content component for custom features.
+Any other `data-*` attributes on the code element are serialized as JSON in the `data-content-props` attribute on the output `<pre>` element.
+Your content component can use them for custom features.
 
 **Example:**
 
@@ -233,21 +238,21 @@ const y = 2;
 </code></pre>
 ```
 
-The output `<pre>` element will include:
+The output `<pre>` element includes:
 
 ```html
 <pre data-content-props='{"title":"Example"}' ...></pre>
 ```
 
-## Variant Naming
+## Variant naming
 
-| Scenario                        | Variant Names                                                                             |
+| Scenario                        | Variant names                                                                             |
 | :------------------------------ | :---------------------------------------------------------------------------------------- |
 | Single code block / lone `<dl>` | `"Default"`                                                                               |
 | `<figcaption>` label            | The caption text with the ` variant` suffix stripped (for example, `npm variant` → `npm`) |
 | `data-variant` attribute        | Used when no `<figcaption>` label is present                                              |
 
-## Supported Languages
+## Supported languages
 
 | `class="language-*"` | Extension | Notes                                                                            |
 | :------------------- | :-------- | :------------------------------------------------------------------------------- |
@@ -270,9 +275,9 @@ These plugins work together in a processing pipeline:
 1. **[transformMarkdownCode](../transform-markdown-code/page.mdx)** (remark): Converts markdown code blocks with variants into semantic HTML
 2. **transformHtmlCodeBlock** (rehype): Processes the HTML and precomputes data for rendering
 
-### Complete Example
+### Complete example
 
-**Markdown Input:**
+**Markdown input:**
 
 ````markdown
 npm
@@ -288,7 +293,7 @@ pnpm install package
 ```
 ````
 
-**After transformMarkdownCode:**
+**After `transformMarkdownCode`:**
 
 ```html
 <section>
@@ -311,7 +316,7 @@ pnpm install package
 </section>
 ```
 
-**After transformHtmlCodeBlock:**
+**After `transformHtmlCodeBlock`:**
 
 ```html
 <section data-precompute='{"npm":{"fileName":"index.sh","source":"npm install package"...}}'>
@@ -328,11 +333,11 @@ pnpm install package
 
 ## Related
 
-- [`transformMarkdownCode`](../transform-markdown-code/page.mdx) - The remark plugin that produces this plugin's input from markdown fences
-- [`transformHtmlCodeInline`](../transform-html-code-inline/page.mdx) - Lightweight sibling for inline code
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx) - The same precompute approach for `createDemo` files
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Renders the precomputed output
-- [`withDocsInfra`](../with-docs-infra/page.mdx) - Includes this plugin in its default MDX setup
+- [`transformMarkdownCode`](../transform-markdown-code/page.mdx)—The remark plugin that produces this plugin's input from markdown fences
+- [`transformHtmlCodeInline`](../transform-html-code-inline/page.mdx)—Lightweight sibling for inline code
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx)—The same precompute approach for `createDemo()` files
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx)—Renders the precomputed output
+- [`withDocsInfra`](../with-docs-infra/page.mdx)—Includes this plugin in its default MDX setup
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({
