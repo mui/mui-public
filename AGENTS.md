@@ -100,8 +100,6 @@ Applies to the whole repository.
 - After successful triage and posting the reply, the reusable workflow adds `ai: triaged` before removing `ai: needs-triage`. Failed or incomplete triage, failed replies, and missing usable reports keep the pending label. An already-absent pending label is harmless on follow-up runs.
 - Claude triage comments start directly with findings and end with a `Next steps` section. Classify requests by their substance: an existing supported API that meets the user's goal without evidence of a defect calls for usage guidance, even if the issue is framed as a bug. Comment links use the `url` from `comments.json`. Next steps hold decisions or questions, not implementation steps. Check reporter-supplied code for errors before using its result as evidence.
 
-- Verify that each action SHA resolves to its annotated release tag. `pnpm check:workflows` validates pin and tag syntax.
-
 ## Troubleshooting
 
 ### Common Issues and Workarounds

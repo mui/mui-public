@@ -33,8 +33,7 @@
     "test:benchmark": "pnpm -F ./test/benchmark benchmark",
     "org-versions": "tsx scripts/orgVersions.mts",
     "test:lint-rules": "vitest run packages/code-infra/src/eslint scripts",
-    "verify": "pnpm check:workflows && pnpm release:build && pnpm test --run && pnpm eslint && pnpm prettier --check && pnpm typescript && pnpm docs:validate && pnpm code-infra --help",
-    "check:workflows": "code-infra check-workflows --unreleased-action-prefix mui/mui-public/.github/actions/"
+    "verify": "pnpm release:build && pnpm test --run && pnpm eslint && pnpm prettier --check && pnpm typescript && pnpm docs:validate && pnpm code-infra --help"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",

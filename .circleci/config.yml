@@ -62,7 +62,6 @@ jobs:
     steps:
       - checkout
       - code-infra/install-deps
-      - run: pnpm check:workflows
       - code-infra/check-static-changes
       - run:
           # make sure the netlify ignore command has the correct dependencies

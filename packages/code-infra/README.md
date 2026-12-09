@@ -106,21 +106,3 @@ fails when no bundle outputs a module at that path. `--cjsCopy` is deprecated: o
 `@mui/material-nextjs` needs it, until `next` has an `exports` map
 ([vercel/next.js#77200](https://github.com/vercel/next.js/issues/77200)). Continue using
 `code-infra build` for package builds.
-
-## Workflow checks
-
-From the repository root, run:
-
-```bash
-pnpm code-infra check-workflows
-```
-
-The command checks tracked GitHub Actions YAML (including composite actions) and `.circleci/config.yml`. Pass file paths to check other YAML files. Node.js versions are checked against `engines.node`; explicit pnpm setup versions must match `packageManager`.
-
-Actions require full commit SHAs and full release-tag comments. Docker actions require SHA-256 digests. For repository-owned actions without releases, allow their prefix explicitly:
-
-```bash
-pnpm code-infra check-workflows --unreleased-action-prefix example/widgets/.github/actions/
-```
-
-This exception permits an absent or branch-name release comment. The action still requires a full commit SHA. Tag-to-SHA resolution remains a review obligation.

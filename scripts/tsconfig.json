@@ -3,7 +3,6 @@
   "compilerOptions": {
     "composite": true,
     "checkJs": true,
-    "rewriteRelativeImportExtensions": true,
     "types": ["node"],
     "noEmit": true
   },

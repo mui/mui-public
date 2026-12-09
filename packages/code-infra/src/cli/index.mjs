@@ -7,7 +7,6 @@ import cmdArgosPush from './cmdArgosPush.mjs';
 import cmdBaseline from './cmdBaseline.mjs';
 import cmdBuild from './cmdBuild.mjs';
 import cmdBuildNew from './cmdBuildNew.mjs';
-import cmdCheckWorkflows from './cmdCheckWorkflows.mjs';
 import cmdCopyFiles from './cmdCopyFiles.mjs';
 import cmdExtractErrorCodes from './cmdExtractErrorCodes.mjs';
 import cmdGithubAuth from './cmdGithubAuth.mjs';
@@ -43,7 +42,6 @@ await yargs(hideBin(process.argv))
   .command(cmdBaseline)
   .command(cmdBuild)
   .command(cmdBuildNew)
-  .command(cmdCheckWorkflows)
   .command(cmdCopyFiles)
   .command(cmdExtractErrorCodes)
   .command(cmdGithubAuth)
