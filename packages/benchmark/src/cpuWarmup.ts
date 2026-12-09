@@ -12,7 +12,7 @@ export function resolveCpuWarmup(option?: boolean): boolean {
     'BENCHMARK_CPU_WARMUP',
     option,
     process.platform === 'darwin' && process.arch === 'arm64',
-    'Samples would warm up the CPU, or not, without anybody asking.',
+    'Benchmarks would warm the CPU up, or not, other than asked.',
   );
 }
 

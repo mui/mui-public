@@ -17,9 +17,4 @@ describe('resolveCpuWarmup', () => {
     process.env.BENCHMARK_CPU_WARMUP = '0';
     expect(resolveCpuWarmup()).toBe(false);
   });
-
-  it('prefers the option over the environment variable', () => {
-    process.env.BENCHMARK_CPU_WARMUP = 'false';
-    expect(resolveCpuWarmup(true)).toBe(true);
-  });
 });

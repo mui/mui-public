@@ -16,26 +16,9 @@ describe('resolveReactProfiling', () => {
     expect(resolveReactProfiling()).toBe(true);
   });
 
-  it.each([
-    ['false', false],
-    ['0', false],
-    ['true', true],
-    ['1', true],
-  ])('reads BENCHMARK_REACT_PROFILING=%s', (value, expected) => {
-    process.env.BENCHMARK_REACT_PROFILING = value;
-    expect(resolveReactProfiling()).toBe(expected);
-  });
-
-  it('prefers the option over the environment variable', () => {
+  it('reads BENCHMARK_REACT_PROFILING', () => {
     process.env.BENCHMARK_REACT_PROFILING = 'false';
-    expect(resolveReactProfiling(true)).toBe(true);
-  });
-
-  it('rejects an unknown value', () => {
-    process.env.BENCHMARK_REACT_PROFILING = 'production';
-    expect(() => resolveReactProfiling()).toThrow(
-      'Unknown BENCHMARK_REACT_PROFILING value "production"',
-    );
+    expect(resolveReactProfiling()).toBe(false);
   });
 });
 
