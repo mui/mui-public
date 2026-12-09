@@ -171,10 +171,6 @@ function findMessageNode(t, newExpressionPath, detection) {
     return null;
   }
 
-  if (isInsideDevOnlyBranch(t, newExpressionPath)) {
-    return null;
-  }
-
   const comments = newExpressionPath.node.leadingComments ?? [];
   switch (detection) {
     case 'opt-in':
@@ -199,6 +195,10 @@ function findMessageNode(t, newExpressionPath, detection) {
       break;
     default:
       throw new Error(`Unknown detection option: ${detection}`);
+  }
+
+  if (isInsideDevOnlyBranch(t, newExpressionPath)) {
+    return null;
   }
 
   const messagePath = newExpressionPath.get('arguments')[0];
