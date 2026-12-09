@@ -15,38 +15,36 @@ none.
 
 ## The bar for an edit
 
-Make an edit only when all of these hold. Otherwise leave the text as it is, and report the finding
-when it's worth a person's look.
+Make an edit only when all of these hold. Otherwise, leave the text as it is.
 
-1. **A rule names it.** You can point to the rule, and the text breaks it. Wording you'd have
-   phrased differently isn't a finding.
+1. **A rule names it.** You can point to the rule, and the text breaks it.
 2. **The rule settles the fix.** Any careful editor applying that rule would write the same words.
-   When the fix needs a choice between rewrites, report it instead.
 3. **The edit stays on the words that break the rule.** Leave the rest of the sentence, its line
    breaks, and the paragraph around it as they are. Never reflow, reorder, merge, or split
    sentences.
 4. **The meaning doesn't change.** Not even a little: no dropped qualifiers, no new claims.
 
-When in doubt, don't edit. A missed fix costs one more pass; a wrong or arbitrary edit costs a
-reviewer's trust and churns the diff on every run.
+When in doubt, don't edit: a missed fix costs one more pass, and a wrong or arbitrary edit costs a
+reviewer's trust.
 
 ## Inputs
 
 - **Paths or globs:** review those files.
 - **Nothing:** review the prose files the current branch changes against the default branch, and
   only the lines it changes.
-- **"All":** review every prose file in the repository. Expect this to be large, and work through
-  it directory by directory.
+- **"All":** review every prose file in the repository. Find candidates first with the prose
+  linter, or a search for the fixed strings of the rules below, and read the files around them.
 
 ## Read the rules first
 
-1. The [writing style](https://github.com/mui/mui-public/blob/master/.github/writing-style.md), for all prose.
-2. The [docs authoring guide](https://github.com/mui/mui-public/blob/master/.github/docs-authoring.md), for docs pages, demos, and public
-   JSDoc.
+1. The [writing style](https://github.com/mui/mui-public/blob/master/.github/writing-style.md), for
+   all prose.
+2. The [docs authoring guide](https://github.com/mui/mui-public/blob/master/.github/docs-authoring.md),
+   when the scope includes docs pages, demos, or public JSDoc.
 3. The repository's own instructions (`AGENTS.md`, `CLAUDE.md`) and any conventions file they point
    to. They add to the guides and win where they differ.
 
-In mui-public, read them from `.github/`. Elsewhere, fetch them:
+In mui-public, read the guides from `.github/`. Elsewhere, fetch them:
 
 ```bash
 gh api repos/mui/mui-public/contents/.github/writing-style.md -H 'Accept: application/vnd.github.raw'
@@ -59,43 +57,37 @@ names something verbatim, such as an error message or a UI label.
 
 ## What to apply
 
-These rules settle their fix. Apply them, within the bar above.
+These rules settle their fix. Apply each as its guide section says, within the limit given here.
 
-| Rule                            | The edit                                                                                                                                                                                                                                       |
-| :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Names take a non-breaking space | Replace the space inside a listed name with U+00A0, in Markdown only, never in JSDoc. Drop "MUI" before "Toolpad".                                                                                                                             |
-| US spelling                     | Replace the British spelling with the US spelling of the same word.                                                                                                                                                                            |
-| Names spelled one way           | Spell a listed name, acronym, or product term as the rule writes it. Spell out "JS" and "TS" in prose.                                                                                                                                         |
-| No Latin abbreviations          | "e.g." becomes "for example", and "i.e." becomes "that is", keeping the punctuation around them.                                                                                                                                               |
-| "Lets you"                      | "allows you to" and "enables you to" become "lets you".                                                                                                                                                                                        |
-| Present tense                   | "will" + verb becomes the present tense when the sentence describes behavior, not a planned event: "will render" becomes "renders", "will be disabled" becomes "is disabled". Report it when the subject or the verb's form would also change. |
-| Headings in sentence case       | Lowercase the words after the first, except proper nouns, product names, and words that name a component, hook, or other export. Update the links to the heading's anchor, which changes with it.                                              |
-| Hyphens and dashes              | Replace an em dash, or two hyphens standing for one, by the first of these that reads correctly: a colon after a heading's lead or a list item's label; commas around a paired aside; a colon before an explanation. Otherwise, report it.     |
-| Oxford comma                    | Add the comma before the final "and" or "or" of a list of three or more, when the items are plainly a list.                                                                                                                                    |
-| Code in backticks               | Add `()` after a function's name in code font, when the source confirms it's a function.                                                                                                                                                       |
-| No filler                       | Drop "simply" and "just" where they only soften an instruction, and replace "in order to" with "to". Report the other listed words, which need a rewrite.                                                                                      |
-| Keys                            | Put a key the text names in `<kbd>`, joined with `+`, with "Esc" for Escape.                                                                                                                                                                   |
+| Rule                                                                                                                                      | Limit                                                                                                                                                   |
+| :---------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Names take a non-breaking space](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#names-take-a-non-breaking-space) | None.                                                                                                                                                   |
+| [US spelling](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#us-spelling)                                         | The same word, respelled.                                                                                                                               |
+| [Names spelled one way](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#names-spelled-one-way)                     | None.                                                                                                                                                   |
+| [No Latin abbreviations](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#no-latin-abbreviations)                   | Keep the punctuation around the abbreviation.                                                                                                           |
+| ["Lets you"](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#lets-you-not-allows-you-to)                           | Only the verb phrase changes.                                                                                                                           |
+| [Present tense](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#present-tense)                                     | The sentence describes behavior, not a planned event, and only the verb changes.                                                                        |
+| [Inclusive language](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#inclusive-language)                           | Only "he or she" to "they", when nothing else in the sentence changes.                                                                                  |
+| [Headings in sentence case](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#headings-in-sentence-case)             | Keep the case of words that name a component, hook, or other export. Update the links to the heading's anchor.                                          |
+| [Hyphens and dashes](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#hyphens-and-dashes)                           | Use the first that reads correctly: a colon after a heading's lead or a list item's label; commas around a paired aside; a colon before an explanation. |
+| [Oxford comma](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#oxford-comma)                                       | The items are plainly a list.                                                                                                                           |
+| [Code in backticks](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#code-in-backticks)                             | Only `()` after a name already in code font, when the source confirms it's a function.                                                                  |
+| [No filler](https://github.com/mui/mui-public/blob/master/.github/docs-authoring.md#sentences-and-paragraphs)                             | Only dropping "simply" or "just" where they soften an instruction, and "in order to" to "to".                                                           |
+| [Keys](https://github.com/mui/mui-public/blob/master/.github/docs-authoring.md#keys)                                                      | None.                                                                                                                                                   |
 
 ## What to report
 
-Everything else in the guides needs a choice: who the subject is, which word is plainer, what to
-cut. Report it instead of editing:
-
-- addressing the reader as "you", active voice, and "MUI" used for the company;
-- inclusive language, except a mechanical "he or she" to "they" with no other change;
-- the plain term, one term per concept, a missing or vague link text, UI elements in bold, and
-  "props" versus "properties";
-- everything about what a page documents, sentence and paragraph length, and JSDoc first sentences.
-
-Report a finding only when a reader would trip over the text, not to suggest a preference.
+Everything else in the guides needs a choice, such as who the subject is, which word is plainer, or
+what to cut. Report it instead of editing, and only when a reader would trip over the text, not to
+suggest a preference.
 
 ## Check your edits
 
 1. Re-read each edited line. If it now breaks another rule, or you would change it again on a
    second pass, replace the edit with one that passes, or undo it and report the finding.
 2. Confirm that code blocks, inline code, link targets, and JSX are byte for byte unchanged.
-3. Run the repository's formatter and prose linter, and any generator that rebuilds pages from
-   the files you edited.
+3. Run the repository's formatter and prose linter on the edited files only. Run a generator only
+   when an edited file is one of its sources, such as JSDoc behind an API page.
 
 ## Report
 
