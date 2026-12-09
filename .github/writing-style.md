@@ -20,9 +20,10 @@ Leave alone what isn't prose: code blocks and inline code, link targets, JSX, th
 Changelogs record what was written at the time, so they are exempt from [US spelling](#us-spelling), [Names spelled one way](#names-spelled-one-way), and [No Latin abbreviations](#no-latin-abbreviations).
 Agent instruction files, such as `AGENTS.md` and skills, are exempt from every rule here.
 
-## Brand names take a non-breaking space
+## Names take a non-breaking space
 
 Write the space inside an MUI brand name as a non-breaking space (U+00A0), so a line never breaks in the middle of the name: Material UI, MUI X, Base UI, MUI Base, MUI System, MUI Store, MUI Core, MUI Connect, and Pigment CSS.
+So do these other names: Stack Overflow, VS Code, Tailwind CSS, CSS Modules, ES modules, and Material Design.
 The character looks like a space; type it with Option+Space on macOS, Alt+0160 on Windows, or AltGr+Space on Linux.
 
 Toolpad is just "Toolpad", never "MUI Toolpad".
@@ -31,7 +32,7 @@ Toolpad is just "Toolpad", never "MUI Toolpad".
 
 Don't use "MUI" for the company, as in "MUI recommends" or "MUI's engineers".
 Name the product ("Material UI recommends") or the people ("the MUI team").
-"MUI" is fine as part of a product name from [Brand names take a non-breaking space](#brand-names-take-a-non-breaking-space), and in "MUI organization", "MUI ecosystem", "MUI products", and "MUI team", which take an ordinary space.
+"MUI" is fine as part of a product name from [Names take a non-breaking space](#names-take-a-non-breaking-space), and in "MUI organization", "MUI ecosystem", "MUI products", and "MUI team", which take an ordinary space.
 
 ## US spelling
 
@@ -45,9 +46,9 @@ Write these the way their owners do, whatever the position in the sentence:
 
 - API, CSS, HTML, JavaScript, and TypeScript; spell out "JS" and "TS" in prose.
 - npm, lowercase even at the start of a sentence; webpack, lowercase.
-- GitHub, Stack Overflow, VS Code, CodeSandbox, StackBlitz, ESLint, Tailwind CSS, CSS Modules, and ES modules.
+- GitHub, Stack Overflow, VS Code, CodeSandbox, StackBlitz, ESLint, Tailwind CSS, CSS Modules, and ES modules.
 - Next.js's App Router and Pages Router.
-- Material Design 3, not "Material 3".
+- Material Design 3, not "Material 3".
 - Chart names: Heatmap and Treemap are one word, and "chart" stays lowercase after a chart's name: Sparkline chart, Gauge chart, and Treemap chart.
 - subcomponent, use case.
 
