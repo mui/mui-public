@@ -1,10 +1,11 @@
-import { CONFIDENCE, runPrecision, tCritical } from './analyzeRun';
+import { CONFIDENCE, isFiniteInterval, runPrecision, tCritical } from './analyzeRun';
 import type {
   BenchmarkAnalysis,
   Change,
   Interval,
   AlarmedChange,
   MetricComparison,
+  Ranking,
 } from './analyzeRun';
 import type { RunBenchmark, RunMetricDefinition } from './schema';
 
@@ -153,12 +154,16 @@ export interface BenchmarkTableColumn {
    * how precisely that comparison was pinned down.
    */
   kind: 'label' | 'value' | 'comparison' | 'precision';
-  /** For a `comparison` or `precision` column: which of a row's `comparisons` it shows. */
+  /**
+   * For a `comparison` or `precision` column: which of a row's `comparisons` it shows. Absent from a
+   * ranking's `comparison` column, whose cells are text alone.
+   */
   comparison?: number;
 }
 
 export interface BenchmarkTableRow {
-  metric: string;
+  /** What the row is about, unique in its table: a metric, or a ranking's case. */
+  key: string;
   definition: RunMetricDefinition;
   cells: string[];
   /** The comparisons behind the row's `comparison` cells, in column order. */
@@ -166,16 +171,70 @@ export interface BenchmarkTableRow {
 }
 
 /**
+ * A `compare()`'s results as a ranking: per case, best first, each metric's median, how many times
+ * worse than the best case it is on the ranking metric, and how it compares with the case ranked
+ * just above it — `tie` where it isn't confidently worse.
+ */
+function rankingTable(
+  { benchmark, metrics }: BenchmarkAnalysis,
+  ranking: Ranking,
+): { columns: BenchmarkTableColumn[]; rows: BenchmarkTableRow[] } {
+  const [reference] = benchmark.variants;
+  const [first] = metrics;
+  const columns: BenchmarkTableColumn[] = [
+    { header: 'Case', kind: 'label' },
+    ...metrics.map(({ metric }, index) => ({
+      header: index === 0 ? `${metric} (ranked)` : metric,
+      kind: 'value' as const,
+    })),
+    { header: '× best', kind: 'value' },
+    // Text alone, uncolored: every case that isn't a tie is worse than the one above it.
+    { header: 'vs next', kind: 'comparison' },
+  ];
+  const rows = ranking.cases.map((rankedCase) => {
+    const { vsNext } = rankedCase;
+    let versusNext = '';
+    if (rankedCase.tie && vsNext) {
+      versusNext = `tie with ${vsNext.against}`;
+    } else if (vsNext && isFiniteInterval(vsNext.relative)) {
+      versusNext = `${formatPercent(vsNext.relative)} vs ${vsNext.against}`;
+    } else if (vsNext) {
+      // The case above measured 0, which no percentage can be taken of.
+      versusNext = '—';
+    }
+    return {
+      key: rankedCase.variant,
+      definition: first.definition,
+      comparisons: [],
+      cells: [
+        rankedCase.variant === reference ? `${rankedCase.variant} (reference)` : rankedCase.variant,
+        ...metrics.map(({ definition, variants }) =>
+          formatValue(variants[rankedCase.variant].median, definition),
+        ),
+        rankedCase.ratio === null ? '—' : `${rankedCase.ratio.toFixed(2)}×`,
+        versusNext,
+      ],
+    };
+  });
+  return { columns, rows };
+}
+
+/**
  * A benchmark's results as one table, for every renderer of it: per metric, each variant's median
- * and each comparison, and with `precision`, how precisely each comparison was pinned down.
+ * and each comparison, and with `precision`, how precisely each comparison was pinned down. A
+ * `compare()` is a ranking of its cases instead.
  */
 export function benchmarkTable(
-  { benchmark, metrics }: BenchmarkAnalysis,
+  analysis: BenchmarkAnalysis,
   { precision = false }: { precision?: boolean } = {},
 ): {
   columns: BenchmarkTableColumn[];
   rows: BenchmarkTableRow[];
 } {
+  if (analysis.ranking) {
+    return rankingTable(analysis, analysis.ranking);
+  }
+  const { benchmark, metrics } = analysis;
   // Builds read old to new, the baseline first, like a diff; compared cases keep the reference
   // first, as the comparison columns measure against it.
   const columnOrder =
@@ -200,7 +259,7 @@ export function benchmarkTable(
       : []),
   ];
   const rows = metrics.map(({ metric, definition, variants, comparisons }) => ({
-    metric,
+    key: metric,
     definition,
     comparisons,
     cells: [
