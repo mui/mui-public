@@ -1,23 +1,18 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reactProfilingConfig, resolveReactProfiling } from './reactProfiling';
 
 describe('resolveReactProfiling', () => {
-  const previous = process.env.BENCHMARK_REACT_PROFILING;
   afterEach(() => {
-    if (previous === undefined) {
-      delete process.env.BENCHMARK_REACT_PROFILING;
-    } else {
-      process.env.BENCHMARK_REACT_PROFILING = previous;
-    }
+    vi.unstubAllEnvs();
   });
 
   it('defaults to the profiling build', () => {
-    delete process.env.BENCHMARK_REACT_PROFILING;
+    vi.stubEnv('BENCHMARK_REACT_PROFILING', undefined);
     expect(resolveReactProfiling()).toBe(true);
   });
 
   it('reads BENCHMARK_REACT_PROFILING', () => {
-    process.env.BENCHMARK_REACT_PROFILING = 'false';
+    vi.stubEnv('BENCHMARK_REACT_PROFILING', 'false');
     expect(resolveReactProfiling()).toBe(false);
   });
 });

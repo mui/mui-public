@@ -1,20 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveCpuWarmup } from './cpuWarmup';
 
 describe('resolveCpuWarmup', () => {
-  const previous = process.env.BENCHMARK_CPU_WARMUP;
   afterEach(() => {
-    if (previous === undefined) {
-      delete process.env.BENCHMARK_CPU_WARMUP;
-    } else {
-      process.env.BENCHMARK_CPU_WARMUP = previous;
-    }
+    vi.unstubAllEnvs();
   });
 
   it('reads BENCHMARK_CPU_WARMUP', () => {
-    process.env.BENCHMARK_CPU_WARMUP = '1';
+    vi.stubEnv('BENCHMARK_CPU_WARMUP', '1');
     expect(resolveCpuWarmup()).toBe(true);
-    process.env.BENCHMARK_CPU_WARMUP = '0';
+    vi.stubEnv('BENCHMARK_CPU_WARMUP', '0');
     expect(resolveCpuWarmup()).toBe(false);
   });
 });

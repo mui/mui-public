@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cpuWarmupDefine } from '../cpuWarmup';
 import type * as PageApi from './index';
 
 /**
@@ -41,14 +40,12 @@ let page: typeof PageApi;
 let chromium: FakeChromium;
 
 /**
- * Loads a fresh page, built with the CPU warm-up on or off. The setting reaches the page as the
- * plugin's vite `define`, applied here to the environment the page reads it from, so the tests never
- * depend on the shell's own `BENCHMARK_CPU_WARMUP`.
+ * Loads a fresh page, built with the CPU warm-up on or off. In a built page, the plugin's vite
+ * `define` replaces `process.env.BENCHMARK_CPU_WARMUP`; stubbing it here keeps the tests off the
+ * shell's own value.
  */
 async function loadPage({ cpuWarmup }: { cpuWarmup: boolean }) {
-  for (const [key, value] of Object.entries(cpuWarmupDefine(cpuWarmup))) {
-    vi.stubEnv(key.replace(/^process\.env\./, ''), JSON.parse(value));
-  }
+  vi.stubEnv('BENCHMARK_CPU_WARMUP', String(cpuWarmup));
   // The page runtime keeps its cases and its open window per page: a fresh page per test.
   vi.resetModules();
   page = await import('./index');
@@ -227,6 +224,8 @@ describe('CPU warm-up', () => {
     performance.clearMeasures();
   });
 
+  const end = (entry: PerformanceEntry) => entry.startTime + entry.duration;
+
   /** Samples a case that opens and closes a window, noting when each counter reading was taken. */
   async function sampleWindow() {
     const reads: number[] = [];
@@ -234,23 +233,22 @@ describe('CPU warm-up', () => {
       reads.push(performance.now());
     };
     let opened = 0;
-    const windows = new page.DiscreteMetric({ name: 'windows' });
-    await sample({
-      measure: async (context) => {
-        await page.mainThreadTime(context);
+    await sample(
+      measuring(() => {
         opened = performance.now();
-        await page.mainThreadTimeEnd(context);
-        windows.record(1);
-      },
-    });
-    const end = (entry: PerformanceEntry) => entry.startTime + entry.duration;
-    return { reads, opened, end, warmUps: performance.getEntriesByName('warm-up') };
+      }),
+    );
+    return {
+      reads,
+      opened,
+      warmUps: performance.getEntriesByName('warm-up'),
+      run: performance.getEntriesByName('run')[0],
+    };
   }
 
   it("spins before a case's run, and inside mainThreadTime() before the window opens", async () => {
     await loadPage({ cpuWarmup: true });
-    const { reads, opened, end, warmUps } = await sampleWindow();
-    const [run] = performance.getEntriesByName('run');
+    const { reads, opened, warmUps, run } = await sampleWindow();
 
     expect(warmUps).toHaveLength(2);
     const [beforeRun, beforeWindow] = warmUps;
