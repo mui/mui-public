@@ -19,7 +19,6 @@ Leave alone what isn't prose: code blocks and inline code, link targets, JSX, th
 
 Changelogs record what was written at the time, so they are exempt from [US spelling](#us-spelling), [Names spelled one way](#names-spelled-one-way), and [No Latin abbreviations](#no-latin-abbreviations).
 Agent instruction files, such as `AGENTS.md` and skills, are exempt from every rule here.
-Vale skips the same rules in both.
 
 ## Brand names take a non-breaking space
 
