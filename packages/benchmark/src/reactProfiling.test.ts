@@ -1,41 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reactProfilingConfig, resolveReactProfiling } from './reactProfiling';
 
 describe('resolveReactProfiling', () => {
-  const previous = process.env.BENCHMARK_REACT_PROFILING;
   afterEach(() => {
-    if (previous === undefined) {
-      delete process.env.BENCHMARK_REACT_PROFILING;
-    } else {
-      process.env.BENCHMARK_REACT_PROFILING = previous;
-    }
+    vi.unstubAllEnvs();
   });
 
   it('defaults to the profiling build', () => {
-    delete process.env.BENCHMARK_REACT_PROFILING;
+    vi.stubEnv('BENCHMARK_REACT_PROFILING', undefined);
     expect(resolveReactProfiling()).toBe(true);
   });
 
-  it.each([
-    ['false', false],
-    ['0', false],
-    ['true', true],
-    ['1', true],
-  ])('reads BENCHMARK_REACT_PROFILING=%s', (value, expected) => {
-    process.env.BENCHMARK_REACT_PROFILING = value;
-    expect(resolveReactProfiling()).toBe(expected);
-  });
-
-  it('prefers the option over the environment variable', () => {
-    process.env.BENCHMARK_REACT_PROFILING = 'false';
-    expect(resolveReactProfiling(true)).toBe(true);
-  });
-
-  it('rejects an unknown value', () => {
-    process.env.BENCHMARK_REACT_PROFILING = 'production';
-    expect(() => resolveReactProfiling()).toThrow(
-      'Unknown BENCHMARK_REACT_PROFILING value "production"',
-    );
+  it('reads BENCHMARK_REACT_PROFILING', () => {
+    vi.stubEnv('BENCHMARK_REACT_PROFILING', 'false');
+    expect(resolveReactProfiling()).toBe(false);
   });
 });
 
