@@ -56,13 +56,14 @@ Known gaps go in the issue tracker, not on the page.
 
 A page says what to do, names the prop, and keeps the condition the instruction depends on.
 The full contract of a prop, with every value, its default, and its edge cases, lives in its JSDoc, which the API reference renders.
-Keyboard shortcuts live in one section or page, not scattered through the examples.
+On a page, keyboard shortcuts live in one section, not scattered through the examples.
 
 ### Match the sibling pages
 
 Before writing, read the pages of components that share a pattern with this one, and use their sections, sentence shapes, and level of detail.
-A paragraph that appears on several pages with only the component name changed stays identical: change every copy, or none.
-A component's page is self-contained: when two components share a feature, document it on both.
+A paragraph that appears on several pages with only the component name changed stays identical where the components behave the same.
+When you change one copy, change every copy the change applies to, and let a copy differ only where its component behaves differently.
+A component's page is self-contained: when two components share a feature, document it on both, even though the detail then appears twice.
 
 ## Sentences and paragraphs
 
@@ -70,7 +71,7 @@ A component's page is self-contained: when two components share a feature, docum
   Split a sentence over about 25 words, or one that chains a cause and its effect with ", so".
 - **One to three sentences per paragraph.**
   When something has to be added, prefer a sentence in an existing paragraph to a new section.
-- **Start from the reader's goal:** "To keep the popup open on hover, set the `openOnHover` prop."
+- **Start from the reader's goal:** "To open the menu on hover, set the `openOnHover` prop on the menu's trigger."
 - **State defaults with "By default"**, then say how to change them.
 - **Follow a general rule with an example** that uses a real prop or component.
 - **No filler and no selling:** leave out "simply", "just", "easy", "in order to", "it's important to note", "powerful", and "seamless".
@@ -147,7 +148,8 @@ Search engines, link previews, the docs search, and `llms.txt` use them.
 **Description:**
 
 - Say what the reader can do with the page, in one or two sentences, with the main point in the first 120 characters.
-- Use the reader's words, such as "line chart", even when the API says "plot".
+- Use the reader's words, such as "line chart", even when the page and the API say "plot".
+  This is the one exception to using one term per concept, because the description is read before the page.
 - Be specific to the page: name what makes it worth reading, not what any library could claim.
 - Name features, not performance.
 - Don't start with the page title or "This page".
