@@ -134,31 +134,54 @@ pluginTester({
   ],
 });
 
-describe('collectErrors', () => {
-  it.each([
-    ['opt-in', ['enabled', 'enabled with explanation']],
-    ['opt-out', ['enabled', 'enabled with explanation', 'unmarked', 'near match', 'near disable']],
-  ])('collects only messages selected by whole markers in %s mode', (detection, expected) => {
-    const errors = new Set();
+it.each([
+  ['opt-in', 'minify-error-disabled', 'minify-error', 'opt-out'],
+  ['opt-out', 'minify-error', 'minify-error-disabled', 'opt-in'],
+])('rejects %s mode when a comment uses %s', (detection, marker, validMarker, supportedMode) => {
+  expect(() =>
     babel.transformSync(
-      [
-        'throw /* minify-error */ new Error("enabled");',
-        'throw /* minify-error: reason */ new Error("enabled with explanation");',
-        'throw /* minify-error-disabled */ new Error("disabled");',
-        'throw /* minify-error-disabled: reason */ new Error("disabled with explanation");',
-        'throw new Error("unmarked");',
-        'throw /* minify-error-extra */ new Error("near match");',
-        'throw /* minify-error-disabled-extra */ new Error("near disable");',
-      ].join('\n'),
+      `throw /* ${validMarker} */ /* ${marker}: reason */ new Error("message");`,
       {
         filename: '/test/file.js',
-        plugins: [[plugin, { collectErrors: errors, detection }]],
+        plugins: [
+          [
+            plugin,
+            { detection, errorCodesPath: path.join(fixturePath, 'literal', 'error-codes.json') },
+          ],
+        ],
         configFile: false,
         babelrc: false,
       },
-    );
-    expect([...errors]).toEqual(expected);
-  });
+    ),
+  ).toThrow(`"${marker}" is only supported in "${supportedMode}" mode.`);
+});
+
+describe('collectErrors', () => {
+  it.each([
+    ['opt-in', 'minify-error', ['marked', 'marked with explanation']],
+    ['opt-out', 'minify-error-disabled', ['unmarked', 'near match', 'near disable']],
+  ])(
+    'collects only messages selected by whole markers in %s mode',
+    (detection, marker, expected) => {
+      const errors = new Set();
+      babel.transformSync(
+        [
+          `throw /* ${marker} */ new Error("marked");`,
+          `throw /* ${marker}: reason */ new Error("marked with explanation");`,
+          'throw new Error("unmarked");',
+          'throw /* minify-error-extra */ new Error("near match");',
+          'throw /* minify-error-disabled-extra */ new Error("near disable");',
+        ].join('\n'),
+        {
+          filename: '/test/file.js',
+          plugins: [[plugin, { collectErrors: errors, detection }]],
+          configFile: false,
+          babelrc: false,
+        },
+      );
+      expect([...errors]).toEqual(expected);
+    },
+  );
 
   it('collects error messages into the provided Set without transforming code', () => {
     const errors = new Set();

@@ -178,11 +178,21 @@ function findMessageNode(t, newExpressionPath, detection) {
   const comments = newExpressionPath.node.leadingComments ?? [];
   switch (detection) {
     case 'opt-in':
+      if (comments.some((comment) => OPT_OUT_MARKER.test(comment.value))) {
+        throw newExpressionPath.buildCodeFrameError(
+          '"minify-error-disabled" is only supported in "opt-out" mode.',
+        );
+      }
       if (!comments.some((comment) => OPT_IN_MARKER.test(comment.value))) {
         return null;
       }
       break;
     case 'opt-out':
+      if (comments.some((comment) => OPT_IN_MARKER.test(comment.value))) {
+        throw newExpressionPath.buildCodeFrameError(
+          '"minify-error" is only supported in "opt-in" mode.',
+        );
+      }
       if (comments.some((comment) => OPT_OUT_MARKER.test(comment.value))) {
         return null;
       }

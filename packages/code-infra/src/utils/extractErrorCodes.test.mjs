@@ -23,14 +23,13 @@ async function writeFiles(files) {
 describe('extractErrorCodesForFiles', () => {
   it.each(
     /** @type {const} */ ([
-      ['opt-in', ['MUI: enabled']],
-      ['opt-out', ['MUI: enabled', 'MUI: unmarked', 'MUI: near disable']],
+      ['opt-in', 'minify-error', ['MUI: marked']],
+      ['opt-out', 'minify-error-disabled', ['MUI: unmarked', 'MUI: near disable']],
     ]),
-  )('honors minification markers in %s mode', async (detection, expected) => {
+  )('honors minification markers in %s mode', async (detection, marker, expected) => {
     const files = await writeFiles({
       'errors.js': `
-        throw /* minify-error */ new Error('MUI: enabled');
-        throw /* minify-error-disabled */ new Error('MUI: disabled');
+        throw /* ${marker} */ new Error('MUI: marked');
         throw new Error('MUI: unmarked');
         throw /* minify-error-disabled-extra */ new Error('MUI: near disable');
       `,
@@ -40,6 +39,20 @@ describe('extractErrorCodesForFiles', () => {
     await extractErrorCodesForFiles(files, errors, detection);
 
     expect([...errors]).toEqual(expected);
+  });
+
+  it.each(
+    /** @type {const} */ ([
+      ['opt-in', 'minify-error-disabled', 'opt-out'],
+      ['opt-out', 'minify-error', 'opt-in'],
+    ]),
+  )('rejects the opposite marker in %s mode', async (detection, marker, supportedMode) => {
+    const files = await writeFiles({
+      'errors.js': `throw /* ${marker} */ new Error('MUI: wrong marker');`,
+    });
+    await expect(extractErrorCodesForFiles(files, new Set(), detection)).rejects.toThrow(
+      `"${marker}" is only supported in "${supportedMode}" mode.`,
+    );
   });
 
   it('collects messages from .ts, .tsx and .js files', async () => {
