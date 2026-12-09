@@ -88,6 +88,10 @@ Use [mui-renovate-fix](./skills/mui-renovate-fix/SKILL.md) when you want to impl
 
 For example, ask the agent to "Use mui-renovate-triage to review the open Renovate PRs", then respond with "merge" or "continue" as it presents each passing PR. Visual approval alone, external-service failures, and unrelated flaky tests do not call for a dependency fix.
 
+### Writing style
+
+Use [mui-writing-style](./skills/mui-writing-style/SKILL.md) to bring prose in line with the [writing style](./.github/writing-style.md) and the [docs authoring guide](./.github/docs-authoring.md). It applies only the fixes a rule settles, such as US spelling or a heading's case, and lists the rest for a person to decide, so a second run changes nothing.
+
 ## Agentic workflows
 
 ### Dependabot alerts
