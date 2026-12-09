@@ -1,14 +1,12 @@
 # Use Code
 
-The `useCode()` hook provides programmatic access to code display, editing, and transformation functionality within `CodeHighlighter` components.
-Use it when you need fine-grained control over code behavior, or to build custom code interfaces that focus on code management, without component rendering.
+The `useCode()` hook provides programmatic access to code display, editing, and transformation functionality within `CodeHighlighter` components. Use it when you need fine-grained control over code behavior, or to build custom code interfaces that focus on code management, without component rendering.
 
 The hook implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) to work across server and client boundaries, automatically merging initial props with enhanced context values.
 
 ## Overview
 
-The `useCode()` hook orchestrates multiple specialized sub-hooks to provide a complete code management solution.
-It automatically integrates with `CodeHighlighterContext` when available, so it fits custom code interfaces that need to interact with the broader code highlighting system.
+The `useCode()` hook orchestrates multiple specialized sub-hooks to provide a complete code management solution. It automatically integrates with `CodeHighlighterContext` when available, so it fits custom code interfaces that need to interact with the broader code highlighting system.
 
 Key features include:
 
@@ -23,28 +21,17 @@ Key features include:
 
 ### Collapsed and expanded editing
 
-Some demos only show a few lines of a file when collapsed.
-Editing that collapsed view works the same as editing the full file: the hook writes your change back into the right place in the complete file before handing it to the controller.
-Blank lines shown around the snippet can be edited too.
-If the visible lines can't be mapped to one continuous range of the file, the collapsed view shows the complete file instead.
+Some demos only show a few lines of a file when collapsed. Editing that collapsed view works the same as editing the full file: the hook writes your change back into the right place in the complete file before handing it to the controller. Blank lines shown around the snippet can be edited too. If the visible lines can't be mapped to one continuous range of the file, the collapsed view shows the complete file instead.
 
-Expanding shows the complete file right away, with no resize or fade animation.
-Collapsing goes back to the short view.
-Every file stays available in both views, including JavaScript, TypeScript, CSS, and CSS Modules.
+Expanding shows the complete file right away, with no resize or fade animation. Collapsing goes back to the short view. Every file stays available in both views, including JavaScript, TypeScript, CSS, and CSS Modules.
 
-To discard all edits when the demo expands, set `resetOnExpand: true`.
-This resets every variant and file but keeps the selected variant, file, and transform.
-It applies however the demo was expanded: a toolbar button, keyboard navigation, or a link to the source.
+To discard all edits when the demo expands, set `resetOnExpand: true`. This resets every variant and file but keeps the selected variant, file, and transform. It applies however the demo was expanded: a toolbar button, keyboard navigation, or a link to the source.
 
 ### Editor interaction
 
-The editor is a single tab stop.
-Press <kbd>Enter</kbd> to start editing, <kbd>Esc</kbd> to leave the editor, and <kbd>Tab</kbd> to indent.
-Clicking or tapping starts editing directly.
-Read-only blocks never load the editor.
+The editor is a single tab stop. Press <kbd>Enter</kbd> to start editing, <kbd>Esc</kbd> to leave the editor, and <kbd>Tab</kbd> to indent. Clicking or tapping starts editing directly. Read-only blocks never load the editor.
 
-Starting to edit a live demo switches it to the live preview immediately, even before the first change.
-It stays on the live preview until the demo unmounts; resetting the source doesn't switch back to the bundled component.
+Starting to edit a live demo switches it to the live preview immediately, even before the first change. It stays on the live preview until the demo unmounts; resetting the source doesn't switch back to the bundled component.
 
 ### Selected file metadata
 
@@ -53,8 +40,7 @@ The hook exposes details about the selected file, so controls don't need to insp
 - `selectedFileHasFocusProjection`: the collapsed view shows a snippet of the file.
 - `selectedFileCollapsible`: the collapsed and expanded views differ.
 - `selectedFileFocusedLines` and `selectedFileLines`: line counts of the snippet and the full file.
-- `selectedFileOriginalName`: the filename in the repository.
-  `selectedFileName` is the displayed name, which a transform may change.
+- `selectedFileOriginalName`: the filename in the repository. `selectedFileName` is the displayed name, which a transform may change.
 - `hasControlledEdits`: the controller holds edited source.
 
 ### Source actions
@@ -62,8 +48,7 @@ The hook exposes details about the selected file, so controls don't need to insp
 `actionSource` picks which source `copy()`, `copyMarkdown()`, and the export actions from `useDemo()` use:
 
 - `'current'` (default): the edited source, matching the existing playground behavior.
-- `'initial'`: the repository source, ignoring edits.
-  The selected variant and transform still apply.
+- `'initial'`: the repository source, ignoring edits. The selected variant and transform still apply.
 
 To keep copy and export stable while the reader experiments, use `'initial'`:
 
@@ -73,9 +58,7 @@ const code = useCode(props, { actionSource: 'initial' });
 
 ### Controlled transforms
 
-To store the transform choice yourself, for example in a preference store, pass `selectedTransform` with `onSelectedTransformChange`.
-The URL still wins on first load, but the hook's own local storage doesn't override your value.
-Selecting a transform calls your handler; the display updates when your value changes.
+To store the transform choice yourself, for example in a preference store, pass `selectedTransform` with `onSelectedTransformChange`. The URL still wins on first load, but the hook's own local storage doesn't override your value. Selecting a transform calls your handler; the display updates when your value changes.
 
 ```tsx
 const code = useCode(props, {
@@ -153,35 +136,27 @@ function CodeContent(props: ContentProps<{}>) {
 }
 ```
 
-When the code is rendered through a controller that supplies a `setSource` handler (see [`CodeControllerContext`](../../components/code-controller-context/page.mdx)), the editor uses an explicit keyboard engagement step, so normal page tab navigation is preserved.
-See [Editable code interaction](../../components/code-controller-context/page.mdx#editable-code-interaction) for the interaction details.
+When the code is rendered through a controller that supplies a `setSource` handler (see [`CodeControllerContext`](../../components/code-controller-context/page.mdx)), the editor uses an explicit keyboard engagement step, so normal page tab navigation is preserved. See [Editable code interaction](../../components/code-controller-context/page.mdx#editable-code-interaction) for the interaction details.
 
 ### Live editing is loaded on demand
 
-The live editor and asynchronous highlighting support are loaded **on demand**, so read-only code blocks never ship the editor.
-An editable block loads it once editing activates.
-An eager [`CodeProvider`](../../components/code-provider/page.mdx) can bundle it for zero-latency editing, while [`CodeProviderLazy`](../../components/code-provider/page.mdx) fetches it once per page.
-Until the editor resolves, the block stays selectable, read-only text.
+The live editor and asynchronous highlighting support are loaded **on demand**, so read-only code blocks never ship the editor. An editable block loads it once editing activates. An eager [`CodeProvider`](../../components/code-provider/page.mdx) can bundle it for zero-latency editing, while [`CodeProviderLazy`](../../components/code-provider/page.mdx) fetches it once per page. Until the editor resolves, the block stays selectable, read-only text.
 
-To defer the load until the reader engages the code, use the `editActivation` prop.
-Set it on [`CodeHighlighter`](../../components/code-highlighter/page.mdx) or, more commonly, on a demo created with the [demo factory](../../components/code-highlighter/page.mdx#demo-factory-pattern):
+To defer the load until the reader engages the code, use the `editActivation` prop. Set it on [`CodeHighlighter`](../../components/code-highlighter/page.mdx) or, more commonly, on a demo created with the [demo factory](../../components/code-highlighter/page.mdx#demo-factory-pattern):
 
 - `'eager'` (default): load the editor as soon as the block is editable, and let `CodeHighlighter` speculatively preload it on first render.
-- `'interaction'`: warm the editor on hover (`pointerenter`) and commit on focus or pointer down.
-  The speculative preload is suppressed, so a block the reader never engages stays plain text and fetches nothing.
+- `'interaction'`: warm the editor on hover (`pointerenter`) and commit on focus or pointer down. The speculative preload is suppressed, so a block the reader never engages stays plain text and fetches nothing.
 
 ```tsx
 // Editing activates only once the reader hovers, focuses, or clicks the code.
 <CodeHighlighter editActivation="interaction" {...props} />
 ```
 
-A related nicety is **boundary auto-expand**: in a collapsed [collapsible block](../use-code-window/page.mdx), the caret respects the collapsed-frame boundaries while editing.
-Moving past them (for example, pressing <kbd>Arrow Down</kbd> on the last visible line) automatically expands the block instead of stranding the caret in hidden lines.
+A related nicety is **boundary auto-expand**: in a collapsed [collapsible block](../use-code-window/page.mdx), the caret respects the collapsed-frame boundaries while editing. Moving past them (for example, pressing <kbd>Arrow Down</kbd> on the last visible line) automatically expands the block instead of stranding the caret in hidden lines.
 
 ### Turning editing on and off
 
-By default, an editable block (one rendered through a controller that supplies `setCode`) is editable from the start.
-To start it **read-only** and let the reader opt in, wire up a button with the `editable` and `setEditable` pair `useCode()` returns:
+By default, an editable block (one rendered through a controller that supplies `setCode`) is editable from the start. To start it **read-only** and let the reader opt in, wire up a button with the `editable` and `setEditable` pair `useCode()` returns:
 
 ```tsx
 function CodeBlock(props) {
@@ -200,15 +175,11 @@ function CodeBlock(props) {
 }
 ```
 
-- **`editable`**: whether edit mode is on right now.
-  While it's `false`, the block stays read-only and the live-editing engine isn't even warmed.
-- **`setEditable(next)`**: flips edit mode.
-  It's `undefined` when the block can't be edited at all (no controller, or a hard `disabled`), so the button only renders where a toggle is meaningful.
-- Turning editing **on** hands off to [`editActivation`](#live-editing-is-loaded-on-demand) (the engine loads eagerly or on the next interaction).
-  Turning it **off** keeps the reader's edits; use `reset()` to discard them.
+- **`editable`**: whether edit mode is on right now. While it's `false`, the block stays read-only and the live-editing engine isn't even warmed.
+- **`setEditable(next)`**: flips edit mode. It's `undefined` when the block can't be edited at all (no controller, or a hard `disabled`), so the button only renders where a toggle is meaningful.
+- Turning editing **on** hands off to [`editActivation`](#live-editing-is-loaded-on-demand) (the engine loads eagerly or on the next interaction). Turning it **off** keeps the reader's edits; use `reset()` to discard them.
 
-To start a block read-only, set **`initialDisabled`** to a truthy value.
-It resolves like `initialExpanded`: instance prop → demo `meta` → factory default:
+To start a block read-only, set **`initialDisabled`** to a truthy value. It resolves like `initialExpanded`: instance prop → demo `meta` → factory default:
 
 - **All demos**: in the [`createDemoFactory()`](../../components/code-highlighter/page.mdx#demo-factory-pattern) call, to start every demo from that factory read-only:
   ```ts
@@ -220,8 +191,7 @@ It resolves like `initialExpanded`: instance prop → demo `meta` → factory de
   ```
 - **Per render**: as a prop on a rendered demo: `<Demo initialDisabled />`.
 
-With none set, blocks stay editable.
-`initialDisabled` is distinct from `disabled`: `disabled` turns editing off **permanently** (no toggle), while `initialDisabled` only sets the **initial** state of a still-toggleable block.
+With none set, blocks stay editable. `initialDisabled` is distinct from `disabled`: `disabled` turns editing off **permanently** (no toggle), while `initialDisabled` only sets the **initial** state of a still-toggleable block.
 
 ## Types
 
@@ -235,8 +205,7 @@ import { TypesUseCode } from './types';
 
 ### Refreshing loaded data
 
-`useCode()` (and `useDemo()`) return a `refresh()` callback for re-fetching a block's source on the client.
-Use it when the underlying code can change (live data, a just-saved file, or a "reload" control):
+`useCode()` (and `useDemo()`) return a `refresh()` callback for re-fetching a block's source on the client. Use it when the underlying code can change (live data, a just-saved file, or a "reload" control):
 
 ```tsx
 const { refresh, files, selectedFile } = useCode(contentProps);
@@ -247,21 +216,16 @@ const { refresh, files, selectedFile } = useCode(contentProps);
 </button>;
 ```
 
-`refresh()` re-runs the **full** variant loader (`loadIsomorphicCodeVariant()`), not the stripped initial-fallback loader, so every variant, transform, and extra file comes back fresh.
-It's **stale-while-revalidate**: the current highlighted output stays on screen until the new tree is ready (through the same deferred-highlight gate used for the first load).
-There's no flash of unhighlighted or empty content.
-The per-file pre-parsed HAST cache is invalidated, so the refreshed source re-highlights rather than reusing stale spans.
+`refresh()` re-runs the **full** variant loader (`loadIsomorphicCodeVariant()`), not the stripped initial-fallback loader, so every variant, transform, and extra file comes back fresh. It's **stale-while-revalidate**: the current highlighted output stays on screen until the new tree is ready (through the same deferred-highlight gate used for the first load). There's no flash of unhighlighted or empty content. The per-file pre-parsed HAST cache is invalidated, so the refreshed source re-highlights rather than reusing stale spans.
 
-It's a no-op when there's nothing to re-fetch: a block with no `url`, or one rendered without a [`CodeProvider`](../../components/code-provider/page.mdx).
-On the server, `refresh` is `undefined`; it only does work on the client.
+It's a no-op when there's nothing to re-fetch: a block with no `url`, or one rendered without a [`CodeProvider`](../../components/code-provider/page.mdx). On the server, `refresh` is `undefined`; it only does work on the client.
 
 ### Copying code: plain text and Markdown
 
 `useCode()` returns two clipboard callbacks:
 
 - **`copy`**: copies the **selected file's** plain text.
-- **`copyMarkdown`**: copies the **entire variant** as a Markdown snippet: the block's name as a heading, then one fenced code block per file with the filename rendered as a comment in each language's syntax.
-  It's ready to paste into an issue, a chat message, or an LLM prompt.
+- **`copyMarkdown`**: copies the **entire variant** as a Markdown snippet: the block's name as a heading, then one fenced code block per file with the filename rendered as a comment in each language's syntax. It's ready to paste into an issue, a chat message, or an LLM prompt.
 
 ```tsx
 function CopyControls(props) {
@@ -277,9 +241,7 @@ function CopyControls(props) {
 }
 ```
 
-Both are wired through [`useCopier()`](../use-copier/page.mdx).
-To configure success-state timing and callbacks for both, pass the `copy` option (`UseCopierOpts`).
-Compressed sources are decoded back to text on demand, so neither copy forces an early decompression of the block.
+Both are wired through [`useCopier()`](../use-copier/page.mdx). To configure success-state timing and callbacks for both, pass the `copy` option (`UseCopierOpts`). Compressed sources are decoded back to text on demand, so neither copy forces an early decompression of the block.
 
 > [!NOTE]
 > For lists and standalone chunks, the lower-level [`CoordinatedLazy`](../../components/coordinated-lazy/page.mdx) and [`useStream()`](../use-stream/page.mdx) primitives expose the same `refresh()`.
@@ -287,8 +249,7 @@ Compressed sources are decoded back to text on demand, so neither copy forces an
 
 ### URL management and file navigation
 
-The `useCode()` hook automatically manages URL hashes to reflect the currently selected file.
-This provides deep linking and preserves navigation state across page reloads.
+The `useCode()` hook automatically manages URL hashes to reflect the currently selected file. This provides deep linking and preserves navigation state across page reloads.
 
 ```tsx
 function CodeViewer(props) {
@@ -433,8 +394,7 @@ function StickyVariantCodeViewer(props) {
 
 ### Automatic name and slug generation
 
-When the `name` or `slug` props aren't provided, the hook automatically generates them from the `url` prop (or context URL).
-This helps with file-based demos and dynamic content.
+When the `name` or `slug` props aren't provided, the hook automatically generates them from the `url` prop (or context URL). This helps with file-based demos and dynamic content.
 
 ```tsx
 // Component with explicit name and slug
@@ -539,8 +499,7 @@ function CodeContent(props: ContentProps<{}>) {
 
 ## File navigation
 
-When your code has multiple files, provide navigation between them.
-We recommend conditional display: show tabs only when multiple files exist, and otherwise show the filename alone:
+When your code has multiple files, provide navigation between them. We recommend conditional display: show tabs only when multiple files exist, and otherwise show the filename alone:
 
 > [!NOTE]
 > If you're creating demos that combine component previews with multi-file code examples, consider using [`useDemo()`](../use-demo/page.mdx) instead, which handles both component rendering and file navigation.
@@ -549,8 +508,7 @@ We recommend conditional display: show tabs only when multiple files exist, and 
 > **Progressive enhancement**: To enable navigation before JavaScript loads, use `<a>` tags with `href` attributes for file tabs.
 > The `selectFileName()` function prevents default navigation after hydration, while CSS `:target` and `:has()` selectors can show and hide content based on the URL hash.
 >
-> If a reader clicks a tab before JavaScript loads, the browser navigates to the hash URL.
-> When the page hydrates, the hook reads this hash and updates the React state accordingly: **no clicks are lost** during the transition from CSS-only to JavaScript-controlled navigation.
+> If a reader clicks a tab before JavaScript loads, the browser navigates to the hash URL. When the page hydrates, the hook reads this hash and updates the React state accordingly: **no clicks are lost** during the transition from CSS-only to JavaScript-controlled navigation.
 
 ```tsx
 function CodeWithTabs(props) {
@@ -713,8 +671,7 @@ The `useCode()` hook is composed of several specialized sub-hooks that can be us
 
 ### useVariantSelection
 
-Manages variant selection logic and provides variant-related data.
-It implements a priority system for variant selection:
+Manages variant selection logic and provides variant-related data. It implements a priority system for variant selection:
 
 1. **URL hash**: Takes precedence when present
 2. **localStorage**: Used when no hash is present
@@ -729,23 +686,20 @@ Handles code transforms, including delta validation and transform application.
 
 ### useFileNavigation
 
-Manages file selection and navigation within code variants.
-Features:
+Manages file selection and navigation within code variants. Features:
 
 - URL hash management for deep-linking
 - Automatic slug generation for each file
 - Hash removal behavior controlled by `fileHashMode`
 - Cross-variant file navigation
 - Detection of reader-initiated vs. hash-driven variant changes
-- Derivation of `selectedFileUrl` by resolving the selected file's name (or its `relativeUrl`) against the variant's `url`.
-  Available on the `useCode()` result, so consumers can link back to the source file (for example, for an **Edit on GitHub** link).
+- Derivation of `selectedFileUrl` by resolving the selected file's name (or its `relativeUrl`) against the variant's `url`. Available on the `useCode()` result, so consumers can link back to the source file (for example, for an **Edit on GitHub** link).
 
 The hook generates slugs for all files across all variants, with special handling for the "Default" variant (which omits the variant name from the hash).
 
 ### useUIState
 
-Controls UI-related state like expansion management.
-It automatically expands code demos when a relevant URL hash is present, so hash-linked content is immediately visible to the reader.
+Controls UI-related state like expansion management. It automatically expands code demos when a relevant URL hash is present, so hash-linked content is immediately visible to the reader.
 
 ### useCopyFunctionality
 
@@ -757,13 +711,11 @@ Manages source code editing capabilities when available.
 
 ### useSourceEnhancing
 
-Applies enhancer functions to parsed HAST sources asynchronously.
-Enhancers run in order after parsing and can modify the syntax tree (for example, adding annotations, highlighting specific lines, or injecting comments).
+Applies enhancer functions to parsed HAST sources asynchronously. Enhancers run in order after parsing and can modify the syntax tree (for example, adding annotations, highlighting specific lines, or injecting comments).
 
 ## Source enhancers
 
-Source enhancers let you modify the parsed HAST (Hypertext Abstract Syntax Tree) before rendering.
-Use them to add custom annotations, highlight specific code patterns, or inject metadata into the code display.
+Source enhancers let you modify the parsed HAST (Hypertext Abstract Syntax Tree) before rendering. Use them to add custom annotations, highlight specific code patterns, or inject metadata into the code display.
 
 You can pass enhancers to either:
 
@@ -870,8 +822,7 @@ const commentHighlighter: SourceEnhancer = (root, comments, fileName) => {
 
 ### Build-time, server-time, and client-time enhancement
 
-For optimal performance, run enhancers during the build or server rendering whenever possible.
-This allows results to be cached and eliminates client-side processing overhead.
+For optimal performance, run enhancers during the build or server rendering whenever possible. This allows results to be cached and eliminates client-side processing overhead.
 
 You can combine enhancers at different stages, and they apply in sequence:
 
@@ -925,11 +876,7 @@ function MyCodeContent(props) {
 - **Live editing**: Re-enhance code when readers modify source in interactive editors
 - **Dynamic context**: Enhancements that depend on runtime state
 
-> [!NOTE]
-> The [precompute loader](../../pipeline/load-precomputed-code-highlighter/page.mdx) only supports **configurable** built-in enhancers.
-> You can't pass custom enhancer functions directly.
-> For custom enhancer logic at build or server time, pass `sourceEnhancers` to the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component in a Server Component.
-> Pass client-time enhancers through `useCode()` options.
+> [!NOTE] The [precompute loader](../../pipeline/load-precomputed-code-highlighter/page.mdx) only supports **configurable** built-in enhancers. You can't pass custom enhancer functions directly. For custom enhancer logic at build or server time, pass `sourceEnhancers` to the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component in a Server Component. Pass client-time enhancers through `useCode()` options.
 
 ### Enhancers vs transformers
 
@@ -943,13 +890,11 @@ Enhancers and transformers serve different purposes and operate at different sta
 | **Plain text impact** | Must NOT change plain text output                | Can change plain text output         |
 
 > [!CAUTION]
-> **Enhancers must not change the plain text output.**
-> They should only add wrapper HTML elements, add or remove properties and class names, or inject metadata, but never modify or remove text nodes.
+> **Enhancers must not change the plain text output.** They should only add wrapper HTML elements, add or remove properties and class names, or inject metadata, but never modify or remove text nodes.
 >
 > Changing the text content causes **layout shift** when the code transitions from plain text (shown during initial render or loading) to the fully highlighted and enhanced version.
 
-This constraint is why comments extracted with `notableCommentsPrefix` are removed from the source _before_ the plain text version is generated.
-If comment removal happened in an enhancer instead, the line numbers would shift and cause a jarring visual jump when the enhanced code replaces the plain text placeholder.
+This constraint is why comments extracted with `notableCommentsPrefix` are removed from the source _before_ the plain text version is generated. If comment removal happened in an enhancer instead, the line numbers would shift and cause a jarring visual jump when the enhanced code replaces the plain text placeholder.
 
 **Use enhancers for:**
 
@@ -964,8 +909,7 @@ If comment removal happened in an enhancer instead, the line numbers would shift
 - Generating optional variants readers can switch between
 
 > [!NOTE]
-> **Transformers are for alternatives, not modifications.**
-> Transformers create additional views of the code that readers can toggle between.
+> **Transformers are for alternatives, not modifications.** Transformers create additional views of the code that readers can toggle between.
 > Don't use them to alter the default version.
 > To modify the source itself (for example, fixing formatting or removing debug code), do that in a linter or build step _before_ the code reaches `CodeHighlighter`.
 
@@ -973,13 +917,9 @@ See the [Code Highlighter transforms documentation](../../components/code-highli
 
 ### Important considerations
 
-> [!WARNING]
-> **Stable references required**: To prevent infinite re-render loops, always use `React.useMemo()` or define enhancer arrays outside your component.
-> Creating new arrays on each render causes the hook to continuously re-run enhancement.
+> [!WARNING] **Stable references required**: To prevent infinite re-render loops, always use `React.useMemo()` or define enhancer arrays outside your component. Creating new arrays on each render causes the hook to continuously re-run enhancement.
 
-> [!NOTE]
-> **HAST sources only**: Enhancers only run on parsed HAST content (precomputed at build time or parsed at runtime).
-> String sources that haven't been parsed don't trigger enhancement.
+> [!NOTE] **HAST sources only**: Enhancers only run on parsed HAST content (precomputed at build time or parsed at runtime). String sources that haven't been parsed don't trigger enhancement.
 
 ## Best practices
 
@@ -1075,9 +1015,7 @@ const code = useCode(props, {
 });
 ```
 
-Whether the block starts expanded is **not** a `useCode()` option.
-It's `initialExpanded`, set on `contentProps` (through `<CodeHighlighter initialExpanded />`, `createDemo(..., { initialExpanded: true })`, or `<Demo initialExpanded />`).
-It lives there rather than in `useCode()` options, so the loading fallback honors it too.
+Whether the block starts expanded is **not** a `useCode()` option. It's `initialExpanded`, set on `contentProps` (through `<CodeHighlighter initialExpanded />`, `createDemo(..., { initialExpanded: true })`, or `<Demo initialExpanded />`). It lives there rather than in `useCode()` options, so the loading fallback honors it too.
 
 ## Performance considerations
 
@@ -1118,8 +1056,7 @@ export const metadata =
 
 ### Transforms not available
 
-Transforms are only shown when they have meaningful changes.
-Empty transforms are automatically filtered out.
+Transforms are only shown when they have meaningful changes. Empty transforms are automatically filtered out.
 
 ### Context not working
 
@@ -1155,6 +1092,5 @@ Ensure your component is used within a `CodeHighlighter` component that provides
   - `'on-load'`: Saves immediately when the page loads with a hash
   - `'on-interaction'`: Saves only when the reader clicks a tab (default)
   - `'never'`: Never saves hash variants
-- **Hash variant overriding `localStorage`**: This is expected: the hash has the highest priority.
-  To prevent hash variants from being saved, use `saveHashVariantToLocalStorage: 'never'`
+- **Hash variant overriding `localStorage`**: This is expected: the hash has the highest priority. To prevent hash variants from being saved, use `saveHashVariantToLocalStorage: 'never'`
 - **Code not expanding with hash**: Ensure `useUIState()` is receiving the `mainSlug` parameter for auto-expansion

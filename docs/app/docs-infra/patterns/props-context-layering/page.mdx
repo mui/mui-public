@@ -4,8 +4,7 @@
 
 **Core strategy**: render early with initial props, then progressively enhance through context when additional data and functions become available on the client.
 
-This pattern solves a fundamental challenge.
-Components need to render before the server-client boundary is crossed, but the complete data they need might only be available after client-side processing.
+This pattern solves a fundamental challenge. Components need to render before the server-client boundary is crossed, but the complete data they need might only be available after client-side processing.
 
 ## Server-client boundary constraints
 
@@ -49,8 +48,7 @@ A key driver for this pattern is the serialization limits of React Server Compon
 
 ## 1. Early rendering with fallback values
 
-Components must render on the server before crossing the client boundary.
-When you pass components as props to server components, those child components render immediately, often before all ideal props are available.
+Components must render on the server before crossing the client boundary. When you pass components as props to server components, those child components render immediately, often before all ideal props are available.
 
 **The challenge**: you need to display something useful immediately while waiting for enhanced data.
 
@@ -60,11 +58,9 @@ When you pass components as props to server components, those child components r
 
 ## 2. Conditional async operations
 
-**The problem**: the same component may run in either server or client environments.
-Async server components throw errors when executed on the client.
+**The problem**: the same component may run in either server or client environments. Async server components throw errors when executed on the client.
 
-**The solution**: guard async operations behind conditions.
-Only execute them when the data is actually needed and the environment supports it.
+**The solution**: guard async operations behind conditions. Only execute them when the data is actually needed and the environment supports it.
 
 **When to defer async work**:
 
@@ -118,13 +114,11 @@ function ClientDataLoader({ initialData, url }) {
 <IsomorphicData data={maybePrefetched} url="/api/fallback" forceClient={isClientOnlyContext} />;
 ```
 
-You can provide heavy functions either as props (server-side) or through context (client-side).
-With the [Built Factories pattern](../built-factories/page.mdx), expensive operations can even run at build time with caching.
+You can provide heavy functions either as props (server-side) or through context (client-side). With the [Built Factories pattern](../built-factories/page.mdx), expensive operations can even run at build time with caching.
 
 ## 3. Props-first, context-enhanced hooks
 
-**The pattern**: create hooks that accept props and automatically layer context updates on top.
-This hides the complexity from consumers while enabling progressive enhancement.
+**The pattern**: create hooks that accept props and automatically layer context updates on top. This hides the complexity from consumers while enabling progressive enhancement.
 
 **Real-world example** from this codebase:
 
@@ -271,9 +265,7 @@ export function PrecomputedFeature() {
 }
 ```
 
-**Tip: works with Built Factories**: this build-time path composes directly with the [Built Factories pattern](../built-factories/page.mdx).
-Instead of hand-writing a separate script, you can let a factory call (`createX(import.meta.url, variants?, options?)`) produce and cache the heavy result through a `precompute` injection.
-Tooling (a loader or build step) replaces the original call with one that includes `precompute: { ... }`, so the runtime code:
+**Tip: works with Built Factories**: this build-time path composes directly with the [Built Factories pattern](../built-factories/page.mdx). Instead of hand-writing a separate script, you can let a factory call (`createX(import.meta.url, variants?, options?)`) produce and cache the heavy result through a `precompute` injection. Tooling (a loader or build step) replaces the original call with one that includes `precompute: { ... }`, so the runtime code:
 
 - Keeps the one-line factory contract (identity = `import.meta.url`)
 - Ships only the precomputed data object (no parser or transformer code)
@@ -281,8 +273,7 @@ Tooling (a loader or build step) replaces the original call with one that includ
 - Still supports progressive enhancement: props carry precomputed output early, and context can reload heavy functions later (a client provider with dynamic `import()`) for live editing or reparsing
 - Avoids dynamic `import()` entirely when live mutation isn't needed; add it back only in the client enhancement path
 
-If requirements change (variants, extra metadata, or live editing), you update the shared factory implementation.
-Call sites and component APIs stay stable, and Props Context Layering keeps delivering the upgraded client experience without breaking server renders.
+If requirements change (variants, extra metadata, or live editing), you update the shared factory implementation. Call sites and component APIs stay stable, and Props Context Layering keeps delivering the upgraded client experience without breaking server renders.
 
 **Outcome**: a minimal initial bundle, with rich functionality that loads on demand.
 

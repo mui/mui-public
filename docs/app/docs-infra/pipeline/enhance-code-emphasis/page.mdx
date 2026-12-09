@@ -1,7 +1,6 @@
 # Enhance Code Emphasis
 
-The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines in code examples by marking them with a `data-hl` attribute.
-This lets you highlight important code patterns or call attention to specific sections in demos using comment annotations.
+The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines in code examples by marking them with a `data-hl` attribute. This lets you highlight important code patterns or call attention to specific sections in demos using comment annotations.
 
 ## Features
 
@@ -90,8 +89,7 @@ export default function Component() {
 }
 ```
 
-The enhancer emphasizes lines 4–7 (from `<div>` through `</div>`).
-The range starts at the first line after `@highlight-start` and ends at the last line before `@highlight-end`.
+The enhancer emphasizes lines 4–7 (from `<div>` through `</div>`). The range starts at the first line after `@highlight-start` and ends at the last line before `@highlight-end`.
 
 ### Multi-line with description
 
@@ -187,8 +185,7 @@ const [value, setValue] = useState(0);
 
 ### Displaying comments in documentation
 
-By default, `@highlight` comments are stripped from the rendered code.
-To show the comment syntax in documentation (while still applying the emphasis), use the `displayComments` code block attribute:
+By default, `@highlight` comments are stripped from the rendered code. To show the comment syntax in documentation (while still applying the emphasis), use the `displayComments` code block attribute:
 
 ````md
 ```jsx displayComments
@@ -297,8 +294,7 @@ export default function Form() {
 
 ### Nested multi-line blocks
 
-The enhancer handles nested emphasis blocks using a stack-based algorithm.
-Lines that fall within multiple emphasis ranges are automatically marked with **strong emphasis** (`data-hl="strong"`):
+The enhancer handles nested emphasis blocks using a stack-based algorithm. Lines that fall within multiple emphasis ranges are automatically marked with **strong emphasis** (`data-hl="strong"`):
 
 ```jsx displayComments
 export default function Component() {
@@ -349,8 +345,7 @@ export default function Dashboard() {
 
 ## Frame reframing
 
-When any emphasis is present, the enhancer splits the code block's frame structure around highlighted lines.
-Each original frame is broken into typed sub-frames that CSS can target for collapsing, animating, or scrolling to the focused area.
+When any emphasis is present, the enhancer splits the code block's frame structure around highlighted lines. Each original frame is broken into typed sub-frames that CSS can target for collapsing, animating, or scrolling to the focused area.
 
 ### How it works
 
@@ -420,8 +415,7 @@ const important = loadData(); // @highlight
 // @highlight-end
 ```
 
-In this example, the focused block uses padding `4`.
-The single highlighted line remains visual-only and does not affect focus padding.
+In this example, the focused block uses padding `4`. The single highlighted line remains visual-only and does not affect focus padding.
 
 Padding precedence is:
 
@@ -455,9 +449,7 @@ Focus max size precedence is:
 
 ### Collapsing to nothing with `oversizedFocus: 'hide'`
 
-By default (`oversizedFocus: 'truncate'`), a focused region larger than `focusFramesMaxSize` is truncated: the first `focusFramesMaxSize` lines stay visible and the overflow is marked unfocused.
-For some layouts a partial slice is worse than no focus at all.
-You'd rather show the whole snippet, collapsed away entirely until the reader expands it.
+By default (`oversizedFocus: 'truncate'`), a focused region larger than `focusFramesMaxSize` is truncated: the first `focusFramesMaxSize` lines stay visible and the overflow is marked unfocused. For some layouts a partial slice is worse than no focus at all. You'd rather show the whole snippet, collapsed away entirely until the reader expands it.
 
 Set `oversizedFocus: 'hide'` to opt into that behavior:
 
@@ -470,18 +462,13 @@ const sourceEnhancers = [
 ];
 ```
 
-When the focused region exceeds `focusFramesMaxSize`, no visible-window frame is produced.
-The block stays `collapsible`, but `focusedLines` is `0`, so the collapsed state is empty and expanding reveals the entire source.
-This applies to explicit `@focus` regions and to the automatic preview from line 1.
+When the focused region exceeds `focusFramesMaxSize`, no visible-window frame is produced. The block stays `collapsible`, but `focusedLines` is `0`, so the collapsed state is empty and expanding reveals the entire source. This applies to explicit `@focus` regions and to the automatic preview from line 1.
 
-The `<code>` element exposes both counts as `data-total-lines` and `data-focused-lines` (alongside `data-collapsible`) so CSS and consumers can react to the empty collapsed window.
-For example, use `code[data-collapsible][data-focused-lines="0"]` to render an "expand" affordance.
+The `<code>` element exposes both counts as `data-total-lines` and `data-focused-lines` (alongside `data-collapsible`) so CSS and consumers can react to the empty collapsed window. For example, use `code[data-collapsible][data-focused-lines="0"]` to render an "expand" affordance.
 
 ### The `@focus` directive
 
-`@highlight` only controls visual emphasis.
-Without an explicit focus directive, the collapsed preview uses the same automatic window from line 1 as code without highlights.
-Add `@focus` to select a different preview region and enable focus padding for that region:
+`@highlight` only controls visual emphasis. Without an explicit focus directive, the collapsed preview uses the same automatic window from line 1 as code without highlights. Add `@focus` to select a different preview region and enable focus padding for that region:
 
 ```jsx displayComments
 const theme = getTheme(); // @highlight
@@ -494,8 +481,7 @@ const config = getConfig();
 // @highlight-end
 ```
 
-In this example, `@focus` moves the collapsed preview and its padding frames onto the `ThemeProvider` block.
-Without it, the preview starts at line 1 and the `theme` highlight is visual only.
+In this example, `@focus` moves the collapsed preview and its padding frames onto the `ThemeProvider` block. Without it, the preview starts at line 1 and the `theme` highlight is visual only.
 
 `@focus` can be combined with any highlight directive:
 
@@ -505,8 +491,7 @@ Without it, the preview starts at line 1 and the `theme` highlight is visual onl
 
 ### Standalone `@focus` (focus without highlight)
 
-Use `@focus`, `@focus-start`, and `@focus-end` to mark a region as focused without adding line-level highlighting (`data-hl`).
-Lines in a standalone `@focus` region are part of a focused frame but won't have visual emphasis on individual lines:
+Use `@focus`, `@focus-start`, and `@focus-end` to mark a region as focused without adding line-level highlighting (`data-hl`). Lines in a standalone `@focus` region are part of a focused frame but won't have visual emphasis on individual lines:
 
 ```tsx displayComments
 const theme = getTheme(); // @highlight
@@ -521,11 +506,9 @@ const config = getConfig();
 
 In this example, the `ThemeProvider` block is focused (padding frames surround it), but only the `theme` line has line-level highlighting.
 
-This is particularly useful when an ESLint rule like [`lintJavascriptDemoFocus`](../lint-javascript-demo-focus/page.mdx) auto-inserts focus markers.
-The auto-generated `@focus-start` and `@focus-end` markers mark the preview area without adding highlight styling, leaving `@highlight` for manual use.
+This is particularly useful when an ESLint rule like [`lintJavascriptDemoFocus`](../lint-javascript-demo-focus/page.mdx) auto-inserts focus markers. The auto-generated `@focus-start` and `@focus-end` markers mark the preview area without adding highlight styling, leaving `@highlight` for manual use.
 
-The frame an explicit `@focus` selects receives a `data-frame-focus-target` marker.
-This lets styles distinguish the focus target from its padding frames, even when the target also has `data-frame-type="highlighted"`:
+The frame an explicit `@focus` selects receives a `data-frame-focus-target` marker. This lets styles distinguish the focus target from its padding frames, even when the target also has `data-frame-type="highlighted"`:
 
 ```css
 .frame[data-frame-focus-target] {
@@ -545,9 +528,7 @@ const third = 3;
 // @highlight-end
 ```
 
-The collapsed preview contains `first` and `second`, with `second` highlighted.
-After expansion, both `second` and `third` are highlighted.
-A highlight outside the focus range does not expand the collapsed preview.
+The collapsed preview contains `first` and `second`, with `second` highlighted. After expansion, both `second` and `third` are highlighted. A highlight outside the focus range does not expand the collapsed preview.
 
 ### Styling frame types
 
@@ -648,11 +629,7 @@ Target frame types with CSS to style highlighted frames and create collapsible c
 
 ### Indent shifting
 
-When `createEnhanceCodeEmphasis({ emitFrameIndent: true })` is set, region frames carry a `data-frame-indent` attribute (min leading spaces ÷ 2).
-Frames visible while collapsed share the indent level of the whole collapsed window, so they shift together; hidden `-unfocused` frames carry their region's level.
-Combine this with CSS `transform: translateX(...)` to shift deeply nested regions back toward the gutter while collapsed, then reset the shift when the block expands.
-Indent shifting is an alternative to [padding](#configurable-padding) for conveying surrounding context, so you can't combine the two: passing both `emitFrameIndent: true` and the `paddingFrameMaxSize` option throws.
-A `@padding` directive left in the source is still allowed, but it is ignored while `emitFrameIndent` is set.
+When `createEnhanceCodeEmphasis({ emitFrameIndent: true })` is set, region frames carry a `data-frame-indent` attribute (min leading spaces ÷ 2). Frames visible while collapsed share the indent level of the whole collapsed window, so they shift together; hidden `-unfocused` frames carry their region's level. Combine this with CSS `transform: translateX(...)` to shift deeply nested regions back toward the gutter while collapsed, then reset the shift when the block expands. Indent shifting is an alternative to [padding](#configurable-padding) for conveying surrounding context, so you can't combine the two: passing both `emitFrameIndent: true` and the `paddingFrameMaxSize` option throws. A `@padding` directive left in the source is still allowed, but it is ignored while `emitFrameIndent` is set.
 
 ```css
 /* Use indent level to shift highlighted/focus frames left when collapsed */
@@ -680,8 +657,7 @@ A `@padding` directive left in the source is still allowed, but it is ignored wh
 
 ### Collapsible code block
 
-When a code block has both visible frames (highlighted, focus, padding) and hidden frames (normal, unfocused), the `<code>` element receives a `data-collapsible` attribute.
-Use this to conditionally show an expand/collapse toggle; code blocks without collapsible frames don't render the button:
+When a code block has both visible frames (highlighted, focus, padding) and hidden frames (normal, unfocused), the `<code>` element receives a `data-collapsible` attribute. Use this to conditionally show an expand/collapse toggle; code blocks without collapsible frames don't render the button:
 
 ```css
 /* Hide toggle by default */
@@ -743,11 +719,9 @@ pre.codeBlock:has(> code > .frame[data-frame-truncated='visible']) {
 }
 ```
 
-The following demo shows a code block that starts collapsed, revealing only the highlighted and padding frames.
-Click **Expand** to show the full source.
+The following demo shows a code block that starts collapsed, revealing only the highlighted and padding frames. Click **Expand** to show the full source.
 
-> See [`useCodeWindow()` → Examples](../../hooks/use-code-window/page.mdx#examples) for live demos of every pattern this enhancer enables: collapsible code blocks, full demo components, multi-region focus, indent shifting, and focus-max-size truncation.
-> The prose here covers the emphasis markers and CSS that make those visuals possible.
+> See [`useCodeWindow()` → Examples](../../hooks/use-code-window/page.mdx#examples) for live demos of every pattern this enhancer enables: collapsible code blocks, full demo components, multi-region focus, indent shifting, and focus-max-size truncation. The prose here covers the emphasis markers and CSS that make those visuals possible.
 
 ---
 
@@ -755,8 +729,7 @@ Click **Expand** to show the full source.
 
 ### Frame-level highlighting
 
-When `@highlight` is used without `@focus`, the enhancer wraps highlighted lines in `highlighted` or `highlighted-unfocused` frames according to whether they fall inside the independent automatic preview.
-Style these frames with background and rounded corners:
+When `@highlight` is used without `@focus`, the enhancer wraps highlighted lines in `highlighted` or `highlighted-unfocused` frames according to whether they fall inside the independent automatic preview. Style these frames with background and rounded corners:
 
 ```css
 /* Highlighted frames get rounded corners and background */
@@ -769,13 +742,11 @@ Style these frames with background and rounded corners:
 }
 ```
 
-The `margin: 0 6px` pulls the frame inward from the `padding: 0 12px` on the parent `.frame`, so highlighted frames appear visually inset.
-The `padding: 0 6px` ensures child content still has horizontal spacing.
+The `margin: 0 6px` pulls the frame inward from the `padding: 0 12px` on the parent `.frame`, so highlighted frames appear visually inset. The `padding: 0 6px` ensures child content still has horizontal spacing.
 
 ### Line-level highlighting
 
-When `@highlight` lines appear inside a `@focus` region, or when highlights are nested, the individual lines receive `data-hl` attributes.
-Style these with negative margins that expand into the parent frame's padding:
+When `@highlight` lines appear inside a `@focus` region, or when highlights are nested, the individual lines receive `data-hl` attributes. Style these with negative margins that expand into the parent frame's padding:
 
 ```css
 /* Required: Display lines as blocks for line-based highlighting */
@@ -996,8 +967,7 @@ Verify that:
 2. **Directive parsing**: The enhancer scans comments for `@highlight`, `@highlight-start`, `@highlight-end`, `@highlight-text`, `@focus`, `@focus-start`, `@focus-end`, and optional `@padding N` / `@min N` modifiers
 3. **Line calculation**: Single-line directives mark their own line; multi-line directives mark all lines from the first line after a start marker to the last line before the matching end marker
 4. **Nested detection**: Lines inside multiple highlight ranges are automatically marked as strong emphasis; overlapping focus ranges do not increase highlight strength
-5. **HAST modification**: The enhancer traverses the HAST tree and adds `dataHl: ''` (or `dataHl: 'strong'` for nested lines or descriptions ending with `!`) to line elements.
-   Text highlights (`@highlight-text`) wrap matched text in `<mark>` elements, which inherit `data-hl` from their containing highlight range via `containingRangeDepth`
+5. **HAST modification**: The enhancer traverses the HAST tree and adds `dataHl: ''` (or `dataHl: 'strong'` for nested lines or descriptions ending with `!`) to line elements. Text highlights (`@highlight-text`) wrap matched text in `<mark>` elements, which inherit `data-hl` from their containing highlight range via `containingRangeDepth`
 
 ### HAST structure
 
@@ -1029,8 +999,7 @@ For text highlighting with `@highlight-text "text"`, the specified text within t
 }
 ```
 
-When the `<mark>` is inside a containing highlight range, it inherits `data-hl` based on the nesting depth: `data-hl=""` for one containing range, `data-hl="strong"` for two or more.
-When the highlighted text matches a single syntax-highlighting `<span>`, the span is replaced in place (its `tagName` becomes `mark` and highlight properties are merged) to keep the output flat.
+When the `<mark>` is inside a containing highlight range, it inherits `data-hl` based on the nesting depth: `data-hl=""` for one containing range, `data-hl="strong"` for two or more. When the highlighted text matches a single syntax-highlighting `<span>`, the span is replaced in place (its `tagName` becomes `mark` and highlight properties are merged) to keep the output flat.
 
 ### Data attributes
 
@@ -1044,8 +1013,7 @@ The enhancer adds these attributes to line elements when the highlight is nested
 | `data-hl-position`    | string | `"single"` for single-line, `"start"` or `"end"` for multiline range bounds (from innermost range) |
 
 For standalone highlights (no focus context, not nested), the visual emphasis is
-handled entirely at the frame level.
-The frame receives `data-frame-description`
+handled entirely at the frame level. The frame receives `data-frame-description`
 if a description was provided (see [Frame data attributes](#frame-data-attributes)).
 
 For single-line emphasis with `@highlight`:
@@ -1062,8 +1030,7 @@ For multi-line emphasis with `@highlight-start` / `@highlight-end`:
 - `data-hl-position="end"` is set on the **last** line (only for ranges with more than one line)
 
 > **Note**: The above line-level attributes are only applied when the highlight is
-> inside a focus region or is nested (strong).
-> For standalone highlights, descriptions
+> inside a focus region or is nested (strong). For standalone highlights, descriptions
 > are placed on the frame element as `data-frame-description` instead.
 
 For text highlighting with `@highlight-text "text"`:

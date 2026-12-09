@@ -2,34 +2,26 @@
 
 **Purpose**: Swap deferred content in without layout-shift cascades, and stream large content progressively, coordinated across every block on the page.
 
-**Core strategy**: A reusable fallback↔content swap (`CoordinatedLazy`) registers with a page-wide settle gate, so blocks settle together.
-A `Chunk` layer composes on top to split content into independently loaded, streamable pieces.
+**Core strategy**: A reusable fallback↔content swap (`CoordinatedLazy`) registers with a page-wide settle gate, so blocks settle together. A `Chunk` layer composes on top to split content into independently loaded, streamable pieces.
 
-This pattern sits on top of two others: [Props Context Layering](../props-context-layering/page.mdx) governs _how_ data crosses the server→client boundary, and [Prop Compression](../prop-compression/page.mdx) governs _how small_ it is.
-Coordinated streaming governs _when_ the deferred content swaps in.
+This pattern sits on top of two others: [Props Context Layering](../props-context-layering/page.mdx) governs _how_ data crosses the server→client boundary, and [Prop Compression](../prop-compression/page.mdx) governs _how small_ it is. Coordinated streaming governs _when_ the deferred content swaps in.
 
 ---
 
 ## The problem
 
-Deferred content (syntax highlighting, a chart, or a large data table) arrives after first paint.
-Handled naively, each block swaps from its placeholder to its full content whenever its own work happens to finish.
-On a page of many blocks, that produces a **cascade** of layout shifts as content pops in at staggered idle times.
-A later page-wide change (toggling a code variant, say) can also land while blocks are still mid-swap.
+Deferred content (syntax highlighting, a chart, or a large data table) arrives after first paint. Handled naively, each block swaps from its placeholder to its full content whenever its own work happens to finish. On a page of many blocks, that produces a **cascade** of layout shifts as content pops in at staggered idle times. A later page-wide change (toggling a code variant, say) can also land while blocks are still mid-swap.
 
 Two more problems compound it:
 
-- **Large content blocks first paint.**
-  A detailed chart or a long file can't all arrive at once without delaying what your users see.
-- **Serial helper loading.**
-  If the full content needs a heavy helper (a transform function or a parser), discovering that only _after_ the content component mounts costs an extra network round trip before anything can render.
+- **Large content blocks first paint.** A detailed chart or a long file can't all arrive at once without delaying what your users see.
+- **Serial helper loading.** If the full content needs a heavy helper (a transform function or a parser), discovering that only _after_ the content component mounts costs an extra network round trip before anything can render.
 
 ---
 
 ## The swap: `CoordinatedLazy`
 
-`CoordinatedLazy` owns a state-driven fallback↔content swap.
-The server pre-renders **both** the loading placeholder and the content; the client shows the placeholder, then swaps to content once it's `ready`.
+`CoordinatedLazy` owns a state-driven fallback↔content swap. The server pre-renders **both** the loading placeholder and the content; the client shows the placeholder, then swaps to content once it's `ready`.
 
 ```tsx
 'use client';
@@ -41,33 +33,26 @@ function MyBlock({ ready, data }) {
 
 Four behaviors make the swap robust and reusable:
 
-- **Force-mount-once**: even when the content is precomputed, the placeholder mounts for one commit, so its hoist hook can run.
-  (This is the trick the code highlighter uses to recover its decompression dictionary from the fallback.)
-- **Hoist up / content-context down**: the placeholder hoists data with `useCoordinatedFallback()`; the swap collects it and hands it to the content through `useCoordinatedContent()`.
-  So the full content reuses what the placeholder already fetched.
+- **Force-mount-once**: even when the content is precomputed, the placeholder mounts for one commit, so its hoist hook can run. (This is the trick the code highlighter uses to recover its decompression dictionary from the fallback.)
+- **Hoist up / content-context down**: the placeholder hoists data with `useCoordinatedFallback()`; the swap collects it and hands it to the content through `useCoordinatedContent()`. So the full content reuses what the placeholder already fetched.
 - **Nested suppression**: an inner instance rendered inside an outer one's still-showing fallback stays in its own fallback, collapsing a "fallback → content → fallback → content" flicker into a single transition.
 - **Defer**: hold the swap while real work is still in flight, even though `ready` is `true`.
 
-A **code block frame is the simplest instance** of this swap: its plain-text fallback → highlighted HAST is exactly a loading→full transition.
-A multi-frame file is serial chunking of one source.
+A **code block frame is the simplest instance** of this swap: its plain-text fallback → highlighted HAST is exactly a loading→full transition. A multi-frame file is serial chunking of one source.
 
 ---
 
 ## Coordinating the swap
 
-Each swap registers with a **settle gate**: `createSettleGate()`, the shared "all sources settled" primitive.
-A source registers on mount and settles when it reaches its stable layout.
-The gate opens once every source has settled, and opens **once** (a late arrival adopts the open state rather than re-closing it).
+Each swap registers with a **settle gate**: `createSettleGate()`, the shared "all sources settled" primitive. A source registers on mount and settles when it reaches its stable layout. The gate opens once every source has settled, and opens **once** (a late arrival adopts the open state rather than re-closing it).
 
-Every `CoordinatedLazy` swap and the page-wide `layoutShiftGate` register with a single page-global instance, `pageSettleGate`.
-That lets [`useCoordinated()`](../../hooks/use-coordinated/page.mdx) hold a page-wide transform/variant change until the initial swaps have all landed, so the page settles as one update instead of a cascade.
+Every `CoordinatedLazy` swap and the page-wide `layoutShiftGate` register with a single page-global instance, `pageSettleGate`. That lets [`useCoordinated()`](../../hooks/use-coordinated/page.mdx) hold a page-wide transform/variant change until the initial swaps have all landed, so the page settles as one update instead of a cascade.
 
 ---
 
 ## Self-loading pieces & streaming
 
-`createCoordinatedLazy()` builds a self-loading component that loads one piece's data and swaps through `CoordinatedLazy`.
-Its data `source` is a **discriminated union** on `mode`, so each loading strategy is strongly typed:
+`createCoordinatedLazy()` builds a self-loading component that loads one piece's data and swaps through `CoordinatedLazy`. Its data `source` is a **discriminated union** on `mode`, so each loading strategy is strongly typed:
 
 ```tsx
 const ChartChunk = createCoordinatedLazy({
@@ -97,15 +82,13 @@ Three hooks complete the picture:
 - `useStream()` streams the _list_ on the client, accumulating snapshots into state.
 - `useStreamController()` scopes a group of chunks, so the page can tell when they have **all** loaded, through a known count, or a last-chunk flag when the count is unknown.
 
-On the server, each chunk is its own async component under a per-chunk Suspense boundary, so React flushes them as they resolve.
-The same streaming generator drives the client (incremental `setState()`) and the server (awaited to completion).
+On the server, each chunk is its own async component under a per-chunk Suspense boundary, so React flushes them as they resolve. The same streaming generator drives the client (incremental `setState()`) and the server (awaited to completion).
 
 ---
 
 ## Speculative preload
 
-When the placeholder hoists its data, `CoordinatedLazy` fires a `preload(hoisted)` callback.
-Use it to start dynamic `import()`s of the heavy helpers the data implies **in parallel** with loading the full content, rather than the content mounting and then requesting them serially:
+When the placeholder hoists its data, `CoordinatedLazy` fires a `preload(hoisted)` callback. Use it to start dynamic `import()`s of the heavy helpers the data implies **in parallel** with loading the full content, rather than the content mounting and then requesting them serially:
 
 ```tsx
 const preload = usePreload();
@@ -122,16 +105,13 @@ const preload = usePreload();
 />;
 ```
 
-`PreloadProvider` and `usePreload()` dedupe those imports across every instance on the page, so a shared helper is fetched once no matter how many chunks need it.
-This collapses the otherwise-serial chain `Content (lazy) → helper (lazy)` into a single parallel step.
+`PreloadProvider` and `usePreload()` dedupe those imports across every instance on the page, so a shared helper is fetched once no matter how many chunks need it. This collapses the otherwise-serial chain `Content (lazy) → helper (lazy)` into a single parallel step.
 
 ---
 
 ## Passing data from fallback to content
 
-The hoist channel is what makes "quick now, detailed later" work without re-fetching.
-The placeholder paints a cheap version and hoists it; the full content reads it back through `useCoordinatedContent()` and refines it.
-Two concrete uses:
+The hoist channel is what makes "quick now, detailed later" work without re-fetching. The placeholder paints a cheap version and hoists it; the full content reads it back through `useCoordinatedContent()` and refines it. Two concrete uses:
 
 - **Decompression dictionary**: the code highlighter's plain-text fallback doubles as the DEFLATE dictionary the compressed highlighted payload decodes against (see [Prop Compression](../prop-compression/page.mdx)).
 - **Low-resolution preview**: a chart ships a low-resolution line as its `initial` data, then streams the detailed line, decoded against the initial as a baseline.
@@ -140,8 +120,7 @@ Two concrete uses:
 
 ## Progressive hydration & compression
 
-Viewed end to end, the hoist channel is a **three-stage pipeline** where each stage's output is the next stage's input and, crucially, the next stage's **decompression dictionary**.
-The page is useful at every stage rather than only at the last, which is what makes it _progressive_: each stage hydrates a richer version of the same content.
+Viewed end to end, the hoist channel is a **three-stage pipeline** where each stage's output is the next stage's input and, crucially, the next stage's **decompression dictionary**. The page is useful at every stage rather than only at the last, which is what makes it _progressive_: each stage hydrates a richer version of the same content.
 
 ```ascii
   over the wire          on the client - no extra round trips
@@ -161,39 +140,23 @@ The page is useful at every stage rather than only at the last, which is what ma
                                detailed line - entirely on the client
 ```
 
-Stage 1 is the platform's own HTTP compression of the HTML response.
-Stages 2 and 3 are what this pattern adds: the minimal content the browser **already** decompressed is rendered, then **reused as the dictionary** for a compact delta that decodes to the enhanced content.
-It's the same fallback→content hoist described above, viewed as compression rather than data passing.
-`compressString()` and `decompressString()` (DEFLATE with a preset dictionary) decode the delta against the minimal content with no second payload.
+Stage 1 is the platform's own HTTP compression of the HTML response. Stages 2 and 3 are what this pattern adds: the minimal content the browser **already** decompressed is rendered, then **reused as the dictionary** for a compact delta that decodes to the enhanced content. It's the same fallback→content hoist described above, viewed as compression rather than data passing. `compressString()` and `decompressString()` (DEFLATE with a preset dictionary) decode the delta against the minimal content with no second payload.
 
-**A shared dictionary with no round trips.**
-Shipping a compressed delta that only makes sense against a dictionary is normally an HTTP problem, and a hard one.
-Shared-dictionary transport (custom Brotli/ZStd dictionaries, `Compression-Dictionary` negotiation) is capable but awkward to deploy.
-It needs server negotiation, a separately fetched or prior-response dictionary, careful versioning, and broad client support.
-Within a single page, this pattern sidesteps all of it: the "dictionary" is the minimal content already in the DOM, and the delta is a prop that decodes against it on the client.
-No negotiation, no extra request.
+**A shared dictionary with no round trips.** Shipping a compressed delta that only makes sense against a dictionary is normally an HTTP problem, and a hard one. Shared-dictionary transport (custom Brotli/ZStd dictionaries, `Compression-Dictionary` negotiation) is capable but awkward to deploy. It needs server negotiation, a separately fetched or prior-response dictionary, careful versioning, and broad client support. Within a single page, this pattern sidesteps all of it: the "dictionary" is the minimal content already in the DOM, and the delta is a prop that decodes against it on the client. No negotiation, no extra request.
 
 What it buys:
 
-- **Smaller HTML, faster parse.**
-  Only the minimal content is in the markup; the enhanced payload travels as a compact delta, so the browser parses less before first paint.
-- **Faster hydration.**
-  The client decodes the delta locally instead of parsing a large inline payload.
-- **Crawler-friendly.**
-  A crawler that only wants the textual content gets exactly the minimal representation, without paying to parse the enhanced, interactive payload it would discard anyway.
+- **Smaller HTML, faster parse.** Only the minimal content is in the markup; the enhanced payload travels as a compact delta, so the browser parses less before first paint.
+- **Faster hydration.** The client decodes the delta locally instead of parsing a large inline payload.
+- **Crawler-friendly.** A crawler that only wants the textual content gets exactly the minimal representation, without paying to parse the enhanced, interactive payload it would discard anyway.
 
-What it does **not** solve: cross-page compression.
-Each page's dictionary is its own in-page content, so a returning visitor can't reuse a dictionary from a prior page.
-That's precisely what HTTP shared dictionaries are for, and the two are complementary.
-The win here is purely within a page: initial hydration and HTTP parse times, especially for content-only consumers.
+What it does **not** solve: cross-page compression. Each page's dictionary is its own in-page content, so a returning visitor can't reuse a dictionary from a prior page. That's precisely what HTTP shared dictionaries are for, and the two are complementary. The win here is purely within a page: initial hydration and HTTP parse times, especially for content-only consumers.
 
 ---
 
 ## When to use
 
-Reach for coordinated streaming when a page has **multiple deferred blocks** that would otherwise shift independently, or when a **single block is large enough** that progressive reveal beats waiting for all of it.
-For a lone, small, instantly available block, a plain `Suspense` boundary is simpler.
-The coordination machinery earns its keep only when there's something to coordinate.
+Reach for coordinated streaming when a page has **multiple deferred blocks** that would otherwise shift independently, or when a **single block is large enough** that progressive reveal beats waiting for all of it. For a lone, small, instantly available block, a plain `Suspense` boundary is simpler. The coordination machinery earns its keep only when there's something to coordinate.
 
 ---
 

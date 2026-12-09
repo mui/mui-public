@@ -1,12 +1,10 @@
 # Load Server Types
 
-A server-side function for loading and processing TypeScript types with syntax highlighting.
-This function coordinates the type extraction pipeline and applies HAST transformations for rendering.
+A server-side function for loading and processing TypeScript types with syntax highlighting. This function coordinates the type extraction pipeline and applies HAST transformations for rendering.
 
 ## Overview
 
-`loadServerTypes()` is the primary server-side entry point for type documentation processing.
-It:
+`loadServerTypes()` is the primary server-side entry point for type documentation processing. It:
 
 1. Loads type data, either by calling [`syncTypes()`](../sync-types/page.mdx) to extract from TypeScript source, or by reading an existing `types.md` via [`loadServerTypesText()`](../load-server-types-text/page.mdx)
 2. Computes anchor slugs for all types
@@ -15,14 +13,10 @@ It:
 
 The `sync` option controls which path is used in step 1:
 
-- **`sync: false`** (default): Calls `loadServerTypesText()` to read and parse an existing `types.md` file.
-  This is the fast path used in production and during development when types have already been generated.
-- **`sync: true`**: Calls `syncTypes()` to extract types from TypeScript source, format them, and write `types.md` to disk.
-  This is the full extraction path used when types need to be regenerated.
+- **`sync: false`** (default): Calls `loadServerTypesText()` to read and parse an existing `types.md` file. This is the fast path used in production and during development when types have already been generated.
+- **`sync: true`**: Calls `syncTypes()` to extract types from TypeScript source, format them, and write `types.md` to disk. This is the full extraction path used when types need to be regenerated.
 
-Both paths produce the same `TypesSourceData` structure, so the rest of the pipeline is identical regardless of how the data was loaded.
-`TypesSourceData` extends `OrganizeTypesResult<TypesMeta>` and includes `exports`, `additionalTypes`, `variantOnlyAdditionalTypes`, `externalTypes`, `typeNameMap`, and `allDependencies`.
-This shared contract means [`loadServerTypesMeta()`](../load-server-types-meta/page.mdx) (extracting from TypeScript source) and [`loadServerTypesText()`](../load-server-types-text/page.mdx) (parsing from `types.md`) are interchangeable from this function's perspective.
+Both paths produce the same `TypesSourceData` structure, so the rest of the pipeline is identical regardless of how the data was loaded. `TypesSourceData` extends `OrganizeTypesResult<TypesMeta>` and includes `exports`, `additionalTypes`, `variantOnlyAdditionalTypes`, `externalTypes`, `typeNameMap`, and `allDependencies`. This shared contract means [`loadServerTypesMeta()`](../load-server-types-meta/page.mdx) (extracting from TypeScript source) and [`loadServerTypesText()`](../load-server-types-text/page.mdx) (parsing from `types.md`) are interchangeable from this function's perspective.
 
 ## Usage
 
@@ -113,14 +107,11 @@ Both produce a `TypesSourceData` containing `exports`, `additionalTypes`, `varia
 
 ### 2. Compute slugs
 
-Computes URL anchor slugs for all types.
-Dotted names like `Accordion.Trigger` have their common component prefix stripped (producing `trigger`).
-Non-dotted names are lowercased as-is.
+Computes URL anchor slugs for all types. Dotted names like `Accordion.Trigger` have their common component prefix stripped (producing `trigger`). Non-dotted names are lowercased as-is.
 
 ### 3. Apply highlightTypes
 
-Transforms Markdown content within type descriptions and examples with syntax highlighting.
-Processes:
+Transforms Markdown content within type descriptions and examples with syntax highlighting. Processes:
 
 - Component, hook, and function descriptions (Markdown with code blocks)
 - Prop/parameter/property examples and descriptions
@@ -142,13 +133,11 @@ Converts plain text type fields to syntax-highlighted HAST:
 - Converts `defaultText` → `default` (syntax-highlighted HAST)
 - Extracts JSDoc comments from `detailedType` HAST into `extractedProperties`, a map of dot-notation property paths (for example, `"appearance.theme"`) to structured data including `description`, `typeText`, `optional`, `@default`, `@deprecated`, `@see`, and `@example`
 
-Each export's types are processed in parallel via `Promise.all()`.
-A shared `rawTypeProperties` map is built from all raw types so that named return type references can be expanded into property tables.
+Each export's types are processed in parallel via `Promise.all()`. A shared `rawTypeProperties` map is built from all raw types so that named return type references can be expanded into property tables.
 
 #### Hiding JSDoc comments
 
-JSDoc comments in `detailedType` HAST are separated into their own frames marked with `data-frame-type="comment"`.
-This lets you hide the raw comments with CSS while displaying the extracted data in a richer format:
+JSDoc comments in `detailedType` HAST are separated into their own frames marked with `data-frame-type="comment"`. This lets you hide the raw comments with CSS while displaying the extracted data in a richer format:
 
 ```css
 span.frame[data-frame-type='comment'] {
@@ -158,11 +147,9 @@ span.frame[data-frame-type='comment'] {
 
 ### 5. Build anchorMap
 
-Constructs a map from type names to anchor hrefs (for example, `"Accordion.Trigger" → "#trigger"`).
-Both dotted names and flat names from `typeNameMap` (for example, `"AccordionTrigger"`) are included, enabling linking from either naming convention.
+Constructs a map from type names to anchor hrefs (for example, `"Accordion.Trigger" → "#trigger"`). Both dotted names and flat names from `typeNameMap` (for example, `"AccordionTrigger"`) are included, enabling linking from either naming convention.
 
-> **Deep dive**: To understand the TypeScript extraction pipeline in detail, see [`loadServerTypesMeta()`](../load-server-types-meta/page.mdx).
-> For how `types.md` files are generated and written, see [`syncTypes()`](../sync-types/page.mdx).
+> **Deep dive**: To understand the TypeScript extraction pipeline in detail, see [`loadServerTypesMeta()`](../load-server-types-meta/page.mdx). For how `types.md` files are generated and written, see [`syncTypes()`](../sync-types/page.mdx).
 
 ## Related
 

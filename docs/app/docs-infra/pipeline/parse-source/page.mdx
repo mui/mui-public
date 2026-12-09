@@ -1,7 +1,6 @@
 # Parse Source
 
-The `parseSource` utility parses source code into HAST (Hypertext Abstract Syntax Tree) nodes, with syntax highlighting from [Starry Night](https://github.com/wooorm/starry-night).
-It converts code into highlighted HTML structures for display in documentation and demos.
+The `parseSource` utility parses source code into HAST (Hypertext Abstract Syntax Tree) nodes, with syntax highlighting from [Starry Night](https://github.com/wooorm/starry-night). It converts code into highlighted HTML structures for display in documentation and demos.
 
 ## Basic usage
 
@@ -127,9 +126,7 @@ function HighlightedCode({ code, fileName }: { code: string; fileName: string })
 
 ## How it works
 
-1. **Initialization**: `createParseSource()` creates a Starry Night instance with all grammar definitions (loaded as a code-split chunk).
-   To create a lean instance that registers grammars on demand with `registerGrammars()`, pass `initialScopes` (possibly `[]`).
-   This is the per-language path that [`CodeProviderLazy`](../../components/code-provider/page.mdx#per-language-grammar-loading) uses.
+1. **Initialization**: `createParseSource()` creates a Starry Night instance with all grammar definitions (loaded as a code-split chunk). To create a lean instance that registers grammars on demand with `registerGrammars()`, pass `initialScopes` (possibly `[]`). This is the per-language path that [`CodeProviderLazy`](../../components/code-provider/page.mdx#per-language-grammar-loading) uses.
 2. **Language detection**: The file extension is extracted and mapped to a grammar.
 3. **Syntax highlighting**: Starry Night processes the source code and generates HAST nodes with `pl-*` classes.
 4. **Syntax extensions**: Adds fine-grained `di-*` classes (numbers, booleans, nullish values, and attributes) without removing existing classes.
@@ -140,8 +137,7 @@ The Starry Night instance is cached globally using `__docs_infra_starry_night_in
 
 ### Syntax token classes
 
-Starry Night maps TextMate scopes to a small set of `pl-*` CSS classes (the GitHub Prettylights theme).
-Many token types share the same class: `pl-c1` covers numbers, booleans, `null`, component names, and more.
+Starry Night maps TextMate scopes to a small set of `pl-*` CSS classes (the GitHub Prettylights theme). Many token types share the same class: `pl-c1` covers numbers, booleans, `null`, component names, and more.
 
 During parsing, `parseSource()` extends the highlighted tree with **additive** `di-*` classes that distinguish these cases, giving CSS full control over each token type:
 
@@ -168,29 +164,9 @@ During parsing, `parseSource()` extends the highlighted tree with **additive** `
 | `di-ht`   | HTML tag wrapper (inline only)          | `<div>`, `</span>` (wraps brackets + tag name)     |
 | `di-jt`   | JSX component tag wrapper (inline only) | `<Box>`, `</Stack>` (wraps brackets + tag name)    |
 
-`di-this` applies to JavaScript and TypeScript family grammars (`.js`, `.ts`, `.tsx`, `.jsx`, `.mdx`).
-`di-bt` applies to TypeScript family grammars only (`.ts`, `.tsx`, `.jsx`, `.mdx`).
-Plain JavaScript is excluded, because `string`, `number`, and similar words are valid variable names there.
-`di-jsx` and `di-jv` only apply to JSX grammars (`.tsx`, `.jsx`, `.mdx`).
-`di-jv` is added to identifier spans (`pl-smi`, `pl-v`) inside JSX expression braces (`{...}`), including spread arguments, arrow-function parameters, and `pl-c1` member-access property names (for example, `name` in `{row.name}`).
-Object property keys inside JSX expressions also receive `di-jv`, in addition to `di-op`.
-`di-ak`, `di-ae`, and `di-av` only apply to HTML, JSX, and MDX grammars.
-`di-pu` applies to all grammars and tags `pl-k` operator tokens whose text is purely symbolic.
-It isn't added to word keywords such as `const` or `if`.
-`di-op` applies to JavaScript-family grammars, and tags both bare-identifier object keys (for example, `height` in `{ height: 400 }`) and string keys (for example, `'aria-label'`).
-String keys also receive `di-ps`.
-`di-da`, `di-cp`, and `di-cv` only apply to CSS.
-`enhanceCodeInline` (not `parseSource`) adds `di-ht` and `di-jt` as wrapper spans around tag brackets and the inner `pl-ent` or `pl-c1` span.
+`di-this` applies to JavaScript and TypeScript family grammars (`.js`, `.ts`, `.tsx`, `.jsx`, `.mdx`). `di-bt` applies to TypeScript family grammars only (`.ts`, `.tsx`, `.jsx`, `.mdx`). Plain JavaScript is excluded, because `string`, `number`, and similar words are valid variable names there. `di-jsx` and `di-jv` only apply to JSX grammars (`.tsx`, `.jsx`, `.mdx`). `di-jv` is added to identifier spans (`pl-smi`, `pl-v`) inside JSX expression braces (`{...}`), including spread arguments, arrow-function parameters, and `pl-c1` member-access property names (for example, `name` in `{row.name}`). Object property keys inside JSX expressions also receive `di-jv`, in addition to `di-op`. `di-ak`, `di-ae`, and `di-av` only apply to HTML, JSX, and MDX grammars. `di-pu` applies to all grammars and tags `pl-k` operator tokens whose text is purely symbolic. It isn't added to word keywords such as `const` or `if`. `di-op` applies to JavaScript-family grammars, and tags both bare-identifier object keys (for example, `height` in `{ height: 400 }`) and string keys (for example, `'aria-label'`). String keys also receive `di-ps`. `di-da`, `di-cp`, and `di-cv` only apply to CSS. `enhanceCodeInline` (not `parseSource`) adds `di-ht` and `di-jt` as wrapper spans around tag brackets and the inner `pl-ent` or `pl-c1` span.
 
-`di-te` and `di-td` apply to JavaScript-family grammars and handle template-literal interpolations (`` `...${expr}...` ``).
-Starry Night tokenizes the whole backtick string as a single `pl-s` span.
-Without these classes, the `${` and `}` delimiters and any bare punctuation inside the expression (for example, `.` in `${a.b}`) inherit the string color.
-`parseSource()` wraps each `${ ... }` slice in a `di-te` span, so the interpolated expression resets from the string color.
-It also wraps the `${` and `}` glyphs themselves in `di-td` spans.
-Inner `pl-*` tokens (and additive `di-*` classes such as `di-num` on `${42}`) still apply on top of the reset.
-Only backtick template literals are processed: a `${...}` sequence inside a regular `"` or `'` string is inert text and is left untouched.
-A multi-line template literal is tokenized as one `pl-s` span per line.
-So an interpolation that spans several lines is wrapped with a separate `di-te` slice on each line, mirroring how the string itself continues across lines.
+`di-te` and `di-td` apply to JavaScript-family grammars and handle template-literal interpolations (`` `...${expr}...` ``). Starry Night tokenizes the whole backtick string as a single `pl-s` span. Without these classes, the `${` and `}` delimiters and any bare punctuation inside the expression (for example, `.` in `${a.b}`) inherit the string color. `parseSource()` wraps each `${ ... }` slice in a `di-te` span, so the interpolated expression resets from the string color. It also wraps the `${` and `}` glyphs themselves in `di-td` spans. Inner `pl-*` tokens (and additive `di-*` classes such as `di-num` on `${42}`) still apply on top of the reset. Only backtick template literals are processed: a `${...}` sequence inside a regular `"` or `'` string is inert text and is left untouched. A multi-line template literal is tokenized as one `pl-s` span per line. So an interpolation that spans several lines is wrapped with a separate `di-te` slice on each line, mirroring how the string itself continues across lines.
 
 Existing `pl-*` classes are never removed: `<span class="pl-c1">42</span>` becomes `<span class="pl-c1 di-num">42</span>`.
 
@@ -211,9 +187,7 @@ The parser supports languages based on file extensions:
 | Shell      | `.sh`         |
 | YAML       | `.yaml`       |
 
-`.jsx` is highlighted with the TypeScript JSX grammar.
-The full extension-to-grammar mapping lives in `grammarMaps.ts` (exported as `extensionMap`).
-Unlisted extensions fall back to plain text.
+`.jsx` is highlighted with the TypeScript JSX grammar. The full extension-to-grammar mapping lives in `grammarMaps.ts` (exported as `extensionMap`). Unlisted extensions fall back to plain text.
 
 ---
 

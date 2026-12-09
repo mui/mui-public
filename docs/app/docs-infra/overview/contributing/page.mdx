@@ -53,8 +53,7 @@ pnpm docs:dev
 
 ### 1. Write tests first
 
-Create or modify tests before changing implementation.
-When fixing bugs, write a failing test that reproduces the issue first:
+Create or modify tests before changing implementation. When fixing bugs, write a failing test that reproduces the issue first:
 
 ```text
 src/{functionName}/{functionName}.test.ts      # Unit tests
@@ -238,15 +237,13 @@ pnpm dedupe
 ```
 
 > [!WARNING]
-> Do not manually edit `package.json` to add/remove dependencies.
-> Use pnpm commands to keep ordering deterministic.
+> Do not manually edit `package.json` to add/remove dependencies. Use pnpm commands to keep ordering deterministic.
 
 ---
 
 ## Versioning
 
-The package uses `0.x.0` versioning to allow breaking changes while working toward a stable `1.0.0`.
-Breaking changes should improve developer experience and be documented in the changelog.
+The package uses `0.x.0` versioning to allow breaking changes while working toward a stable `1.0.0`. Breaking changes should improve developer experience and be documented in the changelog.
 
 ---
 

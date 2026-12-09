@@ -1,14 +1,12 @@
 # HAST (hypertext abstract syntax tree)
 
-HAST is the core data structure that this package uses for syntax highlighting and Markdown processing.
-Understanding HAST helps you work effectively with the docs infra.
+HAST is the core data structure that this package uses for syntax highlighting and Markdown processing. Understanding HAST helps you work effectively with the docs infra.
 
 ---
 
 ## What is HAST?
 
-HAST (hypertext abstract syntax tree) is a specification for representing HTML as an abstract syntax tree.
-In this package, HAST is an intermediate format between raw source code and rendered React components.
+HAST (hypertext abstract syntax tree) is a specification for representing HTML as an abstract syntax tree. In this package, HAST is an intermediate format between raw source code and rendered React components.
 
 **Key characteristics:**
 
@@ -25,8 +23,7 @@ Using HAST as an intermediate format provides several critical benefits for docu
 
 ### Build-time optimization
 
-Syntax highlighting is computed once during compilation, not on every page load or request.
-This means:
+Syntax highlighting is computed once during compilation, not on every page load or request. This means:
 
 - Complex parsing happens during the build, not in the browser or on the server per request
 - Highlighting results are cached and reused across builds
@@ -42,8 +39,7 @@ No parsing or highlighting libraries are needed in the client bundle or server r
 - No client-side processing of syntax highlighting
 
 > [!NOTE]
-> While server-side highlighting (for example, with React Server Components) can offload work from the client, it still requires processing on every request.
-> Build-time HAST generation removes this overhead by computing highlighting once and caching the results.
+> While server-side highlighting (for example, with React Server Components) can offload work from the client, it still requires processing on every request. Build-time HAST generation removes this overhead by computing highlighting once and caching the results.
 
 ### Framework-agnostic
 
@@ -74,8 +70,7 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem, which provides 
 - **Community ecosystem**: hundreds of existing plugins
 - **Runtime transformations**: transform HAST at runtime without reparsing HTML or using regex
 
-This plugin architecture lets you build sophisticated content processing pipelines without writing transform logic from scratch.
-Because HAST is already a structured tree, you can traverse and modify it directly, without the overhead of parsing HTML strings or the fragility of regex replacements.
+This plugin architecture lets you build sophisticated content processing pipelines without writing transform logic from scratch. Because HAST is already a structured tree, you can traverse and modify it directly, without the overhead of parsing HTML strings or the fragility of regex replacements.
 
 ### Efficient caching
 
@@ -188,8 +183,7 @@ const safeContent = hastToJsx(sanitizedHast);
 
 The [`hast-util-sanitize`](https://github.com/syntax-tree/hast-util-sanitize) package removes potentially dangerous elements and attributes, preventing XSS attacks.
 
-> [!NOTE]
-> HAST that this package generates at build time (from `loadPrecomputedCodeHighlighter` or `loadPrecomputedTypes`) doesn't need sanitization, because the content comes from your own source files.
+> [!NOTE] HAST that this package generates at build time (from `loadPrecomputedCodeHighlighter` or `loadPrecomputedTypes`) doesn't need sanitization, because the content comes from your own source files.
 
 ---
 
@@ -225,12 +219,9 @@ HAST transformers follow a naming convention based on which AST they operate on:
 
 ### Enhancing HAST
 
-Enhancers are rehype plugins that add visual annotations to an existing HAST tree **without changing its plain text output**.
-They may add wrapper elements, CSS class names, `data-*` attributes, or metadata, but must never modify or remove text nodes.
+Enhancers are rehype plugins that add visual annotations to an existing HAST tree **without changing its plain text output**. They may add wrapper elements, CSS class names, `data-*` attributes, or metadata, but must never modify or remove text nodes.
 
-This constraint prevents layout shift.
-During the initial render, the browser shows a plain text version of the code.
-When the enhanced HAST replaces it, the text must remain identical so the swap is seamless.
+This constraint prevents layout shift. During the initial render, the browser shows a plain text version of the code. When the enhanced HAST replaces it, the text must remain identical so the swap is seamless.
 
 **Built-in enhancers:**
 
@@ -341,9 +332,7 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 - Scenarios where you want zero runtime highlighting overhead
 - Projects with build pipelines that support loaders or plugins
 
-> [!NOTE]
-> You can still enhance and transform build-time HAST at server or client render time without reparsing.
-> Because it's already a structured tree, you can traverse and modify it efficiently for dynamic customization, while the expensive syntax highlighting stays precomputed.
+> [!NOTE] You can still enhance and transform build-time HAST at server or client render time without reparsing. Because it's already a structured tree, you can traverse and modify it efficiently for dynamic customization, while the expensive syntax highlighting stays precomputed.
 
 **Server-side rendering (RSC) works well for:**
 
@@ -368,8 +357,7 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 - Combine approaches based on content type and requirements
 
 > [!TIP]
-> The choice isn't binary: you can use different approaches for different types of content in the same application.
-> For example, use build-time HAST for documentation pages and server-side rendering for user-generated content sections.
+> The choice isn't binary: you can use different approaches for different types of content in the same application. For example, use build-time HAST for documentation pages and server-side rendering for user-generated content sections.
 
 ### Runtime enhancement examples
 

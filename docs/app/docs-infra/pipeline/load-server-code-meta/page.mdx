@@ -1,7 +1,6 @@
 # Load Server Code Meta
 
-The `loadServerCodeMeta()` utility parses demo files to extract variant information and resolves file paths for code metadata.
-It reads demo index files, finds `createDemo()` factory calls, and builds a `Code` object that maps variant names to their file URLs.
+The `loadServerCodeMeta()` utility parses demo files to extract variant information and resolves file paths for code metadata. It reads demo index files, finds `createDemo()` factory calls, and builds a `Code` object that maps variant names to their file URLs.
 
 > [!NOTE]
 > [`CodeHighlighter`](../../components/code-highlighter/page.mdx) mainly uses this function internally when rendering demos on the server.
@@ -113,8 +112,7 @@ const code = await customLoadCodeMeta('file:///path/to/demo/index.ts');
 
 ### Integration with CodeHighlighter
 
-To use it with server-side rendering, pass it as the `loadCodeMeta` function.
-`CodeHighlighter` calls it with the `url` itself, then loads each resolved variant with `loadSource`:
+To use it with server-side rendering, pass it as the `loadCodeMeta` function. `CodeHighlighter` calls it with the `url` itself, then loads each resolved variant with `loadSource`:
 
 ```tsx
 import { loadServerCodeMeta } from '@mui/internal-docs-infra/pipeline/loadServerCodeMeta';

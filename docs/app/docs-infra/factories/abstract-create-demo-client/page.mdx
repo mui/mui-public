@@ -1,7 +1,6 @@
 # Abstract Create Demo Client
 
-The `abstractCreateDemoClient()` function helps you create client-side demo providers that manage external dependencies for live component demos.
-It creates provider components that supply externals context to child components, enabling dynamic code execution in the browser.
+The `abstractCreateDemoClient()` function helps you create client-side demo providers that manage external dependencies for live component demos. It creates provider components that supply externals context to child components, enabling dynamic code execution in the browser.
 
 > [!TIP]
 > This builds on the [Built factories pattern](../../patterns/built-factories/): the client factory never enumerates variants; it pairs with the server demo file (`index.ts`).
@@ -57,12 +56,9 @@ export const createDemoClient = createDemoClientFactory({
 
 ## Usage pattern
 
-Demo clients work in conjunction with demos to provide the complete live demo experience.
-**You must define your client provider in a separate file with `'use client';` at the top.**
+Demo clients work in conjunction with demos to provide the complete live demo experience. **You must define your client provider in a separate file with `'use client';` at the top.**
 
-> [!NOTE]
-> Call `createDemoClient()` in a file with `'use client';` because it creates a client component.
-> **Don't** call `createDemo()` in a client file, as it may interfere with server-side loading and parsing.
+> [!NOTE] Call `createDemoClient()` in a file with `'use client';` because it creates a client component. **Don't** call `createDemo()` in a client file, as it may interfere with server-side loading and parsing.
 
 > Keep the server (`createDemo*`) and client (`createDemoClient*`) factories separate, one per file, to avoid accidental boundary crossings.
 

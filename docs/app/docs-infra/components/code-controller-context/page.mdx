@@ -1,7 +1,6 @@
 # Code Controller Context
 
-`CodeControllerContext` provides a React context for managing controlled code state in interactive code editing and demo scenarios.
-It enables real-time code editing with syntax highlighting and live component previews.
+`CodeControllerContext` provides a React context for managing controlled code state in interactive code editing and demo scenarios. It enables real-time code editing with syntax highlighting and live component previews.
 
 ## Features
 
@@ -56,8 +55,7 @@ import { DemoCodeControllerMultiFile } from './demos/multi-file';
 
 ## Basic usage
 
-The code controller provides a React context for managing controlled code state.
-It works with two main patterns:
+The code controller provides a React context for managing controlled code state. It works with two main patterns:
 
 ### Pattern 1: Code editor
 
@@ -111,9 +109,7 @@ function CodeEditor() {
 
 ### Pattern 2: Live demo controller
 
-For **live component previews** with editable source, use the [`useDemoController`](../../hooks/use-demo-controller/page.mdx) hook.
-It transpiles the edited code and renders it as a running component.
-It owns the controlled code, runs each variant off the main thread, and returns the controller value directly:
+For **live component previews** with editable source, use the [`useDemoController`](../../hooks/use-demo-controller/page.mdx) hook. It transpiles the edited code and renders it as a running component. It owns the controlled code, runs each variant off the main thread, and returns the controller value directly:
 
 ```tsx
 const value = useDemoController();
@@ -123,8 +119,7 @@ See [`useDemoController`](../../hooks/use-demo-controller/page.mdx) for the full
 
 ## Working with useCode hook
 
-The [`useCode`](../../hooks/use-code/page.mdx) hook automatically integrates with the controller whenever a `CodeControllerContext` provider is in scope.
-Set the `controlled` prop on [`CodeHighlighter`](../code-highlighter/page.mdx) so the block renders through the client path that keeps the controller in sync:
+The [`useCode`](../../hooks/use-code/page.mdx) hook automatically integrates with the controller whenever a `CodeControllerContext` provider is in scope. Set the `controlled` prop on [`CodeHighlighter`](../code-highlighter/page.mdx) so the block renders through the client path that keeps the controller in sync:
 
 ```tsx
 'use client';
@@ -182,8 +177,7 @@ function DemoContent(props) {
 }
 ```
 
-When `setSource` is wired up (automatic with `useDemo` and a controller), the editor uses an explicit engagement step that preserves normal page tab navigation.
-See [Editable code interaction](#editable-code-interaction) below.
+When `setSource` is wired up (automatic with `useDemo` and a controller), the editor uses an explicit engagement step that preserves normal page tab navigation. See [Editable code interaction](#editable-code-interaction) below.
 
 ## Data flow
 
@@ -195,9 +189,7 @@ The code controller follows this state management pattern:
 4. **State update**: the controller state updates and all connected components re-render
 5. **Live preview**: for demo controllers, components regenerate from the updated code
 
-The controlled value covers the whole demo, not only its current selection.
-Calling the `reset()` that `useCode()` or `useDemo()` returns discards edits in every variant and file that this controller owns.
-File tabs remain available while the selected source is focused or expanded.
+The controlled value covers the whole demo, not only its current selection. Calling the `reset()` that `useCode()` or `useDemo()` returns discards edits in every variant and file that this controller owns. File tabs remain available while the selected source is focused or expanded.
 
 ```tsx
 // Flow: User Edit (in Pre) → setSource → controller setCode → Context Update → Re-render
@@ -216,10 +208,7 @@ Beyond `code` and `setCode`, the controller context carries two more channels:
 
 ### Synchronized selection
 
-`selection` and `setSelection` hold the UI selection (`{ variant, fileName?, transformKey? }`) at the controller level.
-Every block under the provider reads the same selection.
-Switching the variant, file, or transform in one block switches all of them.
-External UI can drive every block at once by calling `setSelection()`:
+`selection` and `setSelection` hold the UI selection (`{ variant, fileName?, transformKey? }`) at the controller level. Every block under the provider reads the same selection. Switching the variant, file, or transform in one block switches all of them. External UI can drive every block at once by calling `setSelection()`:
 
 ```tsx
 'use client';
@@ -246,17 +235,11 @@ function SyncedController({ children }: { children: React.ReactNode }) {
 }
 ```
 
-Selection works with build-time and client-side loading.
-With server loading, the selection can't apply to fallback loading.
-Instead, pass it directly to `CodeHighlighter` inside the server component.
+Selection works with build-time and client-side loading. With server loading, the selection can't apply to fallback loading. Instead, pass it directly to `CodeHighlighter` inside the server component.
 
 ### Reacting to activation
 
-`onActivate` fires once when a block in the controller's scope first activates for editing.
-Under `editActivation: 'eager'`, that's immediately; under `'interaction'`, it's on the first hover, focus, or click.
-Use it to fetch the editable source or light up surrounding UI at the moment editing begins.
-`CodeHighlighter` separately warms its own live-editing dependencies (engine, grammars, and worker) at the same moment.
-If the defaults are all you need, leave `onActivate` unset.
+`onActivate` fires once when a block in the controller's scope first activates for editing. Under `editActivation: 'eager'`, that's immediately; under `'interaction'`, it's on the first hover, focus, or click. Use it to fetch the editable source or light up surrounding UI at the moment editing begins. `CodeHighlighter` separately warms its own live-editing dependencies (engine, grammars, and worker) at the same moment. If the defaults are all you need, leave `onActivate` unset.
 
 ## Integration with createDemo
 
@@ -284,8 +267,7 @@ When used with a controller, the demo automatically:
 
 Live demos execute edited code in the browser.
 They need a `ClientProvider` to hoist their component's dependencies, and any external libraries, into the client bundle.
-That setup (`createDemoClient()`, `createLiveDemo()`, and the `ClientProvider` wiring) lives with the [`useDemoController`](../../hooks/use-demo-controller/page.mdx#client-dependencies-for-live-execution) hook, which drives the live previews.
-A plain code-editor controller needs none of it.
+That setup (`createDemoClient()`, `createLiveDemo()`, and the `ClientProvider` wiring) lives with the [`useDemoController`](../../hooks/use-demo-controller/page.mdx#client-dependencies-for-live-execution) hook, which drives the live previews. A plain code-editor controller needs none of it.
 
 ## Editable code interaction
 
@@ -293,29 +275,23 @@ Whenever a controller supplies a `setSource` handler (the default for `useDemo` 
 
 ### Why it exists
 
-Code editors reassign the meaning of <kbd>Tab</kbd> from "move focus to the next element" to "insert indentation".
-An explicit engagement step prevents an editor from trapping keyboard users who are navigating the page.
+Code editors reassign the meaning of <kbd>Tab</kbd> from "move focus to the next element" to "insert indentation". An explicit engagement step prevents an editor from trapping keyboard users who are navigating the page.
 
 The focus trap introduces a deliberate "prompt → engage" two-step interaction for keyboard users, and leaves mouse users unaffected.
 
 ### Interaction model
 
-- The editor wrapper is the only normal keyboard tab stop for the block.
-  The textarea is skipped until editing is engaged.
+- The editor wrapper is the only normal keyboard tab stop for the block. The textarea is skipped until editing is engaged.
 - When the wrapper receives keyboard focus (matched through `:focus-visible`), it sets `data-editable-prompt=""` on itself and reveals an overlay child that prompts to press <kbd>Enter</kbd> to start editing.
 - Pressing <kbd>Enter</kbd> on the wrapper moves focus into the textarea, where <kbd>Tab</kbd> inserts indentation.
-- Pressing <kbd>Esc</kbd> while editing returns focus to the wrapper, restoring normal tab navigation through the page.
-  The overlay reappears to show that <kbd>Enter</kbd> re-engages the editor.
+- Pressing <kbd>Esc</kbd> while editing returns focus to the wrapper, restoring normal tab navigation through the page. The overlay reappears to show that <kbd>Enter</kbd> re-engages the editor.
 - Pointer interaction engages the textarea directly without showing the keyboard prompt.
 
-The wrapper renders only when `setSource` is provided.
-Non-editable code blocks render a bare `<pre>` and don't load the editor.
+The wrapper renders only when `setSource` is provided. Non-editable code blocks render a bare `<pre>` and don't load the editor.
 
 ### Styling hooks
 
-The wrapper and overlay ship with default behavior that works without any consumer CSS.
-The overlay renders with the `hidden` attribute by default, and `<Pre>` toggles it as the prompt shows and hides.
-Stable class names and a data attribute let you override that default to add visual styling and animations:
+The wrapper and overlay ship with default behavior that works without any consumer CSS. The overlay renders with the `hidden` attribute by default, and `<Pre>` toggles it as the prompt shows and hides. Stable class names and a data attribute let you override that default to add visual styling and animations:
 
 | Selector                                       | Description                                                                                                          |
 | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |

@@ -1,10 +1,8 @@
 # Load Server Code Source
 
-The `loadServerCodeSource()` utility reads source files from the local filesystem and analyzes their dependencies.
-It's a thin Node.js wrapper around [`createLoadIsomorphicCodeSource`](../load-isomorphic-code-source/page.mdx) that wires the platform-independent loader to `fs/promises` and to a filesystem-backed module resolver.
+The `loadServerCodeSource()` utility reads source files from the local filesystem and analyzes their dependencies. It's a thin Node.js wrapper around [`createLoadIsomorphicCodeSource`](../load-isomorphic-code-source/page.mdx) that wires the platform-independent loader to `fs/promises` and to a filesystem-backed module resolver.
 
-For everything the loader does (import parsing, `storeAt` modes, comment processing, return shape, and examples), see [Load Isomorphic Code Source](../load-isomorphic-code-source/page.mdx).
-This page only covers what `loadServerCodeSource()` adds on top.
+For everything the loader does (import parsing, `storeAt` modes, comment processing, return shape, and examples), see [Load Isomorphic Code Source](../load-isomorphic-code-source/page.mdx). This page only covers what `loadServerCodeSource()` adds on top.
 
 ## Usage
 
@@ -14,8 +12,7 @@ import { loadServerCodeSource } from '@mui/internal-docs-infra/pipeline/loadServ
 const result = await loadServerCodeSource('file:///app/components/button/Component.tsx');
 ```
 
-The default export is preconfigured for the common case.
-To customize options (`storeAt`, comment prefixes, and so on), use the factory:
+The default export is preconfigured for the common case. To customize options (`storeAt`, comment prefixes, and so on), use the factory:
 
 ```ts
 import { createLoadServerCodeSource } from '@mui/internal-docs-infra/pipeline/loadServerCodeSource';
@@ -33,15 +30,11 @@ All options are forwarded verbatim to [`createLoadIsomorphicCodeSource`](../load
 
 ### `fetchSource`: Node.js `fs/promises`
 
-URLs are read with `readFile()`.
-`file://` URLs (including Windows drive letters) are converted through `fileURLToPath()`; plain absolute paths are accepted directly.
-No URL scheme other than `file://` is supported.
-For HTTP or virtual sources, use [`createLoadIsomorphicCodeSource`](../load-isomorphic-code-source/page.mdx) directly.
+URLs are read with `readFile()`. `file://` URLs (including Windows drive letters) are converted through `fileURLToPath()`; plain absolute paths are accepted directly. No URL scheme other than `file://` is supported. For HTTP or virtual sources, use [`createLoadIsomorphicCodeSource`](../load-isomorphic-code-source/page.mdx) directly.
 
 ### `resolveImports`: filesystem-backed module resolution
 
-Imports are resolved through `resolveImportResultWithFs()` (from `@mui/internal-docs-infra/pipeline/loadServerCodeMeta`).
-It walks the real filesystem to mirror Node.js and TypeScript module resolution: extension probing (`.ts`, `.tsx`, `.js`, `.jsx`, `.css`, ...), `index.*` lookup inside directories, and absolute-URL output suitable for recursive loading.
+Imports are resolved through `resolveImportResultWithFs()` (from `@mui/internal-docs-infra/pipeline/loadServerCodeMeta`). It walks the real filesystem to mirror Node.js and TypeScript module resolution: extension probing (`.ts`, `.tsx`, `.js`, `.jsx`, `.css`, ...), `index.*` lookup inside directories, and absolute-URL output suitable for recursive loading.
 
 ## When to use
 

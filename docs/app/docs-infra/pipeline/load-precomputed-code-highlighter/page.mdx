@@ -179,8 +179,7 @@ This is useful when different demos need different comment handling: for example
 
 ### Custom factory functions
 
-The loader works with any `create*` function.
-To use custom factory functions like `createSnippet()`, extend your configuration:
+The loader works with any `create*` function. To use custom factory functions like `createSnippet()`, extend your configuration:
 
 ```javascript
 /** @type {import('next').NextConfig} */
@@ -277,8 +276,7 @@ The loader injects a `precompute` value shaped like the
 Transforms are not stored as full highlighted copies: each one is a
 [`jsondiffpatch`](https://github.com/benjamine/jsondiffpatch) **delta** against
 the main source's HAST tree, embedded in the tree's `data.transforms` so it is
-compressed along with it.
-The variant-level `transforms` field is only the
+compressed along with it. The variant-level `transforms` field is only the
 manifest of available transform names.
 
 ---
@@ -325,8 +323,7 @@ Set `deferPrecompute: true` to keep a fallback source preview in the initial bun
 load complete highlighted source from an async module when needed.
 
 Large webpack sites can use `deferPrecompute: 'asset'` in their **browser compilation**
-to fetch content-hashed JSON instead.
-This avoids adding one async chunk-map entry per
+to fetch content-hashed JSON instead. This avoids adding one async chunk-map entry per
 demo while preserving per-demo loading and caching.
 
 ```javascript
@@ -347,26 +344,20 @@ export default {
 };
 ```
 
-Keep `true` in server compilations and Turbopack rules.
-Turbopack loaders cannot emit these assets.
-Server rendering still uses the fallback preview without fetching.
+Keep `true` in server compilations and Turbopack rules. Turbopack loaders cannot emit these assets. Server rendering still uses the fallback preview without fetching.
 
 Asset URLs use webpack's public path, including Next.js `basePath` or `assetPrefix`.
 Fetching from a separate asset origin requires CORS and a CSP `connect-src` policy
-that permits that origin.
-Successful requests are shared across mounts; failed requests
-can be retried.
-A source or imported-helper change produces a new content hash.
+that permits that origin. Successful requests are shared across mounts; failed requests
+can be retried. A source or imported-helper change produces a new content hash.
 
 ### Comment extraction options
 
 These options control how comments are extracted from source files and made available to [`sourceEnhancers`](../../hooks/use-code/page.mdx#source-enhancers):
 
-- **`notableCommentsPrefix`**: Array of prefixes for comments that should be collected and included in the result.
-  Comments starting with these prefixes are available in the `comments` field passed to enhancers.
+- **`notableCommentsPrefix`**: Array of prefixes for comments that should be collected and included in the result. Comments starting with these prefixes are available in the `comments` field passed to enhancers.
 
-- **`removeCommentsWithPrefix`**: Array of prefixes for comments that should be stripped from the displayed source.
-  `notableCommentsPrefix` can still collect these comments.
+- **`removeCommentsWithPrefix`**: Array of prefixes for comments that should be stripped from the displayed source. `notableCommentsPrefix` can still collect these comments.
 
 By default, the emphasis markers `@highlight` and `@focus` are stripped (and collected for the emphasis enhancer), along with the following comment prefixes:
 
@@ -376,9 +367,7 @@ By default, the emphasis markers `@highlight` and `@focus` are stripped (and col
 - `@ts-expect-error`
 - `@ts-nocheck`
 
-> [!TIP]
-> You can override these options per demo in the `createDemo()` options object.
-> See [Per-demo comment extraction](#per-demo-comment-extraction).
+> [!TIP] You can override these options per demo in the `createDemo()` options object. See [Per-demo comment extraction](#per-demo-comment-extraction).
 
 Example use case: highlighting specific lines:
 
@@ -426,8 +415,7 @@ export const Demo2 = createDemo(/* ... */);
 
 ### Missing files
 
-If a variant file cannot be found, the loader fails the build with an error naming the variant and the file URL.
-Failing early at build time prevents shipping demos with missing sources.
+If a variant file cannot be found, the loader fails the build with an error naming the variant and the file URL. Failing early at build time prevents shipping demos with missing sources.
 
 ### Invalid function signature
 

@@ -11,15 +11,11 @@ import { DemoChunkProgressiveProse } from './demos/prose-progressive';
 
 # Use Stream
 
-`useStream()` is the **client-loading** layer: it streams a _list_ of chunks in on the client and coordinates their swaps, so the page settles as one update.
-It sits above a single [coordinated-lazy piece](../../components/coordinated-lazy/page.mdx) and is the client-driven sibling of [`abstractCreateStream()`](../../factories/abstract-create-stream/page.mdx) (server/build loading).
-It's the streaming half of the [Coordinated streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
+`useStream()` is the **client-loading** layer: it streams a _list_ of chunks in on the client and coordinates their swaps, so the page settles as one update. It sits above a single [coordinated-lazy piece](../../components/coordinated-lazy/page.mdx) and is the client-driven sibling of [`abstractCreateStream()`](../../factories/abstract-create-stream/page.mdx) (server/build loading). It's the streaming half of the [Coordinated streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
 
 ## useStream
 
-Streams the chunk _list_ on the client, accumulating snapshots into state, and owns a controller scoped to the rendered chunks.
-Render the returned `chunks` inside the returned `Controller`.
-`loading` stays `true` until the stream ends and every rendered chunk has settled.
+Streams the chunk _list_ on the client, accumulating snapshots into state, and owns a controller scoped to the rendered chunks. Render the returned `chunks` inside the returned `Controller`. `loading` stays `true` until the stream ends and every rendered chunk has settled.
 
 ```tsx
 function Chart() {
@@ -44,10 +40,7 @@ The same applies to any progressively revealed content, for example, source stre
 
 ### Coarse-to-detailed chunks
 
-Each streamed chunk can be a [coordinated-lazy piece](../../components/coordinated-lazy/page.mdx) rather than a finished value.
-Its fallback paints a cheap sketch of the chunk and hoists the full slice, and its content draws the detail from that same slice, with no reload.
-Here the graph is 1500 points in 15 chunks of 100.
-Each chunk's fallback downsamples its slice to a coarse line, and the detail swaps in right-to-left over that baseline.
+Each streamed chunk can be a [coordinated-lazy piece](../../components/coordinated-lazy/page.mdx) rather than a finished value. Its fallback paints a cheap sketch of the chunk and hoists the full slice, and its content draws the detail from that same slice, with no reload. Here the graph is 1500 points in 15 chunks of 100. Each chunk's fallback downsamples its slice to a coarse line, and the detail swaps in right-to-left over that baseline.
 
 When the whole list is available at once, every coarse slice paints immediately and the detail then sweeps in from the right:
 
@@ -57,44 +50,29 @@ When the list streams instead, the coarse baseline draws itself across the chart
 
 <DemoChunkStreamSweep />
 
-The reveal needn't cascade.
-Here four small bar charts fill in one bar per tick: each bar grows from zero as a loading placeholder that hoists its value.
-The swap to the full content is held until the whole list arrives, so every bar gains its interactive error bar in a single coordinated commit.
-Only the value rides the fallback→content hoist channel.
-The error bounds and sample size reach the content alone, where hovering a bar reveals them:
+The reveal needn't cascade. Here four small bar charts fill in one bar per tick: each bar grows from zero as a loading placeholder that hoists its value. The swap to the full content is held until the whole list arrives, so every bar gains its interactive error bar in a single coordinated commit. Only the value rides the fallback→content hoist channel. The error bounds and sample size reach the content alone, where hovering a bar reveals them:
 
 <DemoChunkStreamingBars />
 
 ### Scrolling, multi-resolution streams
 
-A real instance of this is **multi-resolution loading**: a fast, coarse feed places each new slice on a fixed cadence, and a higher-resolution feed backfills the detail a beat behind.
-The live edge stays a sketch and refines as it ages while the window scrolls.
-Here is a live metrics monitor over a known range, where each tick's coarse chord refines into the jittery detail just behind the edge:
+A real instance of this is **multi-resolution loading**: a fast, coarse feed places each new slice on a fixed cadence, and a higher-resolution feed backfills the detail a beat behind. The live edge stays a sketch and refines as it ages while the window scrolls. Here is a live metrics monitor over a known range, where each tick's coarse chord refines into the jittery detail just behind the edge:
 
 <DemoChunkLiveMetrics />
 
-The chunk count needn't be known up front.
-This waveform records for an unknown length, and older slices scroll off the left as it grows.
-The stream signals its own end when the generator returns (last-chunk completion, not a `knownCount`).
-Each slice enters as an instant peak envelope, then the decoded samples fill in:
+The chunk count needn't be known up front. This waveform records for an unknown length, and older slices scroll off the left as it grows. The stream signals its own end when the generator returns (last-chunk completion, not a `knownCount`). Each slice enters as an instant peak envelope, then the decoded samples fill in:
 
 <DemoChunkLiveWaveform />
 
 ### Streaming compressed content
 
-The chunks can also be text.
-A commented document streams in with each chunk's comments shipped as **compressed HAST**, decoded against the plaintext as a dictionary, so only the comment delta crosses the wire.
-Each chunk is outlined in **black** once its plaintext is present and gains a **purple** inner outline once its comments decode.
-The bars beside it are width-coded bytes, with the per-chunk and total savings: black plaintext, purple compressed comments, and a red hatched bar for the same content shipped uncompressed.
+The chunks can also be text. A commented document streams in with each chunk's comments shipped as **compressed HAST**, decoded against the plaintext as a dictionary, so only the comment delta crosses the wire. Each chunk is outlined in **black** once its plaintext is present and gains a **purple** inner outline once its comments decode. The bars beside it are width-coded bytes, with the per-chunk and total savings: black plaintext, purple compressed comments, and a red hatched bar for the same content shipped uncompressed.
 
-Two arrangements trade off differently.
-First, **load the entire plaintext up front**, then stream the comment chunks compressed against that one whole-document dictionary.
-The bigger the dictionary, the better the comments compress:
+Two arrangements trade off differently. First, **load the entire plaintext up front**, then stream the comment chunks compressed against that one whole-document dictionary. The bigger the dictionary, the better the comments compress:
 
 <DemoChunkEntirePlaintextProse />
 
-Or **progressively**, like the chart: stream five lines at a time, each chunk's comments compressed against that chunk's plaintext alone.
-The plaintext arrives incrementally, but each smaller dictionary compresses its comments a little less:
+Or **progressively**, like the chart: stream five lines at a time, each chunk's comments compressed against that chunk's plaintext alone. The plaintext arrives incrementally, but each smaller dictionary compresses its comments a little less:
 
 <DemoChunkProgressiveProse />
 
@@ -104,10 +82,7 @@ The plaintext arrives incrementally, but each smaller dictionary compresses its 
 
 ## useStreamController
 
-Scopes a group of chunks, so the page can tell when they have **all** loaded, through a known count (`knownCount`) or a last-chunk flag (`streaming` + `markLast`).
-Returns `{ Controller, loading, gate, markLast, setKnownCount }`.
-The `Controller` supplies the controller's gate as the **ambient gate**, so chunks rendered inside register their swap with it through [`CoordinatedLazy`](../../components/coordinated-lazy/page.mdx).
-You don't need to thread a `gate` prop through each one.
+Scopes a group of chunks, so the page can tell when they have **all** loaded, through a known count (`knownCount`) or a last-chunk flag (`streaming` + `markLast`). Returns `{ Controller, loading, gate, markLast, setKnownCount }`. The `Controller` supplies the controller's gate as the **ambient gate**, so chunks rendered inside register their swap with it through [`CoordinatedLazy`](../../components/coordinated-lazy/page.mdx). You don't need to thread a `gate` prop through each one.
 
 <TypesUseStream.useStreamController />
 
@@ -115,9 +90,7 @@ You don't need to thread a `gate` prop through each one.
 
 ## streamChunks
 
-The isomorphic async-generator driver behind `useStream()`: it walks a [`StreamSource`](../../components/coordinated-lazy/page.mdx) (any `mode`) and yields accumulating snapshots with a `lastChunk` flag.
-`useStream()` consumes it on the client with incremental `setState()`.
-A server render awaits the same driver, so streaming behaves identically in both environments.
+The isomorphic async-generator driver behind `useStream()`: it walks a [`StreamSource`](../../components/coordinated-lazy/page.mdx) (any `mode`) and yields accumulating snapshots with a `lastChunk` flag. `useStream()` consumes it on the client with incremental `setState()`. A server render awaits the same driver, so streaming behaves identically in both environments.
 
 <TypesUseStream.streamChunks />
 

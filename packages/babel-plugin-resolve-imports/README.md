@@ -30,7 +30,4 @@ import MoreHorizIcon from '../internal/svg-icons/MoreHoriz.js';
 
 ## Options
 
-- `outExtension`: The extension to use when writing the output.
-  Careful: if you don't specify it, this plugin doesn't replace extensions at all, and your bundles are likely broken.
-  It's optional so you can use this plugin together with the aliasing to source that the MUI repositories use everywhere.
-  That way, it can stay in the pipeline even when it isn't strictly necessary.
+- `outExtension`: The extension to use when writing the output. Careful: if you don't specify it, this plugin doesn't replace extensions at all, and your bundles are likely broken. It's optional so you can use this plugin together with the aliasing to source that the MUI repositories use everywhere. That way, it can stay in the pipeline even when it isn't strictly necessary.

@@ -64,8 +64,7 @@ interface ParserOptions {
 ```
 
 `shouldResolveObject` decides whether an object's shape is expanded or reduced to
-a bare object.
-Returning `undefined` falls back to
+a bare object. Returning `undefined` falls back to
 `(propertyDepth === 0 || propertyCount <= 50) && depth <= 10`.
 A bare object keeps its index signature and is marked with `propertiesOmitted: true` (see
 [Output format](./output-format.md#objects)).
@@ -74,8 +73,7 @@ A bare object keeps its index signature and is marked with `propertiesOmitted: t
 only the property (and index signature) values traversed to reach the object.
 A `propertyDepth` of `0` means the object is the export's own type or something
 reached from it through composition alone: aliases, unions, intersections, and
-the parameter and return types of its call signatures.
-The default rule applies the property-count limit only above that, so a large component prop list is
+the parameter and return types of its call signatures. The default rule applies the property-count limit only above that, so a large component prop list is
 reported in full while its individual props stay bounded.
 
 When `onWarning` is omitted, recoverable parser warnings are printed with

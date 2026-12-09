@@ -4,8 +4,7 @@ Access processed type information within a `TypesTable` component, using the [Pr
 
 ## Overview
 
-The `useTypes` hook provides a consistent interface for accessing type metadata processed during component creation.
-It follows the Props Context Layering pattern, which allows for future enhancements through context while keeping the current props-based API.
+The `useTypes` hook provides a consistent interface for accessing type metadata processed during component creation. It follows the Props Context Layering pattern, which allows for future enhancements through context while keeping the current props-based API.
 
 **Key responsibilities:**
 
@@ -50,14 +49,12 @@ At build time, [`@mui/internal-typescript-api-extractor`](https://github.com/mui
 
 ### Context registration
 
-When rendered inside a [`TypesDataProvider`](../use-type/page.mdx), `useTypes` registers each type (main and additional) into a shared context with `useEffect()`.
-This enables:
+When rendered inside a [`TypesDataProvider`](../use-type/page.mdx), `useTypes` registers each type (main and additional) into a shared context with `useEffect()`. This enables:
 
 - **[`useType(name)`](../use-type/page.mdx)**: look up a single type's processed metadata by name
 - **Interactive type references**: build `TypeRef` components that show type popovers in code blocks
 
-Types are registered under their namespaced name (for example, `Accordion.Item.ChangeEventDetails`) and also under any aliases (for example, the flat export name `AccordionItemChangeEventDetails`).
-Both names resolve to the same type data, so lookups work regardless of the naming convention.
+Types are registered under their namespaced name (for example, `Accordion.Item.ChangeEventDetails`) and also under any aliases (for example, the flat export name `AccordionItemChangeEventDetails`). Both names resolve to the same type data, so lookups work regardless of the naming convention.
 
 The registration is additive and dedupes: registering the same type data again doesn't update state.
 
@@ -91,8 +88,7 @@ import { DemoUseTypesDataAttrEsm } from './demos/data-attr-esm';
 
 <DemoUseTypesDataAttrEsm.Title />
 
-This demo shows the same data attributes declared as named constants rather than an enum.
-Both forms produce identical documentation.
+This demo shows the same data attributes declared as named constants rather than an enum. Both forms produce identical documentation.
 
 <DemoUseTypesDataAttrEsm />
 
@@ -116,8 +112,7 @@ import { DemoUseTypesFunction } from './demos/function';
 
 <DemoUseTypesFunction.Title />
 
-This demo shows how to use the `useTypes` hook to extract and display type information from a function.
-When a function has a single anonymous object parameter, its fields are expanded into individual properties.
+This demo shows how to use the `useTypes` hook to extract and display type information from a function. When a function has a single anonymous object parameter, its fields are expanded into individual properties.
 
 <DemoUseTypesFunction />
 
@@ -153,8 +148,7 @@ import { DemoUseTypesBlocksInherited } from './demos/blocks-inherited';
 
 <DemoUseTypesBlocksInherited.Title />
 
-This demo shows how inherited types are rewritten to use the correct namespace.
-When `AlertDialog.Trigger` extends `Dialog.Trigger`, the documentation rewrites type references such as `DialogTriggerState` to `AlertDialog.Trigger.State`.
+This demo shows how inherited types are rewritten to use the correct namespace. When `AlertDialog.Trigger` extends `Dialog.Trigger`, the documentation rewrites type references such as `DialogTriggerState` to `AlertDialog.Trigger.State`.
 
 <DemoUseTypesBlocksInherited />
 
@@ -166,8 +160,7 @@ import { DemoUseTypesClass } from './demos/class';
 
 <DemoUseTypesClass.Title />
 
-This demo shows how to document TypeScript classes with constructors, methods, and properties.
-Classes are displayed with their constructor parameters and method signatures.
+This demo shows how to document TypeScript classes with constructors, methods, and properties. Classes are displayed with their constructor parameters and method signatures.
 
 <DemoUseTypesClass />
 
@@ -175,8 +168,7 @@ Classes are displayed with their constructor parameters and method signatures.
 
 ### How inherited type rewriting works
 
-When you re-export components from a base namespace (for example, `Dialog` → `AlertDialog`), the type system rewrites type references to use the canonical namespace.
-Two mechanisms power this:
+When you re-export components from a base namespace (for example, `Dialog` → `AlertDialog`), the type system rewrites type references to use the canonical namespace. Two mechanisms power this:
 
 1. **`extendsTypes`**: When an interface extends another type, a mapping is created:
 

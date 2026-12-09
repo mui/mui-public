@@ -1,15 +1,13 @@
 # Load Precomputed Types
 
-The precomputed types loader is a webpack and Turbopack loader that automatically generates comprehensive type documentation for your TypeScript components at build time.
-Write your components in TypeScript, and the loader extracts props, methods, and type signatures, ready to display in your documentation.
+The precomputed types loader is a webpack and Turbopack loader that automatically generates comprehensive type documentation for your TypeScript components at build time. Write your components in TypeScript, and the loader extracts props, methods, and type signatures, ready to display in your documentation.
 
 > [!TIP]
 > For the high-level rationale behind this pattern see the [Built factories pattern](../../patterns/built-factories/).
 
 ## Overview
 
-The loader processes `types.ts` files that use the `createTypes()` factory pattern, analyzing your TypeScript components and extracting detailed metadata about their APIs.
-It delegates the actual type processing to [`loadServerTypes()`](../load-server-types/page.mdx) (with `sync: true`), then injects the precomputed results back into your source code.
+The loader processes `types.ts` files that use the `createTypes()` factory pattern, analyzing your TypeScript components and extracting detailed metadata about their APIs. It delegates the actual type processing to [`loadServerTypes()`](../load-server-types/page.mdx) (with `sync: true`), then injects the precomputed results back into your source code.
 
 > [!NOTE]
 > The loader works with any `create*` function that follows the types factory pattern, not only `createTypes()`.
@@ -148,8 +146,7 @@ app/
 
 ### Loader options
 
-Configure the webpack or Turbopack loader with these options.
-See [Types](#types) for the full `LoaderOptions` definition.
+Configure the webpack or Turbopack loader with these options. See [Types](#types) for the full `LoaderOptions` definition.
 
 **Example configuration:**
 
@@ -193,8 +190,7 @@ Finds your `createTypes()` call and extracts the component references and option
 
 ### 2. Delegate to loadServerTypes
 
-Calls [`loadServerTypes()`](../load-server-types/page.mdx) with `sync: true`, which coordinates the full pipeline: extracting types from TypeScript source, writing `types.md`, and converting type data to syntax-highlighted HAST.
-See [`loadServerTypes()`](../load-server-types/page.mdx) for details on what happens in this step.
+Calls [`loadServerTypes()`](../load-server-types/page.mdx) with `sync: true`, which coordinates the full pipeline: extracting types from TypeScript source, writing `types.md`, and converting type data to syntax-highlighted HAST. See [`loadServerTypes()`](../load-server-types/page.mdx) for details on what happens in this step.
 
 ### 3. Insert precompute value
 
@@ -224,8 +220,7 @@ export const TypesButton = createTypes(import.meta.url, Button, {
 
 ### 4. Rewrite component imports
 
-Rewrites the component import(s) to null modules to prevent loading React component code on the server.
-The precomputed data replaces the need for the actual component reference.
+Rewrites the component import(s) to null modules to prevent loading React component code on the server. The precomputed data replaces the need for the actual component reference.
 
 ### 5. Track dependencies
 

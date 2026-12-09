@@ -1,14 +1,12 @@
 # Load Precomputed Code Highlighter Client
 
-The precomputed code client loader is a webpack and Turbopack loader that optimizes client-side demo components at build time.
-It processes demo client files and precomputes external dependencies for live editing environments.
+The precomputed code client loader is a webpack and Turbopack loader that optimizes client-side demo components at build time. It processes demo client files and precomputes external dependencies for live editing environments.
 
 ---
 
 ## Overview
 
-The loader processes demo client files that use the `createDemoClient` factory pattern, resolving and injecting all external dependencies at build time.
-This makes live editing efficient: all required imports are available without runtime resolution.
+The loader processes demo client files that use the `createDemoClient` factory pattern, resolving and injecting all external dependencies at build time. This makes live editing efficient: all required imports are available without runtime resolution.
 
 > [!TIP]
 > For the overall factory concept, including server vs client separation, see the [Built Factories Pattern](../../patterns/built-factories/).
@@ -83,12 +81,10 @@ const nextConfig = {
 
 The loader expects client files with `create*Client` factory functions, following this pattern:
 
-> [!IMPORTANT]
-> Include the `'use client';` directive at the top of client files, because they're designed for client-side live editing environments.
+> [!IMPORTANT] Include the `'use client';` directive at the top of client files, because they're designed for client-side live editing environments.
 
 > [!NOTE]
-> The client loader reads the corresponding `index.ts` file in the same directory to discover variants, the demo name, and slug information.
-> The `client.ts` and `index.ts` files work as a pair.
+> The client loader reads the corresponding `index.ts` file in the same directory to discover variants, the demo name, and slug information. The `client.ts` and `index.ts` files work as a pair.
 
 ```ascii
 app/
@@ -140,8 +136,7 @@ export const BasicDemoClient = createDemoClient(import.meta.url, {
 
 ### Multiple variants
 
-The client file doesn't declare variants itself.
-The loader discovers them from the paired `index.ts` (for example, a `createDemoWithVariants()` call), and collects and merges externals across all of them:
+The client file doesn't declare variants itself. The loader discovers them from the paired `index.ts` (for example, a `createDemoWithVariants()` call), and collects and merges externals across all of them:
 
 ```typescript
 'use client';
@@ -154,8 +149,7 @@ export const MultiVariantDemoClient = createDemoClient(import.meta.url);
 
 ### Custom client factory functions
 
-The loader works with any `create*Client` function.
-You can create custom demo client factories as needed:
+The loader works with any `create*Client` function. You can create custom demo client factories as needed:
 
 ```typescript
 'use client';
@@ -180,8 +174,7 @@ Finds your `create*Client` function call and extracts any options.
 
 ### 2. Resolve variant paths
 
-Discovers related variant files by reading the corresponding main demo file (`index.ts` in the same directory) to extract variant information.
-The client loader uses the variants defined in the main demo file, because client files typically don't define their own variants.
+Discovers related variant files by reading the corresponding main demo file (`index.ts` in the same directory) to extract variant information. The client loader uses the variants defined in the main demo file, because client files typically don't define their own variants.
 
 ### 3. Collect externals
 
@@ -259,8 +252,7 @@ const externals = {
 };
 ```
 
-The externals are the actual resolved import values, not descriptors.
-This lets the live editing environment access the imported modules directly, without additional resolution.
+The externals are the actual resolved import values, not descriptors. This lets the live editing environment access the imported modules directly, without additional resolution.
 
 ---
 
@@ -294,13 +286,11 @@ export const DemoClient2 = createDemoClient(/* ... */);
 
 ### Missing variant files
 
-If the paired `index.ts` can't be read, or contains no `create*` call or variants, the loader logs a warning and leaves the client file unprocessed (no externals are injected).
-If a variant file itself fails to load, the loader fails the build with an error naming the variant.
+If the paired `index.ts` can't be read, or contains no `create*` call or variants, the loader logs a warning and leaves the client file unprocessed (no externals are injected). If a variant file itself fails to load, the loader fails the build with an error naming the variant.
 
 ### Server-only imports
 
-If any variant imports a server-only module (`fs`, `node:*`, or the `server-only` package), the loader leaves the client file untouched rather than inlining server code into the client bundle.
-The downstream factory then sees no `precompute.externals` and skips wrapping with a provider.
+If any variant imports a server-only module (`fs`, `node:*`, or the `server-only` package), the loader leaves the client file untouched rather than inlining server code into the client bundle. The downstream factory then sees no `precompute.externals` and skips wrapping with a provider.
 
 ### Invalid function signature
 

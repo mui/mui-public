@@ -1,7 +1,6 @@
 # Create Sitemap
 
-The `createSitemap()` factory function defines sitemap data for documentation sites.
-It works with the webpack loader for build-time precomputation in Next.js builds.
+The `createSitemap()` factory function defines sitemap data for documentation sites. It works with the webpack loader for build-time precomputation in Next.js builds.
 
 ## Overview
 
@@ -19,8 +18,7 @@ export const sitemap = createSitemap(import.meta.url, {
 });
 ```
 
-During Next.js builds, the [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx) webpack loader processes this file and precomputes the sitemap data.
-Outside Next.js, use [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx) for runtime loading.
+During Next.js builds, the [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx) webpack loader processes this file and precomputes the sitemap data. Outside Next.js, use [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx) for runtime loading.
 
 ---
 
@@ -85,15 +83,13 @@ export const sitemap = createSitemap(
 
 ### webpack loader setup
 
-Configure the webpack loader for the sitemap index file.
-See [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) or [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx) for configuration details.
+Configure the webpack loader for the sitemap index file. See [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) or [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx) for configuration details.
 
 ---
 
 ## Integration with search
 
-The sitemap data is designed for use with Orama search.
-For a ready-made React hook that handles index creation, querying, and result formatting, see [`useSearch`](../../hooks/use-search/page.mdx).
+The sitemap data is designed for use with Orama search. For a ready-made React hook that handles index creation, querying, and result formatting, see [`useSearch`](../../hooks/use-search/page.mdx).
 
 Here's a lower-level example using Orama directly:
 
@@ -128,8 +124,7 @@ const results = await search(searchIndex, { term: 'button' });
 
 ## Populating the sitemap
 
-The sitemap's page data (titles, descriptions, sections, and keywords) comes from metadata that each MDX page exports.
-Use the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) remark plugin to automatically extract this metadata:
+The sitemap's page data (titles, descriptions, sections, and keywords) comes from metadata that each MDX page exports. Use the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) remark plugin to automatically extract this metadata:
 
 ```typescript
 // Each MDX page exports metadata like:
@@ -151,8 +146,7 @@ See [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/pag
 
 ### Customizing index entries
 
-You manage additional sitemap metadata through the index files that [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx) maintains.
-For example, in your index `page.mdx`:
+You manage additional sitemap metadata through the index files that [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx) maintains. For example, in your index `page.mdx`:
 
 ```mdx
 - Button [New] - ([Outline](#button), [Contents](./button/page.mdx))
@@ -161,12 +155,9 @@ For example, in your index `page.mdx`:
 
 This shows:
 
-- **Tags**: `[New]` is a lifecycle label that appears in the sitemap as `page.tags`.
-  See [`syncPageIndex` tags](../../pipeline/sync-page-index/page.mdx#tags).
-- **Title overrides**: "Input" overrides the page's actual H1 ("Text Field") for display in sitemaps and search.
-  See [`syncPageIndex` title overrides](../../pipeline/sync-page-index/page.mdx#title-overrides).
-- **Reordering**: Button is listed before Input despite alphabetical order.
-  `syncPageIndex` preserves manual ordering during updates.
+- **Tags**: `[New]` is a lifecycle label that appears in the sitemap as `page.tags`. See [`syncPageIndex` tags](../../pipeline/sync-page-index/page.mdx#tags).
+- **Title overrides**: "Input" overrides the page's actual H1 ("Text Field") for display in sitemaps and search. See [`syncPageIndex` title overrides](../../pipeline/sync-page-index/page.mdx#title-overrides).
+- **Reordering**: Button is listed before Input despite alphabetical order. `syncPageIndex` preserves manual ordering during updates.
 
 ---
 

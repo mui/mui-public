@@ -10,9 +10,7 @@
 
 ## Validate
 
-The `validate` command ensures that committed files match the expected output.
-It processes all `page.mdx` files to verify that parent indexes are up to date, and all `types.ts` files to ensure that the generated `types.md` documentation is current.
-When `withDocsInfra()` is configured with `requireDemoClient` or `requireDemoPage`, it also ensures that every demo `index.ts` has a sibling `client.ts` wired through `ClientProvider` and/or a sibling `page.tsx` that renders the demo as its own route.
+The `validate` command ensures that committed files match the expected output. It processes all `page.mdx` files to verify that parent indexes are up to date, and all `types.ts` files to ensure that the generated `types.md` documentation is current. When `withDocsInfra()` is configured with `requireDemoClient` or `requireDemoPage`, it also ensures that every demo `index.ts` has a sibling `client.ts` wired through `ClientProvider` and/or a sibling `page.tsx` that renders the demo as its own route.
 
 <details>
 

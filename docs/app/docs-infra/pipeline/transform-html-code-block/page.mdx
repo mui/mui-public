@@ -1,7 +1,6 @@
 # Transform HTML Code Block
 
-A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into precomputed data for the `CodeHighlighter` component.
-This plugin extracts source code from HTML, processes it through syntax highlighting and transformations, then stores the results for efficient client-side rendering.
+A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into precomputed data for the `CodeHighlighter` component. This plugin extracts source code from HTML, processes it through syntax highlighting and transformations, then stores the results for efficient client-side rendering.
 
 ## Overview
 
@@ -45,8 +44,7 @@ const processor = unified()
   .use(rehypeStringify);
 ```
 
-These values are only the default fallback used by the plugin.
-Per-block `@padding` and `@min`
+These values are only the default fallback used by the plugin. Per-block `@padding` and `@min`
 directives still take precedence when they are present in the source.
 
 Pass `oversizedFocus: 'hide'` to make blocks whose focused region exceeds `focusFramesMaxSize`
@@ -56,10 +54,7 @@ for details.
 
 ### Collapse to empty (`collapseToEmpty`)
 
-`collapseToEmpty` is a **render-time** flag that collapses a code block to an _empty_ window: the whole block stays hidden until the reader expands it.
-Unlike `oversizedFocus: 'hide'` (which only affects oversized regions and is baked into the precomputed HAST), `collapseToEmpty` never changes the HAST.
-It only rewrites how frames render, demoting every collapsed-visible frame (`focus`, `highlighted`, `padding-*`) to a hidden variant so the existing collapse CSS hides everything.
-It is orthogonal to the expanded state.
+`collapseToEmpty` is a **render-time** flag that collapses a code block to an _empty_ window: the whole block stays hidden until the reader expands it. Unlike `oversizedFocus: 'hide'` (which only affects oversized regions and is baked into the precomputed HAST), `collapseToEmpty` never changes the HAST. It only rewrites how frames render, demoting every collapsed-visible frame (`focus`, `highlighted`, `padding-*`) to a hidden variant so the existing collapse CSS hides everything. It is orthogonal to the expanded state.
 
 The three collapse states are: **expanded** (all code), **collapsed** (focus window), and
 **collapsed-to-empty** (nothing, this flag).
@@ -88,15 +83,13 @@ const processor = unified()
 
 The same flag is available on `CodeHighlighter` (`<CodeHighlighter collapseToEmpty />`) and on demos
 created with `createDemo()` (`createDemo(url, Component, { collapseToEmpty: true })` or
-`<Demo collapseToEmpty />`).
-A demo factory can default all of its demos to collapse-to-empty with
+`<Demo collapseToEmpty />`). A demo factory can default all of its demos to collapse-to-empty with
 `collapseToEmpty: true`, and individual demos opt out with `showCollapsedFocus` (meta or
 `<Demo showCollapsedFocus />`).
 
 ### Start expanded (`initialExpanded`)
 
-`initialExpanded` controls whether a collapsible block starts expanded.
-Like `collapseToEmpty`, it is a render-time flag that lives on the content channel (so the loading fallback honors it).
+`initialExpanded` controls whether a collapsible block starts expanded. Like `collapseToEmpty`, it is a render-time flag that lives on the content channel (so the loading fallback honors it).
 Set it per block (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `), as a `transformHtmlCodeBlock`
 option (site-wide default), on `CodeHighlighter` (`<CodeHighlighter initialExpanded />`), or on a
 demo (`createDemo(url, Component, { initialExpanded: true })` / `<Demo initialExpanded />`).
@@ -137,8 +130,7 @@ console.log(greeting);
 
 ### Multiple code variants
 
-Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits.
-It's a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
+Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits. It's a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
 
 ```html
 <section>
@@ -161,8 +153,7 @@ It's a `<section>` of `<figure>` elements, each with a `<figcaption>` label and 
 </section>
 ```
 
-The variant name comes from the `<figcaption>` text (with the ` variant` suffix stripped), falling back to the first file's `data-variant` attribute.
-A standalone `<dl>` (without a `<section>` wrapper) is treated as a single variant, with `<dt>` elements naming the files.
+The variant name comes from the `<figcaption>` text (with the ` variant` suffix stripped), falling back to the first file's `data-variant` attribute. A standalone `<dl>` (without a `<section>` wrapper) is treated as a single variant, with `<dt>` elements naming the files.
 
 ### Custom filenames
 
@@ -175,8 +166,7 @@ export default App;
 
 ### Code block transformations
 
-By default, the plugin processes code blocks for syntax highlighting only.
-To enable transformations (like TypeScript-to-JavaScript conversion), explicitly mark the code block:
+By default, the plugin processes code blocks for syntax highlighting only. To enable transformations (like TypeScript-to-JavaScript conversion), explicitly mark the code block:
 
 ```html
 <pre><code class="language-typescript" data-transform="true">
@@ -222,13 +212,11 @@ The following `data-*` attributes are supported on code elements:
 | `data-slug`             | URL slug for the demo, passed through to the output `<pre>` element                                           |
 | `data-display-comments` | Keeps `@highlight`/`@focus` comments visible in the rendered source (set by the `displayComments` fence flag) |
 
-The two output attributes, `data-precompute` and `data-content-props`, are also reserved.
-The plugin never forwards them as custom props.
+The two output attributes, `data-precompute` and `data-content-props`, are also reserved. The plugin never forwards them as custom props.
 
 ### Custom attributes (passed to content component)
 
-Any other `data-*` attributes on the code element are serialized as JSON in the `data-content-props` attribute on the output `<pre>` element.
-Your content component can use them for custom features.
+Any other `data-*` attributes on the code element are serialized as JSON in the `data-content-props` attribute on the output `<pre>` element. Your content component can use them for custom features.
 
 **Example:**
 

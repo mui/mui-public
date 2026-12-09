@@ -1,13 +1,10 @@
 # Transform Markdown Meta Links
 
-A Remark plugin that automatically cleans up meta links ("[See Demo]", "[See Setup]", "[See Types]") and horizontal rules that follow Demo and Types components in Markdown documentation.
-This plugin identifies these components (without `.Title`) and removes associated navigation elements to create cleaner documentation.
+A Remark plugin that automatically cleans up meta links ("[See Demo]", "[See Setup]", "[See Types]") and horizontal rules that follow Demo and Types components in Markdown documentation. This plugin identifies these components (without `.Title`) and removes associated navigation elements to create cleaner documentation.
 
 ## Overview
 
-Use this plugin to automatically clean up meta link patterns in your documentation.
-It removes redundant links that point to demo, setup, or type pages, and optional horizontal rules that follow Demo and Types components.
-This streamlines the reading experience by eliminating unnecessary navigation clutter.
+Use this plugin to automatically clean up meta link patterns in your documentation. It removes redundant links that point to demo, setup, or type pages, and optional horizontal rules that follow Demo and Types components. This streamlines the reading experience by eliminating unnecessary navigation clutter.
 
 ## Key features
 
@@ -30,8 +27,7 @@ const processor = unified().use(remarkParse).use(transformMarkdownMetaLinks);
 
 ### With docs-infra
 
-This plugin is automatically included when you use `withDocsInfra()` from `@mui/internal-docs-infra`.
-See [Link to demo](../../components/code-highlighter/page.mdx#link-to-demo) in the `CodeHighlighter` docs for examples of Demo components in action.
+This plugin is automatically included when you use `withDocsInfra()` from `@mui/internal-docs-infra`. See [Link to demo](../../components/code-highlighter/page.mdx#link-to-demo) in the `CodeHighlighter` docs for examples of Demo components in action.
 
 ## Syntax examples
 
@@ -250,8 +246,7 @@ Eliminate navigation clutter to create a more focused reading experience.
 
 ## Configuration
 
-This plugin works out of the box, with no configuration required.
-It automatically detects Demo components and cleans up associated navigation elements.
+This plugin works out of the box, with no configuration required. It automatically detects Demo components and cleans up associated navigation elements.
 
 For more information about Demo components and how they work with the `CodeHighlighter` system, see the [`CodeHighlighter` documentation](../../components/code-highlighter/page.mdx).
 

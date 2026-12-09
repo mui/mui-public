@@ -1,7 +1,6 @@
 # Transform Markdown Blockquote Callouts
 
-The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables GitHub-style callout blocks in Markdown.
-It transforms blockquotes with special markers (such as `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, so you can style and render callouts in your documentation.
+The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables GitHub-style callout blocks in Markdown. It transforms blockquotes with special markers (such as `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, so you can style and render callouts in your documentation.
 
 ## Features
 
@@ -55,12 +54,10 @@ It transforms blockquotes with special markers (such as `> [!NOTE]`) into HTML b
 ### Live callout examples
 
 > [!NOTE]
-> This is a note callout.
-> It uses the `[!NOTE]` marker and renders with a special style.
+> This is a note callout. It uses the `[!NOTE]` marker and renders with a special style.
 
 > [!TIP]
-> This is a tip callout.
-> Use tips for helpful suggestions or shortcuts.
+> This is a tip callout. Use tips for helpful suggestions or shortcuts.
 
 > [!IMPORTANT]
 > This is an important callout.
@@ -109,8 +106,7 @@ console.log(html.toString());
 
 ## Integration
 
-The docs-infra Markdown pipeline includes this plugin by default.
-You can also use it in any unified or remark-based project.
+The docs-infra Markdown pipeline includes this plugin by default. You can also use it in any unified or remark-based project.
 
 - **Next.js and MDX**: Add it to your `remarkPlugins` array
 - **Custom pipelines**: Use it as shown above

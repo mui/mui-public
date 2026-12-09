@@ -2,15 +2,11 @@ import { TypesChunkProvider, TypesChunkProviderAdditional } from './types';
 
 # Chunk Provider
 
-Layout-level providers for the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) system: a `ChunkProvider` that supplies a lazily imported client source, and a `PreloadProvider` that dedupes speculative imports across instances.
-Both follow the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern, as [`CodeProvider`](../../components/code-provider/page.mdx) does for the code highlighter.
+Layout-level providers for the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) system: a `ChunkProvider` that supplies a lazily imported client source, and a `PreloadProvider` that dedupes speculative imports across instances. Both follow the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern, as [`CodeProvider`](../../components/code-provider/page.mdx) does for the code highlighter.
 
 ## ChunkProvider
 
-`ChunkProvider` supplies a client `StreamSource` to descendant chunks.
-It imports the loader module dynamically **only when a chunk first needs to load**.
-The loaders stay out of the initial bundle, and precomputed or preloaded chunks never import them.
-The import promise is cached, so many chunks share one fetch.
+`ChunkProvider` supplies a client `StreamSource` to descendant chunks. It imports the loader module dynamically **only when a chunk first needs to load**. The loaders stay out of the initial bundle, and precomputed or preloaded chunks never import them. The import promise is cached, so many chunks share one fetch.
 
 ```tsx
 <ChunkProvider source={() => import('./chartSource')}>
@@ -18,8 +14,7 @@ The import promise is cached, so many chunks share one fetch.
 </ChunkProvider>
 ```
 
-A chunk with no config `source` resolves its loader from the surrounding `ChunkProvider`.
-A preloaded chunk never triggers the import at all.
+A chunk with no config `source` resolves its loader from the surrounding `ChunkProvider`. A preloaded chunk never triggers the import at all.
 
 <TypesChunkProvider.ChunkProvider />
 
@@ -27,9 +22,7 @@ A preloaded chunk never triggers the import at all.
 
 ## PreloadProvider & usePreload
 
-`usePreload()` returns a function that memoizes a dynamic import by key.
-Many instances that need the same helper then share one `import()`, and one round of any work the factory does.
-To start importing the helpers that a chunk's data implies, in parallel with loading the content, use it inside a [`CoordinatedLazy`](../../components/coordinated-lazy/page.mdx) `preload(hoisted)` callback:
+`usePreload()` returns a function that memoizes a dynamic import by key. Many instances that need the same helper then share one `import()`, and one round of any work the factory does. To start importing the helpers that a chunk's data implies, in parallel with loading the content, use it inside a [`CoordinatedLazy`](../../components/coordinated-lazy/page.mdx) `preload(hoisted)` callback:
 
 ```tsx
 const preload = usePreload();
@@ -46,8 +39,7 @@ const preload = usePreload();
 />;
 ```
 
-Without a `PreloadProvider`, `usePreload()` falls back to calling the factory directly, and the browser's module cache still dedupes identical imports.
-The provider adds the cross-instance memo of the factory's own work.
+Without a `PreloadProvider`, `usePreload()` falls back to calling the factory directly, and the browser's module cache still dedupes identical imports. The provider adds the cross-instance memo of the factory's own work.
 
 <TypesChunkProvider.PreloadProvider />
 

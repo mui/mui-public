@@ -7,26 +7,19 @@ import { DemoLazyContent } from './demos/lazy-content';
 # Coordinated Lazy
 
 `CoordinatedLazy` shows a loading placeholder until its content is ready, then swaps to the content.
-The swap is coordinated with every other block on the page, so they settle as a single update instead of a staggered cascade.
-`createCoordinatedLazy()` builds a **self-loading** component on top of it (a demo, a chart, a code frame): one deferred piece that loads its own data and swaps itself in.
-To stream a _list_ of these in on the client, use [`useStream()`](../../hooks/use-stream/page.mdx).
+The swap is coordinated with every other block on the page, so they settle as a single update instead of a staggered cascade. `createCoordinatedLazy()` builds a **self-loading** component on top of it (a demo, a chart, a code frame): one deferred piece that loads its own data and swaps itself in. To stream a _list_ of these in on the client, use [`useStream()`](../../hooks/use-stream/page.mdx).
 To inject build-time data, use [`abstractCreateStream()`](../../factories/abstract-create-stream/page.mdx).
 It's the base of the [Coordinated streaming](../../patterns/coordinated-streaming/page.mdx) pattern.
 
 ## What it does
 
-The server pre-renders **both** the placeholder and the content.
-The client decides which to show and swaps when `ready` flips:
+The server pre-renders **both** the placeholder and the content. The client decides which to show and swaps when `ready` flips:
 
-- **Force-mount-once:** the placeholder mounts for one commit even when the content is already precomputed, so its hoist hook runs.
-  The code highlighter uses this trick to recover its decompression dictionary.
-- **Hoist up, content-context down:** the placeholder hoists data with `useCoordinatedFallback()`.
-  The swap collects it and hands it to the content through `useCoordinatedContent()`, so the full content reuses what the placeholder already fetched.
-- **Nested suppression:** an inner instance rendered inside an outer one's still-showing fallback stays in its own fallback.
-  This collapses a "fallback → content → fallback → content" flicker into one transition.
+- **Force-mount-once:** the placeholder mounts for one commit even when the content is already precomputed, so its hoist hook runs. The code highlighter uses this trick to recover its decompression dictionary.
+- **Hoist up, content-context down:** the placeholder hoists data with `useCoordinatedFallback()`. The swap collects it and hands it to the content through `useCoordinatedContent()`, so the full content reuses what the placeholder already fetched.
+- **Nested suppression:** an inner instance rendered inside an outer one's still-showing fallback stays in its own fallback. This collapses a "fallback → content → fallback → content" flicker into one transition.
 - **Defer:** hold the swap while real work is still in flight, even though `ready` is `true`.
-- **Settle registration:** each swap registers with the page-global gate (and, when present, the ambient gate from a surrounding [`useStream()`](../../hooks/use-stream/page.mdx) controller).
-  A page-wide change coordinated with [`useCoordinated()`](../../hooks/use-coordinated/page.mdx) can then wait for the initial swaps to land.
+- **Settle registration:** each swap registers with the page-global gate (and, when present, the ambient gate from a surrounding [`useStream()`](../../hooks/use-stream/page.mdx) controller). A page-wide change coordinated with [`useCoordinated()`](../../hooks/use-coordinated/page.mdx) can then wait for the initial swaps to land.
 
 ## Basic usage
 
@@ -45,9 +38,7 @@ A code block frame is the simplest instance of this swap: its plain-text fallbac
 
 ## createCoordinatedLazy
 
-`createCoordinatedLazy(config)` builds a component that loads one piece's data and swaps from `ChunkLoading` to `ChunkContent` for you, with no manual `ready` wiring.
-Your generic props `T` flow through to both.
-`data` (type `P`) is the loaded value (or the initial value while loading).
+`createCoordinatedLazy(config)` builds a component that loads one piece's data and swaps from `ChunkLoading` to `ChunkContent` for you, with no manual `ready` wiring. Your generic props `T` flow through to both. `data` (type `P`) is the loaded value (or the initial value while loading).
 
 ```tsx
 const ChartChunk = createCoordinatedLazy({
@@ -57,8 +48,7 @@ const ChartChunk = createCoordinatedLazy({
 });
 ```
 
-The returned component is **isomorphic**: on each render, it routes by how the data loads.
-One component covers build, server, and client loading, and server or client rendering.
+The returned component is **isomorphic**: on each render, it routes by how the data loads. One component covers build, server, and client loading, and server or client rendering.
 
 | Situation                                               | What renders                       | Result                                                                                 |
 | :------------------------------------------------------ | :--------------------------------- | :------------------------------------------------------------------------------------- |
@@ -66,9 +56,7 @@ One component covers build, server, and client loading, and server or client ren
 | a server `Loader`/`InitialLoader`, or a config `source` | `ChunkServerLoader` under Suspense | the loader runs and renders on the server, streams in (needs an RSC render context)    |
 | no config loader + a `ChunkProvider` (or `forceClient`) | the `'use client'` swap            | placeholder on the server, then loads and swaps on the client from the `ChunkProvider` |
 
-So `ChunkContent` may be a **server component** when the data is preloaded or comes from a server loader.
-On the client-loading path, it may be a **client component using hooks**.
-The server-component routing is automatic, not a manual composition.
+So `ChunkContent` may be a **server component** when the data is preloaded or comes from a server loader. On the client-loading path, it may be a **client component using hooks**. The server-component routing is automatic, not a manual composition.
 
 ### The data `source` (discriminated)
 
@@ -80,25 +68,15 @@ The server-component routing is automatic, not a manual composition.
 | `urls`   | a list of chunk URLs, then each URL's data                         |
 | `stream` | pushes chunks into an array and `yield`s, for a progressive reveal |
 
-The `source` loaders run **on the server**: `createCoordinatedLazy()` routes a config `source` to `ChunkServerLoader` (it never serializes the loader functions into a client component).
-A piece uses preloaded or precomputed data when it has it (props-context-layering).
-To load on the **client**, supply the source through a [`ChunkProvider`](../../components/chunk-provider/page.mdx) instead (which lazily imports it).
+The `source` loaders run **on the server**: `createCoordinatedLazy()` routes a config `source` to `ChunkServerLoader` (it never serializes the loader functions into a client component). A piece uses preloaded or precomputed data when it has it (props-context-layering). To load on the **client**, supply the source through a [`ChunkProvider`](../../components/chunk-provider/page.mdx) instead (which lazily imports it).
 
-A server `Loader` streams its content in under Suspense, with `ChunkLoading` as the coarse placeholder.
-A low-res baseline lands in the SSR HTML and swaps to the detailed content once the server resolves it.
-(A `data`-mode source's quick `initial()` paints the same way, on the server.)
+A server `Loader` streams its content in under Suspense, with `ChunkLoading` as the coarse placeholder. A low-res baseline lands in the SSR HTML and swaps to the detailed content once the server resolves it. (A `data`-mode source's quick `initial()` paints the same way, on the server.)
 
 <DemoChunkInitialDetailed />
 
-> **Keep `initial()` pure and isomorphic.**
-> It runs during render, so it must return the same value on the server and the client.
-> Reading `Date.now()`, `Math.random()`, or `window` from it produces a hydration mismatch.
-> The same applies to any user props you feed the content during loading.
+> **Keep `initial()` pure and isomorphic.** It runs during render, so it must return the same value on the server and the client. Reading `Date.now()`, `Math.random()`, or `window` from it produces a hydration mismatch. The same applies to any user props you feed the content during loading.
 
-When the full payload restates content the placeholder already has, ship it **compressed** and decode it against that content as a DEFLATE dictionary.
-Here the placeholder paints plain prose and hoists it as the dictionary.
-The full content is the same prose marked up with comment threads: compressed HAST whose text is already in the dictionary.
-Only the markup-and-comments delta crosses the fallback→content channel (the same trick the code highlighter uses):
+When the full payload restates content the placeholder already has, ship it **compressed** and decode it against that content as a DEFLATE dictionary. Here the placeholder paints plain prose and hoists it as the dictionary. The full content is the same prose marked up with comment threads: compressed HAST whose text is already in the dictionary. Only the markup-and-comments delta crosses the fallback→content channel (the same trick the code highlighter uses):
 
 <DemoChunkCompressed />
 
@@ -108,10 +86,7 @@ Only the markup-and-comments delta crosses the fallback→content channel (the s
 
 ## useChunk
 
-Loads a single piece's data on the client from a directly passed `source`, a surrounding [`ChunkProvider`](../../components/chunk-provider/page.mdx), or `preloaded` data.
-It handles the quick `initial` value while the full `data`-mode load resolves.
-The component that `createCoordinatedLazy()` builds uses it internally for its client path (with a `ChunkProvider` source, since a config `source` runs on the server).
-For a custom client renderer, call it directly with your own `source`.
+Loads a single piece's data on the client from a directly passed `source`, a surrounding [`ChunkProvider`](../../components/chunk-provider/page.mdx), or `preloaded` data. It handles the quick `initial` value while the full `data`-mode load resolves. The component that `createCoordinatedLazy()` builds uses it internally for its client path (with a `ChunkProvider` source, since a config `source` runs on the server). For a custom client renderer, call it directly with your own `source`.
 
 <TypesCoordinatedLazy.useChunk />
 
@@ -119,8 +94,7 @@ To stream a _list_ of pieces in on the client and coordinate their swaps, use [`
 
 ## Passing data from the fallback to the content
 
-The placeholder paints a cheap version and hoists it; the content reads it back and refines it.
-This is how "quick now, detailed later" works without re-fetching (and what the compressed demo above uses).
+The placeholder paints a cheap version and hoists it; the content reads it back and refines it. This is how "quick now, detailed later" works without re-fetching (and what the compressed demo above uses).
 
 ```tsx
 // In the placeholder:
@@ -138,35 +112,19 @@ function Content() {
 
 ## Speculative preload
 
-`CoordinatedLazy` fires a `preload(hoisted)` callback the moment the placeholder hoists.
-A consumer can then start importing heavy helpers the data implies, in parallel with loading the content.
-To dedupe those imports across instances, pair it with the [`ChunkProvider`](../../components/chunk-provider/page.mdx)'s `usePreload()`.
+`CoordinatedLazy` fires a `preload(hoisted)` callback the moment the placeholder hoists. A consumer can then start importing heavy helpers the data implies, in parallel with loading the content. To dedupe those imports across instances, pair it with the [`ChunkProvider`](../../components/chunk-provider/page.mdx)'s `usePreload()`.
 
 ## Server rendering
 
-When a config has a server `Loader`/`InitialLoader` or a `source`, `createCoordinatedLazy()` routes to `ChunkServerLoader` under a Suspense boundary automatically.
-The loader then runs and renders on the server (per-chunk Suspense) and streams in.
-`ChunkServerLoader` (and `LazyContentServer`, for a lazily imported component) are plain async render functions with no Node-only imports.
-They ship from this same entry and are inert on the client.
-For a fully manual server path, you can also place either under your own Suspense boundary.
-Server rendering requires the component to render in a server (RSC) context.
+When a config has a server `Loader`/`InitialLoader` or a `source`, `createCoordinatedLazy()` routes to `ChunkServerLoader` under a Suspense boundary automatically. The loader then runs and renders on the server (per-chunk Suspense) and streams in. `ChunkServerLoader` (and `LazyContentServer`, for a lazily imported component) are plain async render functions with no Node-only imports. They ship from this same entry and are inert on the client. For a fully manual server path, you can also place either under your own Suspense boundary. Server rendering requires the component to render in a server (RSC) context.
 
 ## LazyContent
 
-`LazyContent` lazily imports a component (server or client) and renders it once its chunk has loaded, reporting readiness to the settle gate.
-This lets you code-split a heavy content component without breaking the coordinated swap.
-While the chunk loads, it shows a `fallback` (or, inside a swap, the coordinating fallback), so the placeholder keeps covering the load with no empty flash.
-The widget's code is fetched only when it mounts.
-Load it and watch the skeleton hold until the chunk lands:
+`LazyContent` lazily imports a component (server or client) and renders it once its chunk has loaded, reporting readiness to the settle gate. This lets you code-split a heavy content component without breaking the coordinated swap. While the chunk loads, it shows a `fallback` (or, inside a swap, the coordinating fallback), so the placeholder keeps covering the load with no empty flash. The widget's code is fetched only when it mounts. Load it and watch the skeleton hold until the chunk lands:
 
 <DemoLazyContent />
 
-Because the placeholder already hoisted its cheap data, the content can also decide **not** to load the heavy path at all.
-The code-split chunk is then never imported.
-A natural case is annotations that only exist on preview deployments.
-In production, the content reuses the hoisted plaintext as-is (no compressed payload, no renderer chunk).
-On a preview, it loads the comments through `LazyContent`.
-Toggle between the two:
+Because the placeholder already hoisted its cheap data, the content can also decide **not** to load the heavy path at all. The code-split chunk is then never imported. A natural case is annotations that only exist on preview deployments. In production, the content reuses the hoisted plaintext as-is (no compressed payload, no renderer chunk). On a preview, it loads the comments through `LazyContent`. Toggle between the two:
 
 <DemoChunkConditionalComments />
 
@@ -174,8 +132,7 @@ Toggle between the two:
 
 ## Advanced: building a custom swap
 
-`CoordinatedLazy` is a thin wrapper around `useCoordinatedSwap()`.
-Use the hook directly when the swap must fold the hoisted data into its own `ready` computation (as the code highlighter does to decompress before swapping).
+`CoordinatedLazy` is a thin wrapper around `useCoordinatedSwap()`. Use the hook directly when the swap must fold the hoisted data into its own `ready` computation (as the code highlighter does to decompress before swapping).
 
 ## Reference
 

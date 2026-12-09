@@ -6,8 +6,7 @@ A rehype plugin that applies lightweight syntax highlighting to inline `<code>` 
 
 ## Overview
 
-The `transformHtmlCodeInline` plugin transforms plain inline code into syntax-highlighted code using [Starry Night](https://github.com/wooorm/starry-night).
-Unlike [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx), this plugin is optimized for inline code snippets and type expressions.
+The `transformHtmlCodeInline` plugin transforms plain inline code into syntax-highlighted code using [Starry Night](https://github.com/wooorm/starry-night). Unlike [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx), this plugin is optimized for inline code snippets and type expressions.
 
 ### Key features
 
@@ -79,8 +78,7 @@ const result = await processor.process(html);
 
 ### Automatic initialization
 
-The plugin automatically initializes Starry Night on first use.
-This means:
+The plugin automatically initializes Starry Night on first use. This means:
 
 - No manual initialization required
 - First processing takes ~500–1200ms (Starry Night creation)
@@ -110,8 +108,7 @@ The language comes from the `language-*` class name; aliases are normalized befo
 2. **Find code elements**: Visits all `<code>` elements in the HAST tree, skipping those inside `<pre>` (unless `includePreElements` is set)
 3. **Extract text content**: Gets the raw text from the code element
 4. **Check for prefix**: Reads `data-highlighting-prefix` attribute if present
-5. **Apply prefix**: Temporarily prepends prefix for proper context.
-   Without a prefix, a JavaScript-family snippet that looks like a bare object literal (`{ height: 400 }`) is wrapped in `(...)` so it parses as an expression instead of a block statement
+5. **Apply prefix**: Temporarily prepends prefix for proper context. Without a prefix, a JavaScript-family snippet that looks like a bare object literal (`{ height: 400 }`) is wrapped in `(...)` so it parses as an expression instead of a block statement
 6. **Highlight**: Uses Starry Night to apply syntax highlighting, then extends the tree with the additive `di-*` classes from [`extendSyntaxTokens()`](../parse-source/page.mdx#syntax-token-classes)
 7. **Remove prefix**: Strips prefix (and any object-literal wrapping) characters from the highlighted output
 8. **Replace children**: Updates code element with highlighted nodes

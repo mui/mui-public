@@ -1,7 +1,6 @@
 # Output format
 
-The parser returns a module object with the following structure.
-The default `ResolvedModuleNode` and opt-in `SyntaxOnlyModuleNode` types are recursively mode-aware versions of `ModuleNode`; both remain structurally compatible with the runtime model.
+The parser returns a module object with the following structure. The default `ResolvedModuleNode` and opt-in `SyntaxOnlyModuleNode` types are recursively mode-aware versions of `ModuleNode`; both remain structurally compatible with the runtime model.
 
 ```typescript
 interface ModuleNode {
@@ -19,27 +18,17 @@ interface ExportNode {
 }
 ```
 
-`TypeNode` represents a TypeScript type.
-There are multiple classes of types.
-See the contents of the `src/models/types` directory to discover them.
+`TypeNode` represents a TypeScript type. There are multiple classes of types. See the contents of the `src/models/types` directory to discover them.
 
 ## Declaration spaces
 
-`isValue`, `isType`, and `isNamespace` report which of TypeScript's declaration spaces the export occupies.
-`type` describes the resolved type shape, which doesn't identify the declaration form.
-`export type X = 'x'` and `export const x: X = 'x'` both resolve to the same literal type, and only the declaration spaces tell them apart.
+`isValue`, `isType`, and `isNamespace` report which of TypeScript's declaration spaces the export occupies. `type` describes the resolved type shape, which doesn't identify the declaration form. `export type X = 'x'` and `export const x: X = 'x'` both resolve to the same literal type, and only the declaration spaces tell them apart.
 
-- `isValue`: the export occupies the value space: variables, functions, classes, and enums.
-  Note that `const enum` members are inlined by default (`preserveConstEnums: false`), so a value export doesn't guarantee a runtime binding in the emitted output.
+- `isValue`: the export occupies the value space: variables, functions, classes, and enums. Note that `const enum` members are inlined by default (`preserveConstEnums: false`), so a value export doesn't guarantee a runtime binding in the emitted output.
 - `isType`: the export names a type: type aliases, interfaces, classes, and enums.
-- `isNamespace`: the export declares a namespace or module.
-  Expando assignments (`fn.extra = ...`) don't count.
+- `isNamespace`: the export declares a namespace or module. Expando assignments (`fn.extra = ...`) don't count.
 
-Merged declarations occupy every space their declarations occupy.
-A class is both a value and a type, and `interface X {}` merged with `const X: X` is both.
-A namespace containing only types is neither a value nor a type, only a namespace.
-Renamed and re-exported aliases report the spaces of every symbol along their alias chain, so declarations merged onto an alias in any module of the chain count.
-A re-exported namespace import (`import * as N`; `export { N }`) is a namespace and a value.
+Merged declarations occupy every space their declarations occupy. A class is both a value and a type, and `interface X {}` merged with `const X: X` is both. A namespace containing only types is neither a value nor a type, only a namespace. Renamed and re-exported aliases report the spaces of every symbol along their alias chain, so declarations merged onto an alias in any module of the chain count. A re-exported namespace import (`import * as N`; `export { N }`) is a namespace and a value.
 
 An export keeps the value space only when some path to it crosses no type-only site (`import type`, `export type { X }`, `export type *`, `export type * as N`).
 Paths are followed through every alias, import, `export =`, and star export, and a local value merged with a type-only import keeps its value.
@@ -62,22 +51,18 @@ interface ObjectNode {
 }
 ```
 
-`propertiesOmitted: true` marks an object whose properties the parser deliberately left out, so an empty `properties` list doesn't mean the type has none.
-That happens in these cases:
+`propertiesOmitted: true` marks an object whose properties the parser deliberately left out, so an empty `properties` list doesn't mean the type has none. That happens in these cases:
 
 - when `shouldResolveObject` declines to expand it;
 - when it's a recursive reference to a type still being resolved;
 - when it's the named operand of a preserved type operator;
 - when all its properties come from external declarations that `includeExternalTypes` excludes.
 
-The field is omitted when `properties` lists every property.
-So an empty object without it, such as `{}` or an `Omit` that removes every key, has no properties.
+The field is omitted when `properties` lists every property. So an empty object without it, such as `{}` or an `Omit` that removes every key, has no properties.
 
 ## Documentation tags
 
-`documentation.tags` lists the JSDoc block tags other than `@default`, `@param`, and the visibility tags.
-Each `value` is the tag text as written, with inline `{@link ...}` tags kept in their source form.
-For example, `@see https://example.com` yields `https://example.com`, and `@see {@link https://example.com|Docs}` yields `{@link https://example.com|Docs}`.
+`documentation.tags` lists the JSDoc block tags other than `@default`, `@param`, and the visibility tags. Each `value` is the tag text as written, with inline `{@link ...}` tags kept in their source form. For example, `@see https://example.com` yields `https://example.com`, and `@see {@link https://example.com|Docs}` yields `{@link https://example.com|Docs}`.
 
 ## Type operators
 
@@ -103,9 +88,7 @@ type SyntaxOnlyTypeOperatorNode = Omit<TypeOperatorNode, 'resolvedType' | 'resol
 };
 ```
 
-The exported `TypeOperatorNode` class represents both runtime modes, so its payload fields are optional.
-Parser entry points correlate them recursively.
-Default and literal `'resolved'` calls return `ResolvedModuleNode`, literal `'syntaxOnly'` calls return `SyntaxOnlyModuleNode`, and a dynamic mode returns their union.
+The exported `TypeOperatorNode` class represents both runtime modes, so its payload fields are optional. Parser entry points correlate them recursively. Default and literal `'resolved'` calls return `ResolvedModuleNode`, literal `'syntaxOnly'` calls return `SyntaxOnlyModuleNode`, and a dynamic mode returns their union.
 
 Type-query operands retain their authored expression without expanding the queried value shape:
 
@@ -136,40 +119,27 @@ interface TupleNode {
 }
 ```
 
-The optional field is omitted for mutable containers and serialized as `true` for readonly containers.
-This keeps rendered operands and their resolved key sets consistent.
+The optional field is omitted for mutable containers and serialized as `true` for readonly containers. This keeps rendered operands and their resolved key sets consistent.
 
-- `type` is the authored operand.
-  Named object operands are intentionally shallow references, because expanding their properties doesn't change the operator or its key result.
-- `resolvedType` is the checker result used to describe the keys available from the operator.
-  Set `typeOperatorOutput: 'syntaxOnly'` to omit this potentially large payload together with `resolutionKind`; the default is `'resolved'`.
+- `type` is the authored operand. Named object operands are intentionally shallow references, because expanding their properties doesn't change the operator or its key result.
+- `resolvedType` is the checker result used to describe the keys available from the operator. Set `typeOperatorOutput: 'syntaxOnly'` to omit this potentially large payload together with `resolutionKind`; the default is `'resolved'`.
 - `resolutionKind: 'exact'` means `resolvedType` is the concrete result.
-- `resolutionKind: 'baseConstraint'` means the operand is still generic, so `resolvedType` is the best available base constraint rather than its eventual instantiated result.
-  For example, `keyof T` commonly resolves to `string | number | symbol` at extraction time.
-- `resolutionKind: 'fallback'` means the checker exposed neither a usable constraint nor a result the model can represent exactly.
-  Unsupported concrete results are represented by `any` and emit an `unsupported-type-fallback` warning.
+- `resolutionKind: 'baseConstraint'` means the operand is still generic, so `resolvedType` is the best available base constraint rather than its eventual instantiated result. For example, `keyof T` commonly resolves to `string | number | symbol` at extraction time.
+- `resolutionKind: 'fallback'` means the checker exposed neither a usable constraint nor a result the model can represent exactly. Unsupported concrete results are represented by `any` and emit an `unsupported-type-fallback` warning.
 
-Preservation follows authored operators through the supported reference, container, mapped, indexed-access, conditional-branch, and heritage paths.
-It doesn't reconstruct operators after TypeScript selector or inference utilities have erased their source syntax.
-For example, `ReturnType`, `Parameters`, `Awaited`, `ConstructorParameters`, `ThisParameterType`, and user-authored conditional `infer` selectors can expose only their reduced semantic result.
+Preservation follows authored operators through the supported reference, container, mapped, indexed-access, conditional-branch, and heritage paths. It doesn't reconstruct operators after TypeScript selector or inference utilities have erased their source syntax. For example, `ReturnType`, `Parameters`, `Awaited`, `ConstructorParameters`, `ThisParameterType`, and user-authored conditional `infer` selectors can expose only their reduced semantic result.
 
 ## Conditional types
 
 A conditional type that TypeScript can't decide yet, because it tests a type parameter, is emitted as the union of its branches.
 
-An exported generic type alias whose condition tests its own type parameters is resolved further.
-The condition is checked with each tested type parameter set to three things:
+An exported generic type alias whose condition tests its own type parameters is resolved further. The condition is checked with each tested type parameter set to three things:
 
 - `never`;
 - each member of its constraint (`unknown` without one), so a `boolean` or named union of literals is checked member by member;
 - the whole constraint, which is what the export is resolved at.
 
-When every check picks the same branch, the export is that branch with the constraints substituted.
-The substituted export keeps its name and type arguments, and untested type parameters stay generic.
-A branch that's a primitive or a named type, such as `string` or `Promise<string>`, is documented as itself.
-A condition that tells the whole union apart from its members, such as `IsUnion<K>` or `boolean extends Multiple`, stays a union.
-For a condition that only flips one way as the type argument narrows, such as an `IsAny` guard, the branch holds for every type argument but `any`.
-A condition that isn't, such as an equality check against one literal of a `string` constraint, can pick the same branch for every check and another one for a type argument in between:
+When every check picks the same branch, the export is that branch with the constraints substituted. The substituted export keeps its name and type arguments, and untested type parameters stay generic. A branch that's a primitive or a named type, such as `string` or `Promise<string>`, is documented as itself. A condition that tells the whole union apart from its members, such as `IsUnion<K>` or `boolean extends Multiple`, stays a union. For a condition that only flips one way as the type argument narrows, such as an `IsAny` guard, the branch holds for every type argument but `any`. A condition that isn't, such as an equality check against one literal of a `string` constraint, can pick the same branch for every check and another one for a type argument in between:
 
 ```typescript
 type IsAny<T> = 0 extends 1 & T ? true : false;
@@ -181,8 +151,7 @@ export type Cell<Row, Columns extends readonly { id: string }[]> =
     : { row: Row; columnId: Columns[number]['id'] };
 ```
 
-Defaults aren't used, since a caller can pass any other type argument.
-Aliases that forward their type parameters to such a conditional, also across files, are resolved the same way.
+Defaults aren't used, since a caller can pass any other type argument. Aliases that forward their type parameters to such a conditional, also across files, are resolved the same way.
 
 The following are left to the type resolvers:
 
@@ -192,15 +161,12 @@ The following are left to the type resolvers:
 - conditionals declared in dependencies, in `declare global` blocks, or in `declare module 'name'` blocks;
 - exports that also declare a value.
 
-When a type generated for the checks doesn't type-check, the exports that depend on it are left to the type resolvers too.
-They get a `conditional-substitution-failed` warning naming the declaration it was generated for.
+When a type generated for the checks doesn't type-check, the exports that depend on it are left to the type resolvers too. They get a `conditional-substitution-failed` warning naming the declaration it was generated for.
 
 ## Generic indexed access
 
 An indexed access that TypeScript can't resolve yet, because its object or index is still generic, is output as the union of the members its constraint selects.
-`Config[S]` with `S extends 'band' | 'linear'` becomes `Config['band'] | Config['linear']`, and each member keeps its own properties, including those the other members don't have.
-This also covers a lookup through a utility type (`Required<Config>[S]`), a nested lookup (`Config[S]['nested']`), and an intersection (`(Config & Extra)[S | 'extra']`).
-A type alias of such an access keeps its name and type parameters.
+`Config[S]` with `S extends 'band' | 'linear'` becomes `Config['band'] | Config['linear']`, and each member keeps its own properties, including those the other members don't have. This also covers a lookup through a utility type (`Required<Config>[S]`), a nested lookup (`Config[S]['nested']`), and an intersection (`(Config & Extra)[S | 'extra']`). A type alias of such an access keeps its name and type parameters.
 
 The checker's reading, one object with the properties every member shares, is kept in these cases:
 
@@ -222,17 +188,13 @@ interface TemplateLiteralNode {
 }
 ```
 
-`texts` holds the text before, between, and after the placeholders, so it has one more entry than `types`.
-For example, `` `${number}px` `` has `texts: ['', 'px']` and a single `number` intrinsic in `types`.
+`texts` holds the text before, between, and after the placeholders, so it has one more entry than `types`. For example, `` `${number}px` `` has `texts: ['', 'px']` and a single `number` intrinsic in `types`.
 
-The node describes the type as TypeScript normalizes it.
-Finite placeholders are distributed, so `` `${'top' | 'bottom'}-${number}` `` becomes a union of two template literals, and nested template literals are flattened into one.
-A template literal without open-ended placeholders, such as `` `on${'click'}` ``, is a plain string literal.
+The node describes the type as TypeScript normalizes it. Finite placeholders are distributed, so `` `${'top' | 'bottom'}-${number}` `` becomes a union of two template literals, and nested template literals are flattened into one. A template literal without open-ended placeholders, such as `` `on${'click'}` ``, is a plain string literal.
 
 ## React components
 
-Exports recognized as React components become component nodes.
-The props parameter of every call signature is merged into one `props` list:
+Exports recognized as React components become component nodes. The props parameter of every call signature is merged into one `props` list:
 
 ```typescript
 interface ComponentNode {
@@ -250,9 +212,7 @@ interface TypeParameterNode {
 }
 ```
 
-`typeParameters` lists the component's generics, which props refer to by name through `typeParameter` nodes.
-It's omitted unless every call signature declares the same names, constraints, and defaults.
-Components wrapped in `forwardRef()` or `memo()` usually have none, since TypeScript erases them from the wrapper's type.
+`typeParameters` lists the component's generics, which props refer to by name through `typeParameter` nodes. It's omitted unless every call signature declares the same names, constraints, and defaults. Components wrapped in `forwardRef()` or `memo()` usually have none, since TypeScript erases them from the wrapper's type.
 
 ## External types
 
@@ -269,12 +229,7 @@ type ExternalTypeSource =
   { kind: 'lib'; files: readonly string[] } | { kind: 'package'; name: string };
 ```
 
-`source` tells where the referenced type is declared, so types that share a name can be told apart.
-A type from TypeScript's default library has kind `lib`, with the library files that declare it.
-Global types are often declared across several files, so `Intl.NumberFormat` lists `lib.es5.d.ts` along with the `lib.es20xx.*.d.ts` files that extend it.
-Any other type has kind `package`, named after the package directory under `node_modules` that declares it, such as `@types/react`.
-The source follows the declaration that supplies the name.
-So a package alias of a built-in type, such as `type Locale = Intl.LocalesArgument`, has kind `package`.
+`source` tells where the referenced type is declared, so types that share a name can be told apart. A type from TypeScript's default library has kind `lib`, with the library files that declare it. Global types are often declared across several files, so `Intl.NumberFormat` lists `lib.es5.d.ts` along with the `lib.es20xx.*.d.ts` files that extend it. Any other type has kind `package`, named after the package directory under `node_modules` that declares it, such as `@types/react`. The source follows the declaration that supplies the name. So a package alias of a built-in type, such as `type Locale = Intl.LocalesArgument`, has kind `package`.
 
 External types with the same name but a different `source` are distinct, so the DOM `Range` and a package's own `Range` stay separate members of a union.
 
@@ -295,8 +250,7 @@ export function MyComponent(props: Props) {
 }
 ```
 
-`ModuleNode.name` is the parsed file path relative to `compilerOptions.rootDir`, including the file extension.
-For a file at `src/MyComponent.ts`, the extractor produces:
+`ModuleNode.name` is the parsed file path relative to `compilerOptions.rootDir`, including the file extension. For a file at `src/MyComponent.ts`, the extractor produces:
 
 ```json
 {

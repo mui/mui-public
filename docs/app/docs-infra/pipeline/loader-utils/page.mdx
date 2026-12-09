@@ -1,7 +1,6 @@
 # Loader utilities
 
-The loader utilities provide functions for resolving, parsing, and processing import statements in JavaScript and TypeScript code.
-Use them to build systems that analyze and transform code imports, such as code highlighters, bundlers, and documentation generators.
+The loader utilities provide functions for resolving, parsing, and processing import statements in JavaScript and TypeScript code. Use them to build systems that analyze and transform code imports, such as code highlighters, bundlers, and documentation generators.
 
 ## Overview
 
@@ -41,8 +40,7 @@ graph TD
 
 ### parseImportsAndComments
 
-Parses import statements from JavaScript, TypeScript, or CSS source code and extracts import information.
-It can also process and remove comments.
+Parses import statements from JavaScript, TypeScript, or CSS source code and extracts import information. It can also process and remove comments.
 
 ```typescript
 import { parseImportsAndComments } from '@mui/internal-docs-infra/pipeline/loaderUtils';
@@ -367,8 +365,7 @@ console.log(rewritten);
 
 ### rewriteImportsToNull
 
-Converts import statements to `const` declarations set to `null`.
-Use it when precomputed data makes the imports unnecessary.
+Converts import statements to `const` declarations set to `null`. Use it when precomputed data makes the imports unnecessary.
 
 ```typescript
 import { rewriteImportsToNull } from '@mui/internal-docs-infra/pipeline/loaderUtils';

@@ -1,7 +1,6 @@
 # Code Externals Context
 
-The `CodeExternalsContext` is a React context that provides access to external dependencies (modules and components) for demo components.
-It's primarily used internally by demo client providers created with [`abstractCreateDemoClient()`](../../factories/abstract-create-demo-client/page.mdx) to make precomputed externals available to child components.
+The `CodeExternalsContext` is a React context that provides access to external dependencies (modules and components) for demo components. It's primarily used internally by demo client providers created with [`abstractCreateDemoClient()`](../../factories/abstract-create-demo-client/page.mdx) to make precomputed externals available to child components.
 
 ## Features
 
@@ -32,8 +31,7 @@ function DemoComponent() {
 
 ### Integration with demo clients
 
-The build system transforms demo clients to automatically provide this context.
-Here's what happens:
+The build system transforms demo clients to automatically provide this context. Here's what happens:
 
 **Before (source code):**
 
@@ -82,8 +80,7 @@ const context = {
 };
 ```
 
-Only bare module specifiers (packages) appear in `externals`.
-Relative imports (`./helper`) are loaded as the demo's own files instead.
+Only bare module specifiers (packages) appear in `externals`. Relative imports (`./helper`) are loaded as the demo's own files instead.
 
 ## Common patterns
 
@@ -110,8 +107,7 @@ function SafeExternalDemo() {
 
 ### Integration with live code execution
 
-When building live demo components that execute code dynamically, externals provide the scope for code execution.
-Here's how the provider and consumer work together:
+When building live demo components that execute code dynamically, externals provide the scope for code execution. Here's how the provider and consumer work together:
 
 **Provider setup (demo client):**
 

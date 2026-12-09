@@ -1,8 +1,6 @@
 # Code Provider
 
-The `CodeProvider` component provides client-side functions for fetching source code and highlighting it.
-Use it to render code blocks or demos based on client-side state or dynamically loaded content.
-It also provides heavy processing functions, moved from individual components to the context for better performance and code splitting.
+The `CodeProvider` component provides client-side functions for fetching source code and highlighting it. Use it to render code blocks or demos based on client-side state or dynamically loaded content. It also provides heavy processing functions, moved from individual components to the context for better performance and code splitting.
 
 `CodeProvider` implements the [Props Context Layering pattern](../../patterns/props-context-layering/page.mdx) by providing heavy functions through context that can't be serialized across the server-client boundary.
 
@@ -57,10 +55,7 @@ import { DemoCodeProviderFetchDemoRecursive } from './demos/fetch-demo-recursive
 
 <DemoCodeProviderFetchDemoRecursive.Title />
 
-The previous demo asks `loadVariantMeta()` to enumerate every file a variant exposes up front.
-The recursive variant flips that around: `loadCodeMeta()` only resolves the variant entry points.
-`loadSource()` parses each file with [`parseImportsAndComments()`](../../pipeline/loader-utils/page.mdx#parseimportsandcomments) and reports the relative imports as `extraFiles`.
-The framework then calls `loadSource()` for each newly discovered file, walking the import graph one node at a time.
+The previous demo asks `loadVariantMeta()` to enumerate every file a variant exposes up front. The recursive variant flips that around: `loadCodeMeta()` only resolves the variant entry points. `loadSource()` parses each file with [`parseImportsAndComments()`](../../pipeline/loader-utils/page.mdx#parseimportsandcomments) and reports the relative imports as `extraFiles`. The framework then calls `loadSource()` for each newly discovered file, walking the import graph one node at a time.
 
 <DemoCodeProviderFetchDemoRecursive />
 
@@ -75,9 +70,7 @@ The framework then calls `loadSource()` for each newly discovered file, walking 
 | **Best for**           | Demos that expose a known set of files (for example, `index.tsx` + a sibling `styles.css`)      | Demos with deeper, evolving import trees where listing every file up front is awkward                          |
 | **Stale risk**         | Each variant points at a `tree` URL; ref drift between variants is possible if you don't pin it | Pinning the entry to a commit SHA cascades to every recursively discovered file                                |
 
-In practice, the eager variant is the right starting point for documentation that mirrors a small, hand-curated set of files.
-Reach for the recursive variant once a demo grows beyond a couple of files or starts importing helpers from sibling directories.
-At that point, the savings from on-demand resolution and SHA-pinned caching outweigh the extra request round-trips.
+In practice, the eager variant is the right starting point for documentation that mirrors a small, hand-curated set of files. Reach for the recursive variant once a demo grows beyond a couple of files or starts importing helpers from sibling directories. At that point, the savings from on-demand resolution and SHA-pinned caching outweigh the extra request round-trips.
 
 ## Integration with CodeHighlighter
 
@@ -125,8 +118,7 @@ function MyApp() {
 }
 ```
 
-Both providers also accept a `sourceEnhancers` prop to post-process the parsed HAST for every block in their subtree.
-To learn how enhancers work, see [Source enhancers](../../hooks/use-code/page.mdx#source-enhancers) in the `useCode()` docs.
+Both providers also accept a `sourceEnhancers` prop to post-process the parsed HAST for every block in their subtree. To learn how enhancers work, see [Source enhancers](../../hooks/use-code/page.mdx#source-enhancers) in the `useCode()` docs.
 
 ## Types
 
@@ -138,53 +130,35 @@ import { TypesCodeProvider } from './types';
 
 ## Worker-backed live highlighting
 
-When the runtime is a browser that supports Web Workers, `CodeProvider` spawns a single dedicated worker per provider.
-It uses the worker to syntax-highlight source code while your users type in an editable code block.
-This keeps the main thread responsive during fast keystrokes.
-The synchronous highlighter that runs after each commit can still take a few milliseconds for large files, which is enough to drop a frame on slower devices.
+When the runtime is a browser that supports Web Workers, `CodeProvider` spawns a single dedicated worker per provider. It uses the worker to syntax-highlight source code while your users type in an editable code block. This keeps the main thread responsive during fast keystrokes. The synchronous highlighter that runs after each commit can still take a few milliseconds for large files, which is enough to drop a frame on slower devices.
 
 ### Lifecycle
 
-1. The provider creates the worker **lazily**, on the first editable block (when `CodeHighlighter` calls the context's `ensureParseSourceWorker()` with that block's grammar scopes), not on mount.
-   A read-only page never spins one up.
+1. The provider creates the worker **lazily**, on the first editable block (when `CodeHighlighter` calls the context's `ensureParseSourceWorker()` with that block's grammar scopes), not on mount. A read-only page never spins one up.
 2. The worker module and the per-language grammar chunks are fetched with dynamic `import(...)`, so neither ships in SSR bundles and neither blocks first paint.
-3. Only the editable block's grammar scopes are sent across the boundary with `postMessage()` (not all of them).
-   The worker calls `createStarryNight(grammars)` and acknowledges with `init-ack`.
-   If grammar creation throws, the worker posts `init-error` and every queued parse request rejects.
-4. While initialization is in flight, parse requests are queued and drained in arrival order on `init-ack`.
-   If a later editable block needs a language the worker wasn't initialized with, the provider sends a `register` message (acknowledged with `register-ack`) to add it without recreating the worker.
+3. Only the editable block's grammar scopes are sent across the boundary with `postMessage()` (not all of them). The worker calls `createStarryNight(grammars)` and acknowledges with `init-ack`. If grammar creation throws, the worker posts `init-error` and every queued parse request rejects.
+4. While initialization is in flight, parse requests are queued and drained in arrival order on `init-ack`. If a later editable block needs a language the worker wasn't initialized with, the provider sends a `register` message (acknowledged with `register-ack`) to add it without recreating the worker.
 5. On unmount, the provider terminates the worker; any still-pending requests reject with `Worker terminated`.
 
 ### Cancellation
 
-Each parse request accepts an optional `AbortSignal`.
-When a newer keystroke supersedes an older one, the textarea editor aborts the older signal.
-The worker's response is then dropped on arrival rather than replacing fresher highlighted output.
-Pre-aborted signals reject synchronously without any cross-thread traffic.
+Each parse request accepts an optional `AbortSignal`. When a newer keystroke supersedes an older one, the textarea editor aborts the older signal. The worker's response is then dropped on arrival rather than replacing fresher highlighted output. Pre-aborted signals reject synchronously without any cross-thread traffic.
 
 ### Wiring
 
-The worker integration is automatic, with no opt-in.
-An editable code block wrapped in `CodeProvider` gets worker-backed highlighting as long as `Worker` is defined and the editable's host (typically [`useCode()`](../../hooks/use-code/page.mdx)) provides a `setSource` callback.
-Until the worker is ready, or when it's unavailable, the editor displays escaped plain text.
+The worker integration is automatic, with no opt-in. An editable code block wrapped in `CodeProvider` gets worker-backed highlighting as long as `Worker` is defined and the editable's host (typically [`useCode()`](../../hooks/use-code/page.mdx)) provides a `setSource` callback. Until the worker is ready, or when it's unavailable, the editor displays escaped plain text.
 
 > [!NOTE]
-> The worker is initialized with only the editable block's grammar scopes, the same per-language chunks the main-thread `parseSource()` loads (see [Per-language grammar loading](#per-language-grammar-loading)).
-> The browser dedupes the chunk fetch across the worker and main thread, so enabling the worker doesn't double the grammar download cost.
+> The worker is initialized with only the editable block's grammar scopes, the same per-language chunks the main-thread `parseSource()` loads (see [Per-language grammar loading](#per-language-grammar-loading)). The browser dedupes the chunk fetch across the worker and main thread, so enabling the worker doesn't double the grammar download cost.
 
 ## Per-language grammar loading
 
-Syntax-highlighting grammars (TextMate JSON for each language) are the heaviest part of client-side highlighting: all ten together are roughly **146 KB gzipped**.
-Under `CodeProviderLazy`, they're loaded **per language and on demand**, so a block only fetches the grammars it needs:
+Syntax-highlighting grammars (TextMate JSON for each language) are the heaviest part of client-side highlighting: all ten together are roughly **146 KB gzipped**. Under `CodeProviderLazy`, they're loaded **per language and on demand**, so a block only fetches the grammars it needs:
 
 - A read-only block that ships precomputed (already-highlighted) HAST never highlights client-side, so it loads **no grammar at all**.
-- A block that highlights client-side loads only its languages' chunks.
-  For example, a `tsx`+`css` block fetches ~45 KB instead of ~146 KB.
+- A block that highlights client-side loads only its languages' chunks. For example, a `tsx`+`css` block fetches ~45 KB instead of ~146 KB.
 
-`CodeHighlighter` detects the grammar scopes a block needs from its variants' file extensions and `language` props.
-It speculatively preloads them on first render, in parallel with the content, so they're usually ready before the block parses.
-A block keeps showing its fallback until its grammars land (rather than flashing un-highlighted text), then highlights.
-Languages discovered later (for example, a variant fetched from a URL) are loaded on demand the same way.
+`CodeHighlighter` detects the grammar scopes a block needs from its variants' file extensions and `language` props. It speculatively preloads them on first render, in parallel with the content, so they're usually ready before the block parses. A block keeps showing its fallback until its grammars land (rather than flashing un-highlighted text), then highlights. Languages discovered later (for example, a variant fetched from a URL) are loaded on demand the same way.
 
 > [!NOTE]
 > The eager `CodeProvider` bundles all grammars (no per-request fetch), so this per-language behavior applies to `CodeProviderLazy`.
@@ -204,9 +178,7 @@ export default function Layout({ children }) {
 }
 ```
 
-Use a list when a section renders a fixed, small set of languages.
-Use `'all'` when it renders many languages and a single upfront fetch beats many per-language chunks.
-Omit it (the default) to keep grammars fully lazy.
+Use a list when a section renders a fixed, small set of languages. Use `'all'` when it renders many languages and a single upfront fetch beats many per-language chunks. Omit it (the default) to keep grammars fully lazy.
 
 ## Best practices
 
@@ -229,18 +201,10 @@ Omit it (the default) to keep grammars fully lazy.
 
 ## Bundle weight: `CodeProvider` vs `CodeProviderLazy`
 
-Two providers expose the heaviest functions through the **same accessor interface**, so you choose the bundle/latency trade-off without changing any consumer.
-They're the variant loader, fallback loader, transform-delta computer, client-side transform applier (both pull `jsondiffpatch`), and the `@highlight`/`@focus` emphasis enhancer (~13&nbsp;KB).
-The textarea editor and source-state helpers are separate lazy modules.
-Loaded only when a block needs them, these boundaries keep a read-only block's `useCode()` chunk smaller.
+Two providers expose the heaviest functions through the **same accessor interface**, so you choose the bundle/latency trade-off without changing any consumer. They're the variant loader, fallback loader, transform-delta computer, client-side transform applier (both pull `jsondiffpatch`), and the `@highlight`/`@focus` emphasis enhancer (~13&nbsp;KB). The textarea editor and source-state helpers are separate lazy modules. Loaded only when a block needs them, these boundaries keep a read-only block's `useCode()` chunk smaller.
 
-- **`CodeProvider` (eager)** statically bundles the code-processing functions, so they resolve instantly with no fetch.
-  The textarea editor remains lazy, so a read-only page never loads `react-simple-code-editor`.
-- **`CodeProviderLazy`** loads them with dynamic `import()` on demand, keeping them out of the initial bundle.
-  Use it as the general default.
-  `CodeHighlighter` speculatively preloads the right chunk on first render, in parallel with the content.
-  It does so when it detects it's going to fetch variant data, compute transforms client-side, or host an editable controller.
-  The fetch is then usually in flight, or already resolved, before the content needs it.
+- **`CodeProvider` (eager)** statically bundles the code-processing functions, so they resolve instantly with no fetch. The textarea editor remains lazy, so a read-only page never loads `react-simple-code-editor`.
+- **`CodeProviderLazy`** loads them with dynamic `import()` on demand, keeping them out of the initial bundle. Use it as the general default. `CodeHighlighter` speculatively preloads the right chunk on first render, in parallel with the content. It does so when it detects it's going to fetch variant data, compute transforms client-side, or host an editable controller. The fetch is then usually in flight, or already resolved, before the content needs it.
 
 Either way, the first render is unaffected: `CodeHighlighter` paints its fallback synchronously, and these functions only run in effects after the first paint.
 The loaders and delta computer run in post-swap transforms, and the editor and source-state helpers run in effects once a block becomes editable.
@@ -252,9 +216,7 @@ Under `CodeProviderLazy`, it's a lazy wrapper that a precomputed block skips wit
 
 ### Deduping across a page
 
-`CodeProviderLazy` renders its own `PreloadProvider`, so every code block in its subtree shares a single fetch of each lazy chunk.
-`CodeHighlighter` kicks off a first-render speculative preload when it detects it's going to fetch data or compute transforms.
-That preload shares the same promise the eventual consumer resolves, all with no extra wiring:
+`CodeProviderLazy` renders its own `PreloadProvider`, so every code block in its subtree shares a single fetch of each lazy chunk. `CodeHighlighter` kicks off a first-render speculative preload when it detects it's going to fetch data or compute transforms. That preload shares the same promise the eventual consumer resolves, all with no extra wiring:
 
 ```tsx
 import { CodeProviderLazy } from '@mui/internal-docs-infra/CodeProvider';
@@ -264,8 +226,7 @@ export default function Layout({ children }) {
 }
 ```
 
-The browser module cache dedupes cross-page network fetches of an identical chunk regardless, so multiple providers never double-fetch a chunk.
-The built-in `PreloadProvider` adds promise sharing (speculative preload ↔ consumer) within each provider's subtree.
+The browser module cache dedupes cross-page network fetches of an identical chunk regardless, so multiple providers never double-fetch a chunk. The built-in `PreloadProvider` adds promise sharing (speculative preload ↔ consumer) within each provider's subtree.
 
 ## Troubleshooting
 

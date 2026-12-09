@@ -1,13 +1,10 @@
 # Transform Markdown Code
 
-A remark plugin that transforms Markdown code blocks into HTML structures with enhanced metadata support.
-This plugin handles both individual code blocks with options and multi-variant code examples.
-It's the **first stage** in a processing pipeline, typically followed by [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) for final rendering.
+A remark plugin that transforms Markdown code blocks into HTML structures with enhanced metadata support. This plugin handles both individual code blocks with options and multi-variant code examples. It's the **first stage** in a processing pipeline, typically followed by [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) for final rendering.
 
 ## Overview
 
-Use this plugin to enhance Markdown code blocks with custom data attributes for highlighting, transformations, and other features.
-It also supports creating multi-variant code examples to show the same code in different languages, package managers, or configurations.
+Use this plugin to enhance Markdown code blocks with custom data attributes for highlighting, transformations, and other features. It also supports creating multi-variant code examples to show the same code in different languages, package managers, or configurations.
 
 ## Key features
 
@@ -62,8 +59,7 @@ const processor = unified()
 | :-------------------------- | :---------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaultInlineCodeLanguage` | `string \| false` | `'tsx'` | Default language applied to inline code without an explicit `{:lang}` suffix. Set to `false` to disable default inline highlighting (explicit suffixes still apply). |
 
-Code blocks need no configuration.
-The plugin automatically:
+Code blocks need no configuration. The plugin automatically:
 
 - Detects options in code block metadata for individual blocks
 - Detects variant syntax in code block metadata for grouping
@@ -177,8 +173,7 @@ Each variant becomes a `<figure>` (labeled by a `<figcaption>`) inside a shared 
 
 ### Labeled variants (variant-type=name)
 
-Add descriptive labels for each variant when the differences aren't obvious from the code alone.
-This helps with implementation approaches, configuration strategies, or conceptual differences:
+Add descriptive labels for each variant when the differences aren't obvious from the code alone. This helps with implementation approaches, configuration strategies, or conceptual differences:
 
 **Markdown input:**
 
@@ -351,8 +346,7 @@ A filename adds a `<dt>` entry inside each variant's `<dl>` (alongside the `data
 
 ### Inline code language hints
 
-Inline code spans are processed too.
-A `{:lang}` suffix sets the language explicitly, and inline code without a suffix is highlighted with the default language (`tsx`):
+Inline code spans are processed too. A `{:lang}` suffix sets the language explicitly, and inline code without a suffix is highlighted with the default language (`tsx`):
 
 ```markdown
 This is `<Component />{:jsx}` inline code — highlighted as JSX.
@@ -360,8 +354,7 @@ Use `<Component />` for rendering — highlighted with the default (`tsx`).
 Select with `[data-active]{:css}` — highlighted as CSS.
 ```
 
-The suffix is stripped from the rendered output, and the `<code>` element receives the matching `class="language-*"` attribute.
-To change or disable the default, see [Configuration](#configuration).
+The suffix is stripped from the rendered output, and the `<code>` element receives the matching `class="language-*"` attribute. To change or disable the default, see [Configuration](#configuration).
 
 ## Plugin behavior
 
@@ -598,8 +591,7 @@ For code blocks with explicit filename:
 
 ### AST transformation
 
-The plugin uses `unist-util-visit` to traverse the Markdown AST and identify code blocks with metadata.
-It then:
+The plugin uses `unist-util-visit` to traverse the Markdown AST and identify code blocks with metadata. It then:
 
 1. **Parses metadata**: Extracts options and variant information from code block metadata
 2. **Determines processing type**: Individual blocks vs. variant groups
@@ -624,8 +616,7 @@ The `parseMeta()` function splits metadata strings by spaces and parses `key=val
 - `variant=name`: Sets the variant for grouping
 - `variant-type=name`: Sets the variant group for label-based grouping
 - `filename=package.json`: Becomes `data-filename="package.json"`
-- `collapseToEmpty` / `initialExpanded`: Display flags forwarded as `data-collapse-to-empty` / `data-initial-expanded` (consumed by `CodeHighlighter`).
-  `collapseToEmpty=false` opts a block out of a collapse-to-empty default
+- `collapseToEmpty` / `initialExpanded`: Display flags forwarded as `data-collapse-to-empty` / `data-initial-expanded` (consumed by `CodeHighlighter`). `collapseToEmpty=false` opts a block out of a collapse-to-empty default
 - Any other properties become data attributes (kebab-case options are converted to camelCase hast properties, which render back as kebab-case `data-*` attributes)
 
 ## Error handling

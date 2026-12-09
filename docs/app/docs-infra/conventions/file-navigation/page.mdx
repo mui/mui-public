@@ -32,8 +32,7 @@ This keeps results precise with minimal typing.
 
 > `packages/*/src/*/index.ts`
 
-Each entry point has an index file that defines exactly what it exports publicly.
-In most cases, it has a single re-export: `export * from './functionName';`
+Each entry point has an index file that defines exactly what it exports publicly. In most cases, it has a single re-export: `export * from './functionName';`
 
 ### Function source
 
@@ -84,8 +83,7 @@ It appears before `types.ts` in search results because `.md` sorts before `.ts` 
 
 > `docs/app/**/types.ts`
 
-The `types.ts` file configures which source components the generated `types.md` includes.
-It imports directly from source, which makes it the bridge between documentation and implementation.
+The `types.ts` file configures which source components the generated `types.md` includes. It imports directly from source, which makes it the bridge between documentation and implementation.
 
 ### Demos
 
@@ -99,8 +97,7 @@ For demos with multiple variants (for example, CSS Modules and Tailwind CSS), 
 
 > `packages/*/src/*/*.test.ts`
 
-Test files live next to the source they cover.
-For example, `packages/*/src/functionName/functionName.test.ts` tests `functionName.ts`.
+Test files live next to the source they cover. For example, `packages/*/src/functionName/functionName.test.ts` tests `functionName.ts`.
 
 To find tests for a given module, search `/functionName.te`.
 
@@ -111,8 +108,7 @@ Page titles and descriptions come from the content:
 - **Title**: the first `# h1` heading.
 - **Description**: the first paragraph right after the h1.
 
-At build time, `transformMarkdownMetadata` reads these and generates a `metadata` export.
-To override or extend it, add an explicit export at the end of the file:
+At build time, `transformMarkdownMetadata` reads these and generates a `metadata` export. To override or extend it, add an explicit export at the end of the file:
 
 ```mdx
 export const metadata = {
@@ -121,8 +117,7 @@ export const metadata = {
 };
 ```
 
-Fields you supply take precedence.
-Anything you omit still comes from the page content.
+Fields you supply take precedence. Anything you omit still comes from the page content.
 
 ## Following imports
 

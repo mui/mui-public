@@ -1,7 +1,6 @@
 # With Docs Infra
 
-The `withDocsInfra()` function is a Next.js configuration plugin that sets up the webpack loaders, Turbopack rules, and page extensions that MUI docs infrastructure requires.
-It automatically configures code highlighting loaders for demo files and provides sensible defaults for documentation sites.
+The `withDocsInfra()` function is a Next.js configuration plugin that sets up the webpack loaders, Turbopack rules, and page extensions that MUI docs infrastructure requires. It automatically configures code highlighting loaders for demo files and provides sensible defaults for documentation sites.
 
 ## Features
 
@@ -221,8 +220,7 @@ export default withDocsInfra()(withMDX(nextConfig));
 
 ### Code emphasis configuration
 
-Use `demoEmphasisOptions` on `withDocsInfra()` for demo loader output.
-Use `codeBlockEmphasisOptions` on `getDocsInfraMdxOptions()` for authored MDX code blocks, and on `withDocsInfra()` for code blocks rendered from generated type metadata.
+Use `demoEmphasisOptions` on `withDocsInfra()` for demo loader output. Use `codeBlockEmphasisOptions` on `getDocsInfraMdxOptions()` for authored MDX code blocks, and on `withDocsInfra()` for code blocks rendered from generated type metadata.
 
 ```js
 const withMDX = createMDX({
@@ -287,8 +285,7 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-With the option set, every demo `index.ts` matched by a demo loader rule is expected to have a sibling `client.ts`.
-Running validate locally creates the file when missing and patches the demo's `index.ts`:
+With the option set, every demo `index.ts` matched by a demo loader rule is expected to have a sibling `client.ts`. Running validate locally creates the file when missing and patches the demo's `index.ts`:
 
 ```ts
 // Auto-generated client.ts
@@ -316,16 +313,12 @@ export const DemoBasicCheckbox = createDemo(import.meta.url, BasicCheckbox, {
 Notes:
 
 - Existing `client.ts` files are never overwritten, so you can customize them freely.
-- The `index.ts` patch only ever adds an `import ClientProvider from './client';` and a `ClientProvider` entry in the meta object.
-  Other content is left alone.
-- In CI (`CI=true`), missing `client.ts` files or unwired `index.ts` files cause validate to fail.
-  It fails with the same "Run this command locally" error used for stale indexes and types.
+- The `index.ts` patch only ever adds an `import ClientProvider from './client';` and a `ClientProvider` entry in the meta object. Other content is left alone.
+- In CI (`CI=true`), missing `client.ts` files or unwired `index.ts` files cause validate to fail. It fails with the same "Run this command locally" error used for stale indexes and types.
 
 ## Auto-generating demo `page.tsx` files
 
-Each demo can also be browsed on its own route.
-Rather than hand-writing a `page.tsx` next to every demo, use the `requireDemoPage` option of `withDocsInfra()`.
-It lets [`pnpm docs-infra validate`](../../commands/validate/page.mdx) create them automatically.
+Each demo can also be browsed on its own route. Rather than hand-writing a `page.tsx` next to every demo, use the `requireDemoPage` option of `withDocsInfra()`. It lets [`pnpm docs-infra validate`](../../commands/validate/page.mdx) create them automatically.
 
 ```js
 // next.config.mjs
@@ -338,8 +331,7 @@ export default withDocsInfra({
 })(withMDX(nextConfig));
 ```
 
-Validate reads the demo's named export from the `create*` factory call in `index.ts`.
-It then writes a `page.tsx` that renders it as the route's default export:
+Validate reads the demo's named export from the `create*` factory call in `index.ts`. It then writes a `page.tsx` that renders it as the route's default export:
 
 ```ts
 // index.ts
@@ -363,10 +355,8 @@ export default function Page() {
 
 Notes:
 
-- A `page.tsx` is only created when neither a `page.tsx` nor a `page.ts` already exists.
-  Demos with a hand-written page (for example, one that wraps the demo with extra layout) are left untouched.
-- The export name comes from the factory call, so the generated import always matches the demo's real export.
-  It isn't derived from the folder name.
+- A `page.tsx` is only created when neither a `page.tsx` nor a `page.ts` already exists. Demos with a hand-written page (for example, one that wraps the demo with extra layout) are left untouched.
+- The export name comes from the factory call, so the generated import always matches the demo's real export. It isn't derived from the folder name.
 - In CI (`CI=true`), missing `page.tsx` files cause validate to fail with the same "Run this command locally" error used for stale indexes and types.
 
 ## How it works
@@ -409,13 +399,9 @@ export default withDocsInfra({
 
 ## Automatic index generation
 
-By default, the plugin automatically extracts page metadata and maintains parent directory indexes.
-See examples in [Controlling index generation](#controlling-index-generation) above.
+By default, the plugin automatically extracts page metadata and maintains parent directory indexes. See examples in [Controlling index generation](#controlling-index-generation) above.
 
-The default filter `{ include: ['app', 'src/app'], exclude: [] }` processes all pages in both the `app/` and `src/app/` directories.
-The paths have no trailing slashes; they're added automatically during matching.
-Index files (for example, `app/page.mdx`, `app/components/page.mdx`) are automatically excluded to prevent them from creating parent indexes.
-The base directory is automatically detected from `process.cwd()`.
+The default filter `{ include: ['app', 'src/app'], exclude: [] }` processes all pages in both the `app/` and `src/app/` directories. The paths have no trailing slashes; they're added automatically during matching. Index files (for example, `app/page.mdx`, `app/components/page.mdx`) are automatically excluded to prevent them from creating parent indexes. The base directory is automatically detected from `process.cwd()`.
 
 For complete details, see the [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) documentation.
 

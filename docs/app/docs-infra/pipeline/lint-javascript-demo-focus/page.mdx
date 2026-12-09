@@ -1,13 +1,10 @@
 # Lint JavaScript Demo Focus
 
-An ESLint rule that inserts `@focus` comments around the preview section of demo files.
-These comments control which parts of the code are focused when rendered in documentation.
+An ESLint rule that inserts `@focus` comments around the preview section of demo files. These comments control which parts of the code are focused when rendered in documentation.
 
 ## Overview
 
-Demo files in `docs/app/**/demos/**` need `@focus` comments, so the docs infrastructure knows which code to emphasize.
-Writing these by hand is tedious and error-prone.
-This ESLint rule detects the preview section of each demo and auto-fixes the comments in.
+Demo files in `docs/app/**/demos/**` need `@focus` comments, so the docs infrastructure knows which code to emphasize. Writing these by hand is tedious and error-prone. This ESLint rule detects the preview section of each demo and auto-fixes the comments in.
 
 ### Key features
 
@@ -16,8 +13,7 @@ This ESLint rule detects the preview section of each demo and auto-fixes the com
 - **Single vs multi-line**: Uses `@focus` for single-line previews, and `@focus-start` and `@focus-end` for multi-line ones
 - **Named export detection**: Supports both `export default` and named exports (file name match or single-export fallback)
 - **Function body highlighting**: Wraps the entire body when hooks or setup statements are present
-- **Skip when present**: Files that already contain a valid `@focus` directive are left untouched.
-  Highlight directives stay independent, so a file containing only `@highlight` markers still receives an auto-generated focus region.
+- **Skip when present**: Files that already contain a valid `@focus` directive are left untouched. Highlight directives stay independent, so a file containing only `@highlight` markers still receives an auto-generated focus region.
 
 ## Installation & usage
 
@@ -169,8 +165,7 @@ export default function Demo() {
 
 ## Named export detection
 
-Not all demos use `export default`.
-The rule handles named exports with two strategies:
+Not all demos use `export default`. The rule handles named exports with two strategies:
 
 1. **File name match** (preferred): If a named export matches the file name (for example, `export function CodeEditor` in `CodeEditor.tsx`), that export is used.
 2. **Single export fallback**: If there is exactly one named component export and no file name match, that export is used.

@@ -1,13 +1,10 @@
 # Load Isomorphic Code Source
 
-The `createLoadIsomorphicCodeSource()` factory builds a [`LoadSource`](../load-isomorphic-code-variant/page.mdx) function from two injected primitives: `fetchSource` and `resolveImports`.
-That makes it the platform-independent core for loading and analyzing JavaScript/TypeScript/CSS source files.
+The `createLoadIsomorphicCodeSource()` factory builds a [`LoadSource`](../load-isomorphic-code-variant/page.mdx) function from two injected primitives: `fetchSource` and `resolveImports`. That makes it the platform-independent core for loading and analyzing JavaScript/TypeScript/CSS source files.
 
-It handles everything that doesn't depend on the runtime: parsing imports and comments, reshaping externals, applying the chosen `storeAt` mode, filtering comments, and assembling `extraFiles` and `extraDependencies` for recursive loading.
-The only concerns left to the caller are **how to read a URL** and **how to resolve relative imports against a real (or virtual) tree**.
+It handles everything that doesn't depend on the runtime: parsing imports and comments, reshaping externals, applying the chosen `storeAt` mode, filtering comments, and assembling `extraFiles` and `extraDependencies` for recursive loading. The only concerns left to the caller are **how to read a URL** and **how to resolve relative imports against a real (or virtual) tree**.
 
-[`loadServerCodeSource()`](../load-server-code-source/page.mdx) is a thin wrapper that wires this factory to Node.js `fs/promises`.
-To load from somewhere other than the local filesystem, use the isomorphic factory directly.
+[`loadServerCodeSource()`](../load-server-code-source/page.mdx) is a thin wrapper that wires this factory to Node.js `fs/promises`. To load from somewhere other than the local filesystem, use the isomorphic factory directly.
 
 ## Features
 
@@ -45,16 +42,13 @@ const result = await loadSource('https://example.com/Demo.tsx');
 // }
 ```
 
-The returned function satisfies the [`LoadSource`](../load-isomorphic-code-variant/page.mdx) contract.
-You can plug it directly into [`CodeProvider`](../../components/code-provider/page.mdx) or [`loadIsomorphicCodeVariant()`](../load-isomorphic-code-variant/page.mdx).
+The returned function satisfies the [`LoadSource`](../load-isomorphic-code-variant/page.mdx) contract. You can plug it directly into [`CodeProvider`](../../components/code-provider/page.mdx) or [`loadIsomorphicCodeVariant()`](../load-isomorphic-code-variant/page.mdx).
 
 ## Injection points
 
 ### `fetchSource`
 
-Required.
-Async function that resolves a URL to its raw source text.
-It's called once per file and is the only I/O the loader itself performs.
+Required. Async function that resolves a URL to its raw source text. It's called once per file and is the only I/O the loader itself performs.
 
 ```ts
 fetchSource: (url: string) => Promise<string>;
@@ -64,20 +58,15 @@ In server contexts, this typically wraps `fs/promises#readFile`; in browsers, it
 
 ### `resolveImports`
 
-Optional.
-Given the imports parsed from a JavaScript/TypeScript module, returns a `Map` keyed by the original import URL.
-Its values are rewritten to absolute URLs that can be passed back into `loadSource()` recursively.
+Optional. Given the imports parsed from a JavaScript/TypeScript module, returns a `Map` keyed by the original import URL. Its values are rewritten to absolute URLs that can be passed back into `loadSource()` recursively.
 
 ```ts
 resolveImports?: (imports: IsomorphicImports) => Promise<Map<string, string>>;
 ```
 
-When omitted, JavaScript modules are processed without a resolver: import URLs are kept as-is for `extraDependencies`, and no rewriting happens.
-CSS files always skip this step, because [`parseImportsAndComments()`](../loader-utils/page.mdx#parseimportsandcomments) already resolves `@import` and `url()` paths.
+When omitted, JavaScript modules are processed without a resolver: import URLs are kept as-is for `extraDependencies`, and no rewriting happens. CSS files always skip this step, because [`parseImportsAndComments()`](../loader-utils/page.mdx#parseimportsandcomments) already resolves `@import` and `url()` paths.
 
-The [`IsomorphicImports`](#isomorphicimports) shape mirrors what `parseImportsAndComments()` produces after name flattening.
-Resolvers can inspect each import's `url`, named bindings (`names`), type-only flag (`includeTypeDefs`), and source `positions`.
-See the [Types](#types) section for the full definition.
+The [`IsomorphicImports`](#isomorphicimports) shape mirrors what `parseImportsAndComments()` produces after name flattening. Resolvers can inspect each import's `url`, named bindings (`names`), type-only flag (`includeTypeDefs`), and source `positions`. See the [Types](#types) section for the full definition.
 
 ## Import storage modes
 
@@ -85,8 +74,7 @@ The `storeAt` option controls how imports are stored in `extraFiles` and how imp
 
 ### `'flat'` (default)
 
-Flattens all imports to the current directory and rewrites import statements accordingly.
-This mode uses conflict resolution to ensure unique filenames.
+Flattens all imports to the current directory and rewrites import statements accordingly. This mode uses conflict resolution to ensure unique filenames.
 
 ```ts
 // Original source:
@@ -142,12 +130,9 @@ import { Button } from '../components/Button';
 
 `storeAt` decides the file-tree shape every downstream consumer sees:
 
-- **`'flat'`**: best for display and in-browser editing: each variant reads as a single folder, and imports are rewritten to match.
-  This is what the demo pipeline uses by default.
-- **`'canonical'`**: preserves the real directory structure (including `index.*` resolution).
-  Consumers that rebuild a file tree, [`flattenCodeVariant()`](../load-isomorphic-code-variant/page.mdx#flattening-for-file-systems) and the [StackBlitz / CodeSandbox exports](../../hooks/use-demo/page.mdx#open-in-stackblitz-or-codesandbox) built on it, reproduce the project as it exists on disk.
-- **`'import'`**: keys mirror the authored import specifiers (with extensions added but without `index.*` resolution).
-  Use it when the displayed file list should match the import statements.
+- **`'flat'`**: best for display and in-browser editing: each variant reads as a single folder, and imports are rewritten to match. This is what the demo pipeline uses by default.
+- **`'canonical'`**: preserves the real directory structure (including `index.*` resolution). Consumers that rebuild a file tree, [`flattenCodeVariant()`](../load-isomorphic-code-variant/page.mdx#flattening-for-file-systems) and the [StackBlitz / CodeSandbox exports](../../hooks/use-demo/page.mdx#open-in-stackblitz-or-codesandbox) built on it, reproduce the project as it exists on disk.
+- **`'import'`**: keys mirror the authored import specifiers (with extensions added but without `index.*` resolution). Use it when the displayed file list should match the import statements.
 
 ## Return value
 
@@ -164,23 +149,19 @@ const result = await loadSource('https://example.com/Demo.tsx');
 // }
 ```
 
-`Externals` maps each module specifier to its import bindings (`name`, `type: 'named' | 'default' | 'namespace'`, and `isType`).
-See [`Externals`](../../components/code-highlighter#externals) in the `CodeHighlighter` types.
+`Externals` maps each module specifier to its import bindings (`name`, `type: 'named' | 'default' | 'namespace'`, and `isType`). See [`Externals`](../../components/code-highlighter#externals) in the `CodeHighlighter` types.
 
 > [!IMPORTANT]
 > The values in `extraFiles` are URLs, not source code.
-> This lets [`loadIsomorphicCodeVariant()`](../load-isomorphic-code-variant/page.mdx) recursively load each dependency by calling `loadSource()` again with the URL.
-> Whatever URL scheme `fetchSource` and `resolveImports` produce must be one this same loader can later fetch.
+> This lets [`loadIsomorphicCodeVariant()`](../load-isomorphic-code-variant/page.mdx) recursively load each dependency by calling `loadSource()` again with the URL. Whatever URL scheme `fetchSource` and `resolveImports` produce must be one this same loader can later fetch.
 
 ## Comment processing
 
-The function extracts comments from source files and returns them for use by [`sourceEnhancers`](../load-isomorphic-code-variant/page.mdx#enhancing-parsed-code).
-Two options control comment behavior:
+The function extracts comments from source files and returns them for use by [`sourceEnhancers`](../load-isomorphic-code-variant/page.mdx#enhancing-parsed-code). Two options control comment behavior:
 
 ### `removeCommentsWithPrefix`
 
-Strips comments starting with specified prefixes from the output source.
-When `notableCommentsPrefix` is **not** specified, all stripped comments are collected in the `comments` object:
+Strips comments starting with specified prefixes from the output source. When `notableCommentsPrefix` is **not** specified, all stripped comments are collected in the `comments` object:
 
 ```ts
 const loadSource = createLoadIsomorphicCodeSource({
@@ -209,8 +190,7 @@ Use it for:
 
 ### `notableCommentsPrefix`
 
-When specified, only comments matching these prefixes are collected in `comments`.
-Comments matching `removeCommentsWithPrefix` but not `notableCommentsPrefix` are still stripped but not collected:
+When specified, only comments matching these prefixes are collected in `comments`. Comments matching `removeCommentsWithPrefix` but not `notableCommentsPrefix` are still stripped but not collected:
 
 ```ts
 const loadSource = createLoadIsomorphicCodeSource({

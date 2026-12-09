@@ -1,7 +1,6 @@
 # Sync Types
 
-The server-side function for synchronizing TypeScript type documentation to disk.
-This function coordinates type loading and markdown generation, updating the `types.md` file and optionally the parent index page.
+The server-side function for synchronizing TypeScript type documentation to disk. This function coordinates type loading and markdown generation, updating the `types.md` file and optionally the parent index page.
 
 ## Overview
 
@@ -45,11 +44,9 @@ console.log(result.variantOnlyAdditionalTypes); // Record<string, TypesMeta[]> f
 console.log(result.allDependencies); // string[] - files to watch
 ```
 
-The return type is `TypesSourceData`, the shared contract consumed by [`loadServerTypes()`](../load-server-types/page.mdx).
-See the [`loadServerTypes()` overview](../load-server-types/page.mdx#overview) for details on this shared structure.
+The return type is `TypesSourceData`, the shared contract consumed by [`loadServerTypes()`](../load-server-types/page.mdx). See the [`loadServerTypes()` overview](../load-server-types/page.mdx#overview) for details on this shared structure.
 
-> **Note**: The result contains plain text type fields (`typeText`, `defaultText`).
-> Use [`loadServerTypes()`](../load-server-types/page.mdx) if you need `HighlightedTypesMeta` with syntax-highlighted HAST fields (`type`, `shortType`, `detailedType`, `default`).
+> **Note**: The result contains plain text type fields (`typeText`, `defaultText`). Use [`loadServerTypes()`](../load-server-types/page.mdx) if you need `HighlightedTypesMeta` with syntax-highlighted HAST fields (`type`, `shortType`, `detailedType`, `default`).
 
 ## TypesMeta structure
 
@@ -74,8 +71,7 @@ const typesMetaResult = await loadServerTypesMeta({
 });
 ```
 
-This handles TypeScript configuration, worker processing, and type formatting.
-See [`loadServerTypesMeta()` processing pipeline](../load-server-types-meta/page.mdx#processing-pipeline) for details.
+This handles TypeScript configuration, worker processing, and type formatting. See [`loadServerTypesMeta()` processing pipeline](../load-server-types-meta/page.mdx#processing-pipeline) for details.
 
 ### 2. Generate and write Markdown
 

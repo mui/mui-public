@@ -4,8 +4,7 @@ This page explains the overall architecture of `@mui/internal-docs-infra`, inclu
 
 ## Overview
 
-The package is built around one core principle: **move locally derived computation to build time**.
-The cache only updates whenever those files change.
+The package is built around one core principle: **move locally derived computation to build time**. The cache only updates whenever those files change.
 
 ```ascii
 ┌─────────────────────────────────────────────────────────────────┐
@@ -155,8 +154,7 @@ types.ts (createTypes call)
 
 #### Runtime path (from existing types.md)
 
-When types are already generated, `loadServerTypes()` can read an existing `types.md` instead of re-extracting from TypeScript source.
-This is useful in RSC pages, custom build tools, or when types are committed to the repository:
+When types are already generated, `loadServerTypes()` can read an existing `types.md` instead of re-extracting from TypeScript source. This is useful in RSC pages, custom build tools, or when types are committed to the repository:
 
 ```ascii
 types.md (already on disk)
@@ -178,8 +176,7 @@ types.md (already on disk)
     HighlightedTypesMeta with HAST fields
 ```
 
-Both paths produce identical `HighlightedTypesMeta` with syntax-highlighted HAST.
-The only difference is where the type data comes from.
+Both paths produce identical `HighlightedTypesMeta` with syntax-highlighted HAST. The only difference is where the type data comes from.
 
 **Key files:**
 
@@ -239,9 +236,7 @@ app/sitemap/index.ts (createSitemap call)
 
 ## Coordinated loading & streaming
 
-The pipelines above decide _what_ crosses the server→client boundary and how small it is.
-A separate **runtime** architecture decides _when_ deferred content swaps in, and coordinates that swap across every block on the page so it settles as one update instead of a staggered cascade.
-It is layered, and each layer is usable on its own:
+The pipelines above decide _what_ crosses the server→client boundary and how small it is. A separate **runtime** architecture decides _when_ deferred content swaps in, and coordinates that swap across every block on the page so it settles as one update instead of a staggered cascade. It is layered, and each layer is usable on its own:
 
 ```ascii
 useStream · abstractCreateStream   load a list of pieces   (client stream · server/build)
@@ -256,13 +251,9 @@ Each layer composes on the one below and is usable on its own.
 
 ### The settle gate
 
-`createSettleGate()` is the shared "all sources settled" primitive.
-A source `register()`s on mount and calls the returned `settle()` once it reaches its stable layout; the gate opens when every source has settled.
-It opens **once**: a source mounting after the page settled adopts the open state rather than re-closing it.
-Two opt-in completion signals extend it for content that arrives over time: `expect(n)` (known count) and `markLast()` (last chunk).
+`createSettleGate()` is the shared "all sources settled" primitive. A source `register()`s on mount and calls the returned `settle()` once it reaches its stable layout; the gate opens when every source has settled. It opens **once**: a source mounting after the page settled adopts the open state rather than re-closing it. Two opt-in completion signals extend it for content that arrives over time: `expect(n)` (known count) and `markLast()` (last chunk).
 
-One module-global instance, `pageSettleGate`, is what the page-wide `layoutShiftGate` and every `CoordinatedLazy` swap register with.
-This lets `useCoordinated()` hold a page-wide transform/variant change until the initial swaps have all landed.
+One module-global instance, `pageSettleGate`, is what the page-wide `layoutShiftGate` and every `CoordinatedLazy` swap register with. This lets `useCoordinated()` hold a page-wide transform/variant change until the initial swaps have all landed.
 
 ### The swap: `CoordinatedLazy`
 
@@ -293,19 +284,11 @@ A **codeblock frame is the simplest instance**: its plain-text `data.fallback` �
 | `urls`        | a list of chunk URLs, then each URL's data                    |
 | `stream`      | pushes chunks into an array and `yield`s (progressive reveal) |
 
-`useChunk()` loads a single chunk.
-Driving a _list_ is the layer above, split by who loads.
-`useStream()` streams the list in on the client (accumulating into state).
-`useStreamController()` scopes a group so the page can tell when they have **all** loaded, via known count or a last-chunk flag.
-`abstractCreateStream()` is the server and build counterpart that injects precomputed data.
-A list controller hands its gate down as the **ambient gate**, so each chunk's `CoordinatedLazy` registers with it without a threaded `gate` prop.
-On the server, each chunk is its own async component under a per-chunk Suspense boundary, so React flushes them as they resolve.
+`useChunk()` loads a single chunk. Driving a _list_ is the layer above, split by who loads. `useStream()` streams the list in on the client (accumulating into state). `useStreamController()` scopes a group so the page can tell when they have **all** loaded, via known count or a last-chunk flag. `abstractCreateStream()` is the server and build counterpart that injects precomputed data. A list controller hands its gate down as the **ambient gate**, so each chunk's `CoordinatedLazy` registers with it without a threaded `gate` prop. On the server, each chunk is its own async component under a per-chunk Suspense boundary, so React flushes them as they resolve.
 
 ### Speculative preload
 
-When the fallback hoists its data, `CoordinatedLazy` fires a `preload(hoisted)` callback.
-A consumer uses it to start dynamic `import()`s of the heavy helpers the data implies (a transform function, say) **in parallel** with loading the full content, instead of the content mounting and then requesting them in a serial roundtrip.
-`PreloadProvider` and `usePreload()` deduplicate those imports across every instance on the page, so a shared helper is fetched once.
+When the fallback hoists its data, `CoordinatedLazy` fires a `preload(hoisted)` callback. A consumer uses it to start dynamic `import()`s of the heavy helpers the data implies (a transform function, say) **in parallel** with loading the full content, instead of the content mounting and then requesting them in a serial roundtrip. `PreloadProvider` and `usePreload()` deduplicate those imports across every instance on the page, so a shared helper is fetched once.
 
 **Why this architecture?**
 

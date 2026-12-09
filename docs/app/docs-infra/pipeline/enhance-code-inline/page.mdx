@@ -8,13 +8,9 @@ A rehype plugin that improves the visual appearance of inline `<code>` elements 
 
 The `enhanceCodeInline` plugin transforms syntax-highlighted inline code in three ways:
 
-1. **Tag bracket wrapping**: identifies patterns where `<` or `</` precedes a highlighted tag name followed by `>`.
-   It wraps the entire tag (brackets, tag-name span, and any attributes) in a new wrapper span.
-   The original `pl-*` spans stay intact inside, so no semantic information is lost.
-2. **Token reclassification**: corrects misidentified token classes from the upstream syntax highlighter.
-   For example, `function` is sometimes classified as `pl-en` (entity name) but should be styled as `pl-k` (keyword).
-3. **Built-in type enhancement** (TypeScript only): reclassifies standalone type keywords such as `string`, `number`, `boolean`, and `void` from `pl-smi` or `pl-k` to `pl-c1 di-bt`.
-   This matches the output that `extendSyntaxTokens` produces for these keywords in a type-annotation context.
+1. **Tag bracket wrapping**: identifies patterns where `<` or `</` precedes a highlighted tag name followed by `>`. It wraps the entire tag (brackets, tag-name span, and any attributes) in a new wrapper span. The original `pl-*` spans stay intact inside, so no semantic information is lost.
+2. **Token reclassification**: corrects misidentified token classes from the upstream syntax highlighter. For example, `function` is sometimes classified as `pl-en` (entity name) but should be styled as `pl-k` (keyword).
+3. **Built-in type enhancement** (TypeScript only): reclassifies standalone type keywords such as `string`, `number`, `boolean`, and `void` from `pl-smi` or `pl-k` to `pl-c1 di-bt`. This matches the output that `extendSyntaxTokens` produces for these keywords in a type-annotation context.
 
 ### Wrapper classes
 
@@ -247,9 +243,7 @@ Spans without matching brackets stay unchanged:
 
 ### Token reclassification
 
-The upstream syntax highlighter sometimes assigns the wrong token class.
-The plugin corrects these using a reclassification map.
-Currently, `function` is reclassified from `pl-en` (entity name) to `pl-k` (keyword):
+The upstream syntax highlighter sometimes assigns the wrong token class. The plugin corrects these using a reclassification map. Currently, `function` is reclassified from `pl-en` (entity name) to `pl-k` (keyword):
 
 ```html
 <!-- Input -->
@@ -263,9 +257,7 @@ This ensures `function` receives keyword styling rather than entity name styling
 
 ### Built-in type enhancement (TypeScript only)
 
-Starry Night tokenizes standalone type keywords inconsistently in inline code.
-When there's no surrounding type context (such as a type annotation), keywords such as `string` become `pl-smi` (identifier) and `void` becomes `pl-k` (keyword).
-In expressions such as `type x = string`, they receive `pl-c1` (constant) instead.
+Starry Night tokenizes standalone type keywords inconsistently in inline code. When there's no surrounding type context (such as a type annotation), keywords such as `string` become `pl-smi` (identifier) and `void` becomes `pl-k` (keyword). In expressions such as `type x = string`, they receive `pl-c1` (constant) instead.
 
 This plugin reclassifies those tokens to `pl-c1 di-bt` for TypeScript-family languages (`language-ts`, `language-tsx`, and `language-typescript`), matching the behavior of `extendSyntaxTokens` in block code:
 
@@ -307,8 +299,7 @@ Without this plugin, the brackets of HTML tags in inline code are unstyled:
 <span class="di-ht">&lt;<span class="pl-ent">div</span>&gt;</span>
 ```
 
-The wrapper span (`di-ht` or `di-jt`) lets CSS style the brackets together with the tag name, while the inner `pl-*` span stays for semantic styling.
-It also lets CSS distinguish HTML tags from JSX component tags.
+The wrapper span (`di-ht` or `di-jt`) lets CSS style the brackets together with the tag name, while the inner `pl-*` span stays for semantic styling. It also lets CSS distinguish HTML tags from JSX component tags.
 
 Token reclassification fixes cases where the upstream highlighter misidentifies tokens, for example, `function` styled as an entity name instead of a keyword.
 
