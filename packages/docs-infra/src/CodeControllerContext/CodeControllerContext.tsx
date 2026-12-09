@@ -6,104 +6,94 @@ import type { ControlledCode, SourceEnhancers } from '../CodeHighlighter/types';
 export type Selection = { variant: string; fileName?: string; transformKey?: string };
 
 /**
- * The value of the context that controls the code shown in the `CodeHighlighter` component.
+ * Context for controlling the code shown within the CodeHighlighter component.
  *
- * To benefit from server or build-time rendering, don't provide the initial code to the
- * controller context.
- * We recommend setting `code` only after the first `setCode` event fires.
+ * To benefit from server or build-time rendering, the initial code should not be provided
+ * to the controller context. It's recommended to only set `code` after the first `setCode`
+ * event fires.
  */
 export interface CodeControllerContext {
   /**
-   * The code shown in the code highlighter.
-   * Unlike in the `CodeHighlighter` component, the code is always a string to simplify use.
-   * It's highlighted when it's passed as `code`.
-   * This behavior depends on client-side highlighting and the `CodeProvider` component.
+   * Controls the code shown within the code highlighter. Unlike the CodeHighlighter component,
+   * code is always a string to simplify use. It is highlighted when it is passed as `code`.
+   * This behavior depends on client-side highlighting and the CodeProvider component.
    */
   code?: ControlledCode | null;
 
   /**
-   * The state that controls how the given code is displayed.
-   * It works with build-time and client-side loading.
-   * With server loading, the selection doesn't work for fallback loading.
-   * Pass it directly to the `CodeHighlighter` component in a server component instead.
+   * Controls the state for displaying the given code. This works with build-time and client-side
+   * loading. If using server loading, the selection won't work for fallback loading and would
+   * have to be passed directly into the CodeHighlighter component within a server component.
    */
   selection?: Selection;
 
   /**
-   * The setter that updates the code.
-   * When provided in the context, it's called when your users interact with the code
-   * highlighting.
-   * To benefit from server or build-time rendering, set `code` only after the first `setCode`
-   * event fires.
+   * Setter function for updating the code. When provided in the context, this function is
+   * called when the user interacts with the code highlighting. It's recommended to only set `code`
+   * after the first `setCode` event fires to benefit from server or build-time rendering.
    */
   setCode?: React.Dispatch<React.SetStateAction<ControlledCode | null>>;
 
   /**
-   * The setter that updates the selection state.
-   * When provided in the context, it's called when your users interact with the code
-   * highlighting interface.
+   * Setter function for updating the selection state. When provided in the context, this function
+   * is called when the user interacts with the code highlighting interface.
    */
   setSelection?: React.Dispatch<React.SetStateAction<Selection>>;
 
   /**
-   * The preview components that override the ones shown in the `CodeHighlighter`.
-   * We recommend keeping this value `undefined` until a component's code changes and is passed
-   * as `code`.
-   * Each variant has its own component, for example, `{ variantA: {}, variantB: {} }`.
+   * Allows overriding the preview components shown within the CodeHighlighter.
+   * It's recommended to keep this value undefined until there are any changes made to a
+   * component's code and passed as `code`. Each variant has a given component,
+   * for example `{ variantA: {}, variantB: {} }`.
    */
   components?: Record<string, React.ReactNode> | undefined;
 
   /**
-   * The current runtime error message per variant key, as reported by the preview components.
-   * A variant's message is `null` when it rendered cleanly.
-   * Demos surface the selected variant's error through `useDemo().error`.
+   * Current runtime error message per variant key (or `null` when the variant
+   * rendered cleanly), as reported by the preview components. Demos surface the
+   * selected variant's error via `useDemo().error`.
    */
   errors?: Record<string, string | null> | undefined;
 
   /**
-   * The additional source enhancers to apply to parsed HAST sources.
-   * They're merged with the enhancers from `CodeProvider` and the `useCode()` options.
+   * Additional source enhancers to apply to parsed HAST sources.
+   * These are merged with enhancers from CodeProvider and useCode opts.
    */
   sourceEnhancers?: SourceEnhancers;
 
   /**
-   * Called once when a block in this controller's scope first activates for editing.
-   * With `editActivation: 'eager'`, that's immediately.
-   * With `'interaction'`, it's on first engagement: hover, focus, or click.
-   * It lets the host react to editing starting, for example, to fetch the editable source,
-   * light up UI, or preload its live runtime.
-   * `deps` reports which file kinds the block spans, so the host can warm only the engine chunks
-   * it needs:
-   * - `js`: the block has a JS, TS, JSX, TSX, or MJS file.
-   * - `css`: the block has a CSS file.
-   *
-   * `CodeHighlighter` warms its own live-editing dependencies (engine, grammars, and worker) at
-   * the same moment.
-   * A host that only wants the default behavior can leave this unset.
+   * Called once when a block in this controller's scope first activates for
+   * editing: immediately for `editActivation: 'eager'`, or on first engagement
+   * (hover / focus / click) for `'interaction'`. Lets the host react to "editing
+   * has begun" (for example fetch the editable source, light up UI, or preload its live
+   * runtime). `deps` reports which file kinds the block spans (`js` when it has any
+   * JS/TS/JSX/TSX/MJS file, `css` when it has any CSS file) so the host can warm only
+   * the engine chunks it needs. `CodeHighlighter` separately warms its own
+   * live-editing dependencies (engine, grammars, worker) at the same moment, so a host
+   * that only wants the default behavior can leave this unset.
    */
   onActivate?: (deps: { js: boolean; css: boolean }) => void;
 }
 
 /**
- * The props a code-controller component receives: `children` to wrap, the optional `url` that
- * identifies the demo, and any custom props `T`, typically a specific controller's options.
- * It mirrors `ContentProps`: a small base extended by `T`.
+ * Props a code-controller component receives: `children` to wrap and the optional
+ * `url` identifying the demo, plus any custom props `T` (typically a specific
+ * controller's options). Mirrors `ContentProps`: a small base extended by `T`.
  */
 export type CodeControllerProps<T extends {} = {}> = {
   children: React.ReactNode;
   /**
-   * The demo's URL, which custom controllers use to identify the demo they wrap.
-   * The demo factory supplies it, or you can pass it explicitly.
+   * The demo's URL, supplied by the demo factory or passed explicitly so custom
+   * controllers can identify the demo they wrap.
    */
   url?: string;
 } & T;
 
 /**
- * A code-controller component, the counterpart to `DemoContent`.
- * It wraps `children` in a {@link CodeControllerContext} provider, typically sourcing the value
- * from a hook such as `useDemoController()`.
- * Parameterize it with `T` for the controller's own props, for example,
- * `CodeController<UseDemoControllerOptions>`.
+ * A code-controller component: the counterpart to `DemoContent`. It wraps `children`
+ * in a {@link CodeControllerContext} provider, typically sourcing the value from a hook
+ * such as `useDemoController`. Parameterize with `T` for the controller's own props
+ * (for example, `CodeController<UseDemoControllerOptions>`).
  */
 export type CodeController<T extends {} = {}> = React.ComponentType<CodeControllerProps<T>>;
 
@@ -112,18 +102,19 @@ export const CodeControllerContext = React.createContext<CodeControllerContext |
 );
 
 /**
- * Returns the controlled code state and its setters.
- * Use it in custom components that interact with the controlled code state and need direct
- * access to the `setCode()` and `setSelection()` functions from the `CodeControllerContext`.
- * To access the code data along with control functions, use `useCode()` instead.
- * In typical cases, `useCode()` and `useDemo()` handle controlling the selection.
+ * Hook to access controlled code state and setters. This is useful for custom
+ * components that need to interact with the controlled code state. Use useCode
+ * instead when you need access to the code data along with control functions.
+ * Use this hook when you need direct access to the setCode and setSelection functions
+ * from the CodeControllerContext. It's worth noting that useCode and useDemo handle
+ * controlling selection in typical cases.
  *
  * @returns An object containing:
- *   - `code`: the current code being controlled
- *   - `selection`: the current selection state
- *   - `setCode`: the function that updates the controlled code
- *   - `setSelection`: the function that updates the selection
- *   - `components`: the override components for the preview
+ *   - code: The current code being controlled
+ *   - selection: The current selection state
+ *   - setCode: Function to update the controlled code
+ *   - setSelection: Function to update the selection
+ *   - components: Override components for the preview
  */
 export function useControlledCode(): {
   code: ControlledCode | null;

@@ -1,19 +1,19 @@
 # Transform Markdown Meta Links
 
-A Remark plugin that automatically cleans up meta links ("[See Demo]", "[See Setup]", "[See Types]") and horizontal rules that follow Demo and Types components in Markdown documentation. This plugin identifies these components (without `.Title`) and removes associated navigation elements to create cleaner documentation.
+A remark plugin that automatically cleans up meta links ("[See Demo]", "[See Setup]", "[See Types]") and horizontal rules that follow Demo and Types components in markdown documentation. This plugin identifies these components (without `.Title`) and removes associated navigation elements to create cleaner documentation.
 
 ## Overview
 
-Use this plugin to automatically clean up meta link patterns in your documentation. It removes redundant links that point to demo, setup, or type pages, and optional horizontal rules that follow Demo and Types components. This streamlines the reading experience by eliminating unnecessary navigation clutter.
+Use this plugin to automatically clean up meta link patterns in your documentation. It removes redundant links that point to demo, setup, or type pages and optional horizontal rules that follow Demo and Types components, streamlining the reading experience by eliminating unnecessary navigation clutter.
 
 ## Key features
 
-- **Component detection**: identifies `<Demo` and `<Types` components without `.Title` props
-- **Link removal**: removes "[See Demo]", "[See Setup]", and "[See Types]" links that follow components
-- **Rule cleanup**: removes horizontal rules (`---`) that follow matched components
-- **Multiple formats**: supports standalone, multiline, and mixed-content components
-- **Smart detection**: only removes elements that directly follow matched components
-- **Safe processing**: preserves all other Markdown content and structure
+- **Component detection**: Identifies `<Demo` and `<Types` components without `.Title` props
+- **Link removal**: Removes "[See Demo]", "[See Setup]", and "[See Types]" links that follow components
+- **Rule cleanup**: Removes horizontal rules (`---`) that follow matched components
+- **Multiple formats**: Supports standalone, multiline, and mixed-content components
+- **Smart detection**: Only removes elements that directly follow matched components
+- **Safe processing**: Preserves all other markdown content and structure
 
 ## Installation & usage
 
@@ -27,13 +27,13 @@ const processor = unified().use(remarkParse).use(transformMarkdownMetaLinks);
 
 ### With docs-infra
 
-This plugin is automatically included when you use `withDocsInfra()` from `@mui/internal-docs-infra`. See [Link to demo](../../components/code-highlighter/page.mdx#link-to-demo) in the `CodeHighlighter` docs for examples of Demo components in action.
+This plugin is automatically included when using `withDocsInfra()` from `@mui/internal-docs-infra`. See the [CodeHighlighter documentation](../../components/code-highlighter/page.mdx#link-to-demo) for examples of Demo components in action.
 
 ## Syntax examples
 
-### Basic demo component cleanup
+### Basic Demo component cleanup
 
-The most common usage removes "[See Demo]" links and horizontal rules that follow Demo components:
+The most common usage - removes "[See Demo]" links and horizontal rules that follow Demo components:
 
 **Before:**
 
@@ -163,7 +163,7 @@ The plugin detects Demo and Types components in various formats:
 <Demo src="ButtonDemo" />
 ```
 
-**Opening/closing tags:**
+**Opening/Closing Tags:**
 
 ```markdown
 <Demo src="ButtonDemo">
@@ -171,7 +171,7 @@ The plugin detects Demo and Types components in various formats:
 </Demo>
 ```
 
-**Multiline with props:**
+**Multiline with Properties:**
 
 ```markdown
 <Demo 
@@ -201,23 +201,23 @@ This pattern remains unchanged because `Demo.Title` components serve a different
 
 ### Processing rules
 
-1. **Component detection**: scans for HTML elements containing "Demo" or "Types" components
-2. **Sequential processing**: checks the next elements after each matched component
-3. **Link identification**: looks for paragraphs containing meta links ("[See Demo]", "[See Setup]", "[See Types]")
-4. **Rule removal**: removes horizontal rules that follow matched components
-5. **Safe removal**: only removes elements that directly follow matched components
+1. **Component detection**: Scans for HTML elements containing "Demo" or "Types" components
+2. **Sequential processing**: Checks the next elements after each matched component
+3. **Link identification**: Looks for paragraphs containing meta links ("[See Demo]", "[See Setup]", "[See Types]")
+4. **Rule removal**: Removes horizontal rules that follow matched components
+5. **Safe removal**: Only removes elements that directly follow matched components
 
 ### Element matching
 
-**Meta links:**
+**Meta Links:**
 
 - Must be in a paragraph element
 - Must contain text matching "See Demo", "See Setup", or "See Types"
 - Must be the immediate next element after a matched component
 
-**Horizontal rules:**
+**Horizontal Rules:**
 
-- Standard Markdown horizontal rules (`---`)
+- Standard markdown horizontal rules (`---`)
 - Must immediately follow a matched component or meta link
 
 ### Content preservation
@@ -228,7 +228,7 @@ The plugin preserves:
 - Components with `.Title`
 - Meta links not following Demo or Types components
 - Horizontal rules not following matched components
-- All other Markdown content and structure
+- All other markdown content and structure
 
 ## Common use cases
 
@@ -246,9 +246,9 @@ Eliminate navigation clutter to create a more focused reading experience.
 
 ## Configuration
 
-This plugin works out of the box, with no configuration required. It automatically detects Demo components and cleans up associated navigation elements.
+This plugin works out-of-the-box with no configuration required. It automatically detects Demo components and cleans up associated navigation elements.
 
-For more information about Demo components and how they work with the `CodeHighlighter` system, see the [`CodeHighlighter` documentation](../../components/code-highlighter/page.mdx).
+For more information about Demo components and how they work with the CodeHighlighter system, see the [CodeHighlighter documentation](../../components/code-highlighter/page.mdx).
 
 ## Troubleshooting
 
@@ -270,14 +270,14 @@ For more information about Demo components and how they work with the `CodeHighl
 
 - Verify the HTML element contains "Demo" or "Types" in the tag name
 - Check that it's not `.Title` (which is excluded)
-- Ensure proper HTML syntax in the Markdown
+- Ensure proper HTML syntax in the markdown
 
 ### Unexpected content removal
 
-**Problem**: the plugin removes content it shouldn't.
+**Problem**: Content is being removed that shouldn't be.
 
 **Solutions**:
 
 - Verify that removed content immediately follows a Demo or Types component
 - Check for meta link text in unexpected places
-- Ensure proper Markdown structure
+- Ensure proper markdown structure

@@ -157,14 +157,14 @@ export type LoaderOptions = {
   emphasisOptions?: EnhanceCodeEmphasisOptions;
   /**
    * Prefixes for comments that should be stripped from the source output.
-   * Comments starting with these prefixes will be removed from the returned source.
+   * Comments starting with these prefixes are removed from the returned source.
    * They can still be collected via `notableCommentsPrefix`.
    * @example ['@highlight', '@internal']
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in the result.
-   * Comments starting with these prefixes will be returned in the `comments` field,
+   * Comments starting with these prefixes are returned in the `comments` field,
    * which can be used by sourceEnhancers to modify the highlighted output.
    * @example ['@highlight', '@focus']
    */
@@ -197,7 +197,7 @@ export type LoaderOptions = {
    * TypeScript variants also produce a JavaScript counterpart at build time.
    *
    * Defaults to `false` because the transform is comparatively expensive;
-   * enable it when the rendered demos need both TS and JS sources.
+   * enable it when the rendered demos need both TypeScript and JavaScript sources.
    */
   transformTypescriptToJavascript?: boolean;
   /**
@@ -291,13 +291,13 @@ const functionName = 'Load Precomputed Code Highlighter';
 /**
  * A webpack loader that processes demo files and precomputes variant data.
  *
- * Finds `createDemo()` calls, loads and processes all variants with syntax highlighting
+ * Finds createDemo calls, loads and processes all variants with syntax highlighting
  * and TypeScript transformation, then injects the precomputed data back into the source.
  *
- * Supports the single-component syntax, `createDemo(import.meta.url, Component)`,
- * and the object syntax, `createDemo(import.meta.url, { Component1, Component2 })`.
+ * Supports single component syntax: createDemo(import.meta.url, Component)
+ * And object syntax: createDemo(import.meta.url, { Component1, Component2 })
  *
- * Skips processing when `skipPrecompute: true` is set.
+ * Automatically skips processing if skipPrecompute: true is set.
  */
 export async function loadPrecomputedCodeHighlighter(
   this: LoaderContext<LoaderOptions>,

@@ -25,9 +25,9 @@ export function ContentFrameProvider(props: { framed: boolean; children: React.R
 }
 
 /**
- * Returns whether a `ContentFrame` surrounds a `Content` or `ContentLoading` component.
- * When `framed` is `true`, the frame renders the preview, so render only the component's
- * chrome.
+ * Hook for `Content` and `ContentLoading` components to detect a surrounding
+ * `ContentFrame`. When `framed` is `true`, the frame renders the preview, so the
+ * component should render only its chrome.
  *
  * @example
  * ```tsx

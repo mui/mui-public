@@ -7,18 +7,16 @@
 ### createDemoData
 
 Creates demo data for displaying code examples with syntax highlighting.
-It returns a data object with the demo metadata and components, instead of a complete demo
-component.
-To create a complete demo component rather than only demo data, we recommend
-`abstractCreateDemo()`.
+Returns a data object containing demo metadata and components instead of a complete demo component.
+Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
 
 **Parameters:**
 
-| Parameter | Type                       | Default | Description                                       |
-| :-------- | :------------------------- | :------ | :------------------------------------------------ |
-| url       | `string`                   | -       | The source file location, from `import.meta.url`. |
-| component | `React.ComponentType<any>` | -       | The component to render in the demo.              |
-| meta?     | `CreateDemoDataMeta`       | -       | The additional metadata of the demo.              |
+| Parameter | Type                       | Default | Description                                                         |
+| :-------- | :------------------------- | :------ | :------------------------------------------------------------------ |
+| url       | `string`                   | -       | Depends on `import.meta.url` to determine the source file location. |
+| component | `React.ComponentType<any>` | -       | The component to be rendered in the demo.                           |
+| meta?     | `CreateDemoDataMeta`       | -       | Additional meta for the demo.                                       |
 
 **Return Value:**
 
@@ -30,18 +28,16 @@ type ReturnValue = DemoData<React.ComponentType<any>>;
 
 Creates demo data for displaying code examples with syntax highlighting.
 A variant is a different implementation style of the same component.
-It returns a data object with the demo metadata and components, instead of a complete demo
-component.
-To create a complete demo component rather than only demo data, we recommend
-`abstractCreateDemo()`.
+Returns a data object containing demo metadata and components instead of a complete demo component.
+Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
 
 **Parameters:**
 
-| Parameter | Type                                                                                   | Default | Description                                          |
-| :-------- | :------------------------------------------------------------------------------------- | :------ | :--------------------------------------------------- |
-| url       | `string`                                                                               | -       | The source file location, from `import.meta.url`.    |
-| variants  | `{ Default: React.ComponentType<any> } \| { [key: string]: React.ComponentType<any> }` | -       | The variants of the component to render in the demo. |
-| meta?     | `CreateDemoDataMeta`                                                                   | -       | The additional metadata of the demo.                 |
+| Parameter | Type                                                                                   | Default | Description                                                         |
+| :-------- | :------------------------------------------------------------------------------------- | :------ | :------------------------------------------------------------------ |
+| url       | `string`                                                                               | -       | Depends on `import.meta.url` to determine the source file location. |
+| variants  | `{ Default: React.ComponentType<any> } \| { [key: string]: React.ComponentType<any> }` | -       | The variants of the component to be rendered in the demo.           |
+| meta?     | `CreateDemoDataMeta`                                                                   | -       | Additional meta for the demo.                                       |
 
 **Return Value:**
 
@@ -55,15 +51,15 @@ Creates a demo data object for a global provider component.
 
 **Parameters:**
 
-| Parameter      | Type                 | Default | Description                                |
-| :------------- | :------------------- | :------ | :----------------------------------------- |
-| url            | `string`             | -       | The URL of the demo file.                  |
-| globalProvider | `DemoGlobalProvider` | -       | The global provider to render in the demo. |
-| meta?          | `CreateDemoDataMeta` | -       | The additional metadata of the demo data.  |
+| Parameter      | Type                 | Default | Description                                     |
+| :------------- | :------------------- | :------ | :---------------------------------------------- |
+| url            | `string`             | -       | The URL of the demo file.                       |
+| globalProvider | `DemoGlobalProvider` | -       | The global provider to be rendered in the demo. |
+| meta?          | `CreateDemoDataMeta` | -       | Additional metadata for the demo data.          |
 
 **Return Value:**
 
-The demo data object.
+Demo data object.
 
 ```tsx
 type ReturnValue = DemoGlobalData;
@@ -75,15 +71,15 @@ Creates a demo data object for a global provider component with different varian
 
 **Parameters:**
 
-| Parameter       | Type                                        | Default | Description                                                |
-| :-------------- | :------------------------------------------ | :------ | :--------------------------------------------------------- |
-| url             | `string`                                    | -       | The URL of the demo file.                                  |
-| globalProviders | `{ [variant: string]: DemoGlobalProvider }` | -       | The variants of the global provider to render in the demo. |
-| meta?           | `CreateDemoDataMeta`                        | -       | The additional metadata of the demo data.                  |
+| Parameter       | Type                                        | Default | Description                                                     |
+| :-------------- | :------------------------------------------ | :------ | :-------------------------------------------------------------- |
+| url             | `string`                                    | -       | The URL of the demo file.                                       |
+| globalProviders | `{ [variant: string]: DemoGlobalProvider }` | -       | The variants of the global provider to be rendered in the demo. |
+| meta?           | `CreateDemoDataMeta`                        | -       | Additional metadata for the demo data.                          |
 
 **Return Value:**
 
-The demo data object.
+Demo data object.
 
 ```tsx
 type ReturnValue = DemoGlobalData;
@@ -143,6 +139,6 @@ type DemoGlobalProvider =
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

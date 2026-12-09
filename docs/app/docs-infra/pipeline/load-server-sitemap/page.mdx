@@ -1,6 +1,6 @@
 # Load Server Sitemap
 
-The `loadServerSitemap()` utility parses sitemap index files to load page metadata at runtime. It reads the sitemap index file, finds [`createSitemap()`](../../factories/create-sitemap/page.mdx) factory calls, resolves page imports, and builds a complete `Sitemap` object with schema and data.
+The `loadServerSitemap` utility parses sitemap index files to load page metadata at runtime. It reads the sitemap index file, finds [`createSitemap`](../../factories/create-sitemap/page.mdx) factory calls, resolves page imports, and builds a complete `Sitemap` object with schema and data.
 
 > [!TIP]
 > Use this function for runtime loading outside of Next.js builds (for example, in tests, scripts, or non-Next.js applications).
@@ -21,7 +21,7 @@ The function:
 - Reads the sitemap index file
 - Finds the `createSitemap()` call and extracts page imports
 - Resolves each page import path to absolute file paths
-- Loads each page's Markdown file and extracts metadata
+- Loads each page's markdown file and extracts metadata
 - Returns a `Sitemap` object with schema and data
 
 ---
@@ -81,7 +81,7 @@ const sitemap = await loadServerSitemap('file:///path/to/app/sitemap/index.ts');
 
 ### Custom implementation
 
-Create a custom `loadServerSitemap()` function using the factory:
+Create a custom `loadServerSitemap` function using the factory:
 
 ```ts
 import { createLoadServerSitemap } from '@mui/internal-docs-infra/pipeline/loadServerSitemap';
@@ -129,10 +129,10 @@ const results = await search(searchIndex, { term: 'code' });
 
 ## Comparison: build-time vs runtime
 
-| Feature            | Build-time (webpack loader) | Runtime (`loadServerSitemap()`)  |
+| Feature            | Build-Time (webpack Loader) | Runtime (`loadServerSitemap`)    |
 | :----------------- | :-------------------------- | :------------------------------- |
 | **When processed** | During Next.js build        | At runtime when called           |
-| **Caching**        | webpack dependency cache    | Manual caching through `Map`     |
+| **Caching**        | webpack dependency cache    | Manual caching via Map           |
 | **Environment**    | Next.js only                | Any Node.js environment          |
 | **Use case**       | Production builds           | Tests, scripts, non-Next.js apps |
 | **Performance**    | Fastest (precomputed)       | Slower (reads files at runtime)  |
@@ -169,5 +169,5 @@ import { TypesLoadServerSitemap, TypesLoadServerSitemapAdditional } from './type
 
 ## Related
 
-- [`loadServerPageIndex()`](../load-server-page-index/page.mdx): loads individual page metadata
+- [`loadServerPageIndex`](../load-server-page-index/page.mdx): Loads individual page metadata
 - [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx): webpack loader for build-time processing

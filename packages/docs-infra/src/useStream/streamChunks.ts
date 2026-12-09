@@ -4,25 +4,23 @@ import type { StreamSource } from './types';
 export interface ChunkSnapshot<P> {
   /** All chunks loaded so far, in order. */
   chunks: P[];
-  /** Whether this snapshot completes the stream (the last-chunk signal). */
+  /** `true` on the snapshot that completes the stream (last-chunk signal). */
   lastChunk: boolean;
 }
 
 /**
- * Drives any {@link StreamSource} `mode`, and yields an accumulating snapshot after each
- * chunk lands.
- * It's isomorphic.
- * The client (`useStream()`) iterates it and sets each snapshot in state, for progressive
- * reveal.
- * The server awaits it to completion for non-incremental modes.
+ * Drive any {@link StreamSource} `mode` and yield an accumulating snapshot after
+ * each chunk lands. Isomorphic: the client (`useStream`) iterates it and
+ * `setState`s each snapshot for progressive reveal; the server awaits it to
+ * completion for non-incremental modes.
  *
- * - `'data'`: one `load`, and one terminal snapshot.
- * - `'urls'`: `loadUrls`, then `loadChunk` per URL, with one snapshot each.
- *   The final URL is the last chunk, unless `loadUrls` returned `lastChunk: false`.
- * - `'stream'`: runs the generator, which pushes into the array and yields.
- *   It surfaces a snapshot per yield, then a terminal snapshot on return.
+ * - `'data'`: one `load`, one terminal snapshot.
+ * - `'urls'`: `loadUrls`, then `loadChunk` per URL, one snapshot each; the
+ *   final URL is the last chunk unless `loadUrls` returned `lastChunk: false`.
+ * - `'stream'`: runs the generator (which pushes into the array and yields),
+ *   surfacing a snapshot per yield, then a terminal snapshot on return.
  *
- * It stops early, without a terminal snapshot, if `signal` aborts.
+ * Stops early (without a terminal snapshot) if `signal` aborts.
  */
 export async function* streamChunks<P, O>(
   source: StreamSource<P, O>,

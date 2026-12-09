@@ -4,17 +4,17 @@
 export interface EmphasisMeta {
   /** Optional description for this emphasis */
   description?: string;
-  /** The line's position: `'single'` for a single line, `'start'` or `'end'` for the bounds of a multiline range, and `undefined` for a line in the middle */
+  /** Position: 'single' for single-line, 'start'/'end' for multiline range bounds, undefined for middle */
   position?: 'single' | 'start' | 'end';
-  /** Whether this is a strong emphasis (the description ends with `!`) */
+  /** Whether this is a strong emphasis (description ended with !) */
   strong?: boolean;
   /** For text highlighting: the specific texts to highlight within the line */
   highlightTexts?: string[];
   /** Whether this line's region selects the collapsed preview */
   focus?: boolean;
-  /** Whether the line itself receives `data-hl`. `true` for highlight directives and `false` for focus-only directives. */
+  /** Whether the line itself should receive data-hl. True for highlight directives and false for focus-only directives. */
   lineHighlight: boolean;
-  /** How many containing highlight ranges wrap this line (used for `<mark>` `data-hl` propagation) */
+  /** How many containing highlight ranges wrap this line (used for mark data-hl propagation) */
   containingRangeDepth?: number;
   /** Optional per-directive padding override for this region */
   paddingFrameMaxSize?: number;
@@ -81,13 +81,13 @@ export interface HighlightRegion {
 }
 
 /**
- * Options for `createEnhanceCodeEmphasis()`.
+ * Options for the enhance code emphasis factory.
  */
 export interface EnhanceCodeEmphasisOptions {
   /**
    * Maximum number of padding lines above and below the focused region.
    * Padding frames provide surrounding context for the previewed code.
-   * To disable padding frames, set it to `0` or omit it.
+   * Set to 0 or omit to disable padding frames.
    */
   paddingFrameMaxSize?: number;
   /**
@@ -103,9 +103,9 @@ export interface EnhanceCodeEmphasisOptions {
   /**
    * How to handle a focused region that exceeds `focusFramesMaxSize`.
    *
-   * - `'truncate'`: keeps the first `focusFramesMaxSize` lines visible
-   *   as a window and hides the overflow.
-   * - `'hide'`: produces no visible-window frame at all; the block collapses to
+   * - `'truncate'` (default): keep the first `focusFramesMaxSize` lines visible
+   *   as a window and hide the overflow.
+   * - `'hide'` — produce no visible-window frame at all: the block collapses to
    *   nothing (`focusedLines === 0`) while staying `collapsible`, so the collapsed
    *   state is empty and expanding reveals the whole source.
    *
@@ -120,15 +120,15 @@ export interface EnhanceCodeEmphasisOptions {
    * When `true`, throws an error if a `@highlight-text` match has to be
    * fragmented across element boundaries (producing `data-hl-part` spans).
    * Wrapping multiple complete elements in a single `data-hl` span is still
-   * allowed; only boundary-straddling matches are rejected.
+   * allowed: only boundary-straddling matches are rejected.
    */
   strictHighlightText?: boolean;
   /**
-   * When `true`, emits a `data-frame-indent` attribute on highlighted and focus
-   * region frames, holding the shared leading indent level. Consumers can
-   * use it to shift collapsible regions horizontally when
-   * surrounding context lines are hidden. It's off by default because most demos
-   * don't need it, and it bloats the rendered HTML.
+   * When `true`, emits a `data-frame-indent` attribute on highlighted/focus
+   * region frames indicating the shared leading indent level. Consumers can
+   * use this to visually shift collapsible regions horizontally when
+   * surrounding context lines are hidden. Off by default since most demos
+   * don't need it and it bloats the rendered HTML.
    *
    * Indent and padding are alternatives for conveying surrounding context.
    * Combining this with the `paddingFrameMaxSize` option throws (configure one
@@ -460,7 +460,7 @@ function calculateAutoFocusFrames({
 /**
  * Calculates frame ranges for the code block based on emphasized lines.
  *
- * This is a pure function that operates on line numbers — no HAST traversal.
+ * This is a pure function that operates on line numbers: no HAST traversal.
  * It groups consecutive highlighted lines into regions, uses an explicit focus
  * region when present, otherwise applies the source-level automatic preview,
  * and returns an ordered array of frame ranges covering all lines 1 through

@@ -8,10 +8,10 @@
 
 **Parameters:**
 
-| Parameter    | Type                            | Default | Description                                                                                                            |
-| :----------- | :------------------------------ | :------ | :--------------------------------------------------------------------------------------------------------------------- |
-| key          | `string \| null`                | -       | The `localStorage` key.&#xA;When it's `null`, persistence is disabled, and the hook behaves like regular `useState()`. |
-| initializer? | `string \| Initializer \| null` | `null`  | The initial value, or a function that returns it.                                                                      |
+| Parameter    | Type                            | Default | Description                                                                                        |
+| :----------- | :------------------------------ | :------ | :------------------------------------------------------------------------------------------------- |
+| key          | `string \| null`                | -       | localStorage key. If null, persistence is disabled and&#xA;the hook behaves like regular useState. |
+| initializer? | `string \| Initializer \| null` | `null`  | Initial value or function returning initial value                                                  |
 
 **Return Value:**
 

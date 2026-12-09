@@ -6,20 +6,19 @@
 
 ### useErrors
 
-Returns the error state of an isomorphic error handling system.
-It implements the Props Context Layering pattern, to work across server and client
-boundaries.
+Provides access to error state in an isomorphic error handling system.
+Implements the Props Context Layering pattern to work seamlessly across
+server and client boundaries.
 
 **useErrors Parameters:**
 
-| Parameter | Type     | Default | Description                                         |
-| :-------- | :------- | :------ | :-------------------------------------------------- |
-| props     | `Errors` | -       | The props with fallback errors, typically from SSR. |
+| Parameter | Type     | Default | Description                                                    |
+| :-------- | :------- | :------ | :------------------------------------------------------------- |
+| props     | `Errors` | -       | Optional props containing fallback errors (typically from SSR) |
 
 **useErrors Return Value:**
 
-An object with the current errors array.
-Context errors take precedence over props.
+Object containing the current errors array (context errors take precedence over props)
 
 ```tsx
 type ReturnValue = Errors;

@@ -8,18 +8,18 @@
 
 A rehype plugin that enhances inline code elements in three ways:
 
-1. **Tag bracket wrapping**: Wraps HTML and JSX tag patterns (opening bracket,
+1. **Tag bracket wrapping**: Wraps HTML/JSX tag patterns (opening bracket,
    tag-name span, closing bracket) in a wrapper span. HTML tags (`pl-ent`)
-   get `<span class="di-ht">`, and JSX component tags (`pl-c1`) get
-   `<span class="di-jt">`. The original `pl-*` spans stay
-   inside, so no semantic information is lost.
+   get `<span class="di-ht">`, JSX component tags (`pl-c1`) get
+   `<span class="di-jt">`. The original `pl-*` spans are preserved
+   inside: no semantic information is destroyed.
 
 2. **Token reclassification**: Corrects misidentified token classes,
    for example, `function` marked as `pl-en` is changed to `pl-k` (keyword).
 
 3. **Built-in type enhancement** (TypeScript only): Reclassifies standalone
-   type keywords (`string`, `number`, `void`, etc.) from `pl-smi` or `pl-k`
-   to `pl-c1 di-bt`, matching the `extendSyntaxTokens()` output in type context.
+   type keywords (`string`, `number`, `void`, etc.) from `pl-smi`/`pl-k`
+   to `pl-c1 di-bt`, matching `extendSyntaxTokens` output in type context.
 
 Transforms patterns like:
 `<code>&lt;<span class="pl-ent">div</span>&gt;</code>`
@@ -27,8 +27,8 @@ Transforms patterns like:
 Into:
 `<code><span class="di-ht">&lt;<span class="pl-ent">div</span>&gt;</span></code>`
 
-**Important**: Run this plugin after syntax highlighting plugins,
-such as `transformHtmlCodeInline`, because it modifies the structure
+**Important**: This plugin should run after syntax highlighting plugins
+(like transformHtmlCodeInline) as it modifies the structure
 of highlighted elements.
 
 **Return Value:**

@@ -6,19 +6,19 @@
 
 ### createSitemap
 
-Creates sitemap data from page components, with optional precomputed data.
-It returns a sitemap data object with the schema and page data.
+Creates sitemap data from page components with optional precomputed data.
+Returns a sitemap data object containing schema and page data.
 
 In Next.js builds, the webpack loader precomputes the sitemap data.
-Outside Next.js, for example, in tests or scripts, use `loadServerSitemap()` for runtime loading.
+Outside Next.js (for example, tests or scripts), use `loadServerSitemap()` for runtime loading.
 
 **Parameters:**
 
-| Parameter | Type                                               | Default | Description                                                    |
-| :-------- | :------------------------------------------------- | :------ | :------------------------------------------------------------- |
-| sourceUrl | `string`                                           | -       | The source file location, from `import.meta.url`.              |
-| pages     | `Record<string, React.ComponentType<any> \| null>` | -       | The record of page components, indexed by path.                |
-| meta?     | `CreateSitemapMeta`                                | -       | The additional metadata and precomputed sitemap configuration. |
+| Parameter | Type                                               | Default | Description                                                         |
+| :-------- | :------------------------------------------------- | :------ | :------------------------------------------------------------------ |
+| sourceUrl | `string`                                           | -       | Depends on `import.meta.url` to determine the source file location. |
+| pages     | `Record<string, React.ComponentType<any> \| null>` | -       | Record of page components indexed by path.                          |
+| meta?     | `CreateSitemapMeta`                                | -       | Additional meta and precomputed sitemap configuration.              |
 
 **Return Value:**
 
@@ -36,12 +36,10 @@ type Audience = 'private' | 'introductory' | 'intermediate' | 'advanced' | 'busi
 
 ### NextMetadata
 
-The page metadata type, extending the Next.js `Metadata`.
+Page metadata type extending Next.js `Metadata`.
 
-It adds the `audience` field under `other`, using the WHATWG MetaExtensions `audience` meta
-name.
-All standard Next.js metadata fields, such as `title`, `description`, and `openGraph`,
-remain available.
+Adds the `audience` field under `other` using the WHATWG MetaExtensions `audience` meta name.
+All standard Next.js metadata fields (title, description, openGraph, etc.) remain available.
 
 ```typescript
 type NextMetadata = Metadata & { other?: { [key: string]: unknown; audience?: Audience } };
@@ -49,8 +47,8 @@ type NextMetadata = Metadata & { other?: { [key: string]: unknown; audience?: Au
 
 ### OramaSchemaType
 
-The Orama schema property types.
-See [Schema properties and types](https://docs.orama.com/docs/orama-js/usage/create#schema-properties-and-types).
+Orama schema property types
+See: <https://docs.orama.com/docs/orama-js/usage/create#schema-properties-and-types>
 
 ```typescript
 type OramaSchemaType =
@@ -59,23 +57,23 @@ type OramaSchemaType =
 
 ### PageIndexSection
 
-A route-group section heading in a grouped index. See `SitemapSectionData.sections`.
-It maps a Next.js route group to the human-editable heading its pages are listed under.
+A route-group section heading in a grouped index (see `SitemapSectionData.sections`).
+Maps a Next.js route group to the human-editable heading its pages are listed under.
 
 ```typescript
 type PageIndexSection = {
-  /** The route group this section collects, for example, `(components)`. */
+  /** The route group this section collects (for example `(components)`). */
   group: string;
-  /** The human-editable heading text shown for the section. */
+  /** The (human-editable) heading text shown for the section. */
   title: string;
-  /** The heading depth of the section title. By default, it's `2` (`##`). */
+  /** Heading depth for the section title. Defaults to 2 (`##`). */
   depth?: number;
 };
 ```
 
 ### Sitemap
 
-The sitemap: the search schema and the data of each section.
+Sitemap structure
 
 ```typescript
 type Sitemap = {
@@ -86,7 +84,7 @@ type Sitemap = {
 
 ### SitemapExport
 
-The data of an exported function or component in the sitemap.
+Export data structure from sitemap (for exported functions/components)
 
 ```typescript
 type SitemapExport = { props?: string[]; dataAttributes?: string[]; cssVariables?: string[] };
@@ -94,7 +92,7 @@ type SitemapExport = { props?: string[]; dataAttributes?: string[]; cssVariables
 
 ### SitemapPage
 
-The data of a page in the sitemap.
+Page data structure from sitemap
 
 ```typescript
 type SitemapPage = {
@@ -112,12 +110,10 @@ type SitemapPage = {
   audience?: Audience;
   index?: boolean;
   /**
-   * The title of the route-group section this page is listed under in a grouped index, for
-   * example, `Components`.
-   * It's resolved from the page's route group.
-   * It's `null` for a page in a flat index or with no route group, so the field is always
-   * present.
-   * Use it to group or facet search results.
+   * The title of the route-group section this page is listed under in a grouped index
+   * (for example `Components`), resolved from the page's route group. `null` for a page in a flat
+   * index or with no route group, so the field is always present. Useful for
+   * grouping/faceting search results.
    */
   section: string | null;
   image?: { url: string; alt?: string };
@@ -126,7 +122,7 @@ type SitemapPage = {
 
 ### SitemapPart
 
-The data of a component part in the sitemap.
+Part data structure from sitemap (for component parts)
 
 ```typescript
 type SitemapPart = {
@@ -140,7 +136,7 @@ type SitemapPart = {
 
 ### SitemapSection
 
-A section of a page in the sitemap.
+Section data structure from sitemap
 
 ```typescript
 type SitemapSection = { title: string; children?: Record<string, SitemapSection> };
@@ -148,7 +144,7 @@ type SitemapSection = { title: string; children?: Record<string, SitemapSection>
 
 ### SitemapSectionData
 
-The data of a section in the sitemap.
+Section data from sitemap
 
 ```typescript
 type SitemapSectionData = {
@@ -156,12 +152,12 @@ type SitemapSectionData = {
   prefix: string;
   pages: SitemapPage[];
   /**
-   * The ordered route-group sections when the index is grouped, that is, its `##` subtitles.
-   * Search uses them to recover the sections a page belongs to.
-   * It's an empty array for a flat index, so the field is always present.
+   * Ordered route-group sections when the index is grouped (its `##` subtitles), so
+   * search can recover the sections a page belongs to. An empty array for a flat index,
+   * so the field is always present.
    */
   sections: PageIndexSection[];
-  /** The heading of the detail-region wrapper in a grouped index. By default, it's `Details`. */
+  /** Heading of the detail-region wrapper in a grouped index (defaults to `Details`). */
   detailsSectionTitle?: string;
 };
 ```

@@ -120,8 +120,8 @@ function extractLastSegment(url: string): string {
 }
 
 /**
- * Extracts and formats a name and slug from a URL path.
- * @param url - The URL to extract from (a `file://` URL or a regular path)
+ * Extracts and formats a name and slug from a URL path
+ * @param url - The URL to extract from (can be file:// URL or regular path)
  * @returns Object containing the formatted name and slug
  *
  * @example

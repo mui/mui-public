@@ -6,19 +6,17 @@ import { CoordinatedGateContext } from '../CoordinatedLazy/CoordinatedGateContex
 import type { UseStreamControllerOptions, UseStreamControllerResult } from './types';
 
 /**
- * Scopes a group of chunks, so the page can tell when they have all loaded.
+ * Scope a group of chunks so the page can tell when they have all loaded.
  *
- * It returns a `Controller` provider to wrap the chunks in, and a reactive `loading` flag
- * that stays `true` until every registered chunk settles.
- * The provider supplies the controller's gate as the ambient gate, through
- * `CoordinatedGateContext`.
- * Chunks rendered inside then register their swap with it through `CoordinatedLazy`, without
- * a `gate` prop.
- * Completion resolves through the gate's **known-count** signal (`knownCount`), or its
- * **last-chunk** signal (`streaming` and `markLast`).
- * With neither, it opens as soon as the chunks present in the initial commit all settle.
- * Each chunk also registers with the page-global gate through `CoordinatedLazy`, so a
- * page-wide coordinated commit waits for them too.
+ * Returns a `Controller` provider to wrap the chunks in (it supplies the
+ * controller's gate as the ambient gate (via `CoordinatedGateContext`), so
+ * chunks rendered inside register their swap with it through `CoordinatedLazy`
+ * without a `gate` prop) and a reactive `loading` flag that stays `true` until
+ * every registered chunk settles. Completion resolves via the gate's
+ * **known-count** (`knownCount`) or **last-chunk** (`streaming` + `markLast`)
+ * signals; with neither, it opens as soon as the chunks present in the initial
+ * commit all settle. Each chunk also registers with the page-global gate (via
+ * `CoordinatedLazy`), so a page-wide coordinated commit waits for them too.
  */
 export function useStreamController(
   options: UseStreamControllerOptions = {},

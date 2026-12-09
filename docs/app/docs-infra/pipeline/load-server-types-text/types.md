@@ -6,19 +6,19 @@
 
 ### loadServerTypesText
 
-Loads and parses a `types.md` file into `TypesMeta[]`.
+Load and parse a types.md file into TypesMeta\[].
 
 **Parameters:**
 
-| Parameter | Type                              | Default | Description                                        |
-| :-------- | :-------------------------------- | :------ | :------------------------------------------------- |
-| fileUrl   | `string`                          | -       | The `file://` URL of the `types.md` file           |
-| ordering? | `OrderingConfig`                  | -       | The ordering config that sets how types are sorted |
-| cache?    | `LoadServerTypesTextCacheOptions` | -       | The parse-cache configuration                      |
+| Parameter | Type                              | Default | Description                                                |
+| :-------- | :-------------------------------- | :------ | :--------------------------------------------------------- |
+| fileUrl   | `string`                          | -       | file:// URL to the types.md file                           |
+| ordering? | `OrderingConfig`                  | -       | optional ordering config that affects how types are sorted |
+| cache?    | `LoadServerTypesTextCacheOptions` | -       | optional parse-cache configuration                         |
 
 **Return Value:**
 
-The parsed types and external types
+Parsed types and external types
 
 ```tsx
 type ReturnValue = Promise<TypesSourceData>;
@@ -28,24 +28,24 @@ type ReturnValue = Promise<TypesSourceData>;
 
 ### LoadServerTypesTextCacheOptions
 
-Options for the `types.md` parse cache.
+Options for the types.md parse cache.
 
-When both are set, the parse of `types.md` is cached at `{cacheDir}/types-text/{route}.json`,
-keyed by the SHA-256 of the file content (plus ordering), mirroring the page-index cache.
+When both are set, the parse of types.md is cached at `{cacheDir}/types-text/{route}.json`,
+keyed by the sha256 of the file content (plus ordering), mirroring the page-index cache.
 
 ```typescript
 type LoadServerTypesTextCacheOptions = {
-  /** Directory for the SHA-256-validated JSON cache of parsed `types.md` files. */
+  /** Directory for the sha256-validated JSON cache of parsed types.md files. */
   cacheDir?: string;
-  /** Root context directory used to derive the cache key and route. */
+  /** Root context directory used to derive the cache key/route. */
   rootContext?: string;
 };
 ```
 
 ### TypesSourceData
 
-The types data that both `syncTypes()` and `loadServerTypesText()` return,
-and that `loadServerTypes()` consumes.
+Common data returned by both syncTypes and loadServerTypesText.
+This is the shared contract consumed by loadServerTypes.
 
 ```typescript
 type TypesSourceData = {
@@ -60,7 +60,7 @@ type TypesSourceData = {
   typeNameMap: Record<string, string>;
   /** All dependencies that should be watched for changes */
   allDependencies: string[];
-  /** Whether the `types.md` file was updated (`false` if loaded from an existing file) */
+  /** Whether the types.md file was updated (false if loaded from existing file) */
   updated: boolean;
   /** Export data where each export has a main type and related additional types */
   exports: Record<string, { type: TypesMeta; additionalTypes: TypesMeta[] }>;
@@ -74,12 +74,12 @@ type TypesSourceData = {
   variantOnlyAdditionalTypes: Record<string, TypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (for example, `* as Types`) to filter `additionalTypes`
-   * down to the types from that specific module.
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
+   * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
   /**
-   * Maps variant names to their per-variant `typeNameMap` objects.
+   * Maps variant names to their per-variant typeNameMaps.
    * Used for Canonical Types annotations showing which variants contain each type.
    */
   variantTypeNameMaps: Record<string, Record<string, string>>;
@@ -88,6 +88,6 @@ type TypesSourceData = {
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

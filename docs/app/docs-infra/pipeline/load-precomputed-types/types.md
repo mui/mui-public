@@ -8,13 +8,13 @@
 
 A webpack loader that processes types and precomputes meta.
 
-Finds `createTypesMeta()` calls, loads and processes all component types,
+Finds createTypesMeta calls, loads and processes all component types,
 then injects the precomputed type meta back into the source.
 
-Supports the single-component syntax, `createTypesMeta(import.meta.url, Component)`,
-and the object syntax, `createTypesMeta(import.meta.url, { Component1, Component2 })`.
+Supports single component syntax: createTypesMeta(import.meta.url, Component)
+And object syntax: createTypesMeta(import.meta.url, { Component1, Component2 })
 
-Skips processing when `skipPrecompute: true` is set.
+Automatically skips processing if skipPrecompute: true is set.
 
 **Parameters:**
 
@@ -45,8 +45,8 @@ type LoaderOptions = {
   formatting?: FormatInlineTypeOptions;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, the loader calls `syncPageIndex()` to update the parent directory's `page.mdx`
-   * with the props, `dataAttributes`, and `cssVariables` extracted from the component types.
+   * When provided, calls syncPageIndex to update the parent directory's page.mdx
+   * with props, dataAttributes, and cssVariables extracted from the component types.
    */
   updateParentIndex?: {
     baseDir?: string;
@@ -61,7 +61,7 @@ type LoaderOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, all qualifying named union types (unions of literals) are
+   * When not provided, ALL qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior.
    *
    * When provided, only external types whose names match this pattern are collected.
@@ -83,8 +83,8 @@ type LoaderOptions = {
   /** Options for code blocks highlighted inside generated type metadata */
   codeBlockEmphasisOptions?: TransformHtmlCodeBlockOptions;
   /**
-   * Directory for the SHA-256-validated JSON cache of the types pipeline. When set, the
-   * parsed `types.md` (`types-text`) and the enhanced and highlighted result (`types-enhanced`)
+   * Directory for the sha256-validated JSON cache of the types pipeline. When set, the
+   * parsed types.md (`types-text`) and the enhanced/highlighted result (`types-enhanced`)
    * are cached under it, keyed by content hash.
    */
   cacheDir?: string;
@@ -93,6 +93,6 @@ type LoaderOptions = {
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

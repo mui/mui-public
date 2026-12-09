@@ -42,4 +42,4 @@ Closes the dialog.
 function toggle(): void;
 ```
 
-Toggles the dialog between open and closed.
+Toggles the dialog open/closed state.

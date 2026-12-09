@@ -7,7 +7,7 @@
 - Enhance Code Emphasis - ([Outline](#enhance-code-emphasis), [Contents](./enhance-code-emphasis/page.mdx))
 - Enhance Code Inline - ([Outline](#enhance-code-inline), [Contents](./enhance-code-inline/page.mdx))
 - Enhance Code Types - ([Outline](#enhance-code-types), [Contents](./enhance-code-types/page.mdx))
-- HAST utilities - ([Outline](#hast-utilities), [Contents](./hast-utils/page.mdx))
+- HAST Utilities - ([Outline](#hast-utilities), [Contents](./hast-utils/page.mdx))
 - Lint JavaScript Demo Focus [New] - ([Outline](#lint-javascript-demo-focus), [Contents](./lint-javascript-demo-focus/page.mdx))
 - Load Isomorphic Code Source - ([Outline](#load-isomorphic-code-source), [Contents](./load-isomorphic-code-source/page.mdx))
 - Load Isomorphic Code Variant - ([Outline](#load-isomorphic-code-variant), [Contents](./load-isomorphic-code-variant/page.mdx))
@@ -22,7 +22,7 @@
 - Load Server Types - ([Outline](#load-server-types), [Contents](./load-server-types/page.mdx))
 - Load Server Types Meta - ([Outline](#load-server-types-meta), [Contents](./load-server-types-meta/page.mdx))
 - Load Server Types Text - ([Outline](#load-server-types-text), [Contents](./load-server-types-text/page.mdx))
-- Loader utilities - ([Outline](#loader-utilities), [Contents](./loader-utils/page.mdx))
+- Loader Utilities - ([Outline](#loader-utilities), [Contents](./loader-utils/page.mdx))
 - Parse Create Factory Call [New] - ([Outline](#parse-create-factory-call), [Contents](./parse-create-factory-call/page.mdx))
 - Parse Source - ([Outline](#parse-source), [Contents](./parse-source/page.mdx))
 - Sync Page Index - ([Outline](#sync-page-index), [Contents](./sync-page-index/page.mdx))
@@ -41,7 +41,7 @@
 
 ## Enhance Code Emphasis
 
-The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines in code examples by marking them with a `data-hl` attribute. This lets you highlight important code patterns or call attention to specific sections in demos using comment annotations.
+The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines in code examples by marking them with a `data-hl` attribute. This lets you highlight important code patterns or call attention to specific sections in demos using simple comment annotations.
 
 <details>
 
@@ -114,7 +114,7 @@ The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines
 
 ## Enhance Code Inline
 
-A rehype plugin that improves the visual appearance of inline `<code>` elements by wrapping HTML and JSX tag patterns in styled spans and reclassifying misidentified tokens.
+A rehype plugin that improves the visual appearance of inline `<code>` elements by wrapping HTML/JSX tag patterns in styled spans and reclassifying misidentified tokens.
 
 <details>
 
@@ -158,7 +158,7 @@ A rehype plugin that improves the visual appearance of inline `<code>` elements 
 
 ## Enhance Code Types
 
-A rehype plugin that turns code identifiers into clickable links, so your readers can click type references in code snippets to navigate to their type documentation.
+A rehype plugin that transforms code identifiers into clickable links, allowing users to navigate to type documentation by clicking on type references in code snippets.
 
 <details>
 
@@ -287,9 +287,9 @@ A rehype plugin that turns code identifiers into clickable links, so your reader
 
 [Read more](./enhance-code-types/page.mdx)
 
-## HAST utilities
+## HAST Utilities
 
-The `hastUtils` module provides utilities for converting between HAST (Hypertext Abstract Syntax Tree) nodes, strings, and React JSX elements. These utilities are essential for processing syntax-highlighted code and converting Markdown/HTML structures to React components.
+The `hastUtils` module provides utilities for converting between HAST (Hypertext Abstract Syntax Tree) nodes, strings, and React JSX elements. These utilities are essential for processing syntax-highlighted code and converting markdown/HTML structures to React components.
 
 <details>
 
@@ -353,7 +353,7 @@ The `hastUtils` module provides utilities for converting between HAST (Hypertext
 
 ## Lint JavaScript Demo Focus
 
-An ESLint rule that inserts `@focus` comments around the preview section of demo files. These comments control which parts of the code are focused when rendered in documentation.
+An ESLint rule that automatically inserts `@focus` comments around the preview section of demo files. These comments control which parts of the code are focused when rendered in documentation.
 
 <details>
 
@@ -378,7 +378,7 @@ An ESLint rule that inserts `@focus` comments around the preview section of demo
 
 ## Load Isomorphic Code Source
 
-The `createLoadIsomorphicCodeSource()` factory builds a [`LoadSource`](../load-isomorphic-code-variant/page.mdx) function from two injected primitives: `fetchSource` and `resolveImports`. That makes it the platform-independent core for loading and analyzing JavaScript/TypeScript/CSS source files.
+The `createLoadIsomorphicCodeSource` factory builds a [`LoadSource`](../load-isomorphic-code-variant/page.mdx) function from two injected primitives, `fetchSource` and `resolveImports`, making it the platform-independent core for loading and analyzing JavaScript/TypeScript/CSS source files.
 
 <details>
 
@@ -420,7 +420,7 @@ The `createLoadIsomorphicCodeSource()` factory builds a [`LoadSource`](../load-i
 
 ## Load Isomorphic Code Variant
 
-The `loadIsomorphicCodeVariant` module provides utilities for loading, processing, and transforming code variants. It supports syntax highlighting, TypeScript-to-JavaScript transformation, extra files, and metadata management.
+The `loadIsomorphicCodeVariant` module provides utilities for loading, processing, and transforming code variants with support for syntax highlighting, TypeScript-to-JavaScript transformation, extra files, and metadata management.
 
 <details>
 
@@ -515,7 +515,7 @@ The `loadIsomorphicCodeVariant` module provides utilities for loading, processin
 
 ## Load Precomputed Code Highlighter
 
-The precompute loader is a webpack and Turbopack loader that enables build-time optimization of code examples by processing demo files and precomputing syntax highlighting, TypeScript transformations, and dependency resolution.
+The precompute loader is a webpack/Turbopack loader that enables build-time optimization of code examples by processing demo files and precomputing syntax highlighting, TypeScript transformations, and dependency resolution.
 
 <details>
 
@@ -570,7 +570,7 @@ The precompute loader is a webpack and Turbopack loader that enables build-time 
 
 ## Load Precomputed Code Highlighter Client
 
-The precomputed code client loader is a webpack and Turbopack loader that optimizes client-side demo components at build time. It processes demo client files and precomputes external dependencies for live editing environments.
+The precomputed code client loader is a webpack/Turbopack loader that enables build-time optimization of client-side demo components by processing demo client files and precomputing external dependencies for live editing environments.
 
 <details>
 
@@ -622,7 +622,7 @@ The precomputed code client loader is a webpack and Turbopack loader that optimi
 
 ## Load Precomputed Sitemap
 
-The precomputed sitemap loader is a webpack/Turbopack loader that processes Markdown files at build time to create optimized search indexes and navigation data. It extracts metadata from documentation pages and generates structured sitemap data with an Orama search schema.
+The precomputed sitemap loader is a webpack/Turbopack loader that processes markdown files at build time to create optimized search indexes and navigation data. It extracts metadata from documentation pages and generates structured sitemap data with Orama search schema.
 
 <details>
 
@@ -674,7 +674,7 @@ The precomputed sitemap loader is a webpack/Turbopack loader that processes Mark
 
 ## Load Precomputed Types
 
-The precomputed types loader is a webpack and Turbopack loader that automatically generates comprehensive type documentation for your TypeScript components at build time. Write your components in TypeScript, and the loader extracts props, methods, and type signatures, ready to display in your documentation.
+The precomputed types loader is a webpack/Turbopack loader that automatically generates comprehensive type documentation for your TypeScript components at build time. Write your components in TypeScript, and the loader extracts props, methods, and type signatures—ready to display in your documentation.
 
 <details>
 
@@ -713,7 +713,7 @@ The precomputed types loader is a webpack and Turbopack loader that automaticall
 
 ## Load Server Code Meta
 
-The `loadServerCodeMeta()` utility parses demo files to extract variant information and resolves file paths for code metadata. It reads demo index files, finds `createDemo()` factory calls, and builds a `Code` object that maps variant names to their file URLs.
+The `loadServerCodeMeta` utility parses demo files to extract variant information and resolves file paths for code metadata. It reads demo index files, finds `createDemo` factory calls, and builds a `Code` object mapping variant names to their file URLs.
 
 <details>
 
@@ -756,7 +756,7 @@ The `loadServerCodeMeta()` utility parses demo files to extract variant informat
 
 ## Load Server Code Source
 
-The `loadServerCodeSource()` utility reads source files from the local filesystem and analyzes their dependencies. It's a thin Node.js wrapper around [`createLoadIsomorphicCodeSource`](../load-isomorphic-code-source/page.mdx) that wires the platform-independent loader to `fs/promises` and to a filesystem-backed module resolver.
+The `loadServerCodeSource` utility reads source files from the local filesystem and analyzes their dependencies. It is a thin Node.js wrapper around [`createLoadIsomorphicCodeSource`](../load-isomorphic-code-source/page.mdx) that wires the platform-independent loader to `fs/promises` and to a filesystem-backed module resolver.
 
 <details>
 
@@ -783,7 +783,7 @@ The `loadServerCodeSource()` utility reads source files from the local filesyste
 
 ## Load Server Page Index
 
-The `loadServerPageIndex()` utility reads a Markdown file and extracts page metadata for use in sitemaps. It parses the Markdown content, extracts titles, descriptions, sections, and keywords, and derives additional metadata like the URL prefix from the file path.
+The `loadServerPageIndex` utility reads a markdown file and extracts page metadata for use in sitemaps. It parses the markdown content, extracts titles, descriptions, sections, and keywords, and derives additional metadata like URL prefix from the file path.
 
 <details>
 
@@ -835,7 +835,7 @@ The `loadServerPageIndex()` utility reads a Markdown file and extracts page meta
 
 ## Load Server Sitemap
 
-The `loadServerSitemap()` utility parses sitemap index files to load page metadata at runtime. It reads the sitemap index file, finds [`createSitemap()`](../../factories/create-sitemap/page.mdx) factory calls, resolves page imports, and builds a complete `Sitemap` object with schema and data.
+The `loadServerSitemap` utility parses sitemap index files to load page metadata at runtime. It reads the sitemap index file, finds [`createSitemap`](../../factories/create-sitemap/page.mdx) factory calls, resolves page imports, and builds a complete `Sitemap` object with schema and data.
 
 <details>
 
@@ -956,7 +956,7 @@ The core server-side function for loading and formatting TypeScript type metadat
 
 ## Load Server Types Text
 
-A function for parsing `types.md` files back into structured type metadata. This is the reverse operation of [`syncTypes()`](../sync-types/page.mdx): it reads Markdown and reconstructs organized type exports.
+A function for parsing `types.md` files back into structured type metadata. This is the reverse operation of [`syncTypes`](../sync-types/page.mdx): it reads markdown and reconstructs organized type exports.
 
 <details>
 
@@ -982,9 +982,9 @@ A function for parsing `types.md` files back into structured type metadata. This
 
 [Read more](./load-server-types-text/page.mdx)
 
-## Loader utilities
+## Loader Utilities
 
-The loader utilities provide functions for resolving, parsing, and processing import statements in JavaScript and TypeScript code. Use them to build systems that analyze and transform code imports, such as code highlighters, bundlers, and documentation generators.
+The loader utilities provide a comprehensive set of functions for resolving, parsing, and processing import statements in JavaScript/TypeScript code. These utilities are essential for building systems that need to analyze and transform code imports, such as code highlighters, bundlers, and documentation generators.
 
 <details>
 
@@ -1075,7 +1075,7 @@ The loader utilities provide functions for resolving, parsing, and processing im
 
 ## Parse Create Factory Call
 
-The `parseCreateFactoryCall()` utility is a generic source-code parser for `createX(import.meta.url, …)`-style factory calls. Given the source of a file, it locates the first `createSomething(import.meta.url, …)` call and resolves any imported variants against the file's URL. It returns a structured result describing the variants, options, named exports, and surrounding imports.
+The `parseCreateFactoryCall` utility is a generic source-code parser for `createX(import.meta.url, …)`-style factory calls. Given the source of a file, it locates the first `createSomething(import.meta.url, …)` call, resolves any imported variants against the file's URL, and returns a structured result describing the variants, options, named exports, and surrounding imports.
 
 <details>
 
@@ -1110,7 +1110,7 @@ The `parseCreateFactoryCall()` utility is a generic source-code parser for `crea
 
 ## Parse Source
 
-The `parseSource` utility parses source code into HAST (Hypertext Abstract Syntax Tree) nodes, with syntax highlighting from [Starry Night](https://github.com/wooorm/starry-night). It converts code into highlighted HTML structures for display in documentation and demos.
+The `parseSource` utility parses source code into HAST (Hypertext Abstract Syntax Tree) nodes with syntax highlighting using [Starry Night](https://github.com/wooorm/starry-night). It converts code into highlighted HTML structures for display in documentation and demos.
 
 <details>
 
@@ -1125,7 +1125,7 @@ The `parseSource` utility parses source code into HAST (Hypertext Abstract Synta
     - Unsupported file types
   - Advanced usage
     - Global instance pattern
-    - Integration with code highlighter
+    - Integration with Code Highlighter
   - How it works
     - Syntax token classes
   - Supported languages
@@ -1161,7 +1161,7 @@ The `parseSource` utility parses source code into HAST (Hypertext Abstract Synta
 
 ## Sync Page Index
 
-The `syncPageIndex` function maintains index pages by extracting metadata from documentation pages and updating parent directory indexes. It's designed for Next.js file-based routing, and keeps navigation indexes in sync as pages are added or modified.
+The `syncPageIndex` function automatically maintains index pages by extracting metadata from documentation pages and updating parent directory indexes. It's designed to work with Next.js file-based routing, keeping navigation indexes in sync as pages are added or modified.
 
 <details>
 
@@ -1176,21 +1176,21 @@ The `syncPageIndex` function maintains index pages by extracting metadata from d
     - Include/exclude patterns
     - CI validation mode
   - Generated index format
-  - Extra metadata
+  - Extra Metadata
     - Ordering
     - Tags
-      - Why tags live in the index
-      - Tags vs keywords
-    - Status labels
-    - Title overrides
-    - Parts and exports
-    - External links
-  - Helper functions
+      - Why Tags Live in the Index
+      - Tags vs Keywords
+    - Status Labels
+    - Title Overrides
+    - Parts and Exports
+    - External Links
+  - Helper Functions
     - markdownToMetadata
     - mergeMetadataMarkdown
-  - File locking
-  - Route group handling
-    - Route group sections
+  - File Locking
+  - Route Group Handling
+    - Route Group Sections
   - Types
   - Related
 - Exports:
@@ -1234,7 +1234,7 @@ The server-side function for synchronizing TypeScript type documentation to disk
 
 ## Transform HTML Code Block
 
-A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into precomputed data for the `CodeHighlighter` component. This plugin extracts source code from HTML, processes it through syntax highlighting and transformations, then stores the results for efficient client-side rendering.
+A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into precomputed data for the CodeHighlighter component. This plugin extracts source code from HTML, processes it through syntax highlighting and transformations, then stores the results for efficient client-side rendering.
 
 <details>
 
@@ -1330,7 +1330,7 @@ A rehype plugin that applies lightweight syntax highlighting to inline `<code>` 
 
 ## Transform Markdown Blockquote Callouts
 
-The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables GitHub-style callout blocks in Markdown. It transforms blockquotes with special markers (such as `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, so you can style and render callouts in your documentation.
+The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables GitHub-style callout blocks in markdown. It transforms blockquotes with special markers (like `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, making it easy to style and render callouts in your documentation.
 
 <details>
 
@@ -1354,7 +1354,7 @@ The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables
 
 ## Transform Markdown Code
 
-A remark plugin that transforms Markdown code blocks into HTML structures with enhanced metadata support. This plugin handles both individual code blocks with options and multi-variant code examples. It's the **first stage** in a processing pipeline, typically followed by [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) for final rendering.
+A remark plugin that transforms markdown code blocks into HTML structures with enhanced metadata support. This plugin handles both individual code blocks with options and multi-variant code examples. It's the **first stage** in a processing pipeline, typically followed by [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) for final rendering.
 
 <details>
 
@@ -1412,7 +1412,7 @@ A remark plugin that transforms Markdown code blocks into HTML structures with e
 
 ## Transform Markdown Meta Links
 
-A Remark plugin that automatically cleans up meta links ("[See Demo]", "[See Setup]", "[See Types]") and horizontal rules that follow Demo and Types components in Markdown documentation. This plugin identifies these components (without `.Title`) and removes associated navigation elements to create cleaner documentation.
+A remark plugin that automatically cleans up meta links ("[See Demo]", "[See Setup]", "[See Types]") and horizontal rules that follow Demo and Types components in markdown documentation. This plugin identifies these components (without `.Title`) and removes associated navigation elements to create cleaner documentation.
 
 <details>
 
@@ -1424,7 +1424,7 @@ A Remark plugin that automatically cleans up meta links ("[See Demo]", "[See Set
   - Installation & usage
     - With docs-infra
   - Syntax examples
-    - Basic demo component cleanup
+    - Basic Demo component cleanup
     - Demo component with properties
     - Horizontal rule only cleanup
     - Types component cleanup
@@ -1486,29 +1486,29 @@ A remark plugin that extracts metadata from MDX files and optionally updates par
     - Index wrapper component
     - Index features
     - Tags
-    - Automatic alphabetical sorting
-    - Web-native navigation
-    - Automatic index structure
-  - Integration with other plugins
+    - Automatic Alphabetical Sorting
+    - Web-Native Navigation
+    - Automatic Index Structure
+  - Integration with Other Plugins
     - With transformMarkdownCode
-    - Full documentation pipeline
-  - Advanced examples
-    - Nested sections
-    - Formatted section titles
-    - Complete metadata export
-  - Reference: metadata structure
-    - Dual storage for descriptions
-  - Reference: plugin behavior
-    - Title extraction priority
-    - Description extraction priority
-    - Keywords extraction priority
-    - Meta tag support
-    - Heading processing
-    - Formatting preservation
-  - Error handling
-  - Performance considerations
-    - Dual storage benefits
-    - Index update efficiency
+    - Full Documentation Pipeline
+  - Advanced Examples
+    - Nested Sections
+    - Formatted Section Titles
+    - Complete Metadata Export
+  - Reference: Metadata Structure
+    - Dual Storage for Descriptions
+  - Reference: Plugin Behavior
+    - Title Extraction Priority
+    - Description Extraction Priority
+    - Keywords Extraction Priority
+    - Meta Tag Support
+    - Heading Processing
+    - Formatting Preservation
+  - Error Handling
+  - Performance Considerations
+    - Dual Storage Benefits
+    - Index Update Efficiency
   - Related
 
 </details>
@@ -1517,7 +1517,7 @@ A remark plugin that extracts metadata from MDX files and optionally updates par
 
 ## Transform Markdown Relative Paths
 
-The `transformMarkdownRelativePaths` plugin is a Remark plugin that automatically transforms relative Markdown links to work in both development environments (VS Code, GitHub) and production builds. It strips page file extensions and converts relative paths to absolute URLs.
+The `transformMarkdownRelativePaths` plugin is a Remark plugin that automatically transforms relative markdown links to work seamlessly in both development environments (VS Code, GitHub) and production builds. It strips page file extensions and converts relative paths to absolute URLs.
 
 <details>
 
@@ -1552,7 +1552,7 @@ The `transformMarkdownRelativePaths` plugin is a Remark plugin that automaticall
 
 ## Transform TypeScript To JavaScript
 
-The `transformTypescriptToJavascript()` utility transforms TypeScript/TSX code into JavaScript/JSX using [Sucrase](https://sucrase.io/). It preserves formatting and automatically generates JavaScript variants for documentation and demos.
+The `transformTypescriptToJavascript` utility transforms TypeScript/TSX code into JavaScript/JSX using [Sucrase](https://sucrase.io/), preserving formatting and automatically generating JavaScript variants for documentation and demos.
 
 <details>
 
@@ -1580,7 +1580,7 @@ The `transformTypescriptToJavascript()` utility transforms TypeScript/TSX code i
 
 ## With Docs Infra
 
-The `withDocsInfra()` function is a Next.js configuration plugin that sets up the webpack loaders, Turbopack rules, and page extensions that MUI docs infrastructure requires. It automatically configures code highlighting loaders for demo files and provides sensible defaults for documentation sites.
+The `withDocsInfra` function is a Next.js configuration plugin that sets up webpack loaders, Turbopack rules, and page extensions required for MUI docs infrastructure. It automatically configures code highlighting loaders for demo files and provides sensible defaults for documentation sites.
 
 <details>
 

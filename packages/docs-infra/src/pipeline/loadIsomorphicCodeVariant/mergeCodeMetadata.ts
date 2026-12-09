@@ -37,7 +37,7 @@ interface MergeMetadataOptions {
  * @returns A variant with all metadata files properly positioned
  */
 /**
- * Extracts metadata files from a variant, scoping them according to `metadataPrefix`.
+ * Extract metadata files from a variant, scoping them according to metadataPrefix
  *
  * @param variant - The variant containing mixed source and metadata files
  * @returns An object with the cleaned variant and extracted metadata

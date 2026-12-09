@@ -5,7 +5,7 @@ See https://github.com/mui/mui-private for code that needs to be private.
 
 ## Documentation
 
-You can read the [Infra documentation](./docs/README.md).
+You can [read the Infra documentation here](./docs/README.md).
 
 ## Applications
 
@@ -82,9 +82,9 @@ To enable the skills for everyone who works in a repo, use `--scope project`, wh
 
 ### Renovate PR workflow
 
-Use [mui-renovate-triage](./skills/mui-renovate-triage/SKILL.md) to fetch a deterministic snapshot of open Renovate PRs and review them one at a time. For each PR, it shows a summary and link, asks whether to merge or continue when CI passes, and runs mui-renovate-fix when CI fails. Follow-up requests continue through the original snapshot without a persistent queue. To skip fixes, request a read-only review.
+Use [mui-renovate-triage](./skills/mui-renovate-triage/SKILL.md) to fetch a deterministic snapshot of open Renovate PRs and review them one at a time. For each PR, it shows a summary and link, asks whether to merge or continue when CI passes, and runs mui-renovate-fix when CI fails. Follow-up requests continue through the original snapshot without a persistent queue. Request read-only review to skip fixes.
 
-To implement a dependency-related fix or migration identified during triage, use [mui-renovate-fix](./skills/mui-renovate-fix/SKILL.md). Such a fix is, for example, an API adaptation, a peer dependency mismatch, or a reproducible failure caused by an update. It picks the best adaptation first, then opens a source-only draft PR when that fix works with both dependency versions. Otherwise, it updates a single-dependency Renovate PR or extracts the culprit bump and adaptation from a grouped PR into a new draft PR. You can also invoke it directly with a Renovate PR URL; it diagnoses the issue first.
+Use [mui-renovate-fix](./skills/mui-renovate-fix/SKILL.md) when you want to implement a dependency-related fix or migration identified during triage, such as an API adaptation, peer dependency mismatch, or reproducible failure caused by an update. It picks the best adaptation first, then opens a source-only draft PR when that fix works with both dependency versions. Otherwise, it updates a single-dependency Renovate PR or extracts the culprit bump and adaptation from a grouped PR into a new draft PR. You can also invoke it directly with a Renovate PR URL; it diagnoses the issue first.
 
 For example, ask the agent to "Use mui-renovate-triage to review the open Renovate PRs", then respond with "merge" or "continue" as it presents each passing PR. Visual approval alone, external-service failures, and unrelated flaky tests do not call for a dependency fix.
 
@@ -92,7 +92,7 @@ For example, ask the agent to "Use mui-renovate-triage to review the open Renova
 
 ### Dependabot alerts
 
-The reusable [Dependabot fix workflow](./.github/workflows/dependabot-fix-workflow.md) (GitHub Agentic Workflows) clears the open Dependabot security alerts that dependency-update tooling leaves open, typically vulnerable transitive dependencies. Per package, an agent picks the least invasive fix the dependency policy allows. It batches the fixes within current major versions into one PR and gives each major-version fix its own. It reports the alerts that need a decision in an issue. Dismiss the alerts you deliberately leave unfixed, so it stops proposing them.
+The reusable [Dependabot fix workflow](./.github/workflows/dependabot-fix-workflow.md) (GitHub Agentic Workflows) clears the open Dependabot security alerts that dependency-update tooling leaves open, typically vulnerable transitive dependencies. Per package, an agent picks the least invasive fix the dependency policy allows. It batches the fixes within current major versions into one PR and gives each major-version fix its own, and reports in an issue the alerts that need a decision. Alerts that are deliberately left unfixed should be dismissed, so it stops proposing them.
 
 Repositories call its compiled `dependabot-fix-workflow.lock.yml` on their own schedule, like [mui-public does daily](./.github/workflows/dependabot-fix.yml), and it runs against the calling repository. Each repository running it needs:
 
@@ -105,7 +105,7 @@ After editing the workflow, recompile it with `gh aw compile dependabot-fix-work
 
 ### Ahrefs Site Audit
 
-The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.md) fixes what the Ahrefs Site Audit crawl of a repository's site reports. A step before the agent reads the crawl's issues with the Ahrefs API, keeps the pages the repository builds, and re-checks link targets. The agent then fixes the source, typically a shared template. It opens a pull request per Ahrefs issue category (links, redirects, and external pages together), and later runs add their fixes to those while they're open.
+The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.md) fixes what the Ahrefs Site Audit crawl of a repository's site reports. A step before the agent reads the crawl's issues with the Ahrefs API, keeps the pages the repository builds, and re-checks link targets; the agent then fixes the source, typically a shared template. It opens a pull request per Ahrefs issue category (links, redirects and external pages together), and later runs add their fixes to those while they're open.
 
 Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site Audit `project_id` and the site paths they build (`include_paths`, `exclude_paths`). It needs the same setup as the Dependabot fix workflow, plus an `AHREFS_API_KEY` secret in the `code-infra-auditor` environment, which the caller passes along. Each run costs about 550 Ahrefs API units. After editing it, recompile it with `gh aw compile ahrefs-audit-workflow`.
 
@@ -113,16 +113,16 @@ Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site 
 
 Steps:
 
-1. Check out the latest master
+1. Checkout latest master
 1. Run `pnpm release:prepare`
 1. Run `pnpm release:version`
-1. Open a PR with the changes
+1. Open PR with the changes
 
 ## Publishing
 
 Steps:
 
-1. Merge the versioning PR
-1. Check out the release commit on master
+1. Merge versioning PR
+1. Checkout release commit on master
 1. Run `pnpm release:prepare`
 1. Run `pnpm release:publish`

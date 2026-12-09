@@ -28,7 +28,7 @@ function joinPath(basePath: string, ...segments: string[]): string {
 }
 
 /**
- * Default file extensions of the JavaScript and TypeScript modules that can be resolved.
+ * Default file extensions for JavaScript/TypeScript modules that can be resolved
  */
 export const JAVASCRIPT_MODULE_EXTENSIONS = [
   '.ts',
@@ -40,12 +40,12 @@ export const JAVASCRIPT_MODULE_EXTENSIONS = [
 ] as const;
 
 /**
- * Extension priority for type-only imports, with `.d.ts` first.
+ * Extension priority for type-only imports: prioritize .d.ts first
  */
 export const TYPE_IMPORT_EXTENSIONS = ['.d.ts', '.ts', '.tsx', '.js', '.jsx', '.mdx'] as const;
 
 /**
- * Extension priority for value imports: the standard priority, with `.d.ts` last.
+ * Extension priority for value imports: standard priority with .d.ts last
  */
 export const VALUE_IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'] as const;
 
@@ -89,9 +89,9 @@ function isStaticAsset(path: string): boolean {
 }
 
 /**
- * Checks if a file path or import path represents a JavaScript or TypeScript module.
+ * Checks if a file path or import path represents a JavaScript/TypeScript module
  * @param path - The file path or import path to check
- * @returns `true` if it's a JavaScript or TypeScript module, `false` otherwise
+ * @returns true if it's a JavaScript or TypeScript module, false otherwise
  */
 export function isJavaScriptModule(path: string): boolean {
   // If the path has an extension, check if it's one of the JS/TS extensions
@@ -113,7 +113,7 @@ export type DirectoryReader = (path: string) => Promise<DirectoryEntry[]>;
 export interface ResolveModulePathOptions {
   /**
    * Array of file extensions to try when resolving modules.
-   * @default ['.ts', '.tsx', '.js', '.jsx']
+   * Default: ['.ts', '.tsx', '.js', '.jsx']
    */
   extensions?: string[];
 }
@@ -220,18 +220,18 @@ function cacheDirectoryReader(readDirectory: DirectoryReader): DirectoryReader {
 
 /**
  * Resolves a module path by reading directory contents to find matching files.
- * It's more efficient than checking each file individually with `stat` calls.
+ * This is more efficient than checking each file individually with stat calls.
  *
  * Given a path like `file:///Code/mui-public/packages/docs-infra/docs/app/components/code-highlighter/demos/code/BasicCode`,
- * it tries to find the actual file by checking for:
+ * this function tries to find the actual file by checking for:
  * - `BasicCode.ts`, `BasicCode.tsx`, `BasicCode.js`, `BasicCode.jsx`
  * - `BasicCode/index.ts`, `BasicCode/index.tsx`, `BasicCode/index.js`, `BasicCode/index.jsx`
  *
- * @param moduleUrl - The module URL to resolve (a `file://` URL or portable path, without file extension)
+ * @param moduleUrl - The module URL to resolve (file:// URL or portable path, without file extension)
  * @param readDirectory - Function to read directory contents
  * @param options - Configuration options
- * @param includeTypeDefs - If `true`, returns both `import` and `typeImport` paths with different extension priorities
- * @returns The resolved `file://` URL or URLs
+ * @param includeTypeDefs - If true, returns both import and typeImport paths with different extension priorities
+ * @returns Promise<string | TypeAwareResolveResult> - The resolved file:// URL(s)
  */
 export async function resolveModulePath(
   moduleUrl: string,
@@ -360,7 +360,7 @@ async function resolveSinglePath(
  * @param modulePaths - Array of module paths to resolve (without file extensions)
  * @param readDirectory - Function to read directory contents
  * @param options - Configuration options
- * @returns A map from input path to resolved file path
+ * @returns Promise<Map<string, string>> - Map from input path to resolved file path
  */
 export async function resolveModulePaths(
   modulePaths: string[],
@@ -456,14 +456,14 @@ export async function resolveModulePaths(
 }
 
 /**
- * Resolves an import result by separating JavaScript modules from static assets,
- * resolving only the JavaScript modules, and returning a combined map.
- * It uses the type-aware `resolveModulePath()` function internally.
+ * Resolves import result by separating JavaScript modules from static assets,
+ * only resolving JavaScript modules and returning a combined map.
+ * This function uses the new type-aware resolveModulePath function internally.
  *
- * @param importResult - The result from `parseImports()` containing all imports
+ * @param importResult - The result from parseImports containing all imports
  * @param readDirectory - Function to read directory contents
  * @param options - Configuration options for module resolution
- * @returns A map from import path to resolved file path
+ * @returns Promise<Map<string, string>> - Map from import path to resolved file path
  */
 export async function resolveImportResult(
   importResult: Record<
@@ -552,13 +552,13 @@ export async function resolveImportResult(
 
 /**
  * Resolves variant paths from a variants object mapping variant names to their file paths.
- * It extracts the paths, resolves them with `resolveModulePaths()`, and returns
+ * This function extracts the paths, resolves them using resolveModulePaths, and returns
  * a map from variant name to resolved file URL.
  *
  * @param variants - Object mapping variant names to their file paths
  * @param readDirectory - Function to read directory contents
  * @param options - Configuration options for module resolution
- * @returns A map from variant name to resolved file URL
+ * @returns Promise<Map<string, string>> - Map from variant name to resolved file URL
  */
 export async function resolveVariantPaths(
   variants: Record<string, string>,

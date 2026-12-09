@@ -2,33 +2,33 @@ import * as React from 'react';
 import type { ComponentPartState } from '../Part/ComponentPart';
 
 export interface ComponentRootState {
-  /** Whether the component is disabled. */
+  /** Whether the component is disabled */
   disabled: boolean;
-  /** Whether the component is active. */
+  /** Whether the component is active */
   active: boolean;
 }
 
 export interface ComponentRootChangeEventDetails {
-  /** The previous state. */
+  /** The previous state */
   previousState: ComponentRootState;
-  /** The new state. */
+  /** The new state */
   newState: ComponentRootState;
 }
 
 export interface ComponentRootProps {
-  /** The title to display. */
+  /** The title to display */
   title: string;
-  /** Whether the component is disabled. */
+  /** Whether the component is disabled */
   disabled?: boolean;
-  /** The child elements. */
+  /** Child elements */
   children?: React.ReactNode;
   /**
-   * Runs when the state changes.
-   * It receives the event details, with the previous and new states.
+   * Callback fired when the state changes.
+   * Receives the event details containing previous and new states.
    */
   onStateChange?: (details: ComponentRootChangeEventDetails) => void;
   /**
-   * The optional state from the Part component.
+   * Optional state from the Part component.
    * This demonstrates cross-component type references.
    */
   partState?: ComponentPartState;

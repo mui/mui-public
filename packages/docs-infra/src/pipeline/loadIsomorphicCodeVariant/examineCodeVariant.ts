@@ -26,7 +26,7 @@ interface PathContextWithoutUrl extends PathContextBase {
 export type PathContext = PathContextWithUrl | PathContextWithoutUrl;
 
 /**
- * Creates a path context, with extended information, for processing files.
+ * Create path context for processing files with extended information
  */
 export function examineCodeVariant(variant: VariantCode): PathContext {
   const hasMetadata = variant.extraFiles

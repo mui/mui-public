@@ -1,6 +1,6 @@
 # Create Sitemap
 
-The `createSitemap()` factory function defines sitemap data for documentation sites. It works with the webpack loader for build-time precomputation in Next.js builds.
+The `createSitemap` factory function defines sitemap data for documentation sites. It works with the webpack loader for build-time precomputation in Next.js builds.
 
 ## Overview
 
@@ -24,7 +24,7 @@ During Next.js builds, the [`loadPrecomputedSitemap`](../../pipeline/load-precom
 
 ## Runtime loading
 
-To load sitemap data outside of Next.js builds (for example, in tests, scripts, or non-Next.js applications), use [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx):
+For loading sitemap data outside of Next.js builds (for example, in tests, scripts, or non-Next.js applications), use [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx):
 
 ```typescript
 import { loadServerSitemap } from '@mui/internal-docs-infra/pipeline/loadServerSitemap';
@@ -40,7 +40,7 @@ const sitemap = await loadServerSitemap('file:///path/to/app/sitemap/index.ts');
 
 ## File structure
 
-Place the sitemap index file at `app/sitemap/index.ts`:
+The sitemap index file should be placed at `app/sitemap/index.ts`:
 
 ```ascii
 app/
@@ -53,7 +53,7 @@ app/
 │       └── page.mdx          ← Section index
 ```
 
-Each imported page component is a Markdown file that serves as a section index (for example, `components/page.mdx` lists all components).
+Each imported page component should be a markdown file that serves as a section index (for example, `components/page.mdx` lists all components).
 
 ---
 
@@ -83,7 +83,7 @@ export const sitemap = createSitemap(
 
 ### webpack loader setup
 
-Configure the webpack loader for the sitemap index file. See [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) or [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx) for configuration details.
+The webpack loader must be configured for the sitemap index file. See [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) or [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx) for configuration details.
 
 ---
 
@@ -124,7 +124,7 @@ const results = await search(searchIndex, { term: 'button' });
 
 ## Populating the sitemap
 
-The sitemap's page data (titles, descriptions, sections, and keywords) comes from metadata that each MDX page exports. Use the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) remark plugin to automatically extract this metadata:
+The sitemap's page data (titles, descriptions, sections, keywords) comes from metadata exported by each MDX page. Use the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) remark plugin to automatically extract this metadata:
 
 ```typescript
 // Each MDX page exports metadata like:
@@ -137,16 +137,16 @@ export const metadata = {
 
 The plugin extracts:
 
-- **Title** from the first H1 heading (or an overridden title if you edited the list item in the index; see [`syncPageIndex` title overrides](../../pipeline/sync-page-index/page.mdx#title-overrides))
+- **Title** from the first H1 heading (or a user-overridden title if the list item was edited in the index. See [`syncPageIndex` title overrides](../../pipeline/sync-page-index/page.mdx#title-overrides))
 - **Description** from the first paragraph
-- **Sections** from the heading hierarchy (H2–H6)
+- **Sections** from the heading hierarchy (H2-H6)
 - **Keywords** from the metadata export
 
 See [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) for configuration options and automatic index generation.
 
 ### Customizing index entries
 
-You manage additional sitemap metadata through the index files that [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx) maintains. For example, in your index `page.mdx`:
+Additional sitemap metadata is managed through the index files maintained by [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx). For example, in your index `page.mdx`:
 
 ```mdx
 - Button [New] - ([Outline](#button), [Contents](./button/page.mdx))
@@ -157,15 +157,15 @@ This shows:
 
 - **Tags**: `[New]` is a lifecycle label that appears in the sitemap as `page.tags`. See [`syncPageIndex` tags](../../pipeline/sync-page-index/page.mdx#tags).
 - **Title overrides**: "Input" overrides the page's actual H1 ("Text Field") for display in sitemaps and search. See [`syncPageIndex` title overrides](../../pipeline/sync-page-index/page.mdx#title-overrides).
-- **Reordering**: Button is listed before Input despite alphabetical order. `syncPageIndex` preserves manual ordering during updates.
+- **Reordering**: Button is listed before Input despite alphabetical order — `syncPageIndex` preserves manual ordering during updates.
 
 ---
 
 ## Related
 
-- [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx): maintain index pages with tags, title overrides, and ordering
-- [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx): extract metadata from MDX pages
+- [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx): Maintain index pages with tags, title overrides, and ordering
+- [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx): Extract metadata from MDX pages
 - [`loadPrecomputedSitemap`](../../pipeline/load-precomputed-sitemap/page.mdx): webpack loader for build-time processing
-- [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx): runtime sitemap loading
-- [`loadServerPageIndex`](../../pipeline/load-server-page-index/page.mdx): loads individual page metadata
+- [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx): Runtime sitemap loading
+- [`loadServerPageIndex`](../../pipeline/load-server-page-index/page.mdx): Loads individual page metadata
 - [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx): Next.js plugin that configures the loader

@@ -2,7 +2,7 @@
 
 This is the documentation for the MUI Internal Code Infra package.
 
-To install the package, run:
+You can install this package using:
 
 ```bash variant=pnpm
 pnpm install @mui/internal-code-infra
@@ -22,7 +22,7 @@ TODO
 
 ## Changelog data
 
-`fetchChangelogData()` collects what happened in a release as plain data: the release, its changes, and its packages. Turn it into a changelog with code in your own repository:
+`fetchChangelogData` collects what happened in a release as plain data: the release, its changes, and its packages. Turn it into a changelog with code in your own repository:
 
 ```js
 import { fetchChangelogData } from '@mui/internal-code-infra/changelog';
@@ -35,9 +35,9 @@ console.log(`## ${version}\n\nChanges since ${previous.ref}:\n\n${lines.join('\n
 
 Run inside a checkout, every option has a default: the release is `HEAD`, and it starts at the closest version tag behind it. Commits without a pull request are left out unless `includeDirectCommits` is set.
 
-Dependency bumps of Renovate are left out. A pull request is left out when one of the apps in `excludeBots` opened it and it has the `dependencies` label but not `needs cherry-pick`. By default, `excludeBots` is `['app/renovate', 'app/code-infra-renovate']`. A commit without a pull request is left out when one of them authored it. Its cherry-pick, opened by another bot, is kept and credited to the original author. Bots are named as in GitHub search, such as `app/renovate`, or by login, such as `renovate[bot]`. `[]` keeps them all. To leave out changes of all bots, filter on `change.author?.isBot`. Copilot isn't one: a pull request it opened has the person who asked for it as the author. To leave those out too, filter on `change.pullRequest?.openedBy?.login === 'Copilot'`. A cherry-pick that a bot opened has the original author: filter on `change.pullRequest?.openedBy?.isBot` to leave it out too.
+Dependency bumps of Renovate are left out: a pull request is left out when one of the apps in `excludeBots`, by default `['app/renovate', 'app/code-infra-renovate']`, opened it and it has the `dependencies` label but not `needs cherry-pick`. A commit without a pull request is left out when one of them authored it. Its cherry-pick, opened by another bot, is kept and credited to the original author. Bots are named as in GitHub search, such as `app/renovate`, or by login, such as `renovate[bot]`. `[]` keeps them all. To leave out changes of all bots, filter on `change.author?.isBot`. Copilot isn't one: a pull request it opened has the person who asked for it as the author. To leave those out too, filter on `change.pullRequest?.openedBy?.login === 'Copilot'`. A cherry-pick that a bot opened has the original author: filter on `change.pullRequest?.openedBy?.isBot` to leave it out too.
 
-To show progress while a release is collected, pass `onProgress`. It's called with `{ phase, count, total }`. The first phase, `'Listing commits'`, reports after each page of commits. The second, `'Fetching pull requests'`, reports after each commit's pull request is resolved. `count` reaches `total` at the end of each phase. The collector prints nothing itself, and an error thrown by the callback stops it:
+To show progress while a release is collected, pass `onProgress`. It's called with `{ phase, count, total }`, first with the phase `'Listing commits'` after each page of commits, then with `'Fetching pull requests'` after each commit's pull request is resolved. `count` reaches `total` at the end of each phase. The collector prints nothing itself, and an error thrown by the callback stops it:
 
 ```js
 await fetchChangelogData({

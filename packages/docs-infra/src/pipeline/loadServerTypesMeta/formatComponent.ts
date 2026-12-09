@@ -26,7 +26,7 @@ import type { OrderingConfig } from '../loadServerTypesText/order';
 export type ComponentTypeMeta = {
   name: string;
   description?: HastRoot;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   props: Record<string, FormattedProperty>;
   dataAttributes: Record<string, FormattedEnumMember>;

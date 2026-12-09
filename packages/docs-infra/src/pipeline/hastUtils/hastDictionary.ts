@@ -21,7 +21,7 @@ export const CHECKSUM_BYTES = 4;
  * Contains byte sequences that frequently appear in JSON-serialized HAST trees
  * (syntax-highlighted TypeScript type documentation). The dictionary is
  * embedded in both the server build and the client bundle, so it must stay
- * small (currently ~3 KB uncompressed).
+ * small: currently ~3 KB uncompressed.
  */
 export const HAST_DICTIONARY = strToU8(
   [
@@ -339,10 +339,10 @@ export const HAST_DICTIONARY = strToU8(
 );
 
 /**
- * Computes the FNV-1a 32-bit hash of a `Uint8Array`.
+ * FNV-1a 32-bit hash of a Uint8Array.
  *
  * Used to detect dictionary mismatches between compression and decompression.
- * It isn't cryptographic: it catches programming errors (wrong
+ * This is NOT cryptographic: it catches programming errors (wrong
  * `textContent` passed), not adversarial tampering.
  *
  * Returns 4 bytes in big-endian order.
@@ -366,15 +366,15 @@ export function computeDictionaryChecksum(dict: Uint8Array): Uint8Array {
 }
 
 /**
- * Builds a DEFLATE dictionary by combining optional text content with the
+ * Build a DEFLATE dictionary by combining optional text content with the
  * static `HAST_DICTIONARY`.
  *
  * Layout: `[textContent bytes (truncated)][HAST_DICTIONARY]`
  *
- * - `HAST_DICTIONARY` is always at the **end**, so it falls within DEFLATE's
+ * - `HAST_DICTIONARY` is always at the **end** so it falls within DEFLATE's
  *   32 KiB window regardless of text length.
  * - `textContent` is truncated from the **end** (keeps the start, which
- *   corresponds to the first-rendered and most important content).
+ *   corresponds to the first-rendered / most important content).
  *
  * When `textContent` is omitted or empty, returns `HAST_DICTIONARY` as-is.
  */

@@ -1,18 +1,18 @@
 # Transform Markdown Blockquote Callouts
 
-The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables GitHub-style callout blocks in Markdown. It transforms blockquotes with special markers (such as `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, so you can style and render callouts in your documentation.
+The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables GitHub-style callout blocks in markdown. It transforms blockquotes with special markers (like `> [!NOTE]`) into HTML blockquotes with a `data-callout-type` attribute, making it easy to style and render callouts in your documentation.
 
 ## Features
 
 - **GitHub-style callouts**: Supports `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` markers
-- **HTML data attributes**: Adds `data-callout-type` to blockquotes for styling
-- **Removes callout marker**: Cleans up the Markdown, so the marker doesn't appear in the rendered output
+- **HTML data attributes**: Adds `data-callout-type` to blockquotes for easy styling
+- **Removes callout marker**: Cleans up the markdown so the marker does not appear in the rendered output
 - **Works with multi-paragraph and nested content**
 - **Compatible with Next.js, MDX, and unified pipelines**
 
 ## Supported callout types
 
-| Marker         | Attribute value |
+| Marker         | Attribute Value |
 | :------------- | :-------------- |
 | `[!NOTE]`      | `note`          |
 | `[!TIP]`       | `tip`           |
@@ -22,7 +22,7 @@ The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables
 
 ### Default colors
 
-| Callout type | Color  |
+| Callout Type | Color  |
 | :----------- | :----- |
 | `note`       | Blue   |
 | `tip`        | Green  |
@@ -31,8 +31,7 @@ The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables
 | `caution`    | Red    |
 
 > [!NOTE]
-> These are the default colors GitHub uses.
-> Colors may vary in your implementation, but try to keep a similar visual hierarchy.
+> These are the default colors used by GitHub. Colors may vary in your implementation, but try to maintain a similar visual hierarchy.
 
 ## Example
 
@@ -60,16 +59,13 @@ The `transformMarkdownBlockquoteCallouts` plugin is a remark plugin that enables
 > This is a tip callout. Use tips for helpful suggestions or shortcuts.
 
 > [!IMPORTANT]
-> This is an important callout.
-> Use it for critical information.
+> This is an important callout. Use for critical information.
 
 > [!WARNING]
-> This is a warning callout.
-> Use it for potential problems or risks.
+> This is a warning callout. Use for potential problems or risks.
 
 > [!CAUTION]
-> This is a caution callout.
-> Use it for things your readers should be careful about.
+> This is a caution callout. Use for things users should be careful about.
 
 You can also have multiple paragraphs:
 
@@ -80,7 +76,7 @@ You can also have multiple paragraphs:
 
 ## Usage
 
-Add the plugin to your unified or remark pipeline:
+Add the plugin to your unified/remark pipeline:
 
 ```ts
 import { unified } from 'unified';
@@ -106,10 +102,10 @@ console.log(html.toString());
 
 ## Integration
 
-The docs-infra Markdown pipeline includes this plugin by default. You can also use it in any unified or remark-based project.
+This plugin is included by default in the docs-infra markdown pipeline. You can also use it in any unified/remark-based project.
 
-- **Next.js and MDX**: Add it to your `remarkPlugins` array
-- **Custom pipelines**: Use it as shown above
+- **Next.js/MDX**: Add to your remarkPlugins array
+- **Custom pipelines**: Use as shown above
 
 ## Best practices
 
@@ -120,5 +116,5 @@ The docs-infra Markdown pipeline includes this plugin by default. You can also u
 
 ## Related
 
-- [GitHub alerts syntax](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts): GitHub's official callout syntax
+- [GitHub Callouts Syntax](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts): GitHub's official callout syntax
 - [remark](https://github.com/remarkjs/remark): Markdown processor

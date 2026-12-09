@@ -2,9 +2,10 @@ import type * as React from 'react';
 import type { StreamSource } from '../CoordinatedLazy/types';
 
 /**
- * The value a `ChunkProvider` provides, which lazily resolves the client `StreamSource` for descendant chunks.
- * It's called only when a chunk needs to load, that is, when it wasn't preloaded.
- * The loader module stays out of the initial bundle and isn't imported when everything is precomputed.
+ * Provided by a `ChunkProvider`: lazily resolve the client `StreamSource` for
+ * descendant chunks. Called only when a chunk actually needs to load (that is, it
+ * was not preloaded), so the loader module stays out of the initial bundle and
+ * is never imported when everything is precomputed.
  */
 export interface ChunkContextValue<P = unknown, O = unknown> {
   resolveSource: () => Promise<StreamSource<P, O>>;
@@ -14,9 +15,9 @@ export interface ChunkContextValue<P = unknown, O = unknown> {
 export interface ChunkProviderProps<P = unknown, O = unknown> {
   children: React.ReactNode;
   /**
-   * The dynamic import of the client source module, whose `default` export is the {@link StreamSource}.
-   * It's imported once, lazily, on the first chunk that needs to load.
-   * Descendants share the resolved promise.
+   * Dynamic import of the client source module: its `default` export is the
+   * {@link StreamSource}. Imported once, lazily, on the first chunk that needs
+   * to load; the resolved promise is shared across descendants.
    */
   source: () => Promise<{ default: StreamSource<P, O> }>;
 }

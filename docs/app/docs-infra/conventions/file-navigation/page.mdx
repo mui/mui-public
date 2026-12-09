@@ -1,6 +1,6 @@
 # File navigation
 
-A consistent file structure helps you find what you need.
+A consistent file structure makes it easy to find what you need.
 The patterns below apply across the repository.
 
 ## Quick reference
@@ -18,12 +18,14 @@ The patterns below apply across the repository.
 | Demos              | `docs/app/**/demos/*/index.ts`                   | `/component-name/demo` |
 | Tests              | `packages/*/src/*/*.test.ts`                     | `/functionName.te`     |
 
-All search shortcuts are designed for quick open: <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>P</kbd> on macOS).
-Prefix your query with a `/` to match only exact directory names and avoid collisions with similarly named files.
+All search shortcuts are designed for <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>P</kbd> on macOS) (quick open).
+Prefix your query with a leading `/` to match only exact directory names
+and avoid collisions with similarly named files.
 For example, searching `/Dialog` avoids results for `AlertDialog` or `useDialog`.
 
-The trailing character in each shortcut targets the start of the file name.
-`/functionName.` matches `functionName.ts` (the source), and `/component-name/p` matches `page.mdx` inside that directory.
+The trailing character in each shortcut targets the start of the filename:
+`/functionName.` matches `functionName.ts` (the source), while
+`/component-name/p` matches `page.mdx` inside that directory.
 This keeps results precise with minimal typing.
 
 ## Source files
@@ -32,7 +34,8 @@ This keeps results precise with minimal typing.
 
 > `packages/*/src/*/index.ts`
 
-Each entry point has an index file that defines exactly what it exports publicly. In most cases, it has a single re-export: `export * from './functionName';`
+Each entrypoint has an index file that defines exactly what is publicly exported.
+In most cases there should be a single re-export: `export * from './functionName';`
 
 ### Function source
 
@@ -52,7 +55,7 @@ Components use PascalCase to differentiate them from plain functions.
 
 Hooks use camelCase with a `use` prefix.
 
-For all source files, the main file exports only the public API.
+For all source files, only public API should be exported from the main file.
 Internal helpers belong in separate files within the same directory.
 
 ## Documentation files
@@ -64,51 +67,59 @@ Documentation paths use kebab-case to produce readable URLs.
 > `docs/app/**/page.mdx`
 
 Every documentation topic has a `page.mdx` entry.
-See [Page metadata](#page-metadata) for how titles and descriptions are extracted from these files.
+See [Page Metadata](#page-metadata) for how titles and descriptions
+are extracted from these files.
 
 ### Page index
 
 > `docs/app/*/page.mdx`
 
-A page index lists all pages within a group (for example, `components` or `hooks`).
+A page index lists all pages within a group (for example, `components`, `hooks`).
 
 ### Type reference
 
 > `docs/app/**/types.md`
 
-The `types.md` file provides a human-optimized view of the component's API, so you don't need IDE tooling or the source.
+The `types.md` file provides a human-optimized view of the component's API
+instead of relying on IDE tooling or reading source directly.
 It appears before `types.ts` in search results because `.md` sorts before `.ts` alphabetically.
 
 ### Type config
 
 > `docs/app/**/types.ts`
 
-The `types.ts` file configures which source components the generated `types.md` includes. It imports directly from source, which makes it the bridge between documentation and implementation.
+The `types.ts` file configures which source components are included in the
+generated `types.md`. It imports directly from source, making it the bridge
+between documentation and implementation.
 
 ### Demos
 
 > `docs/app/**/demos/*/index.ts`
 
-Demos live in a `demos` directory, with a subdirectory per demo.
-Each demo has an `index.ts` that wraps the component with `createDemo()`.
-For demos with multiple variants (for example, CSS Modules and Tailwind CSS), use `createDemoWithVariants()` instead.
+Demos are organized in a `demos` directory with a subdirectory per demo.
+Each demo has an `index.ts` that wraps the component with `createDemo`.
+For demos with multiple variants (for example, CSS Modules and Tailwind CSS),
+use `createDemoWithVariants` instead.
 
 ## Tests
 
 > `packages/*/src/*/*.test.ts`
 
-Test files live next to the source they cover. For example, `packages/*/src/functionName/functionName.test.ts` tests `functionName.ts`.
+Test files live next to the source they cover. For example,
+`packages/*/src/functionName/functionName.test.ts` tests `functionName.ts`.
 
 To find tests for a given module, search `/functionName.te`.
 
 ## Page metadata
 
-Page titles and descriptions come from the content:
+Page titles and descriptions are derived automatically from the content:
 
-- **Title**: the first `# h1` heading.
-- **Description**: the first paragraph right after the h1.
+- **Title**: extracted from the first `# h1` heading.
+- **Description**: extracted from the first paragraph immediately after the h1.
 
-At build time, `transformMarkdownMetadata` reads these and generates a `metadata` export. To override or extend it, add an explicit export at the end of the file:
+At build time, `transformMarkdownMetadata` reads these and generates a
+`metadata` export. You can override or extend this by adding an explicit
+export at the end of the file:
 
 ```mdx
 export const metadata = {
@@ -117,12 +128,13 @@ export const metadata = {
 };
 ```
 
-Fields you supply take precedence. Anything you omit still comes from the page content.
+Manually supplied fields take precedence; anything omitted is still
+auto-filled from the page content.
 
 ## Following imports
 
-All documentation files lead inward through imports and links, like navigating a website.
-Use search to find a starting point, then <kbd>Ctrl</kbd>+click (<kbd>Cmd</kbd>+click on macOS) an import or link to go deeper.
+All documentation files lead inward through imports and links, just like navigating a website.
+Use search to find a starting point, then <kbd>Ctrl</kbd>+click (<kbd>Cmd</kbd>+click on macOS) on an import or link to go deeper.
 
 For example, searching `/dialog/p` opens the Dialog page, which leads to:
 
@@ -133,7 +145,7 @@ For example, searching `/dialog/p` opens the Dialog page, which leads to:
 
 ### Navigating without prior knowledge
 
-To start from scratch, follow the import chain from the root:
+When starting from scratch, follow the import chain from the root:
 
 ```ascii
 /README.md
@@ -153,5 +165,5 @@ To start from scratch, follow the import chain from the root:
 
 ## Related conventions
 
-- [Markdown First](../markdown-first/page.mdx): why every page should work as static Markdown.
+- [Markdown First](../markdown-first/page.mdx): why every page should work as static markdown.
 - [Fragment Delimiters](../fragment-delimiters/page.mdx): URL fragment hierarchy using `:`.

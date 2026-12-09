@@ -6,7 +6,7 @@
 
 ### createLoadServerCodeSource
 
-Creates a `loadSource()` function that reads a file and extracts its dependencies.
+Creates a loadSource function that reads a file and extracts its dependencies.
 
 **Parameters:**
 
@@ -22,10 +22,10 @@ type ReturnValue = LoadSource;
 
 ### loadServerCodeSource
 
-Reads a file and extracts its dependencies.
-It loads source files for demos, resolving their imports and dependencies.
+Default loadServerCodeSource function that reads a file and extracts its dependencies.
+This function is used to load source files for demos, resolving their imports and dependencies.
 It reads the source file, resolves its imports, and returns the processed source along with any
-additional files and dependencies it found.
+additional files and dependencies that were found.
 
 **Parameters:**
 
@@ -55,6 +55,6 @@ type LoadSource = (url: string) => Promise;
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

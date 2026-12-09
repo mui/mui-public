@@ -1,19 +1,19 @@
 # Lint JavaScript Demo Focus
 
-An ESLint rule that inserts `@focus` comments around the preview section of demo files. These comments control which parts of the code are focused when rendered in documentation.
+An ESLint rule that automatically inserts `@focus` comments around the preview section of demo files. These comments control which parts of the code are focused when rendered in documentation.
 
 ## Overview
 
-Demo files in `docs/app/**/demos/**` need `@focus` comments, so the docs infrastructure knows which code to emphasize. Writing these by hand is tedious and error-prone. This ESLint rule detects the preview section of each demo and auto-fixes the comments in.
+Demo files in `docs/app/**/demos/**` need `@focus` comments so the docs infrastructure knows which code to emphasize. Writing these by hand is tedious and error-prone. This ESLint rule detects the preview section of each demo and auto-fixes the comments in.
 
 ### Key features
 
-- **Auto-fixable**: Run `eslint --fix` to insert all comments
+- **Auto-fixable**: Run `eslint --fix` to insert all comments automatically
 - **Smart comment style**: Uses JSX comments (`{/* */}`) inside wrapper elements and JavaScript comments (`//`) elsewhere
-- **Single vs multi-line**: Uses `@focus` for single-line previews, and `@focus-start` and `@focus-end` for multi-line ones
-- **Named export detection**: Supports both `export default` and named exports (file name match or single-export fallback)
+- **Single vs multi-line**: Uses `@focus` for single-line previews and `@focus-start` / `@focus-end` for multi-line
+- **Named export detection**: Supports both `export default` and named exports (filename match or single-export fallback)
 - **Function body highlighting**: Wraps the entire body when hooks or setup statements are present
-- **Skip when present**: Files that already contain a valid `@focus` directive are left untouched. Highlight directives stay independent, so a file containing only `@highlight` markers still receives an auto-generated focus region.
+- **Skip when present**: Files that already contain a valid `@focus` directive are left untouched. Highlight directives remain independent, so a file containing only `@highlight` markers still receives an auto-generated focus region.
 
 ## Installation & usage
 
@@ -38,7 +38,7 @@ export default [
 
 ### With `wrapReturn`
 
-To wrap bare `return <X />` statements in parentheses, so the focus comment can be placed inside, enable the `wrapReturn` option:
+Enable the `wrapReturn` option to wrap bare `return <X />` statements in parentheses so the focus comment can be placed inside:
 
 ```js
 rules: {
@@ -126,7 +126,7 @@ export default function Demo() {
 }
 ```
 
-With `wrapReturn: true`, bare returns without parentheses are wrapped, so the comment appears inside:
+With `wrapReturn: true`, bare returns without parentheses are wrapped so the comment appears inside:
 
 ```tsx displayComments
 // Before
@@ -145,7 +145,7 @@ export default function Demo() {
 
 ### 3. Function body highlighting
 
-When the component has setup code (such as hooks or variables) before the return, the entire function body is wrapped:
+When the component has setup code (hooks, variables, etc.) before the return, the entire function body is wrapped:
 
 ```tsx displayComments
 // Before
@@ -167,10 +167,10 @@ export default function Demo() {
 
 Not all demos use `export default`. The rule handles named exports with two strategies:
 
-1. **File name match** (preferred): If a named export matches the file name (for example, `export function CodeEditor` in `CodeEditor.tsx`), that export is used.
-2. **Single export fallback**: If there is exactly one named component export and no file name match, that export is used.
+1. **Filename match** (preferred): If a named export matches the filename (for example, `export function CodeEditor` in `CodeEditor.tsx`), that export is used.
+2. **Single export fallback**: If there is exactly one named component export and no filename match, that export is used.
 
-All common export forms are recognized: `export function`, `export const` with arrow or function expressions, and call-wrapped patterns such as `React.forwardRef()` or `React.memo()`.
+All common export forms are recognized: `export function`, `export const` with arrow or function expressions, and call-wrapped patterns like `React.forwardRef` or `React.memo`.
 
 ```tsx displayComments
 // CodeEditor.tsx — filename match

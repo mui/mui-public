@@ -5,10 +5,11 @@ import { PreloadContext } from './PreloadContext';
 import type { PreloadFn } from './PreloadContext';
 
 /**
- * Scopes a cross-instance preload cache, typically at a layout.
- * Descendants call `usePreload()` to start dynamic imports of shared helpers keyed by a stable string.
- * The first call per key runs the factory, and every other instance reuses its promise.
- * A helper that a chunk's data implies, such as a transform function, is then fetched once across the page, in parallel with the content.
+ * Scopes a cross-instance preload cache (typically at a layout). Descendants
+ * call `usePreload` to start dynamic imports of shared helpers keyed by a
+ * stable string; the first call per key runs the factory and every other
+ * instance reuses its promise, so a helper a chunk's data implies (a transform
+ * fn, say) is fetched once, in parallel with the content, across the page.
  */
 export function PreloadProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   // One cache per provider instance, stable across renders.

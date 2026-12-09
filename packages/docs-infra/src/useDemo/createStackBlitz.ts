@@ -6,7 +6,7 @@
 import type { FlattenedFiles } from '../pipeline/loadIsomorphicCodeVariant/flattenCodeVariant';
 
 /**
- * Creates the StackBlitz configuration to use with `openWithForm()`.
+ * Create StackBlitz configuration for use with openWithForm
  */
 export function createStackBlitz({
   title,

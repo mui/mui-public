@@ -14,7 +14,7 @@ export interface CodeHighlighterFallbackContext {
   setFallbackHasts?: (variantName: string, hasts: Fallbacks) => void;
   /**
    * Callback invoked by `useCodeFallback` in an effect to signal that
-   * the hook was used. Allows the parent to detect when a ContentLoading
+   * the hook was used. Lets the parent detect when a ContentLoading
    * component forgets to call the hook.
    */
   onHookCalled?: () => void;

@@ -7,49 +7,47 @@
 ### CodeProvider
 
 Provides client-side functions for fetching source code and highlighting it.
-Use it to render code blocks or demos based on client-side state or dynamic content
-loading.
+Designed for cases where you need to render code blocks or demos based on
+client-side state or dynamic content loading.
 
-The heavy functions are bundled eagerly, so they resolve instantly with no fetch.
-It fits best when a layout always renders code.
-To keep them out of the initial bundle, loaded on demand and deduplicated across the page,
-use `CodeProviderLazy` instead.
+The heavy functions are bundled eagerly here, so they resolve instantly with
+no fetch - best when a layout will definitely render code. To keep them out of
+the initial bundle (loaded on demand, deduped across the page), use
+`CodeProviderLazy` instead.
 
 **CodeProvider Props:**
 
-| Prop            | Type               | Default | Description                                                         |
-| :-------------- | :----------------- | :------ | :------------------------------------------------------------------ |
-| loadCodeMeta    | `LoadCodeMeta`     | -       | Loads code metadata from a URL.                                     |
-| loadSource      | `LoadSource`       | -       | Loads raw source code and its dependencies.                         |
-| loadVariantMeta | `LoadVariantMeta`  | -       | Loads the metadata of a specific variant.                           |
-| sourceEnhancers | `SourceEnhancer[]` | -       | -                                                                   |
-| children\*      | `React.ReactNode`  | -       | The child components that have access to the code handling context. |
+| Prop            | Type               | Default | Description                                                    |
+| :-------------- | :----------------- | :------ | :------------------------------------------------------------- |
+| loadCodeMeta    | `LoadCodeMeta`     | -       | Function to load code metadata from a URL                      |
+| loadSource      | `LoadSource`       | -       | Function to load raw source code and dependencies              |
+| loadVariantMeta | `LoadVariantMeta`  | -       | Function to load specific variant metadata                     |
+| sourceEnhancers | `SourceEnhancer[]` | -       | -                                                              |
+| children\*      | `React.ReactNode`  | -       | Child components that have access to the code handling context |
 
 ### CodeProviderLazy
 
-Provides the same context as `CodeProvider`, but loads the heavy functions on demand with a
-dynamic `import()` instead of bundling them.
-The heavy functions are the variant and fallback loaders, and the transform-delta computer
-that pulls in `jsondiffpatch`.
-Use it as the general default, to keep them out of the initial bundle.
+Lazy counterpart to `CodeProvider`: the same context, but the heavy functions
+(the variant/fallback loaders and the transform-delta computer that pulls
+`jsondiffpatch`) are loaded via dynamic `import()` on demand instead of bundled.
+Use this as the general default to keep them out of the initial bundle.
 
-It renders its own `PreloadProvider`, so the heavy-chunk fetches are deduplicated across
-every code block in its subtree, with no extra wiring.
-The first-render speculative preload of `CodeHighlighter` shares the same promise that the
-eventual consumer resolves.
-The browser module cache deduplicates cross-page network fetches of an identical chunk
-regardless.
+It renders its own `PreloadProvider`, so the heavy-chunk fetches dedupe across
+every code block in its subtree, and `CodeHighlighter`'s first-render
+speculative preload shares the same promise the eventual consumer resolves,
+with no extra wiring. (Cross-page network fetches of an identical chunk are
+deduped by the browser module cache regardless.)
 
 **CodeProviderLazy Props:**
 
-| Prop            | Type                | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| :-------------- | :------------------ | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| loadCodeMeta    | `LoadCodeMeta`      | -       | Loads code metadata from a URL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| loadSource      | `LoadSource`        | -       | Loads raw source code and its dependencies.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| loadVariantMeta | `LoadVariantMeta`   | -       | Loads the metadata of a specific variant.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| preloadGrammars | `'all' \| string[]` | -       | The grammars to warm at the provider level, instead of waiting for each block to load its&#xA;own on demand: a list of language names (`'tsx'`, `'css'`) or scope names (`'source.tsx'`): preloads&#xA;exactly those, one chunk each.`'all'`: fetches the single \~146 KB grammar barrel up front. Use it in a layout that renders code in a fixed set of languages, or in one with many&#xA;languages, where a single fetch beats many per-language chunks.&#xA;By default, grammars stay fully lazy and per-language. |
-| sourceEnhancers | `SourceEnhancer[]`  | -       | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| children\*      | `React.ReactNode`   | -       | The child components that have access to the code handling context.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Prop            | Type                | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| :-------------- | :------------------ | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| loadCodeMeta    | `LoadCodeMeta`      | -       | Function to load code metadata from a URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| loadSource      | `LoadSource`        | -       | Function to load raw source code and dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| loadVariantMeta | `LoadVariantMeta`   | -       | Function to load specific variant metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| preloadGrammars | `'all' \| string[]` | -       | Warm grammars at the provider level instead of waiting for each block to&#xA;load its own on demand. Pass a list of language names (`'tsx'`, `'css'`) or&#xA;scope names (`'source.tsx'`) to preload exactly those (one chunk each), or&#xA;`'all'` to fetch the single \~146 KB grammar barrel up front. Useful for&#xA;a layout that knows it will render code in a fixed set of languages, or one&#xA;with many languages where a single fetch beats many per-language chunks.&#xA;Omit it (the default) to keep grammars fully lazy and per-language. |
+| sourceEnhancers | `SourceEnhancer[]`  | -       | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| children\*      | `React.ReactNode`   | -       | Child components that will have access to the code handling context                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## External Types
 

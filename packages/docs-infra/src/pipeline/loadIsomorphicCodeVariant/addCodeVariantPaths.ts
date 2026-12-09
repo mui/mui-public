@@ -14,7 +14,7 @@ export interface FileWithPath {
 }
 
 /**
- * Adds flat paths to all files in a variant.
+ * Add flat paths to all files in a variant
  */
 export function addPathsToVariant(variant: VariantCode): VariantCode {
   const url = variant.url || '';

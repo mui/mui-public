@@ -28,13 +28,13 @@ export type LoaderOptions = {};
 /**
  * A webpack loader that processes demo client files and precomputes externals.
  *
- * Finds `createDemoClient()` calls and injects all required externals as imports
- * at the top of the file, then passes them to the function as `precompute.externals`.
+ * Finds createDemoClient calls and injects all required externals as imports
+ * at the top of the file, then passes them to the function as precompute.externals.
  *
- * It expects the pattern `create*Client(import.meta.url, { options: true })`
- * and turns it into `create*Client(import.meta.url, { options: true, precompute: { externals } })`.
+ * The pattern expected is: create*Client(import.meta.url, { options: true })
+ * The result is: create*Client(import.meta.url, { options: true, precompute: { externals } })
  *
- * Skips processing when `skipPrecompute: true` is set.
+ * Automatically skips processing if skipPrecompute: true is set.
  */
 export async function loadPrecomputedCodeHighlighterClient(
   this: LoaderContext<LoaderOptions>,

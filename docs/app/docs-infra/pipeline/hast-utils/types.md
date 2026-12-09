@@ -6,15 +6,15 @@
 
 ### buildDictionary
 
-Builds a DEFLATE dictionary by combining optional text content with the
+Build a DEFLATE dictionary by combining optional text content with the
 static `HAST_DICTIONARY`.
 
 Layout: `[textContent bytes (truncated)][HAST_DICTIONARY]`
 
-- `HAST_DICTIONARY` is always at the **end**, so it falls within DEFLATE's
+- `HAST_DICTIONARY` is always at the **end** so it falls within DEFLATE's
   32 KiB window regardless of text length.
 - `textContent` is truncated from the **end** (keeps the start, which
-  corresponds to the first-rendered and most important content).
+  corresponds to the first-rendered / most important content).
 
 When `textContent` is omitted or empty, returns `HAST_DICTIONARY` as-is.
 
@@ -32,16 +32,16 @@ type ReturnValue = Uint8Array;
 
 ### compressHast
 
-Compresses a JSON string using DEFLATE with the shared HAST dictionary.
+Compress a JSON string using DEFLATE with the shared HAST dictionary.
 Returns a base64-encoded string suitable for embedding in serialized props.
 
 When `textContent` is provided, the text is prepended to the static
 dictionary for better compression of payloads that repeat their own text.
-A 4-byte checksum is embedded, so `decompressString()` can verify the same
+A 4-byte checksum is embedded so `decompressString` can verify the same
 `textContent` was supplied.
 
 When `textContent` is omitted, only the static dictionary is used and no
-checksum is embedded (the opt-out path).
+checksum is embedded (opt-out / backward-compatible path).
 
 **Parameters:**
 
@@ -58,10 +58,10 @@ type ReturnValue = string;
 
 ### compressHastAsync
 
-Compresses a string asynchronously using DEFLATE with the shared HAST
+Compress a string asynchronously using DEFLATE with the shared HAST
 dictionary. Returns a base64-encoded string.
 
-For the `textContent` semantics, see `compressString()`.
+See `compressString` for `textContent` semantics.
 
 **Parameters:**
 
@@ -78,16 +78,16 @@ type ReturnValue = Promise<string>;
 
 ### compressString
 
-Compresses a JSON string using DEFLATE with the shared HAST dictionary.
+Compress a JSON string using DEFLATE with the shared HAST dictionary.
 Returns a base64-encoded string suitable for embedding in serialized props.
 
 When `textContent` is provided, the text is prepended to the static
 dictionary for better compression of payloads that repeat their own text.
-A 4-byte checksum is embedded, so `decompressString()` can verify the same
+A 4-byte checksum is embedded so `decompressString` can verify the same
 `textContent` was supplied.
 
 When `textContent` is omitted, only the static dictionary is used and no
-checksum is embedded (the opt-out path).
+checksum is embedded (opt-out / backward-compatible path).
 
 **Parameters:**
 
@@ -104,10 +104,10 @@ type ReturnValue = string;
 
 ### compressStringAsync
 
-Compresses a string asynchronously using DEFLATE with the shared HAST
+Compress a string asynchronously using DEFLATE with the shared HAST
 dictionary. Returns a base64-encoded string.
 
-For the `textContent` semantics, see `compressString()`.
+See `compressString` for `textContent` semantics.
 
 **Parameters:**
 
@@ -124,10 +124,10 @@ type ReturnValue = Promise<string>;
 
 ### computeDictionaryChecksum
 
-Computes the FNV-1a 32-bit hash of a `Uint8Array`.
+FNV-1a 32-bit hash of a Uint8Array.
 
 Used to detect dictionary mismatches between compression and decompression.
-It isn't cryptographic: it catches programming errors (wrong
+This is NOT cryptographic: it catches programming errors (wrong
 `textContent` passed), not adversarial tampering.
 
 Returns 4 bytes in big-endian order.
@@ -146,13 +146,13 @@ type ReturnValue = Uint8Array;
 
 ### decompressHast
 
-Decompresses a base64-encoded DEFLATE payload that was compressed with
-`compressString()`. Returns the original JSON string.
+Decompress a base64-encoded DEFLATE payload that was compressed with
+`compressString`. Returns the original JSON string.
 
 When `textContent` is provided, the first 4 bytes of the decoded payload
-are treated as a dictionary checksum. If the checksum doesn't match the
-dictionary built from `textContent`, it throws a `HastDictionaryMismatchError`,
-which prevents silently rendering corrupted data.
+are treated as a dictionary checksum. If the checksum does not match the
+dictionary built from `textContent`, a `HastDictionaryMismatchError` is
+thrown: this prevents silently rendering corrupted data.
 
 When `textContent` is omitted, only the static dictionary is used for
 decompression and no checksum verification is performed.
@@ -172,10 +172,10 @@ type ReturnValue = string;
 
 ### decompressHastAsync
 
-Decompresses a base64-encoded DEFLATE payload asynchronously.
+Decompress a base64-encoded DEFLATE payload asynchronously.
 Returns the original JSON string.
 
-For the `textContent` semantics, see `decompressString()`.
+See `decompressString` for `textContent` semantics.
 
 **Parameters:**
 
@@ -192,13 +192,13 @@ type ReturnValue = Promise<string>;
 
 ### decompressString
 
-Decompresses a base64-encoded DEFLATE payload that was compressed with
-`compressString()`. Returns the original JSON string.
+Decompress a base64-encoded DEFLATE payload that was compressed with
+`compressString`. Returns the original JSON string.
 
 When `textContent` is provided, the first 4 bytes of the decoded payload
-are treated as a dictionary checksum. If the checksum doesn't match the
-dictionary built from `textContent`, it throws a `HastDictionaryMismatchError`,
-which prevents silently rendering corrupted data.
+are treated as a dictionary checksum. If the checksum does not match the
+dictionary built from `textContent`, a `HastDictionaryMismatchError` is
+thrown: this prevents silently rendering corrupted data.
 
 When `textContent` is omitted, only the static dictionary is used for
 decompression and no checksum verification is performed.
@@ -218,10 +218,10 @@ type ReturnValue = string;
 
 ### decompressStringAsync
 
-Decompresses a base64-encoded DEFLATE payload asynchronously.
+Decompress a base64-encoded DEFLATE payload asynchronously.
 Returns the original JSON string.
 
-For the `textContent` semantics, see `decompressString()`.
+See `decompressString` for `textContent` semantics.
 
 **Parameters:**
 
@@ -238,18 +238,18 @@ type ReturnValue = Promise<string>;
 
 ### frameFallbackFromSpans
 
-Derives the lightweight per-frame fallback nodes from a frame's child spans.
+Derive the lightweight per-frame fallback nodes from a frame's child spans.
 
-Runs [`stripHighlightingSpans`](#striphighlightingspans) over the frame's children (unwrapping
+Runs [`stripHighlightingSpans`](#striphighlightingspans) over the frame's children, unwrapping
 syntax-highlight spans while preserving `.collapse` placeholders and merging
-adjacent text) and returns the resulting nodes. This is the canonical way to
-produce a frame's `data.fallback` from its live HAST: a frame with no collapse
-collapses to a single text node (matching `addLineGutters()`), while a collapsed
+adjacent text, and returns the resulting nodes. This is the canonical way to
+produce a frame's `data.fallback` from its live hast: a frame with no collapse
+collapses to a single text node (matching `addLineGutters`), while a collapsed
 frame keeps its placeholder so the fallback render's height stays in sync with
 the highlighted render.
 
 Shared by the renderer (`Pre`, which derives this lazily for an
-unhighlighted frame) and `applyCodeTransform()` (which regenerates it for a
+un-highlighted frame) and `applyCodeTransform` (which regenerates it for a
 frame a transform rewrote), so the precomputed and lazy fallbacks are
 byte-identical.
 
@@ -384,7 +384,7 @@ type ReturnValue = string;
 
 ### stripHighlightingSpans
 
-Strips all non-structural `<span>` elements from a HAST tree while preserving
+Strip all non-structural `<span>` elements from a HAST tree while preserving
 semantic structure and text content. Produces a "links-only" version of the
 tree suitable as a lightweight server-rendered fallback for deferred highlighting.
 
@@ -396,7 +396,7 @@ tree suitable as a lightweight server-rendered fallback for deferred highlightin
   height in sync with the fully-highlighted render
 - `<a>` elements: preserved, children recursively processed
 - text nodes: preserved, adjacent text nodes merged
-- other elements (`<pre>`, `<code>`, etc.): preserved, children recursively processed
+- other elements (pre, code, etc.): preserved, children recursively processed
 
 Does not mutate the input tree.
 
@@ -431,7 +431,7 @@ Shared dictionary for DEFLATE compression of HAST JSON.
 Contains byte sequences that frequently appear in JSON-serialized HAST trees
 (syntax-highlighted TypeScript type documentation). The dictionary is
 embedded in both the server build and the client bundle, so it must stay
-small (currently \~3 KB uncompressed).
+small: currently \~3 KB uncompressed.
 
 ```typescript
 type HAST_DICTIONARY = Uint8Array<ArrayBuffer>;
@@ -450,6 +450,6 @@ type MAX_DICTIONARY_SIZE = number;
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

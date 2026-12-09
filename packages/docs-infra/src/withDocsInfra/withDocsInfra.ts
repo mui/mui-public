@@ -27,7 +27,7 @@ export interface WebpackOptions {
 export interface WithDocsInfraOptions {
   /**
    * Additional page extensions to support beyond the default docs-infra extensions.
-   * The default docs-infra extensions are `['js', 'jsx', 'md', 'mdx', 'ts', 'tsx']`.
+   * Default docs-infra extensions are: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx']
    */
   additionalPageExtensions?: string[];
   /**
@@ -41,7 +41,7 @@ export interface WithDocsInfraOptions {
    */
   demoPathPattern?: string;
   /**
-   * Custom demo data path pattern for loader rules.
+   * Custom demo path pattern for loader rules.
    * @default './demo-data/ * /index.ts'
    */
   demoDataPathPattern?: string;
@@ -51,13 +51,13 @@ export interface WithDocsInfraOptions {
    */
   clientDemoPathPattern?: string;
   /**
-   * Additional demo loader patterns for both Turbopack and Webpack.
+   * Additional demo loader patterns for both Turbopack and webpack.
    * Each pattern uses the appropriate code highlighter loaders.
    */
   additionalDemoPatterns?: {
-    /** Patterns for index files that should use `loadPrecomputedCodeHighlighter` */
+    /** Patterns for index files that should use loadPrecomputedCodeHighlighter */
     index?: string[];
-    /** Patterns for client files that should use `loadPrecomputedCodeHighlighterClient` */
+    /** Patterns for client files that should use loadPrecomputedCodeHighlighterClient */
     client?: string[];
   };
   /**
@@ -70,8 +70,8 @@ export interface WithDocsInfraOptions {
    * `createDemoClient` from this path, and that the demo's `create*` factory call
    * receives a `ClientProvider` entry in its meta object.
    *
-   * Bare specifiers (for example, `'@/functions/createDemoClient'`) are written into the
-   * generated `client.ts` verbatim. Relative specifiers (for example, `'./createDemoClient'`,
+   * Bare specifiers (for example `'@/functions/createDemoClient'`) are written into the
+   * generated `client.ts` verbatim. Relative specifiers (for example `'./createDemoClient'`,
    * `'../createDemoClient'`) are resolved against the directory containing
    * `next.config.{js,mjs,ts}` and rewritten to be relative to each generated
    * `client.ts` so the same module is imported regardless of demo depth.
@@ -85,9 +85,9 @@ export interface WithDocsInfraOptions {
    * the demo as the route's default export, so each demo is browsable on its own page.
    *
    * The demo's export name is read from the `create*` factory call in `index.ts`, so the
-   * generated page imports the exact export (for example, `import { DemoButton } from '.';`).
+   * generated page imports the exact export (for example `import { DemoButton } from '.';`).
    *
-   * Existing `page.tsx` or `page.ts` files are never overwritten.
+   * Existing `page.tsx`/`page.ts` files are never overwritten.
    */
   requireDemoPage?: boolean;
   /**
@@ -99,30 +99,30 @@ export interface WithDocsInfraOptions {
     showWrapperMeasures?: boolean;
   };
   /**
-   * How to defer AST parsing for code highlighter output:
-   * - `'gzip'`: outputs gzipped HAST for the best performance.
-   * - `'json'`: outputs JSON HAST, which requires client-side parsing.
-   * - `'none'`: outputs raw HAST, which requires client-side parsing and has the largest size.
+   * Defer AST parsing option for code highlighter output.
+   * 'gzip': Default, outputs gzipped HAST for best performance.
+   * 'json': Outputs JSON HAST, requires client-side parsing.
+   * 'none': Outputs raw HAST, requires client-side parsing and is largest size.
    * @default 'gzip'
    */
   deferCodeParsing?: 'gzip' | 'json' | 'none';
   /**
    * Prefixes for comments that should be stripped from the source output.
    * Comments starting with these prefixes are removed from the returned source.
-   * To still collect them, use `notableCommentsPrefix`.
+   * They can still be collected via `notableCommentsPrefix`.
    * @example ['@highlight', '@internal']
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in the result.
    * Comments starting with these prefixes are returned in the `comments` field,
-   * which source enhancers can use to modify the highlighted output.
+   * which can be used by sourceEnhancers to modify the highlighted output.
    * @example ['@highlight', '@focus']
    */
   notableCommentsPrefix?: string[];
   /**
    * Options for the code emphasis enhancer used by demo loaders.
-   * Passed to `createEnhanceCodeEmphasis()` in the precomputed code highlighter loader.
+   * Passed to `createEnhanceCodeEmphasis` in the precomputed code highlighter loader.
    */
   demoEmphasisOptions?: EnhanceCodeEmphasisOptions;
   /**
@@ -134,22 +134,21 @@ export interface WithDocsInfraOptions {
    * When `true`, the demo loaders register the `TypescriptToJavascriptTransformer`
    * so that TypeScript variants also produce a JavaScript counterpart at build time.
    *
-   * It's off by default because the transform is comparatively expensive.
-   * Enable it when the rendered demos should expose both TypeScript and JavaScript sources.
-   * @default false
+   * Defaults to `false` because the transform is comparatively expensive;
+   * enable it when the rendered demos should expose both TypeScript and JavaScript sources.
    */
   transformTypescriptToJavascript?: boolean;
   /**
    * Name of the index file to update when syncing types metadata to parent indexes.
-   * The types loader calls `syncPageIndex()` to update the parent directory's index
-   * with the props, `dataAttributes`, and `cssVariables` extracted from component types.
+   * The types loader calls syncPageIndex to update the parent directory's index
+   * with props, dataAttributes, and cssVariables extracted from component types.
    * @default 'page.mdx'
    */
   typesIndexFileName?: string;
   /**
-   * Whether to throw an error if any types index is out of date or missing.
-   * Useful in CI environments to ensure indexes are committed.
-   * Defaults to `Boolean(process.env.CI)`, so it's on in CI.
+   * Throw an error if any types index is out of date or missing.
+   * Useful for CI environments to ensure indexes are committed.
+   * @default Boolean(process.env.CI)
    */
   errorIfTypesIndexOutOfDate?: boolean;
   /**
@@ -159,7 +158,7 @@ export interface WithDocsInfraOptions {
    * Each array defines the order in which items should appear. Items not in the array
    * are placed at the position of the `__EVERYTHING_ELSE__` marker, sorted alphabetically.
    *
-   * All fields are optional; unspecified fields use the built-in defaults.
+   * All fields are optional: unspecified fields use the built-in defaults.
    */
   ordering?: OrderingConfig;
   /**
@@ -196,8 +195,8 @@ export interface WithDocsInfraOptions {
    */
   inheritedExternalProps?: InheritedExternalPropsConfig;
   /**
-   * Directory rooting docs-infra's build caches and coordination state. When you relocate it (or point it
-   * at a persistent cache), everything under it moves together: the SHA-256-validated JSON caches
+   * Directory rooting docs-infra's build caches and coordination state — relocate it (or point it
+   * at a persistent cache) and everything under it moves together: the sha256-validated JSON caches
    * (page indexes, `types-text`, `types-enhanced`) and the index marker directories
    * (`index-updates`, `types-index-updates`). The IPC socket used to coordinate the type workers
    * lives outside the project, in the system temp directory, and is unaffected by this option.
@@ -219,14 +218,14 @@ export interface DocsInfraMdxOptions {
   additionalRehypePlugins?: Array<string | [string, ...any[]]>;
   /**
    * Whether to automatically extract page metadata (title, description, headings) from MDX files
-   * and maintain an index in the parent directory's `page.mdx` file.
+   * and maintain an index in the parent directory's page.mdx file.
    *
-   * Index files themselves (for example, `pattern/page.mdx`) are automatically excluded from extraction.
+   * Index files themselves (for example, pattern/page.mdx) are automatically excluded from extraction.
    *
    * Can be:
-   * - `false`: disabled
-   * - `true`: enabled with the default filter, `{ include: ['app', 'src/app'], exclude: [] }`
-   * - `{ include: string[], exclude: string[] }`: enabled with custom path filters
+   * - `false`: Disabled
+   * - `true` - Enabled with default filter: `{ include: ['app', 'src/app'], exclude: [] }`
+   * - `{ include: string[], exclude: string[] }`: Enabled with custom path filters
    *
    * @default true
    */
@@ -239,20 +238,20 @@ export interface DocsInfraMdxOptions {
         exclude: string[];
       };
   /**
-   * Base directory for path filtering. Defaults to `process.cwd()`.
-   * Only needed when calling the plugin directly (not through `withDocsInfra()`).
+   * Base directory for path filtering. Defaults to process.cwd().
+   * Only needed when calling the plugin directly (not via withDocsInfra).
    */
   baseDir?: string;
   /**
-   * Whether to throw an error if any index is out of date or missing.
-   * Useful in CI environments to ensure indexes are committed.
+   * Throw an error if any index is out of date or missing.
+   * Useful for CI environments to ensure indexes are committed.
    *
    * @default false
    */
   errorIfIndexOutOfDate?: boolean;
   /**
    * Default language for inline code syntax highlighting.
-   * To disable default highlighting for inline code, set it to `false`.
+   * Set to `false` to disable default highlighting for inline code.
    * @default 'tsx'
    */
   defaultInlineCodeLanguage?: string | false;
@@ -270,7 +269,7 @@ export interface DocsInfraMdxOptions {
 }
 
 /**
- * Returns the default MDX options for docs-infra.
+ * Get default MDX options for docs-infra
  */
 export function getDocsInfraMdxOptions(
   customOptions: DocsInfraMdxOptions = {},
@@ -365,8 +364,8 @@ export function getDocsInfraMdxOptions(
 
 /**
  * Next.js plugin for MUI docs infrastructure.
- * Configures webpack loaders and Turbopack rules for docs sites.
- * For MDX integration, use `getDocsInfraMdxOptions()` with `createMDX()`.
+ * Configures webpack loaders, turbopack rules for docs sites.
+ * Use getDocsInfraMdxOptions() with createMDX for MDX integration.
  */
 export function withDocsInfra(options: WithDocsInfraOptions = {}) {
   const {

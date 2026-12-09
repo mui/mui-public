@@ -15,7 +15,7 @@
 
 ## Abstract Create Demo
 
-The `abstractCreateDemo()` function helps you create structured demo factories that work with the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component ecosystem. It provides a standardized way to create demos that combine component previews with code display, so you can build consistent documentation interfaces.
+The `abstractCreateDemo` function helps you create structured demo factories that work seamlessly with the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component ecosystem. It provides a standardized way to create demos that combine component previews with code display, making it easier to build consistent documentation interfaces.
 
 <details>
 
@@ -44,7 +44,7 @@ The `abstractCreateDemo()` function helps you create structured demo factories t
 
 ## Create Sitemap
 
-The `createSitemap()` factory function defines sitemap data for documentation sites. It works with the webpack loader for build-time precomputation in Next.js builds.
+The `createSitemap` factory function defines sitemap data for documentation sites. It works with the webpack loader for build-time precomputation in Next.js builds.
 
 <details>
 
@@ -73,7 +73,7 @@ The `createSitemap()` factory function defines sitemap data for documentation si
 
 ## Abstract Create Types
 
-The `abstractCreateTypes()` function helps you create structured type documentation factories that work with the [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loader. It provides a standardized way to create type documentation components that display TypeScript type information extracted at build time.
+The `abstractCreateTypes` function helps you create structured type documentation factories that work seamlessly with the [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loader. It provides a standardized way to create type documentation components that display TypeScript type information extracted at build time.
 
 <details>
 
@@ -122,7 +122,7 @@ The `abstractCreateTypes()` function helps you create structured type documentat
 
 ## Abstract Create Demo Client
 
-The `abstractCreateDemoClient()` function helps you create client-side demo providers that manage external dependencies for live component demos. It creates provider components that supply externals context to child components, enabling dynamic code execution in the browser.
+The `abstractCreateDemoClient` function helps you create client-side demo providers that manage external dependencies for live component demos. It creates provider components that supply externals context to child components, enabling dynamic code execution in the browser.
 
 <details>
 
@@ -153,7 +153,7 @@ The `abstractCreateDemoClient()` function helps you create client-side demo prov
 
 ## Create Demo Data
 
-The `createDemoData()` utility creates structured demo metadata and component data for use with the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) system. It processes demo URLs, components, and metadata to create data objects that demo factories and code highlighting systems consume.
+The `createDemoData` utility creates structured demo metadata and component data for use with the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) system. It processes demo URLs, components, and metadata to create data objects that can be consumed by demo factories and code highlighting systems.
 
 <details>
 
@@ -184,7 +184,7 @@ The `createDemoData()` utility creates structured demo metadata and component da
 
 ## Abstract Create Stream
 
-`abstractCreateStream()` is the factory behind chunked content, mirroring [`abstractCreateDemo()`](../../factories/abstract-create-demo/page.mdx). Bind the chunk config once with `createStreamFactory()`, then call the resulting `createStream(url, meta)` per chunk. This is the [Built Factories](../../patterns/built-factories/page.mdx) pattern applied to the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) layer.
+`abstractCreateStream` is the factory behind chunked content, mirroring [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx). Bind the chunk config once with `createStreamFactory`, then call the resulting `createStream(url, meta)` per chunk: the [Built Factories](../../patterns/built-factories/page.mdx) pattern applied to the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) layer.
 
 <details>
 
@@ -192,7 +192,7 @@ The `createDemoData()` utility creates structured demo metadata and component da
 
 - Sections:
   - Usage
-  - Dynamically imported loaders
+  - Dynamically-imported loaders
   - Reference
     - abstractCreateStream
     - createStreamFactory

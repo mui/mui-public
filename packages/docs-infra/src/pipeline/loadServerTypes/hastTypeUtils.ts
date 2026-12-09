@@ -414,7 +414,7 @@ export function collectTypeReferences(hast: HastRoot): TypeReference[] {
 /**
  * Replaces type references in a HAST with their expanded definitions.
  *
- * @param hast - The HAST to modify (will be cloned)
+ * @param hast - The HAST to modify (is cloned)
  * @param highlightedExports - Map of export names to their highlighted HAST definitions
  * @returns A new HAST with references replaced, or the original if no replacements needed
  */
@@ -475,8 +475,8 @@ export function replaceTypeReferences(
 }
 
 /**
- * A JSON-serialized wrapper around a `HastRoot`. Defers tree allocation to
- * render time: V8 stores only a string, and `JSON.parse()` at render time
+ * A JSON-serialized wrapper around a HastRoot. Defers tree allocation to
+ * render time: V8 stores only a string, and `JSON.parse` at render time
  * provides both deserialization and a free deep clone.
  */
 export interface SerializedHastRoot {
@@ -484,7 +484,7 @@ export interface SerializedHastRoot {
 }
 
 /**
- * A DEFLATE-compressed (with shared dictionary), base64-encoded wrapper around a `HastRoot`.
+ * A DEFLATE-compressed (with shared dictionary), base64-encoded wrapper around a HastRoot.
  * Smaller than JSON for transport; decompressed with the matching dictionary at render time.
  */
 export interface SerializedHastCompressed {
@@ -518,7 +518,7 @@ export function resolveSerializer(
   return hastIdentity;
 }
 
-/** No-op passthrough — avoids allocating a fresh closure on every call. */
+/** No-op passthrough: avoids allocating a fresh closure on every call. */
 export function hastIdentity(hast: HastRoot): HastRoot {
   return hast;
 }

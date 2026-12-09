@@ -37,53 +37,48 @@ const DemoRunner = React.lazy(() =>
 );
 
 export interface UseDemoControllerResult {
-  /** The controlled source, keyed by variant. It's `null` until editing activates. */
+  /** The controlled source, keyed by variant. `null` until editing activates. */
   code: ControlledCode | null;
   /**
-   * Updates the controlled source, for example, as a reader edits a variant.
-   * It's typed as the context's `setCode` (`Dispatch<SetStateAction>`), so the whole result
-   * drops straight into a `CodeControllerContext.Provider` with no cast.
+   * Updates the controlled source (for example as a reader edits a variant). Typed as the
+   * context's `setCode` (`Dispatch<SetStateAction>`) so the whole result drops straight
+   * into a `CodeControllerContext.Provider` with no cast.
    */
   setCode: NonNullable<CodeControllerContext['setCode']>;
   /**
-   * One live preview node per variant that has finished building, keyed by variant.
-   * It's `undefined` until at least one is ready, so a host can keep showing its build-time
-   * render meanwhile, and a variant still in flight has no entry.
-   * Pass it straight to `CodeControllerContext` as `components`.
+   * One live preview node per variant, keyed by variant — for the variants that
+   * have finished building. `undefined` until at least one is ready, so a host can
+   * keep showing its build-time render in the meantime (an in-flight variant simply
+   * has no entry). Drop straight into `CodeControllerContext` as `components`.
    *
-   * Each node is the lazy `DemoRunner`, so the host *must* render it under a `Suspense`
-   * boundary.
-   * That boundary's fallback should be the build-time render, so a freshly mounted preview,
-   * for example, on the first edit after `reset()`, shows the original rather than an empty
-   * frame while the chunk resolves.
-   * `CodeHighlighterClient` does this.
+   * Each node is the lazy `DemoRunner`, so the host MUST render it under a `Suspense`
+   * boundary; that boundary's fallback should be the build-time render so a freshly
+   * mounted preview (for example the first edit after `reset()`) shows the original rather
+   * than an empty frame while the chunk resolves. `CodeHighlighterClient` does this.
    */
   components: Record<string, React.ReactNode> | undefined;
-  /** The current error message per variant, or `null` when it renders cleanly. */
+  /** Current error message per variant (or `null` when it renders cleanly). */
   errors: Record<string, string | null>;
   /**
    * Warms the lazy live-editing engine chunks when a block activates for editing.
-   * Pass it straight to `CodeControllerContext` as `onActivate`.
-   * The host calls it with the file kinds the demo spans (`js` and `css`).
+   * Drop straight into `CodeControllerContext` as `onActivate`; the host calls it with
+   * which file kinds the demo spans (`js`/`css`).
    */
   onActivate: (deps: { js: boolean; css: boolean }) => void;
 }
 
 /**
- * Drives the live previews of a demo controller.
- * It owns the controlled `code` state, and transpiles each variant *off* the main thread,
- * through a shared Web Worker with a main-thread fallback.
- * It renders the ready variants through {@link DemoRunner}, and collects the per-variant
- * `errors`.
- * It returns exactly the `{ code, setCode, components, errors }` shape that a
- * `CodeControllerContext` provider expects, so a host wires it up in one line and reads
- * results back through `useDemo()`.
+ * Drives the live previews for a demo controller. Owns the controlled `code` state,
+ * transpiles each variant OFF the main thread (via a shared Web Worker, with a
+ * main-thread fallback) and renders the ready ones through {@link DemoRunner}, and
+ * collects the per-variant `errors`, returning exactly the `{ code, setCode,
+ * components, errors }` shape a `CodeControllerContext` provider expects, so a host
+ * wires it up in one line and reads results back through `useDemo`.
  *
- * Because transpilation is async, a variant joins `components` only once its build resolves.
- * Editing never blocks the UI thread, and a variant still in flight shows its fallback rather
- * than a flash of empty preview.
- * Keeping `code` unset until editing activates lets the host serve its build-time or server
- * render first.
+ * Because transpilation is async, a variant joins `components` only once its build
+ * resolves; editing never blocks the UI thread, and an in-flight variant shows its
+ * fallback rather than a flash of empty preview. Keeping `code` unset until editing
+ * activates lets the host serve its build-time/server render first.
  */
 export function useDemoController(): UseDemoControllerResult {
   const [code, setControlledCode] = React.useState<ControlledCode | null>(null);

@@ -1,19 +1,19 @@
 # Renovate
 
-The `packageRules` option is a hard-to-understand beast. This README documents our findings on how to group packages effectively.
+The `packageRules` is a hard to understand beast. In this READMNE we'll document all of our findings on how to do effective grouping of packages.
 
 ## How does it work
 
-A package rule entry does two things:
+a package rule entry does two things:
 
-- It matches a dependency (all `match*` properties)
-- It defines configuration for the match (all other properties)
+- it matches a dependency (all `match*` properties)
+- it defines configuration for the match (all other properties)
 
-Each package in your dependencies is matched against the package rules. Renovate iterates all the configured rules in order. If a rule matches the specific dependency, then the configuration in the rule is applied to the package.
+For each package in your dependencies, it is matched against the package rules. All the configured rules are iterated in order. If a rule matches the specific dependency then the configuration in the rule is applied to the package.
 
-A rule matches a dependency if ALL of its `match*` rules match the dependency.
+It's important to note that a rule matches a dependency if ALL of it's `match*` rules match the dependency.
 
-For example, if you want to group all packages of the `monorepo:vitest` and `group:vite` presets, and packages matching the name `vite-*`, you can't do this in a single rule:
+Example: if you want to group all packages of the `monorepo:vitest`, `group:vite` presets and packages matching the name `vite-*`, you can't do this in the single rule:
 
 ```json
 {
@@ -23,7 +23,7 @@ For example, if you want to group all packages of the `monorepo:vitest` and `gro
 }
 ```
 
-Matching works by combining all the match rules as if `Object.assign({}, monorepoVitest, groupVite, { matchPackageNames: ["vite-*"] })`. Whatever the end result is, the package has to match ALL `match*` properties to get the `groupName` applied. Instead, you need one rule per matcher:
+Matching works essentially by combining all the match rules as if `Object.assign({}, monorepoVitest, groupVite, { matchPackageNames: ["vite-*"] })`. Then whatever the end result is, the package has to match ALL `match*` properties to get the `groupName` applied. Instead you need to
 
 ```json
 {
@@ -40,9 +40,9 @@ Matching works by combining all the match rules as if `Object.assign({}, monorep
 }
 ```
 
-The `groupName` is a configuration value for a dependency. Like any other configuration value, whatever configuration a dependency ends up with after all rules have been applied is what Renovate applies.
+The `groupName` is just a configuration value for a dependency. Just like any other configuration value, after all rules have been applied, whatever a dependency ends up with as configuration, that's what's being applied.
 
-**Note:** `groupName` is a setting, not a matcher. To apply a setting to all packages in the `vite-related` group, you can't do it by adding:
+**Note:** So to be clear `groupName` is a setting, not a matcher. to apply a setting to all packages in the `vite-related` group, you can't so it by adding:
 
 ```json
 {
@@ -51,7 +51,7 @@ The `groupName` is a configuration value for a dependency. Like any other config
 }
 ```
 
-This does nothing. Instead, set it on each rule:
+This does nothing, instead you have to set it on each rule:
 
 ```json
 {

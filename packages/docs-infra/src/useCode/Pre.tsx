@@ -148,8 +148,8 @@ export function Pre({
    * whole block is hidden until expanded. Demotes every collapsed-visible frame
    * type to its hidden equivalent (`focus`→`focus-unfocused`,
    * `highlighted`→`highlighted-unfocused`, `padding-*`→`normal`), forces the
-   * block collapsible, and reports `0` focused lines. Orthogonal to `expanded`
-   * — it only changes what the *collapsed* state shows, not whether the block
+   * block collapsible, and reports `0` focused lines. Orthogonal to `expanded`:
+   * it only changes what the *collapsed* state shows, not whether the block
    * starts expanded. The precomputed HAST is never mutated.
    */
   collapseToEmpty?: boolean;

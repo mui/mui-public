@@ -1,19 +1,18 @@
 # Load Precomputed Code Highlighter
 
-The precompute loader is a webpack and Turbopack loader that enables build-time optimization of code examples by processing demo files and precomputing syntax highlighting, TypeScript transformations, and dependency resolution.
+The precompute loader is a webpack/Turbopack loader that enables build-time optimization of code examples by processing demo files and precomputing syntax highlighting, TypeScript transformations, and dependency resolution.
 
 ---
 
 ## Overview
 
-The loader processes demo files that use the `createDemo()` factory pattern, automatically resolving and processing all code variants at build time rather than runtime.
+The loader processes demo files that use the `createDemo` factory pattern, automatically resolving and processing all code variants at build time rather than runtime.
 
 > [!TIP]
-> For the high-level rationale behind this pattern see the [Built factories pattern](../../patterns/built-factories/).
+> For the high-level rationale behind this pattern see the [Built Factories Pattern](../../patterns/built-factories/).
 
 > [!NOTE]
-> The loader works with any `create*` function, not only `createDemo()`.
-> You could have `app/components/my-component/snippets/example/index.ts` with `createSnippet()`, or any other factory function that follows the same pattern.
+> The loader works with any `create*` function, not just `createDemo`. You could have `app/components/my-component/snippets/example/index.ts` with `createSnippet()`, or any other factory function that follows the same pattern.
 
 ### Key features
 
@@ -21,7 +20,7 @@ The loader processes demo files that use the `createDemo()` factory pattern, aut
 - **TypeScript transformation**: Automatically converts TypeScript examples to JavaScript variants
 - **Dependency tracking**: Resolves and tracks all file dependencies for hot reloading
 - **Recursive loading**: Handles complex dependency trees automatically
-- **Factory pattern support**: Works with `createDemo()`, `createSnippet()`, or any `create*()` calls in `index.ts` files
+- **Factory pattern support**: Works with `createDemo()`, `createSnippet()`, or any `create*()` calls in index.ts files
 
 ---
 
@@ -29,7 +28,7 @@ The loader processes demo files that use the `createDemo()` factory pattern, aut
 
 ### Recommended: withDocsInfra plugin
 
-To configure this loader, use the [`withDocsInfra()`](../with-docs-infra/page.mdx) Next.js plugin:
+The easiest way to configure this loader is with the [`withDocsInfra`](../with-docs-infra/page.mdx) Next.js plugin:
 
 ```javascript
 // next.config.js
@@ -52,7 +51,7 @@ export default withDocsInfra({
 If you need manual control, add the loader directly to your `next.config.mjs`:
 
 > [!NOTE]
-> The Turbopack loader requires Next.js v15.5 or later (it depends on [Next.js pull request #82112](https://github.com/vercel/next.js/pull/82112)).
+> The Turbopack loader requires Next.js version v15.5 or later ([depends on this fix](https://github.com/vercel/next.js/pull/82112))
 
 ```javascript
 /** @type {import('next').NextConfig} */
@@ -161,7 +160,7 @@ export const MultiVariantDemo = createDemoWithVariants(
 
 #### Per-demo comment extraction
 
-You can configure comment extraction options per demo, which override the global [loader options](#comment-extraction-options):
+You can configure comment extraction options per-demo, which override the global [loader options](#comment-extraction-options):
 
 ```typescript
 import { createDemo } from '../createDemo';
@@ -258,7 +257,7 @@ export const Demo = createDemo(
 
 The loader injects a `precompute` value shaped like the
 [`Code`](../../components/code-highlighter#code) type from
-`@mui/internal-docs-infra/CodeHighlighter/types`, with one
+`@mui/internal-docs-infra/CodeHighlighter/types` — one
 [`VariantCode`](../../components/code-highlighter#variantcode) per variant:
 
 ```typescript
@@ -276,7 +275,7 @@ The loader injects a `precompute` value shaped like the
 Transforms are not stored as full highlighted copies: each one is a
 [`jsondiffpatch`](https://github.com/benjamine/jsondiffpatch) **delta** against
 the main source's HAST tree, embedded in the tree's `data.transforms` so it is
-compressed along with it. The variant-level `transforms` field is only the
+compressed along with it. The variant-level `transforms` field is just the
 manifest of available transform names.
 
 ---
@@ -344,7 +343,8 @@ export default {
 };
 ```
 
-Keep `true` in server compilations and Turbopack rules. Turbopack loaders cannot emit these assets. Server rendering still uses the fallback preview without fetching.
+Keep `true` in server compilations and Turbopack rules. Turbopack loaders cannot
+emit these assets. Server rendering still uses the fallback preview without fetching.
 
 Asset URLs use webpack's public path, including Next.js `basePath` or `assetPrefix`.
 Fetching from a separate asset origin requires CORS and a CSP `connect-src` policy
@@ -357,7 +357,7 @@ These options control how comments are extracted from source files and made avai
 
 - **`notableCommentsPrefix`**: Array of prefixes for comments that should be collected and included in the result. Comments starting with these prefixes are available in the `comments` field passed to enhancers.
 
-- **`removeCommentsWithPrefix`**: Array of prefixes for comments that should be stripped from the displayed source. `notableCommentsPrefix` can still collect these comments.
+- **`removeCommentsWithPrefix`**: Array of prefixes for comments that should be stripped from the displayed source. These comments can still be collected via `notableCommentsPrefix`.
 
 By default, the emphasis markers `@highlight` and `@focus` are stripped (and collected for the emphasis enhancer), along with the following comment prefixes:
 
@@ -367,9 +367,10 @@ By default, the emphasis markers `@highlight` and `@focus` are stripped (and col
 - `@ts-expect-error`
 - `@ts-nocheck`
 
-> [!TIP] You can override these options per demo in the `createDemo()` options object. See [Per-demo comment extraction](#per-demo-comment-extraction).
+> [!TIP]
+> These options can be overridden per-demo in the `createDemo()` options object. See [Per-Demo Comment Extraction](#per-demo-comment-extraction).
 
-Example use case: highlighting specific lines:
+Example use case - highlighting specific lines:
 
 ```typescript
 // In your demo file:
@@ -398,7 +399,7 @@ const normal = 'not highlighted';
 
 ### Single factory function per file
 
-Each file can contain only one `create*` function call:
+Only one `create*` function call is allowed per file:
 
 ```typescript
 // × Multiple calls will cause a build error
@@ -495,10 +496,10 @@ import { TypesLoadPrecomputedCodeHighlighter } from './types';
 
 ## Related
 
-- [`loadPrecomputedCodeHighlighterClient()`](../load-precomputed-code-highlighter-client/page.mdx): Companion loader that precomputes externals for demo client files
-- [`withDocsInfra()`](../with-docs-infra/page.mdx): Next.js plugin that configures this loader automatically
-- [`loadServerCodeSource()`](../load-server-code-source/page.mdx): The source loader used during compilation
-- [`abstractCreateDemo()`](../../factories/abstract-create-demo/page.mdx): Implements the `createDemo()` factory this loader processes
+- [`loadPrecomputedCodeHighlighterClient`](../load-precomputed-code-highlighter-client/page.mdx): Companion loader that precomputes externals for demo client files
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Next.js plugin that configures this loader automatically
+- [`loadServerCodeSource`](../load-server-code-source/page.mdx): The source loader used during compilation
+- [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx): Implements the `createDemo` factory this loader processes
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

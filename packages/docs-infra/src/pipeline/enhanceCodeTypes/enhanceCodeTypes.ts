@@ -9,12 +9,12 @@ import { collectDeclaredNames, enhanceChildren, wrapExpressionNodes } from './en
 import { flushLiteralCandidate, flushPendingExpression } from './processTextNode';
 
 /**
- * Options for the `enhanceCodeTypes` plugin.
+ * Options for the enhanceCodeTypes plugin.
  */
 export interface EnhanceCodeTypesOptions {
   /**
    * Platform-scoped anchor maps. Each code element resolves its anchor map based
-   * on its language class: JavaScript-family languages use `js`, and CSS-family languages use `css`.
+   * on its language class: JavaScript-family languages use `js`, CSS-family use `css`.
    *
    * Each map maps export names (both flat and dotted) to their anchor hrefs.
    * Examples (within `js`):
@@ -22,9 +22,9 @@ export interface EnhanceCodeTypesOptions {
    * - `"Accordion.Trigger"` → `"#trigger"`
    */
   linkMap: {
-    /** Anchors for JavaScript-family languages (`js`, `jsx`, `ts`, `tsx`). */
+    /** Anchors for JavaScript-family languages (js, jsx, ts, tsx). */
     js?: Record<string, string>;
-    /** Anchors for CSS-family languages (`css`, `scss`, `less`, `sass`). */
+    /** Anchors for CSS-family languages (css, scss, less, sass). */
     css?: Record<string, string>;
   };
   /**
@@ -38,9 +38,9 @@ export interface EnhanceCodeTypesOptions {
   externalLinks?: Record<string, string>;
   /**
    * When set, the plugin emits a custom component element instead of an `<a>` tag
-   * for type and export name references.
-   * The custom element receives `href` and `name` (the matched identifier) as props.
-   * Use it to render interactive type popovers with a `TypeRef` component.
+   * for type/export name references.
+   * The custom element receives `href` and `name` (the matched identifier) as properties.
+   * This is used to render interactive type popovers via a `TypeRef` component.
    */
   typeRefComponent?: string;
   /**
@@ -54,9 +54,9 @@ export interface EnhanceCodeTypesOptions {
   typePropRefComponent?: string;
   /**
    * Opt-in property linking mode.
-   * - `'shallow'`: links only top-level properties of known owners.
-   * - `'deep'`: links nested properties with dotted paths (for example, `address.street-name`).
-   * - `undefined` (default): no property linking.
+   * - `'shallow'`: Link only top-level properties of known owners.
+   * - `'deep'`: Link nested properties with dotted paths (for example, `address.street-name`).
+   * - `undefined` (default): No property linking (backward compatible).
    */
   linkProps?: 'shallow' | 'deep';
   /**
@@ -65,8 +65,8 @@ export interface EnhanceCodeTypesOptions {
    * to documentation anchors.
    *
    * At definition sites (type definitions), params produce positional `id` anchors
-   * (for example, `id="callback[0]"`). To override the positional id, provide named
-   * anchors in `linkMap` (for example, `linkMap["Callback[0]"]`).
+   * (for example, `id="callback[0]"`). Named anchors can be provided via `linkMap`
+   * (for example, `linkMap["Callback[0]"]`) to override the positional id.
    * At reference sites (annotations, function calls), params produce positional
    * `href` anchors resolved through `linkMap["Owner[N]"]` named anchors.
    */
@@ -119,7 +119,7 @@ export interface EnhanceCodeTypesOptions {
    * for literal value references (tracked `const` values).
    *
    * The custom element receives `value` (the literal value string) and `name`
-   * (the variable or expression name) as props.
+   * (the variable or expression name) as properties.
    */
   typeValueRefComponent?: string;
   /**
@@ -145,9 +145,9 @@ export interface EnhanceCodeTypesOptions {
    * ```
    */
   moduleLinkMap?: {
-    /** Module links for JavaScript-family languages (`js`, `jsx`, `ts`, `tsx`). */
+    /** Module links for JavaScript-family languages (js, jsx, ts, tsx). */
     js?: Record<string, ModuleLinkMapEntry>;
-    /** Module links for CSS-family languages (`css`, `scss`, `less`, `sass`). */
+    /** Module links for CSS-family languages (css, scss, less, sass). */
     css?: Record<string, ModuleLinkMapEntry>;
   };
   /**
@@ -179,11 +179,11 @@ function buildCssModuleExportProperties(exportsMap: Map<string, string>): Record
  * A rehype plugin that links code identifiers and their properties to
  * corresponding type documentation anchors.
  *
- * **Type and export linking**:
+ * **Type/export linking** (existing behavior):
  * Transforms `<span class="pl-en">Trigger</span>` → `<a href="#trigger">Trigger</a>`
  * and chains like `Accordion.Trigger` into single anchors.
  *
- * **Property linking** (opt-in with the `linkProps` option):
+ * **Property linking** (new, opt-in via `linkProps`):
  * Inside type definitions, object literals, function calls, and JSX components,
  * wraps property names with prop ref elements linked to `#anchor:prop-name`.
  *

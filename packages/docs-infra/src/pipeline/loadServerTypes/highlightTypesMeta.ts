@@ -160,7 +160,7 @@ export interface HighlightedProperty extends Omit<
 
 /**
  * Highlighted class property with syntax-highlighted HAST fields.
- * Extends `HighlightedProperty` with class-specific modifiers.
+ * Extends HighlightedProperty with class-specific modifiers.
  */
 export interface HighlightedClassProperty extends HighlightedProperty {
   /** Whether this is a static property */
@@ -208,7 +208,7 @@ export interface HighlightedHookTypeMeta extends Omit<
 > {
   parameters?: HighlightedParameter[];
   returnValue: Record<string, HighlightedProperty> | HastField;
-  /** Expanded return type with resolved type references (only when `returnValue` is a `HastRoot`) */
+  /** Expanded return type with resolved type references (only when returnValue is HastRoot) */
   returnValueDetailedType?: HastField;
   /** Description of the return value as HAST */
   returnValueDescription?: HastField;
@@ -229,7 +229,7 @@ export interface HighlightedFunctionTypeMeta extends Omit<
 > {
   parameters?: HighlightedParameter[];
   returnValue: Record<string, HighlightedProperty> | HastField;
-  /** Expanded return type with resolved type references (only when `returnValue` is a `HastRoot`) */
+  /** Expanded return type with resolved type references (only when returnValue is HastRoot) */
   returnValueDetailedType?: HastField;
   /** Description of the return value as HAST */
   returnValueDescription?: HastField;
@@ -292,15 +292,15 @@ export interface HighlightedRawTypeMeta extends Omit<
   enumMembers?: HighlightedEnumMemberMeta[];
   /**
    * Highlighted properties extracted from the type.
-   * JSDoc comments are extracted from the `formattedCode` with `extractTypeProps()`
+   * JSDoc comments are extracted from the formattedCode via `extractTypeProps`
    * and added here with syntax-highlighted HAST fields.
-   * Property paths use dot notation for nested objects (for example, `appearance.theme`).
+   * Property paths use dot-notation for nested objects (for example, `appearance.theme`).
    */
   properties?: Record<string, HighlightedProperty>;
 }
 
 /**
- * A `TypesMeta` with highlighted type fields.
+ * Highlighted TypesMeta with highlighted type fields.
  */
 export type HighlightedTypesMeta =
   | {

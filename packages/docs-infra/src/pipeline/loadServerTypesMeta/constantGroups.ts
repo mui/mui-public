@@ -20,7 +20,7 @@ const KIND_SUFFIXES: Record<ConstantGroupKind, string> = {
 };
 
 export interface ConstantGroupTarget {
-  /** The component's name as the entrypoint exports it, e.g. `Toolbar.Button` */
+  /** The component's name as the entrypoint exports it, for example `Toolbar.Button` */
   component: string;
   kind: ConstantGroupKind;
 }
@@ -87,7 +87,7 @@ function readConstantModule(
 
 /**
  * Finds the entrypoint's namespace exports whose module's value exports are all literal constants,
- * e.g. `export * as ButtonDataAttributes from './ButtonDataAttributes'`, with their values.
+ * for example `export * as ButtonDataAttributes from './ButtonDataAttributes'`, with their values.
  * Namespaces nested in other namespace exports are found too, under their dotted path
  * (`Toolbar.ButtonDataAttributes`).
  *

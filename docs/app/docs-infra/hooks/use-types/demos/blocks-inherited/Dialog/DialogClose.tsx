@@ -3,12 +3,12 @@ import type { DialogTriggerState } from './DialogTrigger';
 
 export interface DialogCloseProps {
   /**
-   * Renders the element from the trigger state.
+   * Render function that receives the trigger state.
    * This demonstrates a component depending on another component's state type.
    */
   render?: (triggerState: DialogTriggerState) => React.ReactNode;
   /**
-   * The child elements.
+   * Child elements.
    */
   children?: React.ReactNode;
 }

@@ -6,14 +6,14 @@
 
 ### syncTypes
 
-Syncs types for a component, hook, or function.
+Syncs types for a component/hook/function.
 
-- Loads and formats types with `loadServerTypesMeta()`
-- Generates Markdown documentation
-- Writes the Markdown to disk
-- Updates the parent index page (if configured)
+- Loads and formats types via loadServerTypesMeta
+- Generates markdown documentation
+- Writes markdown to disk
+- Updates parent index page (if configured)
 
-It's separate from the webpack loader, so you can reuse it in other contexts.
+This is separated from the webpack loader to allow reuse in other contexts.
 
 **Parameters:**
 
@@ -33,31 +33,31 @@ type ReturnValue = Promise<TypesSourceData>;
 
 ```typescript
 type SyncTypesOptions = {
-  /** Absolute path to the `types.md` file to generate */
+  /** Absolute path to the types.md file to generate */
   typesMarkdownPath: string;
   /** Root context directory (workspace root) */
   rootContext: string;
   /**
    * Map of variant name to file path (relative or package path).
-   * For a single component: `{ Default: './Component' }`
-   * For multiple components: `{ CssModules: './css-modules/Component', Tailwind: './tailwind/Component' }`
+   * For single component: `{ Default: './Component' }`
+   * For multiple: `{ CssModules: './css-modules/Component', Tailwind: './tailwind/Component' }`
    */
   variants?: Record<string, string>;
   /**
-   * When `true`, resolves library paths to their source files for watching.
+   * When true, resolves library paths to their source files for watching.
    * Useful during development to watch the original source rather than built files.
    */
   watchSourceDirectly?: boolean;
   /** Options for formatting types in tables */
   formattingOptions?: FormatInlineTypeOptions;
-  /** Whether to log performance */
+  /** Enable performance logging */
   performanceLogging?: boolean;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, `syncTypes()` calls `syncPageIndex()` to update the parent directory's `page.mdx`
-   * with the props, `dataAttributes`, and `cssVariables` extracted from the component types.
+   * When provided, calls syncPageIndex to update the parent directory's page.mdx
+   * with props, dataAttributes, and cssVariables extracted from the component types.
    *
-   * These options are passed through to `syncPageIndex()`.
+   * These options are passed through to syncPageIndex.
    */
   updateParentIndex?: {
     baseDir?: string;
@@ -72,7 +72,7 @@ type SyncTypesOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, all qualifying named union types (unions of literals) are
+   * When not provided, ALL qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior for most projects.
    *
    * When provided, only external types whose names match this pattern are collected.
@@ -93,10 +93,10 @@ type SyncTypesOptions = {
    */
   inheritedExternalProps?: InheritedExternalPropsConfig;
   /**
-   * Directory for the SHA-256-validated JSON cache of the types pipeline. When set, after
-   * writing `types.md`, `syncTypes()` pre-populates `{cacheDir}/types-text/{route}.json` with the
-   * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText()` read.
-   * When `undefined`, the cache is disabled.
+   * Directory for the sha256-validated JSON cache of the types pipeline. When set, after
+   * writing types.md syncTypes pre-populates `{cacheDir}/types-text/{route}.json` with the
+   * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText` read.
+   * @default undefined (disabled)
    */
   cacheDir?: string;
 };
@@ -104,6 +104,6 @@ type SyncTypesOptions = {
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

@@ -1,6 +1,6 @@
 # Use Preference
 
-The `usePreference()` hook provides specialized preference management for code demo variants and transformations. It builds on `useLocalStorageState()` with intelligent storage key generation, prefix support, and automatic optimization for single-option scenarios.
+The `usePreference` hook provides specialized preference management for code demo variants and transformations. It builds on `useLocalStorageState` with intelligent storage key generation, prefix support, and automatic optimization for single-option scenarios.
 
 ## Basic usage
 
@@ -8,7 +8,7 @@ import { DemoUsePreferenceVariantSelector } from './demos/variant-selector';
 
 <DemoUsePreferenceVariantSelector.Title />
 
-The hook remembers user preferences across sessions. Try selecting different variants and refreshing the page. The page keeps your choice.
+The hook remembers user preferences across sessions. Try selecting different variants and refreshing the page: your choice is preserved.
 
 <DemoUsePreferenceVariantSelector />
 
@@ -197,7 +197,7 @@ import { TypesUsePreference, TypesUsePreferenceAdditional } from './types';
 
 ### Intelligent optimization
 
-The hook automatically skips `localStorage` for single-option scenarios:
+The hook automatically skips localStorage for single-option scenarios:
 
 ### Demo configuration panel
 
@@ -257,7 +257,7 @@ function DemoConfigPanel() {
 
 ### Storage key format
 
-The hook generates `localStorage` keys based on the type and name parameters:
+The hook generates localStorage keys based on the type and name parameters:
 
 ```typescript
 // Single option - no localStorage needed
@@ -271,7 +271,7 @@ usePreference('variant', ['contained', 'outlined', 'text']);
 
 ### Storage key algorithm
 
-The hook generates keys based on type and name:
+Keys are generated based on type and name:
 
 ```typescript
 const key = React.useMemo(() => {
@@ -289,7 +289,7 @@ const key = React.useMemo(() => {
 
 ### Prefix system
 
-You can override the default prefixes via context:
+Default prefixes can be overridden via context:
 
 ```typescript
 // Default: "_docs_variant_pref" or "_docs_transform_pref"
@@ -299,19 +299,19 @@ You can override the default prefixes via context:
 ---
 
 - **Demo variant selection**: When users can choose between component variants
-- **Code transform preferences**: TypeScript or JavaScript, different syntax styles
+- **Code transform preferences**: TypeScript/JavaScript, different syntax styles
 - **Multi-option scenarios**: Any case where users choose from multiple options
 - **Persistent UI state**: Remember user choices across sessions
 
-**When not to use:**
+**When NOT to use:**
 
-- **Single options**: The hook automatically optimizes this case (no persistence)
-- **Non-demo preferences**: Use `useLocalStorageState()` directly for general preferences
+- **Single options**: Hook automatically optimizes this case (no persistence)
+- **Non-demo preferences**: Use `useLocalStorageState` directly for general preferences
 - **Complex objects**: This hook is designed for string preferences only
 
 ---
 
 ## Related
 
-- [`useLocalStorageState()`](../use-local-storage-state/page.mdx): Underlying persistence mechanism
+- [`useLocalStorageState`](../use-local-storage-state/page.mdx): Underlying persistence mechanism
 - [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Common use case for variant preferences

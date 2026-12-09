@@ -5,9 +5,9 @@ import type { StoreAtMode } from '../loaderUtils/processRelativeImports';
 import { isJavaScriptModule } from '../loaderUtils/resolveModulePath';
 
 /**
- * Imports record passed to the `resolveImports` option of `createLoadIsomorphicCodeSource()`.
+ * Imports record passed to {@link LoadIsomorphicCodeSourceOptions.resolveImports}.
  *
- * Mirrors the shape produced by `parseImportsAndComments()` once names have been
+ * Mirrors the shape produced by `parseImportsAndComments` once names have been
  * flattened, so resolvers can look up each import by its source path.
  */
 export type IsomorphicImports = Record<
@@ -24,14 +24,14 @@ export interface LoadIsomorphicCodeSourceOptions {
   /**
    * Async fetcher that returns the raw source text for a URL.
    *
-   * In server contexts, it typically wraps `fs/promises#readFile`, and in client
-   * contexts it can wrap `fetch()`. Required.
+   * In server contexts this typically wraps `fs/promises#readFile`, in client
+   * contexts it can wrap `fetch`. Required.
    */
   fetchSource: (url: string) => Promise<string>;
   /**
-   * Resolves relative JavaScript and TypeScript imports to absolute URLs that can
-   * be passed back into a `loadSource()` recursion. Returning a `Map` keyed by
-   * the import URL lets the caller rewrite identifiers (for example, `./foo` →
+   * Resolve relative JavaScript/TypeScript imports to absolute URLs that can
+   * be passed back into a `loadSource` recursion. Returning a `Map` keyed by
+   * the import URL lets the caller rewrite identifiers (for example `./foo` →
    * `https://.../foo.tsx`).
    *
    * When omitted, JavaScript modules are processed without a resolver: import
@@ -45,19 +45,19 @@ export interface LoadIsomorphicCodeSourceOptions {
   maxDepth?: number;
   /** Cap on the total number of files surfaced via `extraFiles`. */
   maxFiles?: number;
-  /** When `false`, skips dependency parsing and returns only the raw source. */
+  /** When false, skip dependency parsing and return only the raw source. */
   includeDependencies?: boolean;
   /**
    * Controls how imports are stored in `extraFiles`:
-   * - `'canonical'`: full resolved path (for example, `'../Component/index.js'`)
-   * - `'import'`: import path with file extension (for example, `'../Component.js'`)
-   * - `'flat'`: flattened to the current directory with rewritten imports
+   * - 'canonical': Full resolved path (for example, '../Component/index.js')
+   * - 'import': Import path with file extension (for example, '../Component.js')
+   * - 'flat': Flattened to current directory with rewritten imports
    */
   storeAt?: StoreAtMode;
   /**
    * Prefixes for comments that should be stripped from the source output.
    * Comments starting with these prefixes are removed from the returned
-   * source. To still collect them, use `notableCommentsPrefix`.
+   * source. They can still be collected via `notableCommentsPrefix`.
    */
   removeCommentsWithPrefix?: string[];
   /**
@@ -71,8 +71,8 @@ export interface LoadIsomorphicCodeSourceOptions {
 /**
  * Creates a `LoadSource` function that performs all the platform-independent
  * work shared between server-side and client-side source loaders: fetching
- * the file with the supplied `fetchSource()`, parsing its imports and comments,
- * reshaping externals, and assembling `extraFiles` and `extraDependencies` for
+ * the file via the supplied `fetchSource`, parsing its imports and comments,
+ * reshaping externals, and assembling `extraFiles` / `extraDependencies` for
  * recursive loading.
  *
  * Platform-specific concerns (`fs.readFile`, `fetch`, module resolution

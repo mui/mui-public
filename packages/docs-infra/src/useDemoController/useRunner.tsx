@@ -16,7 +16,7 @@ export interface UseRunnerOptions {
   disableCache?: boolean;
   /**
    * Shown when the entry throws on a render BEFORE any successful one (so there is no
-   * last-good element to keep) — typically the host's build-time render, so a broken first
+   * last-good element to keep): typically the host's build-time render, so a broken first
    * edit shows the original instead of blanking. Ignored once a render has succeeded (the
    * last-good element is kept instead) and when `disableCache` is set.
    */
@@ -24,7 +24,7 @@ export interface UseRunnerOptions {
 }
 
 export interface UseRunnerResult {
-  /** The node to render — a `Runner`, the cached last-good one, the `fallback`, or `null`. */
+  /** The node to render: a `Runner`, the cached last-good one, the `fallback`, or `null`. */
   element: React.ReactNode;
   /** The current error message, or `null` when the code rendered cleanly. */
   error: string | null;
@@ -45,7 +45,7 @@ interface RunnerHookState {
  * this hook owns only the synchronous evaluate + render + error bookkeeping.
  *
  * Errors are reported asynchronously (after the runner renders), so the hook keeps
- * the last successfully-rendered element on screen while `error` is set — giving a
+ * the last successfully-rendered element on screen while `error` is set, giving a
  * stable preview as the source is edited into and out of broken states. The error
  * is kept across edits and cleared only once a render succeeds, so a continuously-
  * broken edit never flashes it off and back on. Pass `disableCache` to clear the
@@ -54,7 +54,7 @@ interface RunnerHookState {
  * The live element and the inputs it was built from live in a SINGLE state object,
  * not two `useState` hooks. The "adjust state during render" pattern issues a
  * render-phase update; with the inputs and element split across two hooks, React
- * could commit the input update while dropping the element one (e.g. when a parent
+ * could commit the input update while dropping the element one (for example when a parent
  * re-render rebases the in-progress render), stranding a stale element that the
  * adjust never rebuilt because the inputs already matched. Keeping them together
  * makes the update atomic: if it is dropped, the inputs revert with it and the

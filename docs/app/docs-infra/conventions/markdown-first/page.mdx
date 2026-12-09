@@ -6,7 +6,7 @@ before any React components or interactivity are added.
 ## Human-first authoring
 
 Docs should be written for human readers and authors first, not optimized for
-programmatic consumption. Markdown has a well-defined AST (via remark and unified),
+programmatic consumption. Markdown has a well-defined AST (via remark/unified),
 so tooling can always extract structured data from files that were written
 to be readable. There is no need to compromise readability for machine parsing.
 Write naturally, and let the AST handle the rest.
@@ -30,7 +30,7 @@ then layer React components on top for richer interactions.
 
 For example, demos are linked as plain markdown so GitHub readers can click through
 to the source. At build time, these links are replaced with interactive React components.
-The [`CodeHighlighter`](../../components/code-highlighter/page.mdx)
+The [CodeHighlighter](../../components/code-highlighter/page.mdx)
 component follows this pattern: its demos render as navigable links in markdown
 and become syntax-highlighted, interactive code blocks on the live site.
 Compare the [GitHub-rendered view](https://github.com/mui/mui-public/blob/master/docs/app/docs-infra/components/code-highlighter/page.mdx)
@@ -50,11 +50,10 @@ readable. On the live site, the
 plugin converts them into styled callouts.
 
 Internal links use relative paths with `page.mdx` included (for example, `../dialog/page.mdx`),
-so you can <kbd>Ctrl</kbd>+click (<kbd>Cmd</kbd>+click on macOS) them in any IDE.
-At build time, the `page.mdx` suffix
+so they are `Ctrl/Cmd + Click`able in any IDE. At build time, the `page.mdx` suffix
 is stripped to produce clean website URLs.
 
-See [File navigation](../file-navigation/page.mdx) for the full set of file patterns
+See [File Navigation](../file-navigation/page.mdx) for the full set of file patterns
 and search shortcuts used across the repository.
 
 ## Do / Don't
@@ -106,7 +105,7 @@ a file that humans can actually read, not an opaque blob of JSON or HTML.
 Files that are generated and committed, such as `types.md` and page indexes, are written
 in markdown so they can be read without any build step or tooling.
 
-- **Type references** (`types.md`) are often the first thing you read
+- **Type references** (`types.md`) are often the first thing a user reads
   when trying to understand a component's API. Markdown ensures this works
   in any viewer.
 - **Page indexes** (`page.mdx`) list all pages within a group.
@@ -126,5 +125,5 @@ as a user browsing the live docs, without needing to fetch or render anything.
 
 ## Related conventions
 
-- [File navigation](../file-navigation/page.mdx): file structure patterns and search shortcuts.
-- [Fragment delimiters](../fragment-delimiters/page.mdx): URL fragment hierarchy using `:`.
+- [File Navigation](../file-navigation/page.mdx): file structure patterns and search shortcuts.
+- [Fragment Delimiters](../fragment-delimiters/page.mdx): URL fragment hierarchy using `:`.

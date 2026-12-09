@@ -16,7 +16,7 @@ const INLINE_CODE_LANG_SUFFIX_PATTERN = /^([\s\S]+)\{:(\w+)\}$/;
 export interface TransformMarkdownCodeOptions {
   /**
    * Default language to apply to inline code that doesn't have an explicit `{:lang}` suffix.
-   * To disable default highlighting for inline code, set it to `false`.
+   * Set to `false` to disable default highlighting for inline code.
    * @default 'tsx'
    */
   defaultInlineCodeLanguage?: string | false;

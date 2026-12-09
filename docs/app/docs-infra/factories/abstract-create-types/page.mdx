@@ -1,21 +1,21 @@
 # Abstract Create Types
 
-The `abstractCreateTypes()` function helps you create structured type documentation factories that work with the [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loader. It provides a standardized way to create type documentation components that display TypeScript type information extracted at build time.
+The `abstractCreateTypes` function helps you create structured type documentation factories that work seamlessly with the [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loader. It provides a standardized way to create type documentation components that display TypeScript type information extracted at build time.
 
 > [!TIP]
-> For the underlying architectural rationale (URLs as identity, variant enumeration, and precompute), see the [Built factories pattern](../../patterns/built-factories/).
+> For the underlying architectural rationale (URLs as identity, variant enumeration, precompute) see the [Built Factories Pattern](../../patterns/built-factories/).
 
 ## Overview
 
-Type factories created with `abstractCreateTypes()` automatically integrate with:
+Type factories created with `abstractCreateTypes` automatically integrate with:
 
 - **[`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx)**: For build-time type extraction
-- **[`useTypes()`](../../hooks/use-types/page.mdx)**: For converting HAST types to React nodes
-- **[HAST pattern](../../patterns/hast/page.mdx)**: For understanding the HAST format
+- **[`useTypes`](../../hooks/use-types/page.mdx)**: For converting HAST types to React nodes
+- **[HAST Pattern](../../patterns/hast/page.mdx)**: For understanding the HAST format
 
 ## Implementation
 
-To implement these factory functions, use the `abstractCreateTypes` utilities:
+To quickly implement these factory functions, use the `abstractCreateTypes` utilities:
 
 ```ts
 import 'server-only'; // Omit if factories will be imported in client components or Pages Router
@@ -73,7 +73,7 @@ import { TypesButton } from './types';
 
 ### Multiple components
 
-For components with multiple parts (for example, `Checkbox.Root` and `Checkbox.Indicator`), export the `types` object directly and use dot notation in MDX:
+For components with multiple parts (for example, `Checkbox.Root`, `Checkbox.Indicator`), export the `types` object directly and use dot notation in MDX:
 
 ```typescript
 // In types.ts
@@ -176,13 +176,13 @@ The pipeline detects that `CodeHighlighterTypes` has no matching export key and 
 
 ### Customizing type rendering
 
-The `components` option provides the MDX component map used for rendering Markdown descriptions and examples. Named slots control how specific fields are rendered:
+The `components` option provides the MDX component map used for rendering markdown descriptions and examples. Named slots control how specific fields are rendered:
 
-- **`TypePre`** (required): `pre` component for type signatures. Type signatures aren't precomputed, so this has a different contract from `components.pre`.
-- **`DetailedTypePre`**: `pre` component for expanded type details. Falls back to `TypePre`.
-- **`RawTypePre`**: `pre` component for raw type formatted code blocks (full interface/type alias definitions). Falls back to `DetailedTypePre`, then `TypePre`.
-- **`ShortTypeCode`**: `code` component for compact type summaries. Falls back to `components.code`.
-- **`DefaultCode`**: `code` component for default values. Falls back to `components.code`.
+- **`TypePre`** (required): pre component for type signatures. Type signatures are not precomputed, so this has a different contract from `components.pre`.
+- **`DetailedTypePre`**: pre component for expanded type details. Falls back to `TypePre`.
+- **`RawTypePre`**: pre component for raw type formatted code blocks (full interface/type alias definitions). Falls back to `DetailedTypePre`, then `TypePre`.
+- **`ShortTypeCode`**: code component for compact type summaries. Falls back to `components.code`.
+- **`DefaultCode`**: code component for default values. Falls back to `components.code`.
 
 ```ts
 import { PreInline } from '@/components/PreInline';
@@ -215,19 +215,18 @@ The type-level metadata takes priority over factory-level options.
 The `enhancers` option specifies [rehype plugins](../../patterns/hast/page.mdx#enhancing-hast) to run on [HAST](../../patterns/hast/page.mdx) before converting to JSX. By default, [`enhanceCodeInline`](../../pipeline/enhance-code-inline/page.mdx) is applied. When an `anchorMap` or [external type links](#external-type-links) are available, [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) is appended automatically.
 
 > [!NOTE]
-> The `anchorMap` contains entries for **all** types from `types.md`, including every component part and additional types.
-> When you use `createMultipleTypes()` and see links that don't resolve to a corresponding `id` on the page, add the missing component part (for example, `<TypesCheckbox.Indicator />`) or the `<TypesCheckboxAdditional />` component to the page.
+> The `anchorMap` contains entries for **all** types from `types.md`, including every component part and additional types. When using `createMultipleTypes`, if you see links that don't resolve to a corresponding `id` on the page, you may be missing a component part (for example, `<TypesCheckbox.Indicator />`) or the `<TypesCheckboxAdditional />` component may need to be added to the page.
 
 The `enhancersInline` option is the same concept but scoped to inline fields (`shortType` and `default`). It also defaults to `[enhanceCodeInline]`. This separation exists because inline fields typically don't need the full enhancer pipeline (for example, export links).
 
-You can set both options at the factory level or override them per type with `TypesTableMeta.enhancers` and `TypesTableMeta.enhancersInline`. To disable all enhancers for that scope, pass an empty array.
+Both options can be set at the factory level or overridden per type via `TypesTableMeta.enhancers` / `TypesTableMeta.enhancersInline`. Pass an empty array to disable all enhancers for that scope.
 
 ## highlightAt
 
-The `highlightAt` option controls when expensive `detailedType` and `formattedCode` HAST fields are converted to fully highlighted JSX. These fields contain large syntax-highlighted trees that can be costly to render during SSG. Deferring them to the client reduces server rendering time and initial page weight.
+The `highlightAt` option controls when expensive `detailedType` and `formattedCode` HAST fields are converted to fully-highlighted JSX. These fields contain large syntax-highlighted trees that can be costly to render during SSG: deferring them to the client reduces server rendering time and initial page weight.
 
 - **`'init'`**: convert immediately during SSG. All highlighting is included in the server-rendered HTML.
-- **`'hydration'`**: server-render a links-only fallback (syntax highlighting spans stripped, cross-reference links preserved), then replace it with fully highlighted content on client mount.
+- **`'hydration'`**: server-render a links-only fallback (syntax highlighting spans stripped, cross-reference links preserved), then replace with fully-highlighted content on client mount.
 - **`'idle'`**: same fallback, but defer full highlighting until the browser is idle (`requestIdleCallback`).
 - **`'visible'`** (default): same fallback, but defer full highlighting until the content enters the viewport, then parse during idle time.
 
@@ -242,12 +241,12 @@ const options = {
 } satisfies AbstractCreateTypesOptions;
 ```
 
-Only `detailedType` and `formattedCode` fields are affected. Compact fields like `type`, `shortType`, and `default` are always rendered at init, because they're small. The fallback preserves all `<a>` links so type cross-references remain interactive before highlighting completes.
+Only `detailedType` and `formattedCode` fields are affected: compact fields like `type`, `shortType`, and `default` are always rendered at init since they're small. The fallback preserves all `<a>` links so type cross-references remain interactive before highlighting completes.
 
 > [!TIP]
-> The default `'visible'` works well for most documentation sites. The visual difference is minimal (most readers don't expand detailed types immediately), and the server rendering savings can be substantial. Use `'init'` only if you need fully highlighted type blocks in the initial server-rendered HTML.
+> The default `'visible'` works well for most documentation sites. The visual difference is minimal — most users don't expand detailed types immediately — and the server rendering savings can be substantial. Use `'init'` only if you need fully-highlighted type blocks in the initial server-rendered HTML.
 
-You can set this option at the factory level or override it per type with `TypesTableMeta.highlightAt`.
+This option can be set at the factory level or overridden per type via `TypesTableMeta.highlightAt`.
 
 ## Build integration
 
@@ -269,17 +268,17 @@ const options = {
 } satisfies AbstractCreateTypesOptions;
 ```
 
-**Important**: Include the `TypeRef` component in the `components` map (directly or through `mdxComponents`). The `components` map is used for rendering all Markdown content, including code blocks.
+**Important**: The `TypeRef` component must be included in the `components` map (directly or via `mdxComponents`). The `components` map is used for rendering all markdown content including code blocks.
 
-The `TypeRef` component receives `href`, `name`, and `className` props from the HAST element. See [`useType()`](../../hooks/use-type/page.mdx) for building an interactive `TypeRef` component that renders a popover with type documentation.
+The `TypeRef` component receives `href`, `name`, and `className` properties from the HAST element. See [`useType`](../../hooks/use-type/page.mdx) for building an interactive `TypeRef` component that renders a popover with type documentation.
 
-You can set this option at the factory level (applies to all types) or override it per type with `TypesTableMeta.typeRefComponent`.
+This option can be set at the factory level (applies to all types) or overridden per type via `TypesTableMeta.typeRefComponent`.
 
 ## External type links
 
 Built-in types in type signatures, such as `HTMLElement`, `PointerEvent`, `Promise`, or `Intl.NumberFormat`, link to their MDN page. The links are written to the "External Type Links" section of `types.md` when types are synced, and the factory passes them to [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx#externallinks-option). Types documented on the page keep their page links.
 
-Only types declared in TypeScript's DOM, JavaScript, and worker lib files link, from a hand-picked list of the built-in types MUI libraries use. A package type with the same name as a built-in type isn't linked, and neither is a name the page prints for its own type as well. To link another built-in type, add it to `MDN_TYPE_LINKS` in `packages/docs-infra/src/pipeline/loadServerTypesMeta/mdnTypeLinks.ts`.
+Only types declared in TypeScript's DOM, JavaScript, and worker lib files link, from a hand-picked list of the built-in types MUI libraries use. A package type with the same name as a built-in type is not linked, and neither is a name the page prints for its own type as well. To link another built-in type, add it to `MDN_TYPE_LINKS` in `packages/docs-infra/src/pipeline/loadServerTypesMeta/mdnTypeLinks.ts`.
 
 ## typePropRefComponent
 
@@ -296,14 +295,14 @@ const options = {
 } satisfies AbstractCreateTypesOptions;
 ```
 
-The `TypePropRef` component receives different props depending on the site:
+The `TypePropRef` component receives different properties depending on the site:
 
-- **Definition sites** (type definitions): `id`, `name`, `prop`, and `className`
-- **Reference sites** (annotations, function calls, and JSX): `href`, `name`, `prop`, and `className`
+- **Definition sites** (type definitions): `id`, `name`, `prop`, `className`
+- **Reference sites** (annotations, function calls, JSX): `href`, `name`, `prop`, `className`
 
 See [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) for more details on the property linking behavior and anchor format.
 
-You can set this option at the factory level or override it per type with `TypesTableMeta.typePropRefComponent`.
+This option can be set at the factory level or overridden per type via `TypesTableMeta.typePropRefComponent`.
 
 ## linkProps
 
@@ -322,7 +321,7 @@ const options = {
 } satisfies AbstractCreateTypesOptions;
 ```
 
-You can set this option at the factory level or override it per type with `TypesTableMeta.linkProps`.
+This option can be set at the factory level or overridden per type via `TypesTableMeta.linkProps`.
 
 ## linkParams
 
@@ -342,14 +341,14 @@ const options = {
 
 See [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) for more details on the parameter linking behavior, anchor format, and arrow confirmation.
 
-You can set this option at the factory level or override it per type with `TypesTableMeta.linkParams`.
+This option can be set at the factory level or overridden per type via `TypesTableMeta.linkParams`.
 
 ## linkScope
 
 The `linkScope` option enables scope-based variable linking. When `true`, the plugin tracks variable declarations with type annotations and links later references (`pl-smi` spans) back to the type from their declaration.
 
 - Uses single-pass scope tracking with block scoping (`const`/`let`) and function scoping (`var`/params)
-- Only syntactically explicit bindings are tracked; uncertain cases stay unlinked
+- Only syntactically explicit bindings are tracked: uncertain cases stay unlinked
 - Supports closures, shadowing, destructured params, and positional callback inference
 
 ```ts
@@ -363,7 +362,7 @@ const options = {
 
 See [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) for more details on the scope linking behavior, design principles, and what stays unlinked.
 
-You can set this option at the factory level or override it per type with `TypesTableMeta.linkScope`.
+This option can be set at the factory level or overridden per type via `TypesTableMeta.linkScope`.
 
 ## typeParamRefComponent
 
@@ -379,14 +378,14 @@ const options = {
 } satisfies AbstractCreateTypesOptions;
 ```
 
-The `TypeParamRef` component receives different props depending on the site:
+The `TypeParamRef` component receives different properties depending on the site:
 
-- **Definition sites** (type definitions): `id`, `name`, `param`, and `className`
-- **Reference sites** (annotations and function calls): `href`, `name`, `param`, and `className`
+- **Definition sites** (type definitions): `id`, `name`, `param`, `className`
+- **Reference sites** (annotations, function calls): `href`, `name`, `param`, `className`
 
 See [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) for more details on the parameter linking behavior and anchor format.
 
-You can set this option at the factory level or override it per type with `TypesTableMeta.typeParamRefComponent`.
+This option can be set at the factory level or overridden per type via `TypesTableMeta.typeParamRefComponent`.
 
 ## Factory function signatures
 
@@ -406,7 +405,7 @@ type CreateMultipleTypes = (
 
 ## Advanced: custom HOC logic
 
-Only needed when `createTypesFactory()` or `createMultipleTypesFactory()` don't provide enough flexibility:
+Only needed when `createTypesFactory` or `createMultipleTypesFactory` don't provide enough flexibility:
 
 ```typescript
 import { abstractCreateTypes } from '@mui/internal-docs-infra/abstractCreateTypes';
@@ -424,7 +423,7 @@ export function createMyTypes(url: string, typeDef: object, meta?: TypesTableMet
 
 ### Custom factory with TypeScript generics
 
-For even more flexibility, create a factory function that uses TypeScript generics, so the loader can extract type information from the generic parameter instead of runtime arguments:
+For even more flexibility, you can create a factory function that uses TypeScript generics so the loader can extract type information from the generic parameter instead of runtime arguments:
 
 ```typescript
 import { abstractCreateTypes } from '@mui/internal-docs-infra/abstractCreateTypes';
@@ -446,7 +445,7 @@ This enables:
 - Type-safe factory calls without runtime component arguments
 - Cleaner syntax when components are only used for type extraction
 
-> **Next steps**: once your factories are set up, configure the build-time loader in [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) to extract and precompute type data during compilation.
+> **Next steps**: Once your factories are set up, configure the build-time loader in [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) to extract and precompute type data during compilation.
 
 ## Types
 
@@ -476,8 +475,8 @@ import { TypesAbstractCreateTypes, TypesAbstractCreateTypesAdditional } from './
 
 ## Related
 
-- **[Built factories pattern](../../patterns/built-factories/page.mdx)**: Core pattern explaining `import.meta.url` and filesystem-based routing
+- **[Built Factories Pattern](../../patterns/built-factories/page.mdx)**: Core pattern explaining `import.meta.url` and filesystem-based routing
 - **[`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx)**: Build-time loader that extracts types
-- **[`useTypes()`](../../hooks/use-types/page.mdx)**: Hook for accessing processed types in TypesTable components
-- **[`useType()`](../../hooks/use-type/page.mdx)**: Hook for looking up individual types by name
-- **[HAST pattern](../../patterns/hast/page.mdx)**: Understanding the HAST format used for types
+- **[`useTypes`](../../hooks/use-types/page.mdx)**: Hook for accessing processed types in TypesTable components
+- **[`useType`](../../hooks/use-type/page.mdx)**: Hook for looking up individual types by name
+- **[HAST Pattern](../../patterns/hast/page.mdx)**: Understanding the HAST format used for types

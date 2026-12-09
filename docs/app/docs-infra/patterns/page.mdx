@@ -5,8 +5,8 @@
 <PagesIndex>
 
 - Built factories pattern - ([Outline](#built-factories-pattern), [Contents](./built-factories/page.mdx))
-- Props Context Layering - ([Outline](#props-context-layering), [Contents](./props-context-layering/page.mdx))
-- HAST (hypertext abstract syntax tree) - ([Outline](#hast-hypertext-abstract-syntax-tree), [Contents](./hast/page.mdx))
+- Props context layering - ([Outline](#props-context-layering), [Contents](./props-context-layering/page.mdx))
+- HAST (Hypertext Abstract Syntax Tree) - ([Outline](#hast-hypertext-abstract-syntax-tree), [Contents](./hast/page.mdx))
 - Prop compression [New] - ([Outline](#prop-compression), [Contents](./prop-compression/page.mdx))
 - Coordinated streaming [New] - ([Outline](#coordinated-streaming), [Contents](./coordinated-streaming/page.mdx))
 
@@ -14,7 +14,7 @@
 
 ## Built factories pattern
 
-At its core, a factory only needs a URL. In TypeScript, you can rely on `import.meta.url` as the starting point for any operation.
+At its core, a factory only needs a URL. In TypeScript we can rely on `import.meta.url` as the starting point for any operation.
 
 <details>
 
@@ -34,9 +34,9 @@ At its core, a factory only needs a URL. In TypeScript, you can rely on `import.
 
 [Read more](./built-factories/page.mdx)
 
-## Props Context Layering
+## Props context layering
 
-**Purpose**: let isomorphic components work with React Server Components while keeping a single, ergonomic API.
+**Purpose**: Enable isomorphic components to work seamlessly with React Server Components while maintaining a single, ergonomic API.
 
 <details>
 
@@ -55,9 +55,9 @@ At its core, a factory only needs a URL. In TypeScript, you can rely on `import.
 
 [Read more](./props-context-layering/page.mdx)
 
-## HAST (hypertext abstract syntax tree)
+## HAST (Hypertext Abstract Syntax Tree)
 
-HAST is the core data structure that this package uses for syntax highlighting and Markdown processing. Understanding HAST helps you work effectively with the docs infra.
+HAST is the core data structure used throughout this package for syntax highlighting and markdown processing. Understanding HAST helps you work effectively with the docs infra.
 
 <details>
 
@@ -68,7 +68,7 @@ HAST is the core data structure that this package uses for syntax highlighting a
   - Why HAST?
     - Build-time optimization
     - Zero runtime overhead
-    - Framework-agnostic
+    - Framework agnostic
     - Customizable rendering
     - Rich plugin ecosystem
     - Efficient caching
@@ -100,7 +100,7 @@ HAST is the core data structure that this package uses for syntax highlighting a
 
 ## Prop compression
 
-**Purpose**: reduce page weight and improve hydration performance when sending complex data structures from the server to the client.
+**Purpose**: Reduce page weight and improve hydration performance when sending complex data structures from the server to the client.
 
 <details>
 

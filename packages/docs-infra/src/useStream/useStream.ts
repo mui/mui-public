@@ -6,64 +6,59 @@ import { streamChunks } from './streamChunks';
 import { useStreamController } from './useStreamController';
 import { requestIdle } from '../useCoordinated/scheduleTasks';
 
-/** The options of {@link useStream}. */
+/** Options for {@link useStream}. */
 export interface UseStreamOptions<P, O> {
   /**
-   * The source that produces the chunk list, by `mode`:
-   * - `urls`: resolves the chunk URLs, then loads each.
-   * - `stream`: pushes chunks over time.
-   * - `data`: yields a single chunk.
-   *
-   * Streamed snapshots accumulate into `chunks`.
+   * The source that produces the chunk list, by `mode`: `urls` resolves the
+   * chunk URLs then loads each, `stream` pushes chunks over time, `data` yields
+   * a single chunk. Streamed snapshots accumulate into `chunks`.
    */
   source: StreamSource<P, O>;
-  /** The options passed to the source loaders. */
+  /** Options passed to the source loaders. */
   loaderOptions?: O;
-  /** The coordination channel forwarded to the owned controller. */
+  /** Coordination channel forwarded to the owned controller. */
   channelKey?: string | null;
   /**
-   * Whether to opt into stale-while-revalidate.
-   * Once the list has finished streaming, it's refreshed with {@link UseStreamResult.refresh}
-   * once on the first idle period, through `requestIdleCallback()`.
-   * It's client-only, and the current list stays visible while the background stream runs.
+   * Opt into stale-while-revalidate: once the list has finished streaming,
+   * automatically {@link UseStreamResult.refresh} it once on the first idle
+   * period (via `requestIdleCallback`). Client-only; the current list stays
+   * visible while the background re-stream runs.
    */
   revalidateOnIdle?: boolean;
 }
 
-/** The result of {@link useStream}. */
+/** Result of {@link useStream}. */
 export interface UseStreamResult<P> {
   /** The chunks loaded so far, accumulating as they stream in. */
   chunks: P[];
-  /** The controller provider that scopes the coordination of the rendered chunks. */
+  /** Controller provider that scopes the rendered chunks' coordination. */
   Controller: React.ComponentType<{ children: React.ReactNode }>;
-  /** Whether the list is still streaming, or any chunk hasn't settled yet. */
+  /** `true` until the list has finished streaming and every chunk has settled. */
   loading: boolean;
-  /** Whether the list has finished streaming, that is, the last chunk arrived. */
+  /** `true` once the list has finished streaming (the last chunk arrived). */
   streamComplete: boolean;
-  /** Whether a background stream (revalidation) is in flight. The current list stays meanwhile. */
+  /** `true` while a background re-stream (revalidation) is in flight; the current list stays. */
   revalidating: boolean;
   /**
-   * Streams the list again in the background, and swaps the fresh list in atomically once it
-   * completes, keeping the current list visible meanwhile (stale-while-revalidate).
-   * It aborts any earlier refresh still in flight.
+   * Re-stream the list in the background and swap the fresh list in atomically
+   * once it completes, keeping the current list visible meanwhile
+   * (stale-while-revalidate). Aborts any prior in-flight refresh.
    */
   refresh: () => void;
 }
 
 /**
- * Streams a list of chunks on the client, and owns a `StreamController` that scopes their
- * coordination.
- * Render the returned `chunks` as chunk components inside the returned `Controller`.
- * Each chunk registers its swap with the controller, and the list's completion (`markLast`)
- * plus those swaps drive `loading`.
+ * Stream a list of chunks on the client and own a `StreamController` that scopes
+ * their coordination. Render the returned `chunks` as chunk components inside
+ * the returned `Controller`; each chunk registers its swap with the controller,
+ * and the list's completion (`markLast`) plus those swaps drive `loading`.
  *
- * The controller runs in `streaming` mode, so it stays `loading` until the list finishes
- * streaming.
- * The chunks present can then settle it.
+ * The controller runs in `streaming` mode, so it stays `loading` until the list
+ * finishes streaming, at which point the chunks present can settle it.
  *
- * `refresh()`, and the opt-in `revalidateOnIdle`, stream the list again in the background,
- * and swap the result in atomically when it completes, without a loading flash.
- * The current list stays visible the whole time.
+ * `refresh()` (and the opt-in `revalidateOnIdle`) re-stream the list in the
+ * background and swap the result in atomically when it completes, without a
+ * loading flash: the current list stays visible the whole time.
  */
 export function useStream<P, O>(options: UseStreamOptions<P, O>): UseStreamResult<P> {
   const { source, loaderOptions, channelKey, revalidateOnIdle } = options;

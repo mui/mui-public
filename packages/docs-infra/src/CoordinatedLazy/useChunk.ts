@@ -5,36 +5,34 @@ import type { ChunkComponentProps, StreamSource, CreateChunkConfig } from './typ
 import { useChunkContext } from '../ChunkProvider/ChunkContext';
 import { requestIdle } from '../useCoordinated/scheduleTasks';
 
-/** The result of {@link useChunk}. */
+/** Result of {@link useChunk}. */
 export interface UseChunkResult<P> {
-  /** The chunk's data: the loaded value, or the initial or preloaded value while loading. */
+  /** The chunk's data: the loaded value, or the initial/preloaded value while loading. */
   data: P | undefined;
-  /** Whether the full data is still loading. */
+  /** `true` until the full data has loaded. */
   loading: boolean;
-  /** Whether a background refresh is in flight. The current `data` stays visible meanwhile. */
+  /** `true` while a background refresh is in flight; the current `data` stays visible. */
   revalidating: boolean;
   /**
-   * Reruns the `data`-mode loader and swaps in fresh data, keeping the current data visible
-   * meanwhile (stale-while-revalidate).
-   * It aborts any earlier refresh still in flight.
-   * It does nothing for sources other than `data`, or when no source resolves.
+   * Re-run the `data`-mode loader and swap in fresh data, keeping the current
+   * data visible meanwhile (stale-while-revalidate). Aborts any prior in-flight
+   * refresh. A no-op for non-`data` sources or when no source resolves.
    */
   refresh: () => Promise<void>;
 }
 
 /**
- * Loads a single chunk's data on the client.
- * When the data already arrived through `preloaded`, no fetch happens
- * (props-context-layering).
- * It handles the `controlled` and `preloaded` short-circuit, and a quick `initial` value shown
- * while the full `data`-mode `load` resolves.
+ * Load a single chunk's data on the client (props-context-layering: when the
+ * data already arrived via `preloaded`, no fetch happens). Handles the
+ * `controlled`/`preloaded` short-circuit and a quick `initial` value shown while
+ * the full `data`-mode `load` resolves.
  *
- * It returns a `refresh()` that reruns the loader with stale-while-revalidate.
- * With `config.revalidateOnIdle`, it also schedules one such refresh on the first idle period
- * after the chunk has loaded.
+ * Returns a `refresh()` that re-runs the loader with stale-while-revalidate, and
+ * (opt-in via `config.revalidateOnIdle`) schedules one such refresh on the first
+ * idle period after the chunk has loaded.
  *
- * The component that {@link createCoordinatedLazy} produces uses it.
- * You can also call it directly for a custom chunk renderer.
+ * Used by the component {@link createCoordinatedLazy} produces; consumers can
+ * also call it directly for a custom chunk renderer.
  */
 export function useChunk<T extends {}, P, O>(
   config: CreateChunkConfig<T, P, O>,

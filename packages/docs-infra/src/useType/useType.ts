@@ -5,28 +5,27 @@ import { useTypesDataContext } from './TypesDataContext';
 import type { TypeData } from './TypesDataContext';
 
 /**
- * The props passed to the custom `typeRefComponent` element.
+ * Props passed to the custom `typeRefComponent` element.
  */
 export interface TypeRefProps {
-  /** The anchor `href` of the type documentation. */
+  /** The anchor href for the type documentation */
   href: string;
-  /** The matched identifier name, for example, `'Trigger'` or `'Accordion.Trigger'`. */
+  /** The matched identifier name (for example, "Trigger", "Accordion.Trigger") */
   name: string;
-  /** The CSS class names inherited from the syntax highlighting span. */
+  /** Optional CSS class name(s) inherited from the syntax highlighting span */
   className?: string;
-  /** The rendered text content. */
+  /** The rendered text content */
   children: React.ReactNode;
 }
 
 /**
- * Returns the data of a single type, looked up by name from the nearest `TypesDataProvider`.
+ * Hook to look up a single type's data by name from the nearest `TypesDataProvider`.
  *
- * It returns the `TypeData` for the given name, or `undefined` if:
- * - No `TypesDataProvider` is present in the tree.
- * - The type name hasn't been registered.
+ * Returns the `TypeData` for the given name, or `undefined` if:
+ * - No `TypesDataProvider` is present in the tree
+ * - The type name has not been registered
  *
- * @param name - The type name to look up, for example, `'Root'`, `'Trigger'`, or
- *   `'AccordionTrigger'`.
+ * @param name - The type name to look up (for example, "Root", "Trigger", "AccordionTrigger")
  */
 export function useType(name: string): TypeData | undefined {
   const context = useTypesDataContext();

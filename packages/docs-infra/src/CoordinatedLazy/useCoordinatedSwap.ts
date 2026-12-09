@@ -12,13 +12,11 @@ import { useSettleGate } from '../useCoordinated/useSettleGate';
 import { pageSettleGate } from '../useCoordinated/pageSettleGate';
 
 /**
- * Runs the generalized fallback-to-content swap state machine, extracted from
- * `CodeHighlighterClient`.
- * It decides whether to show the fallback or the content, and owns the force-mount-once
- * behavior.
- * It collects data hoisted up from the fallback, and suppresses nested-fallback flicker.
- * It registers with a settle gate, so the page can coordinate when every initial swap has
- * landed.
+ * The generalized fallback<->content swap state machine extracted from
+ * `CodeHighlighterClient`. Decides whether to show the fallback or the content,
+ * owns the force-mount-once behavior, collects data hoisted up from the
+ * fallback, suppresses nested-fallback flicker, and registers with a settle
+ * gate so the page can coordinate when every initial swap has landed.
  *
  * `showFallback` is the generalization of `isFallbackRendered`:
  * ```ts

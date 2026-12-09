@@ -6,17 +6,17 @@
 
 ### useSearch
 
-Manages search with Orama.
+Hook for managing search functionality with Orama
 
 **useSearch Parameters:**
 
-| Parameter | Type               | Default | Description                                       |
-| :-------- | :----------------- | :------ | :------------------------------------------------ |
-| options   | `UseSearchOptions` | -       | The configuration options of the search behavior. |
+| Parameter | Type               | Default | Description                               |
+| :-------- | :----------------- | :------ | :---------------------------------------- |
+| options   | `UseSearchOptions` | -       | Configuration options for search behavior |
 
 **useSearch Return Value:**
 
-The search state and functions.
+Search state and functions
 
 ```tsx
 type ReturnValue = UseSearchResult<{

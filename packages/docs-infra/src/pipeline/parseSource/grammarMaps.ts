@@ -1,5 +1,5 @@
 /**
- * Lightweight grammar metadata maps. These can be statically imported without
+ * Light-weight grammar metadata maps. These can be statically imported without
  * pulling in the heavy TextMate grammar JSON payloads (which live in
  * `./grammars.ts` and should be loaded via dynamic `import('./grammars')` so
  * the bundler can code-split them into their own chunk).
@@ -21,7 +21,7 @@ export const extensionMap: Record<string, string> = {
 
 /**
  * Maps simplified language names back to grammar scope names.
- * Used when the `language` prop is provided instead of `fileName`.
+ * Used when `language` prop is provided instead of fileName.
  */
 export const languageToGrammarMap: Record<string, string> = {
   diff: 'source.diff',
@@ -46,8 +46,8 @@ export const languageToGrammarMap: Record<string, string> = {
 
 /**
  * Gets the grammar scope from a language name.
- * @param language - The language name (for example, `'tsx'`, `'css'`, `'typescript'`)
- * @returns The grammar scope, or `undefined` if it isn't recognized
+ * @param language - The language name (for example, 'tsx', 'css', 'typescript')
+ * @returns The grammar scope or undefined if not recognized
  */
 export function getGrammarFromLanguage(language: string): string | undefined {
   return languageToGrammarMap[language.toLowerCase()];
@@ -61,7 +61,7 @@ export function getGrammarFromLanguage(language: string): string | undefined {
  * never disagree.
  *
  * @param fileName - File name used to detect language via its extension
- * @param language - Optional explicit language override (e.g., 'tsx', 'css')
+ * @param language - Optional explicit language override (for example, 'tsx', 'css')
  * @returns The grammar scope, or undefined for unsupported / unknown inputs
  */
 export function resolveGrammarScope(fileName?: string, language?: string): string | undefined {

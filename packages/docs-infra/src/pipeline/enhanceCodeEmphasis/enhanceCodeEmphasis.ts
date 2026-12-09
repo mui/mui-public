@@ -1328,7 +1328,7 @@ function reconcileLineAndFrameEmphasis(
  *
  * Supports six patterns:
  *
- * 1. **Single-line emphasis**: `@highlight` emphasizes its line.
+ * 1. **Single line emphasis**: `@highlight` emphasizes its line.
  * 2. **Multiline emphasis**: `@highlight-start` and `@highlight-end`
  *    emphasize the lines between them.
  * 3. **Multiline with description**: add a quoted description after
@@ -1339,11 +1339,12 @@ function reconcileLineAndFrameEmphasis(
  * 6. **Focus only**: `@focus-start` and `@focus-end` select preview lines
  *    without emphasizing them.
  *
- * The enhancer marks focused and highlighted regions with `data-frame-type` attributes on their frames.
- * A highlight nested inside a focus frame receives line-level `data-hl`, so both
- * layers stay visible. To add the shared indent level to region frames, set the `emitFrameIndent` option.
+ * Frames are restructured with `data-frame-type` attributes for focused and highlighted
+ * regions. A highlight nested inside a focus frame receives line-level `data-hl` so both
+ * layers remain visible. Set `emitFrameIndent` to add the shared indent level to region frames.
  *
  * @param options - Optional configuration for padding frames
+ * @returns A `SourceEnhancer` function
  *
  * @example
  * ```ts
@@ -1491,9 +1492,9 @@ export function createEnhanceCodeEmphasis(
 }
 
 /**
- * Renders `@highlight` emphasis and uses `@focus` to select the collapsed preview.
- * By default, it adds no padding frames. To configure padding, use
- * `createEnhanceCodeEmphasis()` instead.
+ * Default source enhancer that renders `@highlight` emphasis and uses `@focus`
+ * to select the collapsed preview. Uses no padding frames by default. Use
+ * `createEnhanceCodeEmphasis` for configurable padding.
  *
  * @example
  * ```ts

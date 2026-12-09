@@ -25,16 +25,16 @@ export function createPlainTextRoot(source: string): ReturnType<ParseSource> {
 
 /**
  * Parses source into a line-guttered HAST **without** syntax highlighting: the
- * raw text wrapped in the same `.line` and `.frame` structure that `parseSource()` produces,
- * but without Starry Night tokenization. It's a `ParseSource`, so it can be dropped
+ * raw text wrapped in the same `.line`/`.frame` structure `parseSource` produces,
+ * just no starry-night tokenization. It is a `ParseSource` so it can be dropped
  * into the loader in place of the highlighting parser.
  *
- * Used for the deferred (unhighlighted) fallback. The enhancer pipeline needs the
- * line and frame structure to compute focus windows and truncation, but the syntax
- * colors are exactly the part being deferred, so it skips them. It's cheap (no grammar,
- * no `getInstance()`), and the frames it produces collapse back to text with `buildRootFallback()`.
+ * Used for the deferred (un-highlighted) fallback: the enhancer pipeline needs the
+ * line/frame structure to compute focus windows and truncation, but the syntax
+ * colors are exactly the part being deferred, so we skip them. Cheap (no grammar,
+ * no `getInstance`); the frames it produces collapse back to text via `buildRootFallback`.
  *
- * Takes only `source` (it ignores the file name and language because it never highlights) but
+ * Takes only `source` (it ignores file name / language since it never highlights) but
  * stays structurally assignable to `ParseSource`, so it drops into the loader in place
  * of the highlighting parser.
  */

@@ -1,8 +1,9 @@
 # Sync Page Index
 
-The `syncPageIndex` function maintains index pages by extracting metadata from documentation pages and updating parent directory indexes. It's designed for Next.js file-based routing, and keeps navigation indexes in sync as pages are added or modified.
+The `syncPageIndex` function automatically maintains index pages by extracting metadata from documentation pages and updating parent directory indexes. It's designed to work with Next.js file-based routing, keeping navigation indexes in sync as pages are added or modified.
 
-> \[!NOTE] The [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) plugin typically calls this function during the build process. In most cases, you don't need to call it directly.
+> \[!NOTE]
+> This function is typically called by the [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) plugin during the build process. Most users won't need to call it directly.
 
 ## Overview
 
@@ -51,7 +52,7 @@ This updates `./app/components/page.mdx` with an entry for the Button page.
 
 ### Batch updates
 
-To update multiple pages in a single operation, which is more efficient with file locking, pass `metadataList`:
+Update multiple pages in a single operation (more efficient with file locking):
 
 ```ts
 await syncPageIndex({
@@ -66,7 +67,7 @@ await syncPageIndex({
 
 ### Recursive parent updates
 
-To update all parent indexes up to a base directory, set `updateParents` and `baseDir`:
+Update all parent indexes up to a base directory:
 
 ```ts
 await syncPageIndex({
@@ -85,7 +86,7 @@ This updates:
 
 ### Include/exclude patterns
 
-To control which directories receive index updates, set `include` and `exclude`:
+Control which directories receive index updates:
 
 ```ts
 await syncPageIndex({
@@ -99,7 +100,7 @@ await syncPageIndex({
 
 ### CI validation mode
 
-To check whether indexes are up-to-date without modifying files, set `errorIfOutOfDate`:
+Check if indexes are up-to-date without modifying files:
 
 ```ts
 await syncPageIndex({
@@ -114,7 +115,7 @@ await syncPageIndex({
 
 ## Generated index format
 
-The function generates Markdown with a specific structure:
+The function generates markdown with a specific structure:
 
 ```mdx
 # Components
@@ -151,12 +152,11 @@ A clickable button component.
 </PagesIndex>
 ```
 
-The `DO NOT EDIT AFTER THIS LINE` marker separates the index into two zones.
-You can edit the **list above** the marker to reorder entries, rename titles, and add [tags](#tags). The **outline sections below** the marker are fully managed, so never edit them manually. After changing the list, run `pnpm docs-infra validate` to regenerate the outlines to match.
+The index has two zones separated by the `DO NOT EDIT AFTER THIS LINE` marker. You can freely edit the **list above** the marker to reorder entries, rename titles, and add [tags](#tags). The **outline sections below** the marker are fully managed — never edit them manually. After changing the list, run `pnpm docs-infra validate` and the outlines will be regenerated to match.
 
 ---
 
-## Extra metadata
+## Extra Metadata
 
 ### Ordering
 
@@ -164,7 +164,7 @@ To change the display order, rearrange the list items in the index file. The ord
 
 ### Tags
 
-Tags are labels you manage, which appear in the index list as `[Tag]` indicators. You edit them directly in the index `page.mdx` file; you don't pass them through the `syncPageIndex` API.
+Tags are user-managed labels that appear in the index list as `[Tag]` indicators. They are edited directly in the index `page.mdx` file, not passed via the `syncPageIndex` API.
 
 To add tags, edit the list entries in your index file:
 
@@ -174,21 +174,21 @@ To add tags, edit the list entries in your index file:
 
 **Tag behavior:**
 
-- **User-managed**: The plugin never deletes tags; only you can remove them
+- **User-managed**: The plugin never deletes tags — only you can remove them
 - **Preserved during updates**: When `syncPageIndex` updates the index, existing tags are kept
-- **Automatic `[New]` tag**: New pages added to the index receive a `[New]` tag
+- **Automatic `[New]` tag**: New pages added to the index automatically receive a `[New]` tag
 
 See [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx#tags) for the full tag format reference.
 
-#### Why tags live in the index
+#### Why Tags Live in the Index
 
-Tags describe a page's **lifecycle status relative to other pages** (for example, New, Preview, or Private) rather than intrinsic content. They're stored in the page index (not in the individual page's front matter or metadata export) for several reasons:
+Tags describe a page's **lifecycle status relative to other pages** (for example, New, Preview, Private) rather than intrinsic content. They are stored in the page index—not in the individual page's frontmatter or metadata export—for several reasons:
 
-- **No circular rebuilds**: Tags such as `[New]` can be added automatically when a page is created. If the tag were written back into the page itself, it would trigger a rebuild of that page, which would re-run the indexer and create a circular dependency. Hoisting tags into the parent index avoids this.
+- **No circular rebuilds**: Tags like `[New]` can be added automatically when a page is created. If the tag were written back into the page itself, it would trigger a rebuild of that page, which in turn would re-run the indexer—creating a circular dependency. Hoisting tags into the parent index avoids this.
 
-- **User files stay untouched**: Progressing a page from `[Private]` → `[Preview]` → `[Stable]` only requires editing the index file. The source Markdown is never modified, which keeps diffs clean and Code Owners predictable. Changing a release phase triggers different reviewers than changing page content.
+- **User files stay untouched**: Progressing a page from `[Private]` → `[Preview]` → `[Stable]` only requires editing the index file. The source Markdown is never modified, which keeps diffs clean and Code Owners predictable—changing a release phase triggers different reviewers than changing page content.
 
-- **Route-prefix scope**: A tag applies to the **entire route prefix**, not only a single page. For a component with sub-routes (overview, examples, and API reference), the tag on the index entry covers all of them:
+- **Route-prefix scope**: A tag applies to the **entire route prefix**, not just a single page. For a component with sub-routes (overview, examples, API reference), the tag on the index entry covers all of them:
 
   ```text
   app/components/drawer/   (tag: New)
@@ -200,9 +200,9 @@ Tags describe a page's **lifecycle status relative to other pages** (for example
           page.mdx
   ```
 
-- **Quick scanning**: The index file shows at a glance which pages are new, in preview, or private, without opening each page.
+- **Quick scanning**: Reviewing the index file gives an at-a-glance view of which pages are new, in preview, private, etc.—without opening each page individually.
 
-#### Tags vs keywords
+#### Tags vs Keywords
 
 Both tags and keywords end up in the sitemap, but they serve distinct purposes:
 
@@ -214,11 +214,11 @@ Both tags and keywords end up in the sitemap, but they serve distinct purposes:
 | **Scope**    | Relative to sibling pages          | Intrinsic to the page's content          |
 | **Use case** | Sidebar badges, filtering by phase | Search relevance, content categorization |
 
-A component is "New" _relative to the other components_ in the index, and a keyword such as "forms" is an inherent property of the page's content. Both are available on `page.tags` and `page.keywords` in the sitemap, for consumers to use however they like. For example, use `page.tags?.includes('New')` to show a badge, or `page.keywords?.includes('forms')` to filter search results.
+Think of it as: a component is "New" _relative to the other components_ in the index, while a keyword like "forms" is an inherent property of the page's content. Both are available on `page.tags` and `page.keywords` in the sitemap for consumers to use however they like—for example, `page.tags?.includes('New')` to show a badge, or `page.keywords?.includes('forms')` to filter search results.
 
-### Status labels
+### Status Labels
 
-Pages are labeled based on their `audience` and `index` flags. The label is derived from the audience value, with "Index" appended for pages that have child pages:
+Pages are automatically labeled based on their `audience` and `index` flags. The label is derived from the audience value, with "Index" appended for pages that have child pages:
 
 ```mdx
 - Button - ([Outline](#button), [Contents](./button/page.mdx))
@@ -232,28 +232,28 @@ Pages are labeled based on their `audience` and `index` flags. The label is deri
 - **`index`** is set automatically when a page has child pages (that is, it serves as a section index)
 - Pages with no `audience` and no children have no label
 
-### Title overrides
+### Title Overrides
 
-To override a page's display title, edit the list item text in the index file. The list item title is independent of the heading title that appears in the detail section below it.
+You can override a page's display title by editing the list item text in the index file. The list item title is independent of the heading title that appears in the detail section below it.
 
-For example, if a page's h1 is "Button Component" but you want a shorter label in the list:
+For example, if a page's H1 is "Button Component" but you want a shorter label in the list:
 
 ```mdx
 - Button - ([Outline](#button-component), [Contents](./button-component/page.mdx))
 ```
 
-Here, the list item says "Button", and the detail section heading stays "Button Component". The override is detected whenever the list item text differs from the heading text.
+Here the list item says "Button" while the detail section heading remains "Button Component". The override is detected whenever the list item text differs from the heading text.
 
 **Override behavior:**
 
-- **Preserved during syncs**: When `syncPageIndex` updates the index, an overridden title is kept. Only the detail section heading and metadata are updated to match the page's actual title.
-- **Auto-cleared when matching**: If the page's title later changes to match the override, the override is cleared.
-- **Used in sitemaps**: Consumers such as [`useSearch`](../../hooks/use-search/page.mdx) and the sitemap see the overridden title (through `SitemapPage.title`) rather than the original page title.
-- **Sorting**: Alphabetical sorting in the index uses the overridden title when present.
+- **Preserved during syncs**: When `syncPageIndex` updates the index, an overridden title is kept—only the detail section heading and metadata are updated to match the page's actual title
+- **Auto-cleared when matching**: If the page's title is later changed to match the override, the override is cleared automatically
+- **Used in sitemaps**: Consumers like [`useSearch`](../../hooks/use-search/page.mdx) and the sitemap see the overridden title (via `SitemapPage.title`) rather than the original page title
+- **Sorting**: Alphabetical sorting in the index uses the overridden title when present
 
-### Parts and exports
+### Parts and Exports
 
-To make components with API documentation searchable, include `parts` or `exports`:
+For components with API documentation, include `parts` or `exports` to make them searchable:
 
 ```ts
 await syncPageIndex({
@@ -277,9 +277,9 @@ await syncPageIndex({
 });
 ```
 
-[`useSearch`](../../hooks/use-search/page.mdx) uses this metadata to search for specific props, data attributes, and CSS variables.
+This metadata is used by [`useSearch`](../../hooks/use-search/page.mdx) to enable searching for specific props, data attributes, and CSS variables.
 
-### External links
+### External Links
 
 For links to external resources, use `skipDetailSection`:
 
@@ -298,11 +298,11 @@ await syncPageIndex({
 
 ---
 
-## Helper functions
+## Helper Functions
 
 ### markdownToMetadata
 
-Parses a Markdown index file and extracts page metadata:
+Parses a markdown index file and extracts page metadata:
 
 ```ts
 import { markdownToMetadata } from '@mui/internal-docs-infra/pipeline/syncPageIndex';
@@ -315,7 +315,7 @@ const result = await markdownToMetadata(markdownContent);
 
 ### mergeMetadataMarkdown
 
-Merges new page metadata into existing Markdown:
+Merges new page metadata into existing markdown:
 
 ```ts
 import { mergeMetadataMarkdown } from '@mui/internal-docs-infra/pipeline/syncPageIndex';
@@ -325,21 +325,21 @@ const updatedMarkdown = await mergeMetadataMarkdown(existingMarkdown, newMetadat
 
 ---
 
-## File locking
+## File Locking
 
 The function uses `proper-lockfile` to prevent concurrent writes:
 
-- Locks are acquired before reading or writing
+- Locks are acquired before reading/writing
 - Multiple processes can safely update the same index
-- Batch updates (`metadataList`) are more efficient, because they require only one lock
+- Batch updates (`metadataList`) are more efficient as they require only one lock
 
 ---
 
-## Route group handling
+## Route Group Handling
 
-Next.js route groups (directories in parentheses) get special handling:
+Next.js route groups (directories in parentheses) are handled specially:
 
-- Route groups such as `(public)` and `(content)` are skipped when finding parent directories
+- `(public)`, `(content)`, etc. are skipped when finding parent directories
 - URL prefixes exclude route group segments
 - Title generation ignores route groups
 
@@ -350,9 +350,13 @@ Updates: app/(public)/(content)/components/page.mdx
 Title derived from: 'components' → 'Components'
 ```
 
-### Route group sections
+### Route Group Sections
 
-Pages can bubble up past a route group into a parent index, for example, when `react/(components)/accordion/page.mdx` and `react/(overview)/quick-start/page.mdx` both land in `react/page.mdx`. The index then organizes them into a section per route group, instead of one flat list. The route group is transparent to the URL, but becomes the section heading:
+When pages bubble up past a route group into a parent index — for example
+`react/(components)/accordion/page.mdx` and `react/(overview)/quick-start/page.mdx`
+both landing in `react/page.mdx` — the index organizes them into a section per route
+group instead of one flat list. The route group is transparent to the URL but becomes
+the section heading:
 
 ```text
 ## Overview
@@ -372,16 +376,30 @@ Pages can bubble up past a route group into a parent index, for example, when `r
 ...
 ```
 
-- **Automatic**: Grouping happens whenever listed pages carry a route group. A flat index (no grouped pages) is unchanged.
-- **Human-editable headings**: A section title is seeded from the folder name (`(components)` → `Components`), and you're then free to rename and reorder it. The edit is preserved across regenerations, keyed back to the route group. So a newly added page is placed under the section its group already owns, and a brand-new group appends a new section. Consecutive route groups collapse to the outermost group's section.
-- **Details wrapper**: Per-page detail sections move to `###` under a single `## Details` h2 (configurable with `detailsSectionTitle`), so they nest cleanly in the outline. The links keep the full route-group path, so they resolve on disk; the group is stripped from the URL at render time.
-- **Ungrouped links keep their placement**: A link with no route group of its own (an external link such as `/llms.txt`) can't derive a section from its path.
-  The header you file it under is remembered and preserved on regeneration, so it stays put instead of falling back to the top of the index. (A route-grouped page always sorts into the section its group owns, so moving one to a different header doesn't stick.)
-  One caveat: a heading that contains _only_ ungrouped links is keyed by its own text rather than a route group.
-  Renaming it (say, `## External Links` → `## Links`) creates a new section, and the links under the old name fall back to the top of the index.
-  Re-file them under the renamed heading, and they stick again.
+- **Automatic** — grouping happens whenever listed pages carry a route group; a flat
+  index (no grouped pages) is unchanged.
+- **Human-editable headings** — a section title is seeded from the folder name
+  (`(components)` → `Components`) and is then free to rename and reorder. The edit is
+  preserved across regenerations, keyed back to the route group, so a newly added page
+  is placed under the section its group already owns (a brand-new group appends a new
+  section). Consecutive route groups collapse to the outermost group's section.
+- **Details wrapper** — per-page detail sections move to `###` under a single
+  `## Details` H2 (configurable via `detailsSectionTitle`) so they nest cleanly in the
+  outline. The links keep the full route-group path so they resolve on disk; the group
+  is stripped from the URL at render time.
+- **Ungrouped links keep their placement** — a link with no route group of its own
+  (an external link such as `/llms.txt`) can't derive a section from its path. The header
+  a human files it under is remembered and preserved on regeneration, so it stays put
+  instead of falling back to the top of the index. (A route-grouped page always sorts
+  into the section its group owns, so moving one to a different header does not stick.)
+  One caveat: a heading that contains _only_ ungrouped links is keyed by its own text
+  rather than a route group, so renaming it (say `## External Links` → `## Links`)
+  creates a new section and the links under the old name fall back to the top of the
+  index — re-file them under the renamed heading and they stick again.
 
-The recovered sections are exposed on the sitemap read-model (`SitemapSectionData.sections`, and a resolved `section` title per `SitemapPage`), so search can group results by section.
+The recovered sections are exposed on the sitemap read-model
+(`SitemapSectionData.sections`, and a resolved `section` title per `SitemapPage`) so
+search can group results by section.
 
 ---
 
@@ -397,6 +415,6 @@ import { TypesSyncPageIndex } from './types';
 
 ## Related
 
-- [`docs-infra validate`](../../commands/validate/page.mdx): CLI command that validates indexes
-- [`loadServerSitemap`](../load-server-sitemap/page.mdx): uses page indexes to build sitemaps
-- [`loadServerPageIndex`](../load-server-page-index/page.mdx): loads page metadata at runtime
+- [`docs-infra validate`](../../commands/validate/page.mdx) - CLI command that validates indexes
+- [`loadServerSitemap`](../load-server-sitemap/page.mdx) - Uses page indexes to build sitemaps
+- [`loadServerPageIndex`](../load-server-page-index/page.mdx) - Loads page metadata at runtime

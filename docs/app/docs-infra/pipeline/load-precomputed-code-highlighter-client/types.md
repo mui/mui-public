@@ -8,13 +8,13 @@
 
 A webpack loader that processes demo client files and precomputes externals.
 
-Finds `createDemoClient()` calls and injects all required externals as imports
-at the top of the file, then passes them to the function as `precompute.externals`.
+Finds createDemoClient calls and injects all required externals as imports
+at the top of the file, then passes them to the function as precompute.externals.
 
-It expects the pattern `create*Client(import.meta.url, { options: true })`
-and turns it into `create*Client(import.meta.url, { options: true, precompute: { externals } })`.
+The pattern expected is: create*Client(import.meta.url, { options: true })
+The result is: create*Client(import.meta.url, { options: true, precompute: { externals } })
 
-Skips processing when `skipPrecompute: true` is set.
+Automatically skips processing if skipPrecompute: true is set.
 
 **Parameters:**
 
@@ -30,6 +30,6 @@ type ReturnValue = Promise<void>;
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

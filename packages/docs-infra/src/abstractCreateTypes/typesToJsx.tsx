@@ -45,7 +45,7 @@ export type TypesJsxOptions = {
   DetailedTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
    * Optional pre component for shortType code blocks.
-   * Rendered inside phrasing content (e.g. a table trigger), so it should emit
+   * Rendered inside phrasing content (for example a table trigger), so it should emit
    * inline markup. Falls back to `TypePre` when not provided.
    */
   ShortTypePre?: React.ComponentType<{ children: React.ReactNode }>;
@@ -147,7 +147,7 @@ export type EnhancedEnumMember = Omit<FormattedEnumMember, 'type' | 'description
 };
 
 /**
- * An enhanced function or hook parameter with HAST fields converted to React nodes.
+ * An enhanced function/hook parameter with HAST fields converted to React nodes.
  * The components rendering each field are configured in `createTypes()`.
  */
 export type EnhancedParameter = Omit<
@@ -187,7 +187,7 @@ export type EnhancedComponentTypeMeta = Omit<
 
 export type EnhancedHookParameter = EnhancedParameter | EnhancedProperty;
 
-/** The return value of a hook, as a discriminated union. */
+/** Discriminated union for hook return values. */
 export type EnhancedHookReturnValue =
   | {
       kind: 'simple';
@@ -222,7 +222,7 @@ export type EnhancedHookTypeMeta = Omit<
   returnValueDescription?: React.ReactNode;
 };
 
-/** The return value of a function, as a discriminated union. */
+/** Discriminated union for function return values. */
 export type EnhancedFunctionReturnValue =
   | {
       kind: 'simple';
@@ -294,7 +294,7 @@ export type EnhancedRawEnumMember = Omit<HighlightedEnumMemberMeta, 'description
 };
 
 /**
- * Enhanced raw or alias type metadata with React nodes instead of HAST.
+ * Enhanced raw/alias type metadata with React nodes instead of HAST.
  * The components rendering each field are configured in `createTypes()`.
  */
 export type EnhancedRawTypeMeta = Omit<

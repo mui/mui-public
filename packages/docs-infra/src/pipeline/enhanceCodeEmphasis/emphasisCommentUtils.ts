@@ -8,7 +8,7 @@ export const EMPHASIS_COMMENT_PREFIX = '@highlight';
 
 /**
  * The prefix used to identify focus-only comments in source code.
- * Comments starting with this prefix mark the region as focused without highlighting it.
+ * Comments starting with this prefix mark the region as focused without highlighting.
  */
 export const FOCUS_COMMENT_PREFIX = '@focus';
 

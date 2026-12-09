@@ -1,8 +1,8 @@
 # Benchmarking streamed charts (client)
 
-These demos showcase [`useStream()`](../../../../docs-infra/hooks/use-stream/page.mdx) **client-side** streaming of large datasets as coordinated chunks. The browser computes the data; the entire simplified chart paints first, then each chunk swaps serially to its full detail.
+These demos showcase [`useStream`](../../../../docs-infra/hooks/use-stream/page.mdx) **client-side** streaming of large datasets as coordinated chunks. The data is computed in the browser; the entire simplified chart paints first, then each chunk swaps serially to its full detail.
 
-For the **server-side** equivalents (computing the chunks in RSC via [`abstractCreateStream()`](../../../../docs-infra/factories/abstract-create-stream/page.mdx)), see the [Abstract Create Stream benchmarks](../../factories/abstract-create-stream/page.mdx).
+For the **server-side** equivalents, computing the chunks in RSC via [`abstractCreateStream`](../../../../docs-infra/factories/abstract-create-stream/page.mdx), see the [Abstract Create Stream benchmarks](../../factories/abstract-create-stream/page.mdx).
 
 import { DemoStreamingLineChartPerformance } from './demos/line';
 import { DemoStreamingScatterPerformance } from './demos/scatter';

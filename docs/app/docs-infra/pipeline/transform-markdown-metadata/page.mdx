@@ -13,16 +13,16 @@ The plugin automatically merges extracted metadata into your page's `export cons
 3. **Auto-creation**: Creates metadata export if none exists
 4. **Index updates**: Optionally updates parent directory's `page.mdx` with an auto-generated index
 
-> **Note**: The plugin modifies the AST during build time to add or update the `export const metadata` object in your MDX files. User-defined metadata fields are never overwritten. The plugin only fills in missing values.
+> **Note**: The plugin modifies the AST during build time to add or update the `export const metadata` object in your MDX files. User-defined metadata fields are never overwritten: the plugin only fills in missing values.
 
 ## Key features
 
 - **Automatic title extraction**: Finds the first H1 heading as the page title
 - **Description parsing**: Extracts the first paragraph as the page description
-- **Hierarchical sections**: Builds a nested tree of all H2–H6 headings with slugs
-- **Formatting preservation**: Maintains inline code, bold, and italics in section titles
+- **Hierarchical sections**: Builds a nested tree of all H2-H6 headings with slugs
+- **Formatting preservation**: Maintains inline code, bold, italics in section titles
 - **Metadata merging**: Automatically updates the page's `export const metadata` object
-- **Smart defaults**: Only fills in missing fields, never overwrites user-defined values
+- **Smart defaults**: Only fills in missing fields—never overwrites user-defined values
 - **Type-safe metadata**: Extends [Next.js `Metadata`](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#the-metadata-object) with `audience` support via inline `@type` annotation
 - **Open Graph inheritance**: Extracted title and description are automatically inherited by Next.js for social media previews
 - **Index auto-generation**: Maintains parent directory indexes automatically
@@ -41,7 +41,7 @@ const processor = unified()
 
 ### With Next.js and MDX
 
-When using the plugin directly (without `withDocsInfra()`), you'll need to provide the `baseDir` for path filtering to work correctly:
+When using the plugin directly (without `withDocsInfra`), you'll need to provide the `baseDir` for path filtering to work correctly:
 
 ```javascript
 // next.config.js
@@ -77,7 +77,7 @@ module.exports = withMDX({
 
 ### With withDocsInfra plugin
 
-The [`withDocsInfra()`](../../pipeline/with-docs-infra/page.mdx) Next.js plugin automatically includes this with the correct configuration:
+The [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) Next.js plugin automatically includes this with the correct configuration:
 
 ```javascript
 // next.config.js
@@ -130,7 +130,7 @@ export default withDocsInfra()(withMDX(nextConfig));
 
 A suffix to append to the title in the exported `metadata` object. This is useful for adding site-wide title suffixes like " | My Site" to page metadata for SEO.
 
-The suffix is only applied to the `export const metadata` title. It does not affect:
+The suffix is only applied to the `export const metadata` title—it does not affect:
 
 - The title used in index extraction
 - Any internal metadata processing
@@ -157,12 +157,12 @@ Index files themselves (for example, `pattern/page.mdx` where `pattern` is in th
 **Options:**
 
 - `false`: Disabled (no index updates)
-- `true`: Enabled with default filter: `{ include: ['app', 'src/app'], exclude: [], baseDir: process.cwd() }`
+- `true` - Enabled with default filter: `{ include: ['app', 'src/app'], exclude: [], baseDir: process.cwd() }`
 - `{ include: string[], exclude: string[], baseDir?: string }`: Enabled with custom path filters
 
 **Path matching** uses prefix matching: a file matches if its path starts with any include pattern and doesn't start with any exclude pattern. Files matching `pattern/page.mdx` (where `pattern` is in the include list) are automatically skipped as they are index files themselves.
 
-> **Important**: Patterns should **not** include trailing slashes. The plugin automatically appends `/` during matching. Use `'app'`, not `'app/'`, and `'src/app'`, not `'src/app/'`.
+> **Important**: Patterns should **not** include trailing slashes. The plugin automatically appends `/` during matching. Use `'app'` not `'app/'`, and `'src/app'` not `'src/app/'`.
 
 **Fields:**
 
@@ -170,7 +170,7 @@ Index files themselves (for example, `pattern/page.mdx` where `pattern` is in th
 - `exclude` (string[]): Path prefixes to exclude from indexing (without trailing slashes)
 - `baseDir` (string, optional): Base directory to strip from absolute file paths before matching. When using `getDocsInfraMdxOptions()`, this defaults to `process.cwd()`. When calling the plugin directly, you should provide this for accurate path filtering.
 - `useVisibleDescription` (boolean, optional): When `true`, uses the first visible paragraph after the H1 as the description in the extracted index, even when a `<meta>` tag provides the SEO description. This is useful when you want different descriptions for SEO (meta tag) vs. the index page (visible content). Default: `false`.
-- `indexWrapperComponent` (string, optional): Name of a React component to wrap around the autogenerated index content. When provided, the generated Markdown wraps the page list and detail sections in this component (for example, `<PagesIndex>...</PagesIndex>`). This is useful for applying consistent styling or behavior to index pages.
+- `indexWrapperComponent` (string, optional): Name of a React component to wrap around the autogenerated index content. When provided, the generated markdown wraps the page list and detail sections in this component (for example, `<PagesIndex>...</PagesIndex>`). This is useful for applying consistent styling or behavior to index pages.
 
 ```typescript
 // Extract but don't update index
@@ -205,7 +205,7 @@ Index files themselves (for example, `pattern/page.mdx` where `pattern` is in th
 })
 ```
 
-**Default filter rationale:**
+**Default Filter Rationale:**
 
 The default `{ include: ['app', 'src/app'], exclude: [] }` is designed for Next.js App Router projects:
 
@@ -223,7 +223,7 @@ When `indexWrapperComponent` is configured, the plugin automatically injects `Si
 The plugin:
 
 1. Detects autogenerated index files (by their marker comments)
-2. Parses the page list metadata from the Markdown
+2. Parses the page list metadata from the markdown
 3. Finds the wrapper component in the AST
 4. Injects the data as a `data` prop
 
@@ -256,7 +256,7 @@ interface SitemapPage {
 }
 ```
 
-**Prefix computation:**
+**Prefix Computation:**
 
 The `prefix` field is derived from the file path using the `baseDir` from `extractToIndex`:
 
@@ -267,7 +267,7 @@ The `prefix` field is derived from the file path using the `baseDir` from `extra
 
 For example, `/project/docs/app/(public)/components/page.mdx` with `baseDir: '/project/docs'` becomes prefix `/components/`.
 
-**Use case:**
+**Use Case:**
 
 ```tsx
 // PagesIndex.tsx
@@ -292,7 +292,7 @@ export function PagesIndex({
 
 ## Basic example
 
-The simplest usage is to write natural Markdown and let the plugin extract metadata automatically:
+The simplest usage—write natural markdown and let the plugin extract metadata automatically:
 
 **Input MDX:**
 
@@ -310,7 +310,7 @@ Install the package using your preferred package manager.
 Import and use the button in your React components.
 ```
 
-**Extracted metadata:**
+**Extracted Metadata:**
 
 ```json
 {
@@ -331,13 +331,13 @@ Import and use the button in your React components.
 }
 ```
 
-This is the recommended pattern: clean, readable Markdown with automatic metadata extraction.
+This is the recommended pattern: clean, readable markdown with automatic metadata extraction.
 
 ## Common patterns
 
 ### Recommended: content-first approach
 
-Write natural Markdown and let the plugin extract metadata automatically:
+Write natural markdown and let the plugin extract metadata automatically:
 
 ```mdx
 # Button Component
@@ -361,7 +361,7 @@ export const metadata =
 **Benefits:**
 
 - No redundant metadata: the H1 is the title, first paragraph is the description
-- Clean, readable Markdown source
+- Clean, readable markdown source
 - Metadata exports only for computer-specific fields (keywords, Open Graph, etc.)
 - Placed at the end so they don't distract readers
 - The `@type` annotation provides IDE autocomplete and type checking against Next.js `Metadata`
@@ -391,7 +391,7 @@ export const metadata =
 - Standard Next.js pattern
 - All metadata in one discoverable location
 
-The plugin also supports `<meta>` or `<Meta>` tags anywhere in the document for migration scenarios, though inline tags lack type safety and clutter the Markdown source.
+The plugin also supports `<meta>` or `<Meta>` tags anywhere in the document for migration scenarios, though inline tags lack type safety and clutter the markdown source.
 
 ### Open Graph example
 
@@ -420,7 +420,7 @@ export const metadata =
   });
 ```
 
-> **Best Practice**: Place metadata exports at the **end** of the file. The first H1 and paragraph are for human readers: they provide all the context needed when reading the Markdown source. Metadata exports are for computers (search engines, social media, tooling) and should be unobtrusive.
+> **Best Practice**: Place metadata exports at the **end** of the file. The first H1 and paragraph are for human readers: they provide all the context needed when reading the markdown source. Metadata exports are for computers (search engines, social media, tooling) and should be unobtrusive.
 
 > **Note**: This uses MDX's ES module syntax (`export const`), not traditional YAML frontmatter.
 
@@ -491,7 +491,7 @@ export function TableOfContents() {
 - **Single H1**: Use only one H1 per page (the title)
 - **Logical hierarchy**: Don't skip heading levels (H2 → H3, not H2 → H4)
 - **Descriptive titles**: Write clear, searchable section titles
-- **Formatting**: Use inline code for function names and APIs
+- **Formatting**: Use inline code for function names, APIs
 
 ### Metadata export
 
@@ -620,7 +620,7 @@ export const metadata =
   });
 ```
 
-This allows you to apply consistent styling or behavior (like custom navigation, search indexing, or layout) to the index content by defining a `PagesIndex` component in your MDX components.
+This lets you apply consistent styling or behavior (like custom navigation, search indexing, or layout) to the index content by defining a `PagesIndex` component in your MDX components.
 
 ### Index features
 
@@ -652,10 +652,10 @@ You can add status tags to index entries to highlight new, experimental, or note
 
 **Common tags:**
 
-- `[New]`: Recently added components (automatically added for new entries)
-- `[Hot]`: Trending or popular components
-- `[Beta]`: Experimental or unstable features
-- `[External]`: External links or resources
+- `[New]` - Recently added components (automatically added for new entries)
+- `[Hot]` - Trending or popular components
+- `[Beta]` - Experimental or unstable features
+- `[External]` - External links or resources
 
 **Example:**
 
@@ -674,7 +674,7 @@ You can add status tags to index entries to highlight new, experimental, or note
 
 **Tag behavior:**
 
-- **User-managed**: The plugin never deletes tags: only you can remove them
+- **User-managed**: The plugin never deletes tags—only you can remove them
 - **Automatic [New] tag**: When a new page is added to the index, it automatically gets a `[New]` tag
 - **Preserved during updates**: Tags are preserved when the plugin updates the index
 - **Manual removal**: You must manually remove the `[New]` tag when the component is no longer new
@@ -683,9 +683,9 @@ You can add status tags to index entries to highlight new, experimental, or note
   This feature helps users quickly identify new or notable components when browsing your documentation index.
 
 > [!TIP]
-> Tags live in the index file rather than in individual page frontmatter. See the [design rationale](../sync-page-index/page.mdx#why-tags-live-in-the-index) and [Tags vs. keywords](../sync-page-index/page.mdx#tags-vs-keywords) for a detailed explanation of why.
+> Tags live in the index file rather than in individual page frontmatter. See the [design rationale](../sync-page-index/page.mdx#why-tags-live-in-the-index) and [tags vs keywords](../sync-page-index/page.mdx#tags-vs-keywords) for a detailed explanation of why.
 
-### Automatic alphabetical sorting
+### Automatic Alphabetical Sorting
 
 To have pages automatically sorted alphabetically in your index, replace the default editable marker with the alphabetical sorting marker:
 
@@ -710,7 +710,7 @@ To have pages automatically sorted alphabetically in your index, replace the def
 
 This is useful for index pages where alphabetical order makes more sense than manual ordering, such as component libraries or API references.
 
-### Web-native navigation
+### Web-Native Navigation
 
 A key benefit of auto-generated index pages is improved navigation UX. When users remove segments from the URL path (a common power-user pattern), they land on a meaningful index page instead of a 404:
 
@@ -719,7 +719,7 @@ A key benefit of auto-generated index pages is improved navigation UX. When user
 /components/page.mdx           →  Lands on components index (not 404)
 ```
 
-This creates a natural hierarchy where every directory level has content. Index pages don't need to be linked from your home page or site navigation. They can even be marked with `noindex` for SEO if you prefer they don't appear in search results. They exist purely to provide a web-native browsing experience for users exploring your documentation structure.
+This creates a natural hierarchy where every directory level has content. Index pages don't need to be linked from your home page or site navigation—they can even be marked with `noindex` for SEO if you prefer they don't appear in search results. They exist purely to provide a web-native browsing experience for users exploring your documentation structure.
 
 **Example metadata for an unlisted index:**
 
@@ -735,7 +735,7 @@ export const metadata =
   });
 ```
 
-### Automatic index structure
+### Automatic Index Structure
 
 Let the plugin generate index pages automatically throughout your documentation:
 
@@ -756,7 +756,7 @@ app/docs/
         └── page.mdx
 ```
 
-## Integration with other plugins
+## Integration with Other Plugins
 
 ### With transformMarkdownCode
 
@@ -774,7 +774,7 @@ const withMDX = require('@next/mdx')({
 });
 ```
 
-### Full documentation pipeline
+### Full Documentation Pipeline
 
 Typical plugin order for comprehensive docs processing:
 
@@ -788,9 +788,9 @@ const remarkPlugins = [
 ];
 ```
 
-## Advanced examples
+## Advanced Examples
 
-### Nested sections
+### Nested Sections
 
 The plugin builds hierarchical section trees from your heading structure:
 
@@ -818,7 +818,7 @@ Props with default values.
 Public methods available on the component.
 ```
 
-**Extracted sections:**
+**Extracted Sections:**
 
 ```json
 {
@@ -846,7 +846,7 @@ Public methods available on the component.
 }
 ```
 
-### Formatted section titles
+### Formatted Section Titles
 
 The plugin preserves inline code, bold, and italic formatting in section titles:
 
@@ -868,7 +868,7 @@ Tips for improving performance.
 Deep dive into advanced features.
 ```
 
-**Extracted sections:**
+**Extracted Sections:**
 
 ```json
 {
@@ -896,7 +896,7 @@ Deep dive into advanced features.
 }
 ```
 
-### Complete metadata export
+### Complete Metadata Export
 
 Example with all available fields:
 
@@ -915,7 +915,7 @@ export const metadata =
   });
 ```
 
-**Extracted metadata:**
+**Extracted Metadata:**
 
 ```json
 {
@@ -926,7 +926,7 @@ export const metadata =
 }
 ```
 
-## Reference: metadata structure
+## Reference: Metadata Structure
 
 The plugin extracts and generates metadata in the following structure:
 
@@ -953,24 +953,24 @@ type HeadingHierarchy = {
 };
 ```
 
-### Dual storage for descriptions
+### Dual Storage for Descriptions
 
-Similar to section titles, the plugin preserves both plain text and formatted Markdown for descriptions:
+Similar to section titles, the plugin preserves both plain text and formatted markdown for descriptions:
 
 - **Plain text** (`description`): Used for meta tags, search indexing, and SEO
 - **AST nodes** (`descriptionMarkdown`): Preserves original formatting like inline code, bold, italics, and links
 
-This lets descriptions like "Use `transformMarkdownMetadata` to **extract** metadata" to render with proper formatting while still having clean text available for search engines and social media previews.
+This allows descriptions like "Use `transformMarkdownMetadata` to **extract** metadata" to render with proper formatting while still having clean text available for search engines and social media previews.
 
-## Reference: plugin behavior
+## Reference: Plugin Behavior
 
-### Title extraction priority
+### Title Extraction Priority
 
 1. **Exported metadata**: `export const metadata = { title: 'Custom' }`
 2. **First H1 heading**: `# Page Title`
 3. **Directory name**: Falls back to directory name if no title found
 
-### Description extraction priority
+### Description Extraction Priority
 
 1. **Inline meta tags**: `<meta name="description" content="..." />` or `<Meta name="description" content="..." />` (anywhere in document)
 2. **Exported metadata**: `export const metadata = { description: '...' }`
@@ -979,20 +979,20 @@ This lets descriptions like "Use `transformMarkdownMetadata` to **extract** meta
 
 > **Note**: While inline meta tags have the highest priority when present, using `export const metadata` at the end of the file is preferred for better readability.
 
-### Keywords extraction priority
+### Keywords Extraction Priority
 
 1. **Inline meta tags**: `<meta name="keywords" content="keyword1, keyword2, keyword3" />` (anywhere in document)
 2. **Exported metadata**: `export const metadata = { keywords: ['...'] }`
 3. **No keywords**: Returns `undefined` if none found
 
-### Meta tag support
+### Meta Tag Support
 
 The plugin supports both `<meta>` and `<Meta>` tags anywhere in the document:
 
 **Supported meta tags:**
 
-- `<meta name="description" content="..." />`: Page description for SEO
-- `<meta name="keywords" content="keyword1, keyword2, keyword3" />`: Comma-separated keywords
+- `<meta name="description" content="..." />` - Page description for SEO
+- `<meta name="keywords" content="keyword1, keyword2, keyword3" />` - Comma-separated keywords
 
 **Features:**
 
@@ -1021,26 +1021,26 @@ More content...
 
 > **Note**: While this feature exists for flexibility and migration scenarios, `export const metadata` at the end of the file is preferred for cleaner, more maintainable documentation.
 
-### Heading processing
+### Heading Processing
 
 - **H1 (page title)**: Used as the page title, not included in sections
-- **H2–H6 (sections)**: Built into hierarchical section tree
+- **H2-H6 (sections)**: Built into hierarchical section tree
 - **Slug generation**: Converts titles to URL-friendly slugs
   - Lowercase conversion
   - Non-alphanumeric characters replaced with hyphens
   - Leading/trailing hyphens removed
   - Preserves numbers
 
-### Formatting preservation
+### Formatting Preservation
 
 The plugin maintains formatting in section titles through dual storage:
 
 - **Plain text** (`title`): Used for display, slugs, and search
 - **AST nodes** (`titleMarkdown`): Preserves original formatting for rendering
 
-This lets rendering keep backticks, bold, and italics while still having clean text for URLs and indexing.
+This allows rendering with backticks, bold, italics while still having clean text for URLs and indexing.
 
-## Error handling
+## Error Handling
 
 The plugin handles errors gracefully:
 
@@ -1050,9 +1050,9 @@ The plugin handles errors gracefully:
 - **File system errors**: Logs warning but doesn't fail build
 - **Malformed headings**: Skips invalid headings, processes rest
 
-## Performance considerations
+## Performance Considerations
 
-### Dual storage benefits
+### Dual Storage Benefits
 
 The plugin stores both plain text and AST nodes for section titles:
 
@@ -1060,22 +1060,22 @@ The plugin stores both plain text and AST nodes for section titles:
 - **AST nodes**: Preserves formatting for accurate rendering
 - **Build-time processing**: All extraction happens during build, zero runtime cost
 
-### Index update efficiency
+### Index Update Efficiency
 
 The plugin's incremental update strategy is particularly valuable in Next.js:
 
-- **Only reprocess changed pages**: When you edit one MDX file, only that file's metadata is re-extracted and merged into the index. This is crucial for Next.js performance: you don't need to reparse all sibling pages to recompute the parent index.
+- **Only reprocess changed pages**: When you edit one MDX file, only that file's metadata is re-extracted and merged into the index. This is crucial for Next.js performance—you don't need to reparse all sibling pages to recompute the parent index.
 - **Fast rebuilds**: Changing a single component's documentation triggers minimal work during development and production builds
 - **Smart merging**: The plugin merges new metadata into the existing index structure, preserving manual edits in the editable section
 - **Relative paths**: All links use relative paths, enabling you to move entire directory structures without breaking the index
 
 ## Related
 
-- [`createSitemap()`](../../factories/create-sitemap/page.mdx): Uses extracted metadata to build searchable sitemaps
-- [`syncPageIndex()`](../sync-page-index/page.mdx): Updates parent directory indexes
-- [`docs-infra validate`](../../commands/validate/page.mdx): CLI command that validates index files
-- [`transformMarkdownCode`](../transform-markdown-code/page.mdx): Transform code blocks in documentation
-- [`withDocsInfra()`](../with-docs-infra/page.mdx): Next.js plugin with all docs features
+- [`createSitemap`](../../factories/create-sitemap/page.mdx) - Uses extracted metadata to build searchable sitemaps
+- [`syncPageIndex`](../sync-page-index/page.mdx) - Updates parent directory indexes
+- [`docs-infra validate`](../../commands/validate/page.mdx) - CLI command that validates index files
+- [`transformMarkdownCode`](../transform-markdown-code/page.mdx) - Transform code blocks in documentation
+- [`withDocsInfra`](../with-docs-infra/page.mdx) - Next.js plugin with all docs features
 
 export const metadata = {
   keywords: [

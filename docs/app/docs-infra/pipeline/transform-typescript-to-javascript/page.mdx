@@ -1,6 +1,6 @@
 # Transform TypeScript To JavaScript
 
-The `transformTypescriptToJavascript()` utility transforms TypeScript/TSX code into JavaScript/JSX using [Sucrase](https://sucrase.io/). It preserves formatting and automatically generates JavaScript variants for documentation and demos.
+The `transformTypescriptToJavascript` utility transforms TypeScript/TSX code into JavaScript/JSX using [Sucrase](https://sucrase.io/), preserving formatting and automatically generating JavaScript variants for documentation and demos.
 
 ## Features
 
@@ -46,7 +46,8 @@ import { TypescriptToJavascriptTransformer } from '@mui/internal-docs-infra/pipe
 
 ## Advanced configuration
 
-The underlying `removeTypes()` function is exposed for callers that only need the raw Sucrase strip without the transformer wrapper:
+The underlying `removeTypes` function is exposed for callers that only
+need the raw Sucrase strip without the transformer wrapper:
 
 ```ts
 import { removeTypes } from '@mui/internal-docs-infra/pipeline/transformTypescriptToJavascript/removeTypes';
@@ -54,32 +55,48 @@ import { removeTypes } from '@mui/internal-docs-infra/pipeline/transformTypescri
 const stripped = await removeTypes(code, 'file.ts');
 ```
 
-The file name's extension (`.ts` vs `.tsx`) decides whether JSX parsing is enabled. Output is line-aligned with the input: type-only lines are replaced with empty strings rather than removed.
+The filename's extension (`.ts` vs `.tsx`) decides whether JSX parsing
+is enabled. Output is line-aligned with the input: type-only lines
+are replaced with empty strings rather than removed.
 
 ## How it works
 
-Sucrase runs a single pass over the source, rewriting it in place. It strips TypeScript syntax (types, interfaces, enums, decorators, `import type`, and so on) while leaving every other token, including JSX, untouched. Type-only lines are emitted as empty strings rather than removed, so the output keeps the same line count as the input.
+Sucrase runs a single pass over the source, rewriting it in place to
+strip TypeScript syntax (types, interfaces, enums, decorators,
+`import type`, etc.) while leaving every other token, including JSX,
+untouched. Type-only lines are emitted as empty strings rather than
+removed, so the output keeps the same line count as the input.
 
 ### Line preservation and source comments
 
-The transformer never drops lines.
-Type-only lines (interfaces, type aliases, import-type statements, and so on) are replaced with **empty strings**, so the output keeps the same line count as the input.
-This matters for source comments such as `// @focus` and `// @padding-*` markers.
-The runtime detects collapsed empty lines and automatically shifts any comments attached to surviving lines onto their new positions.
-As a result, this transformer doesn't need to (and doesn't) return its own `comments` map.
+The transformer never drops lines: type-only lines (interfaces, type
+aliases, import-type statements, etc.) are replaced with **empty strings**
+so the output keeps the same line count as the input. This matters for
+source comments such as `// @focus` and `// @padding-*` markers: the
+runtime detects collapsed empty lines and shifts any comments attached to
+surviving lines onto their new positions automatically. As a result this
+transformer does not need to (and does not) return its own `comments` map.
 
-Source transformers that **add** lines or completely rewrite the file can't rely on this automatic shift. They must return an explicit `comments` map alongside each transformed source. See [Transform generation](../load-isomorphic-code-variant/page.mdx#transform-generation) for details.
+Source transformers that **add** lines or completely rewrite the file
+cannot rely on this automatic shift and must return an explicit
+`comments` map alongside each transformed source. See
+[Transform Generation](../load-isomorphic-code-variant/page.mdx#transform-generation)
+for details.
 
-The collapsed empty lines render as `<span class="collapse" data-lines={n}>` placeholders that animate from the height of the wiped lines down to zero on first paint.
-See [Styling the collapsed-lines placeholder](../load-isomorphic-code-variant/page.mdx#styling-the-collapsed-lines-placeholder).
-To keep that motion from displacing visible code on TypeScript → JavaScript switches, make sure your `@focus` region **excludes** lines this transformer is likely to wipe.
-These include top-of-file `type`/`interface` declarations, `import type` statements, and so on, so they collapse inside a hidden frame.
+The collapsed empty lines render as `<span class="collapse" data-lines={n}>`
+placeholders that animate from the height of the wiped lines down to zero
+on first paint (see
+[Styling the collapsed-lines placeholder](../load-isomorphic-code-variant/page.mdx#styling-the-collapsed-lines-placeholder)).
+To keep that motion from displacing visible code on TypeScript → JavaScript switches,
+make sure your `@focus` region **excludes** lines this transformer is
+likely to wipe (top-of-file `type`/`interface` declarations,
+`import type` statements, etc.) so they collapse inside a hidden frame.
 
 ## Supported features
 
 ### TypeScript constructs removed
 
-- Type annotations (`: string`, `: number`, and so on)
+- Type annotations (`: string`, `: number`, etc.)
 - Interface declarations
 - Type aliases
 - Import type statements
@@ -126,10 +143,10 @@ const Button = ({ onClick, children }) => {
 
 ## Related
 
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): uses this transformer for variant generation
-- [Sucrase](https://sucrase.io/): underlying transformation engine
-- [`CodeProvider`](../../components/code-provider/page.mdx): framework for code transformations
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Uses this transformer for variant generation
+- [Sucrase](https://sucrase.io/): Underlying transformation engine
+- [`CodeProvider`](../../components/code-provider/page.mdx): Framework for code transformations
 
 ## Implementation notes
 
-Sucrase is a single-pass, allocation-light TypeScript/JSX stripper. It produces output equivalent to Babel's TypeScript plugin for the supported subset, while being significantly smaller and faster. This matters when transforming many demo files at build time.
+Sucrase is a single-pass, allocation-light TypeScript/JSX stripper. It produces output equivalent to Babel's TypeScript plugin for the supported subset, while being significantly smaller and faster, important when transforming many demo files at build time.

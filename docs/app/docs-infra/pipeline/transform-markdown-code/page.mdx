@@ -1,10 +1,10 @@
 # Transform Markdown Code
 
-A remark plugin that transforms Markdown code blocks into HTML structures with enhanced metadata support. This plugin handles both individual code blocks with options and multi-variant code examples. It's the **first stage** in a processing pipeline, typically followed by [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) for final rendering.
+A remark plugin that transforms markdown code blocks into HTML structures with enhanced metadata support. This plugin handles both individual code blocks with options and multi-variant code examples. It's the **first stage** in a processing pipeline, typically followed by [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) for final rendering.
 
 ## Overview
 
-Use this plugin to enhance Markdown code blocks with custom data attributes for highlighting, transformations, and other features. It also supports creating multi-variant code examples to show the same code in different languages, package managers, or configurations.
+Use this plugin to enhance markdown code blocks with custom data attributes for highlighting, transformations, and other features. It also supports creating multi-variant code examples to show the same code in different languages, package managers, or configurations.
 
 ## Key features
 
@@ -72,9 +72,9 @@ Code blocks need no configuration. The plugin automatically:
 
 ### Individual code blocks with options
 
-The simplest usage: transform single code blocks by adding options directly:
+The simplest usage - transform single code blocks by adding options directly:
 
-**Basic example:**
+**Basic Example:**
 
 ````markdown
 ```ts filename=greeting.ts
@@ -83,7 +83,7 @@ console.log(greeting);
 ```
 ````
 
-**HTML output:**
+**HTML Output:**
 
 ```html
 <dl>
@@ -95,7 +95,7 @@ console.log(greeting);</code></pre>
 </dl>
 ```
 
-**Multiple options (without filename):**
+**Multiple Options (without filename):**
 
 ````markdown
 ```javascript transform
@@ -106,7 +106,7 @@ function test() {
 ```
 ````
 
-**HTML output:**
+**HTML Output:**
 
 ```html
 <pre><code class="language-javascript" data-transform="true">function test() {
@@ -119,10 +119,9 @@ Individual code blocks with options are processed immediately and don't require 
 
 ### Basic variants (variant=name)
 
-Show the same task across different package managers.
-This style fits when the variant names are self-evident from the code content and don't need explicit labeling:
+Show the same task across different package managers. This style is ideal when the variant names are self-evident from the code content and don't need explicit labeling:
 
-**Markdown input:**
+**Markdown Input:**
 
 ````markdown
 ```bash variant=npm
@@ -138,7 +137,7 @@ yarn add package
 ```
 ````
 
-**HTML output:**
+**HTML Output:**
 
 Each variant becomes a `<figure>` (labeled by a `<figcaption>`) inside a shared `<section>`:
 
@@ -173,9 +172,9 @@ Each variant becomes a `<figure>` (labeled by a `<figcaption>`) inside a shared 
 
 ### Labeled variants (variant-type=name)
 
-Add descriptive labels for each variant when the differences aren't obvious from the code alone. This helps with implementation approaches, configuration strategies, or conceptual differences:
+Add descriptive labels for each variant when the differences aren't obvious from the code alone. This is particularly useful for implementation approaches, configuration strategies, or conceptual differences:
 
-**Markdown input:**
+**Markdown Input:**
 
 ````markdown
 Production Environment
@@ -209,7 +208,7 @@ const config = {
 ```
 ````
 
-**HTML output:**
+**HTML Output:**
 
 ```html
 <section>
@@ -244,7 +243,7 @@ const config = {
 
 Show examples across multiple programming languages:
 
-**Markdown input:**
+**Markdown Input:**
 
 ````markdown
 ```javascript variant=client
@@ -261,7 +260,7 @@ resp, err := http.Get("/api/data")
 ```
 ````
 
-**HTML output:**
+**HTML Output:**
 
 ```html
 <section>
@@ -297,7 +296,7 @@ response = requests.get('/api/data')</code></pre>
 
 Add extra metadata using additional properties:
 
-**Markdown input:**
+**Markdown Input:**
 
 ````markdown
 ```bash variant=npm filename=install.sh
@@ -309,7 +308,7 @@ pnpm install package
 ```
 ````
 
-**HTML output:**
+**HTML Output:**
 
 A filename adds a `<dt>` entry inside each variant's `<dl>` (alongside the `data-filename` attribute):
 
@@ -354,7 +353,7 @@ Use `<Component />` for rendering — highlighted with the default (`tsx`).
 Select with `[data-active]{:css}` — highlighted as CSS.
 ```
 
-The suffix is stripped from the rendered output, and the `<code>` element receives the matching `class="language-*"` attribute. To change or disable the default, see [Configuration](#configuration).
+The suffix is stripped from the rendered output and the `<code>` element receives the matching `class="language-*"` attribute. See [Configuration](#configuration) to change or disable the default.
 
 ## Plugin behavior
 
@@ -365,7 +364,7 @@ Code blocks with options (but no `variant` or `variant-type`) are processed imme
 - **Single transformation**: Creates a `<pre><code>` element with data attributes (or `<dl>` structure if filename is provided)
 - **No grouping required**: Works with standalone code blocks
 - **Option handling**: Converts options to HTML data attributes (for example, `filename=test.ts` → `data-filename="test.ts"`)
-- **Language preservation**: Maintains syntax highlighting through the `class="language-*"` attribute
+- **Language preservation**: Maintains syntax highlighting via `class="language-*"` attribute
 
 ### Grouping rules
 
@@ -396,7 +395,7 @@ Creates variants named "Client-side" and "Server-side".
 
 ### Language support
 
-All Markdown code block languages are supported:
+All markdown code block languages are supported:
 
 - `js`, `javascript`, `ts`, `typescript`
 - `python`, `go`, `rust`, `java`, `c`, `cpp`
@@ -406,14 +405,14 @@ All Markdown code block languages are supported:
 
 ## Integration with transformHtmlCodeBlock
 
-This plugin works with [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx):
+This plugin works seamlessly with [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx):
 
-1. **transformMarkdownCode** converts Markdown to HTML
+1. **transformMarkdownCode** converts markdown to HTML
 2. **transformHtmlCodeBlock** processes HTML for rendering components
 
 ### Complete pipeline example
 
-**Step 1 (Markdown):**
+**Step 1 - Markdown:**
 
 ````markdown
 npm
@@ -429,7 +428,7 @@ pnpm install package
 ```
 ````
 
-**Step 2 (after transformMarkdownCode):**
+**Step 2 - After transformMarkdownCode:**
 
 ```html
 <section>
@@ -452,7 +451,7 @@ pnpm install package
 </section>
 ```
 
-**Step 3 (after transformHtmlCodeBlock):**
+**Step 3 - After transformHtmlCodeBlock:**
 
 ```html
 <pre
@@ -473,7 +472,7 @@ Show installation instructions for different package managers.
 
 ### Framework comparisons
 
-Display the same functionality in React, Vue, Angular, and others.
+Display the same functionality in React, Vue, Angular, etc.
 
 ### Configuration files
 
@@ -512,7 +511,7 @@ Demonstrate requests in different programming languages or tools (curl, fetch, a
 **Solutions**:
 
 - Ensure paragraphs are directly between code blocks
-- Use simple text paragraphs (no complex Markdown)
+- Use simple text paragraphs (no complex markdown)
 - Check that all code blocks use `variant-type=samename`
 
 ### Missing language classes
@@ -521,9 +520,9 @@ Demonstrate requests in different programming languages or tools (curl, fetch, a
 
 **Solutions**:
 
-- Ensure code blocks specify a language: ` ```javascript ` not only ` ``` `
+- Ensure code blocks specify a language: ` ```javascript ` not just ` ``` `
 - Check that the language comes before the variant metadata
-- Verify your Markdown processor supports language specification
+- Verify your markdown processor supports language specification
 
 ## Technical details
 
@@ -583,7 +582,7 @@ For code blocks with explicit filename:
 
 ### Performance
 
-- Single-pass processing of the Markdown AST
+- Single-pass processing of the markdown AST
 - Efficient adjacent node grouping algorithm
 - Minimal memory overhead for typical document sizes
 
@@ -591,7 +590,7 @@ For code blocks with explicit filename:
 
 ### AST transformation
 
-The plugin uses `unist-util-visit` to traverse the Markdown AST and identify code blocks with metadata. It then:
+The plugin uses `unist-util-visit` to traverse the markdown AST and identify code blocks with metadata. It then:
 
 1. **Parses metadata**: Extracts options and variant information from code block metadata
 2. **Determines processing type**: Individual blocks vs. variant groups
@@ -604,30 +603,30 @@ The plugin uses `unist-util-visit` to traverse the Markdown AST and identify cod
 
 The plugin handles language information in two ways:
 
-- **With explicit language**: `````javascript variant=npm`: language is `javascript`, meta is `variant=npm`
-- **Without explicit language**: `````variant=npm`: meta information is in the language field
+- **With explicit language**: `````javascript variant=npm` - language is `javascript`, meta is `variant=npm`
+- **Without explicit language**: `````variant=npm` - meta information is in the language field
 
 ### Metadata parsing
 
-The `parseMeta()` function splits metadata strings by spaces and parses `key=value` pairs:
+The `parseMeta` function splits metadata strings by spaces and parses key=value pairs:
 
 - `transform`: Boolean flag that becomes `data-transform="true"`
 - `highlight=2-3`: Becomes `data-highlight="2-3"`
 - `variant=name`: Sets the variant for grouping
 - `variant-type=name`: Sets the variant group for label-based grouping
 - `filename=package.json`: Becomes `data-filename="package.json"`
-- `collapseToEmpty` / `initialExpanded`: Display flags forwarded as `data-collapse-to-empty` / `data-initial-expanded` (consumed by `CodeHighlighter`). `collapseToEmpty=false` opts a block out of a collapse-to-empty default
+- `collapseToEmpty` / `initialExpanded`: Display flags forwarded as `data-collapse-to-empty` / `data-initial-expanded` (consumed by `CodeHighlighter`); `collapseToEmpty=false` opts a block out of a collapse-to-empty default
 - Any other properties become data attributes (kebab-case options are converted to camelCase hast properties, which render back as kebab-case `data-*` attributes)
 
 ## Error handling
 
-The plugin handles errors gracefully:
+The plugin is designed to be robust and graceful:
 
 - Invalid metadata is ignored
 - Individual code blocks with options are processed immediately
 - Single code blocks with variants are left unchanged
 - Non-adjacent code blocks are not grouped
-- Generates standard hast `element` nodes that integrate with the rehype pipeline
+- Generates standard hast `element` nodes that integrate seamlessly with the rehype pipeline
 
 ## Performance considerations
 
@@ -652,7 +651,7 @@ import { TypesTransformMarkdownCode } from './types';
 
 - [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx): The rehype plugin that processes this plugin's output into precomputed data
 - [`transformMarkdownMetaLinks`](../transform-markdown-meta-links/page.mdx): Companion remark plugin that cleans up demo meta links
-- [`withDocsInfra()`](../with-docs-infra/page.mdx): Includes this plugin in its default MDX setup (and forwards `defaultInlineCodeLanguage`)
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Includes this plugin in its default MDX setup (and forwards `defaultInlineCodeLanguage`)
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

@@ -6,14 +6,14 @@
 
 ### createLoadServerSitemap
 
-Creates a `loadServerSitemap()` function with custom options.
+Creates a loadServerSitemap function with custom options.
 
-The returned `LoadServerSitemap` function:
+This factory function creates a LoadServerSitemap implementation that:
 
-1. Parses the sitemap index file to find `createSitemap()` calls with page imports
+1. Parses the sitemap index file to find createSitemap calls with page imports
 2. Resolves all page index paths from the imports
-3. Loads each page index with `loadServerPageIndex()`
-4. Returns a `Sitemap` object with schema and page data
+3. Loads each page index using loadServerPageIndex
+4. Returns a Sitemap object with schema and page data
 
 **Parameters:**
 
@@ -22,6 +22,8 @@ The returned `LoadServerSitemap` function:
 | options?  | `CreateLoadServerSitemapOptions` | -       | Configuration options for the loader |
 
 **Return Value:**
+
+LoadServerSitemap function that takes a file URL and returns `Promise<Sitemap>`
 
 ```tsx
 type ReturnValue = LoadServerSitemap;
@@ -40,8 +42,8 @@ type ReturnValue = Record<string, OramaSchemaType>;
 
 ### loadServerSitemap
 
-Loads sitemap data from a sitemap index file.
-It parses the sitemap index file to find `createSitemap()` calls and resolves
+Default loadServerSitemap function that loads sitemap data from a sitemap index file.
+This function parses the sitemap index file to find createSitemap calls and resolves
 the page index paths from the imports.
 
 **Parameters:**
@@ -58,7 +60,7 @@ type ReturnValue = Promise<Sitemap>;
 
 ### LoadServerSitemap
 
-A function that loads sitemap data from the URL of a sitemap index file.
+Function type for loading sitemap data from a sitemap index file URL
 
 **Parameters:**
 
@@ -76,7 +78,7 @@ type ReturnValue = Promise<Sitemap>;
 
 ### CreateLoadServerSitemapOptions
 
-Options for `createLoadServerSitemap()`.
+Options for creating a loadServerSitemap function
 
 ```typescript
 type CreateLoadServerSitemapOptions = {
@@ -90,6 +92,6 @@ type CreateLoadServerSitemapOptions = {
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

@@ -36,7 +36,7 @@ Img.displayName = 'Img';
 
 `Object.<string, string[]>`, defaults to `{ "react": ["createContext"] }`
 
-Enables generation of `displayName` for certain called functions.
+Enables generation of displayNames for certain called functions.
 
 ```json
 {

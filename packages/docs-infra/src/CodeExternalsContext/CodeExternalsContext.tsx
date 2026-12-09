@@ -6,11 +6,11 @@ import * as React from 'react';
 type Module = NonNullable<unknown>;
 
 /**
- * The value of the context that provides external dependencies to demo components.
- * Demo client providers use it to make precomputed externals available to child components.
+ * Context interface for providing external dependencies to demo components.
+ * Used by demo client providers to make precomputed externals available to child components.
  */
 export interface CodeExternalsContext {
-  /** The map of module specifiers to their imported values, for example, `{ 'react': React, '@mui/material': { Button } }`. */
+  /** Map of module specifiers to their imported values (for example, { 'react': React, '@mui/material': { Button } }) */
   externals?: Record<string, Module>;
 }
 
@@ -23,8 +23,8 @@ export const CodeExternalsContext = React.createContext<CodeExternalsContext | u
 );
 
 /**
- * Returns the external dependencies from the `CodeExternalsContext`.
- * It returns `undefined` when used outside a provider.
+ * Hook to access external dependencies from the CodeExternalsContext.
+ * Returns undefined if used outside of a provider.
  */
 export function useCodeExternals() {
   return React.useContext(CodeExternalsContext);

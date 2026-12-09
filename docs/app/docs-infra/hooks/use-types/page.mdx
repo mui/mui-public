@@ -1,19 +1,19 @@
 # Use Types
 
-Access processed type information within a `TypesTable` component, using the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern.
+Access processed type information within a `TypesTable` component using the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern.
 
 ## Overview
 
-The `useTypes` hook provides a consistent interface for accessing type metadata processed during component creation. It follows the Props Context Layering pattern, which allows for future enhancements through context while keeping the current props-based API.
+The `useTypes` hook provides a consistent interface for accessing type metadata that has been processed during component creation. This follows the Props Context Layering pattern, allowing for future enhancements through context while maintaining the current props-based API.
 
-**Key responsibilities:**
+**Key Responsibilities:**
 
 - Provides a consistent interface for accessing processed types
-- Registers types into a [`TypesDataProvider`](../use-type/page.mdx) context when one is present
-- Enables interactive type exploration with [`useType`](../use-type/page.mdx)
+- Automatically registers types into a [`TypesDataProvider`](../use-type/page.mdx) context when one is present
+- Enables interactive type exploration via [`useType`](../use-type/page.mdx)
 - Returns props unchanged (processing happens during component creation)
 
-**Data flow:**
+**Data Flow:**
 
 ```text
 Build Time (Webpack Loader)
@@ -37,26 +37,26 @@ typesToJsx converts HAST → React.ReactNode (memoized)
 TypesTable component renders
 ```
 
-**Key points:**
+**Key Points:**
 
-- **Build time**: TypeScript types are extracted and formatted as HAST (syntax-highlighted AST).
-- **First render**: `typesToJsx()` converts HAST to `React.ReactNode`, memoized.
-- **Runtime**: `useTypes` returns the already-processed types from props and registers them into context.
-- **Context registration**: When a `TypesDataProvider` is present, `useTypes` pushes type data into a shared `Map`, so [`useType(name)`](../use-type/page.mdx) can look up individual types.
-- **Display**: Your components render the processed React nodes.
+- **Build time**: TypeScript types are extracted and formatted as HAST (syntax-highlighted AST)
+- **First render**: `typesToJsx` converts HAST to `React.ReactNode` via memoization
+- **Runtime**: `useTypes` returns the already-processed types from props and registers them into context
+- **Context registration**: When a `TypesDataProvider` is present, `useTypes` pushes type data into a shared `Map` so [`useType(name)`](../use-type/page.mdx) can look up individual types
+- **Display**: Your components render the processed React nodes
 
-At build time, [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor) builds the types, and they're formatted with syntax highlighting.
+Types are built using [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor) and formatted with syntax highlighting at build time.
 
 ### Context registration
 
-When rendered inside a [`TypesDataProvider`](../use-type/page.mdx), `useTypes` registers each type (main and additional) into a shared context with `useEffect()`. This enables:
+When rendered inside a [`TypesDataProvider`](../use-type/page.mdx), `useTypes` automatically registers each type (main + additional) into a shared context via `useEffect`. This enables:
 
-- **[`useType(name)`](../use-type/page.mdx)**: look up a single type's processed metadata by name
-- **Interactive type references**: build `TypeRef` components that show type popovers in code blocks
+- **[`useType(name)`](../use-type/page.mdx)**: Look up a single type's processed metadata by name
+- **Interactive type references**: Build `TypeRef` components that show type popovers in code blocks
 
-Types are registered under their namespaced name (for example, `Accordion.Item.ChangeEventDetails`) and also under any aliases (for example, the flat export name `AccordionItemChangeEventDetails`). Both names resolve to the same type data, so lookups work regardless of the naming convention.
+Types are registered under their namespaced name (for example, `Accordion.Item.ChangeEventDetails`) and also under any aliases (for example, the flat export name `AccordionItemChangeEventDetails`). Both names resolve to the same type data, making lookups work regardless of which naming convention is used.
 
-The registration is additive and dedupes: registering the same type data again doesn't update state.
+The registration is additive and deduplicates: if the same type data is registered again, no state update occurs.
 
 ## Basic usage
 
@@ -64,7 +64,7 @@ import { DemoUseTypesBasic } from './demos/basic';
 
 <DemoUseTypesBasic.Title />
 
-This demo shows how to use the <code>useTypes</code> hook to extract and display type information from React components.
+This page demonstrates how to use the <code>useTypes</code> hook to extract and display type information from React components.
 
 <DemoUseTypesBasic />
 
@@ -100,7 +100,7 @@ import { DemoUseTypesHook } from './demos/hook';
 
 <DemoUseTypesHook.Title />
 
-This demo shows how to use the `useTypes` hook to extract and display type information from a custom React hook.
+This demo illustrates how to use the `useTypes` hook to extract and display type information from a custom React hook.
 
 <DemoUseTypesHook />
 
@@ -124,7 +124,7 @@ import { DemoUseTypesBlocks } from './demos/blocks';
 
 <DemoUseTypesBlocks.Title />
 
-This demo shows how to use the `useTypes` hook to extract and display type information from a custom React hook.
+This demo illustrates how to use the `useTypes` hook to extract and display type information from a custom React hook.
 
 <DemoUseTypesBlocks />
 
@@ -136,7 +136,7 @@ import { DemoUseTypesBlocksDataAttr } from './demos/blocks-data-attr';
 
 <DemoUseTypesBlocksDataAttr.Title />
 
-This demo shows how to use the `useTypes` hook to extract and display type information from a custom React hook.
+This demo illustrates how to use the `useTypes` hook to extract and display type information from a custom React hook.
 
 <DemoUseTypesBlocksDataAttr />
 
@@ -148,7 +148,7 @@ import { DemoUseTypesBlocksInherited } from './demos/blocks-inherited';
 
 <DemoUseTypesBlocksInherited.Title />
 
-This demo shows how inherited types are rewritten to use the correct namespace. When `AlertDialog.Trigger` extends `Dialog.Trigger`, the documentation rewrites type references such as `DialogTriggerState` to `AlertDialog.Trigger.State`.
+This demo shows how inherited types are rewritten to use the correct namespace. When `AlertDialog.Trigger` extends `Dialog.Trigger`, type references like `DialogTriggerState` are automatically rewritten to `AlertDialog.Trigger.State` in the documentation.
 
 <DemoUseTypesBlocksInherited />
 
@@ -168,7 +168,7 @@ This demo shows how to document TypeScript classes with constructors, methods, a
 
 ### How inherited type rewriting works
 
-When you re-export components from a base namespace (for example, `Dialog` → `AlertDialog`), the type system rewrites type references to use the canonical namespace. Two mechanisms power this:
+When you re-export components from a base namespace (for example, `Dialog` → `AlertDialog`), the type system automatically rewrites type references to use the canonical namespace. This is powered by two mechanisms:
 
 1. **`extendsTypes`**: When an interface extends another type, a mapping is created:
 
@@ -179,7 +179,7 @@ When you re-export components from a base namespace (for example, `Dialog` → `
    }
    ```
 
-   This creates `DialogTrigger.State` → `AlertDialog.Trigger.State` and `DialogTriggerState` → `AlertDialog.Trigger.State`.
+   This creates: `DialogTrigger.State` → `AlertDialog.Trigger.State` and `DialogTriggerState` → `AlertDialog.Trigger.State`
 
 2. **`reexportedFrom`**: When a component is re-exported with a different name, its origin is tracked:
    ```typescript
@@ -187,7 +187,7 @@ When you re-export components from a base namespace (for example, `Dialog` → `
    export { DialogClose as Close } from '../Dialog/DialogClose';
    ```
 
-The type compatibility map is built once per `syncTypes()` call and applied to all type strings, for consistent naming across the documentation.
+The type compatibility map is built once per `syncTypes` call and applied to all type strings, ensuring consistent naming across the documentation.
 
 ---
 
@@ -197,7 +197,7 @@ Types are converted from HAST to React elements during component creation, not a
 
 ### Formatted types (build-time)
 
-The webpack loader stores them as precomputed data:
+From the webpack loader, stored as precomputed data:
 
 ```typescript
 interface FormattedProperty {
@@ -211,7 +211,7 @@ interface FormattedProperty {
 
 ### Enhanced types (component creation)
 
-During the first render, `typesToJsx()` converts HAST to React, memoized for performance:
+During the first render, `typesToJsx` converts HAST to React (memoized for performance):
 
 ```typescript
 interface EnhancedProperty {
@@ -258,8 +258,8 @@ import { TypesUseTypes } from './types';
 
 ## Related
 
-- **[`useType`](../use-type/page.mdx)**: look up individual types by name from the context
-- **[`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx)**: factory that creates type documentation components
-- **[`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx)**: rehype plugin that links code identifiers
-- **[`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx)**: build-time loader that extracts types as HAST
-- **[HAST Pattern](../../patterns/hast/page.mdx)**: understanding the HAST format
+- **[`useType`](../use-type/page.mdx)**: Look up individual types by name from the context
+- **[`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx)**: Factory that creates type documentation components
+- **[`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx)**: Rehype plugin that links code identifiers
+- **[`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx)**: Build-time loader that extracts types as HAST
+- **[HAST Pattern](../../patterns/hast/page.mdx)**: Understanding the HAST format

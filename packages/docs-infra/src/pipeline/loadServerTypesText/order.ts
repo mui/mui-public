@@ -1,21 +1,20 @@
 /**
- * The configuration of the order of props, data attributes, CSS variables, component exports,
- * namespace parts, and type suffixes in generated documentation.
+ * Configuration for the ordering of props, data attributes, CSS variables,
+ * component exports, namespace parts, and type suffixes in generated documentation.
  *
- * Each array defines the order in which items appear.
- * Items not in the array are placed at the position of the `__EVERYTHING_ELSE__` marker,
- * sorted alphabetically.
+ * Each array defines the order in which items should appear. Items not in the array
+ * are placed at the position of the `__EVERYTHING_ELSE__` marker, sorted alphabetically.
  */
 export type OrderingConfig = {
-  /** The order of CSS custom properties in the documentation output. */
+  /** Order of CSS custom properties in documentation output */
   cssVariables?: string[];
-  /** The order of `data-*` attributes in the documentation output. */
+  /** Order of data-* attributes in documentation output */
   dataAttributes?: string[];
-  /** The order of component props in the documentation output. */
+  /** Order of component props in documentation output */
   props?: string[];
-  /** The order of namespace member parts, for example, `Root`, `Trigger`, and `Item`. */
+  /** Order of namespace member parts (for example, Root, Trigger, Item) */
   namespaceParts?: string[];
-  /** The order of type suffixes, for example, `Props`, `State`, and `DataAttributes`. */
+  /** Order of type suffixes (for example, Props, State, DataAttributes) */
   typeSuffixes?: string[];
 };
 
@@ -233,7 +232,7 @@ export const typeSuffixes = [
   '__EVERYTHING_ELSE__', // Placeholder for all other type suffixes
 ];
 
-/** The default ordering configuration, built from the arrays defined in its source file. */
+/** Default ordering configuration using the arrays defined in this file. */
 export const defaultOrdering: Required<OrderingConfig> = {
   cssVariables,
   dataAttributes,

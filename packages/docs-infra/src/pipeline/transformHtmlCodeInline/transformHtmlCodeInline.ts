@@ -26,13 +26,13 @@ function getGrammarScope(node: Element): string | undefined {
 }
 
 /**
- * Options for the `transformHtmlCodeInline` plugin.
+ * Options for the transformHtmlCodeInline plugin.
  */
 export interface TransformHtmlCodeInlineOptions {
   /**
-   * When `true`, also processes code elements inside `<pre>` elements.
-   * By default, the plugin skips code inside `<pre>`, which `transformHtmlCodeBlock` handles.
-   * When enabled, code inside `<pre>` doesn't get the `data-inline` attribute.
+   * When true, also processes code elements inside pre elements.
+   * By default, code inside pre is skipped (handled by transformHtmlCodeBlock).
+   * When enabled, code inside pre does NOT get the data-inline attribute.
    * @default false
    */
   includePreElements?: boolean;
@@ -40,7 +40,7 @@ export interface TransformHtmlCodeInlineOptions {
 
 /**
  * A rehype plugin that applies inline syntax highlighting to code elements.
- * Unlike `transformHtmlCodeBlock`, it doesn't add line gutters or precomputed data.
+ * Unlike transformHtmlCodeBlock, this does NOT add line gutters or precomputed data.
  * It's meant for inline code snippets that should be highlighted but remain lightweight.
  *
  * Processes code elements and replaces their text content with syntax-highlighted HAST nodes.

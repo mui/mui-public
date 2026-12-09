@@ -6,13 +6,14 @@
 
 ### createSettleGate
 
-Creates an independent gate that opens when all sources have settled.
-See [`SettleGate`](#settlegate) for the contract.
+Create an independent "all sources settled" gate. See [`SettleGate`](#settlegate) for
+the contract.
 
-It's isomorphic: it touches only `setTimeout()` and the injectable `scheduleCheck`
-(`queueMicrotask()` by default), so it runs in tests and during SSR without the DOM.
-Client-only consumers must never register during SSR.
-That's why the page-wide layout-shift gate is touched only on the client.
+Isomorphic: it touches only `setTimeout` and the injectable `scheduleCheck`
+(default `queueMicrotask`), so it runs in tests and during SSR without the
+DOM. Client-only consumers are responsible for never registering during SSR
+(the page-wide layout-shift gate is only ever touched on the client for this
+reason).
 
 **Parameters:**
 
@@ -28,9 +29,9 @@ type ReturnValue = SettleGate;
 
 ### layoutShiftsSettled
 
-Returns whether the page's initial layout-shifting swaps have settled.
-It's `true` before any source registers, with nothing to wait for, and once every
-registered source has settled.
+Whether the page's initial layout-shifting swaps have settled. `true` before
+any source registers (nothing to wait for) and once every registered source
+has settled.
 
 **Return Value:**
 
@@ -40,9 +41,9 @@ type ReturnValue = boolean;
 
 ### registerLayoutShiftSource
 
-Registers a source that may cause a layout shift once it settles.
-Call the returned function when the source has reached its stable post-hydration layout.
-The function is idempotent: calling it more than once does nothing.
+Register a source that may cause a layout shift once it settles. Call the
+returned function when the source has reached its stable post-hydration
+layout. Idempotent: calling it more than once is a no-op.
 
 **Return Value:**
 
@@ -52,31 +53,32 @@ type ReturnValue = () => void;
 
 ### useCoordinated
 
-Coordinates a piece of state across sibling component instances on the same channel, so
-visually disruptive value changes commit in a single layout pass rather than
-independently.
-It's a thin wrapper around any `useState`-shaped primitive, for example,
-`useLocalStorageState()`, `usePreference()`, or plain `useState()`.
+Coordinate a piece of state across sibling component instances on
+the same channel, so that visually disruptive value changes commit
+in a single layout pass rather than independently. Designed as a
+thin wrapper around any `useState`-shaped primitive (for example,
+`useLocalStorageState`, `usePreference`, plain `useState`).
 
-**Originator flow**, when you call the returned `setValue`:
+**Originator flow** — calling the returned `setValue`:
 
-1. `pendingValue` updates synchronously to the requested target.
-2. The coordinator runs `preload`, following the phase rules, and waits for sibling
-   peers, in phase 1 only.
-3. When the barrier resolves, the underlying `setValue` is called and this hook's
-   visible `value` flips, so the swap is consistent with the optional `onCommit` side
-   effect.
+1. `pendingValue` updates synchronously to the requested target
+2. The coordinator runs `preload` (per phase rules) and waits for
+   sibling peers (phase 1 only)
+3. When the barrier resolves, the underlying `setValue` is called
+   and this hook's visible `value` flips, so the swap is
+   consistent with the optional `onCommit` side-effect
 
-**Receiver flow**, when the underlying `value` changes from outside, for example, through a
-storage event from another tab:
+**Receiver flow** — when the underlying `value` changes from outside
+(for example, a storage event from another tab):
 
-1. `pendingValue` updates to match.
-2. Coordination runs locally: this tab's peers run their own phase-1 barrier.
-3. The visible `value` this hook returns is held at the previous value until the barrier
-   resolves, then flips.
+1. `pendingValue` updates to match
+2. Coordination runs locally (this tab's peers run their own
+   phase-1 barrier)
+3. The visible `value` returned by this hook is held at the
+   previous value until the barrier resolves, then flips
 
-To disable coordination, pass `channelKey: null`.
-The hook then becomes a transparent pass-through of the underlying tuple.
+Pass `channelKey: null` to disable coordination: the hook becomes
+a transparent pass-through of the underlying tuple.
 
 **useCoordinated Parameters:**
 
@@ -97,20 +99,20 @@ type ReturnValue = [
 
 ### useCoordinatedLazy
 
-Declares the calling component as a source of an initial, post-hydration layout shift.
-For example, a code block that swaps from its plain fallback to highlighted, and
-focus-collapsed, output once it hydrates.
+Declares the calling component as a source of an initial, post-hydration
+layout shift: for example, a code block that swaps from its plain fallback to
+highlighted (and focus-collapsed) output once it hydrates.
 
-While any registered source is unsettled, [`useCoordinated`](#usecoordinated) holds its layout-shifting
-commits.
-A page-wide transform or variant change then lands as a single unified update, instead of
-a cascade as blocks swap in at staggered idle times.
-The host doesn't wire anything into its coordinated hooks: this registration is the only
-opt-in.
+While any registered source is unsettled, [`useCoordinated`](#usecoordinated) holds its
+layout-shifting commits, so a page-wide transform/variant change lands as a
+single unified update instead of a cascade as blocks swap in at staggered
+idle times. The host doesn't wire anything into its coordinated hooks: this
+registration is the only opt-in.
 
-Pass `settled: true` once the component has reached its stable post-hydration layout.
-Registration happens on mount and is released on unmount, so a component that unmounts
-before it settles can't hold the gate open for the rest of the page.
+Pass `settled: true` once the component has reached its stable
+post-hydration layout. Registration happens on mount and is released on
+unmount, so a component that unmounts before it settles can't hold the gate
+open for the rest of the page.
 
 **useCoordinatedLazy Parameters:**
 
@@ -126,18 +128,18 @@ type ReturnValue = void;
 
 ### useCoordinatedLocalStorage
 
-Combines `useLocalStorageState()` and coordination in one call.
-Cross-tab sync happens through the underlying storage events.
-The coordinator handles within-tab peers, such as sibling demos on the same page, so their
-visible value flips land in a single layout pass.
+`useLocalStorageState` + coordination in one call. Cross-tab sync
+happens via the underlying storage events; the coordinator handles
+within-tab peers (sibling demos on the same page) so their visible
+value flips land in a single layout pass.
 
 **useCoordinatedLocalStorage Parameters:**
 
-| Parameter   | Type                                              | Default | Description                                                                                               |
-| :---------- | :------------------------------------------------ | :------ | :-------------------------------------------------------------------------------------------------------- |
-| storageKey  | `string \| null`                                  | -       | The `localStorage` key, or `null` to disable storage and fall back to&#xA;regular `useState()` semantics. |
-| initializer | `string \| (() => string \| null) \| null`        | -       | The initial value, identical to the one of `useLocalStorageState()`.                                      |
-| options     | `UseCoordinatedOptions<string \| null, TPreload>` | -       | The coordination options.&#xA;Pass `channelKey: null` to skip the coordinator entirely.                   |
+| Parameter   | Type                                              | Default | Description                                                                                      |
+| :---------- | :------------------------------------------------ | :------ | :----------------------------------------------------------------------------------------------- |
+| storageKey  | `string \| null`                                  | -       | localStorage key, or `null` to disable storage&#xA;(falls back to regular `useState` semantics). |
+| initializer | `string \| (() => string \| null) \| null`        | -       | Initial value, identical to&#xA;`useLocalStorageState`.                                          |
+| options     | `UseCoordinatedOptions<string \| null, TPreload>` | -       | Coordination options. Pass `channelKey: null` to&#xA;skip the coordinator entirely.              |
 
 **useCoordinatedLocalStorage Return Value:**
 
@@ -151,21 +153,22 @@ type ReturnValue = [
 
 ### useCoordinatedPreference
 
-Combines `usePreference()` and [`useCoordinated`](#usecoordinated) in one call.
+`usePreference` + [`useCoordinated`](#usecoordinated) in one call.
 
-Cross-tab sync happens through the underlying `localStorage` and `storage` event flow that
-`usePreference()` already provides.
-The coordinator handles within-tab peers, so demos that share the same preference key
-commit their visible flip together rather than cascading layout shifts.
+Cross-tab sync happens through the underlying `localStorage` /
+`storage` event flow that `usePreference` already provides; the
+coordinator handles within-tab peers so demos that share the same
+preference key commit their visible flip together rather than
+cascading layout shifts.
 
 **useCoordinatedPreference Parameters:**
 
-| Parameter   | Type                                              | Default | Description                                                                             |
-| :---------- | :------------------------------------------------ | :------ | :-------------------------------------------------------------------------------------- |
-| type        | `'variant' \| 'transform'`                        | -       | The preference type, identical to the one of `usePreference()`.                         |
-| name        | `string \| string[]`                              | -       | The variant or transform names, identical to the ones of `usePreference()`.             |
-| initializer | `string \| (() => string \| null) \| null`        | -       | The initial value or initializer, identical to the one of&#xA;`usePreference()`.        |
-| options     | `UseCoordinatedOptions<string \| null, TPreload>` | -       | The coordination options.&#xA;Pass `channelKey: null` to skip the coordinator entirely. |
+| Parameter   | Type                                              | Default | Description                                                                         |
+| :---------- | :------------------------------------------------ | :------ | :---------------------------------------------------------------------------------- |
+| type        | `'variant' \| 'transform'`                        | -       | Preference type, identical to `usePreference`.                                      |
+| name        | `string \| string[]`                              | -       | Variant/transform name(s), identical to&#xA;`usePreference`.                        |
+| initializer | `string \| (() => string \| null) \| null`        | -       | Initial value or initializer, identical to&#xA;`usePreference`.                     |
+| options     | `UseCoordinatedOptions<string \| null, TPreload>` | -       | Coordination options. Pass `channelKey: null` to&#xA;skip the coordinator entirely. |
 
 **useCoordinatedPreference Return Value:**
 
@@ -179,13 +182,13 @@ type ReturnValue = [
 
 ### useSettleGate
 
-Registers the calling component as a source on a settle gate, and releases it once
-`settled` is `true`.
-It generalizes `useCoordinatedLazy()`: registration happens on mount and the release is
-idempotent, so a component that unmounts before settling can't hold the gate open.
-By default, it uses the page-global [`pageSettleGate`](#pagesettlegate).
-Pass `null` to opt out of registration entirely, for example, when a swap conditionally
-registers with a controller gate that may be absent.
+Register the calling component as a source on a settle gate and release it
+once `settled` is `true`. Generalizes `useCoordinatedLazy`: registration
+happens on mount and the release is idempotent, so a component that unmounts
+before settling can't hold the gate open. Defaults to the page-global
+[`pageSettleGate`](#pagesettlegate); pass `null` to opt out of registration entirely (used
+when a swap conditionally registers with a controller gate that may be
+absent).
 
 **useSettleGate Parameters:**
 
@@ -202,11 +205,10 @@ type ReturnValue = void;
 
 ### whenLayoutShiftsSettled
 
-Returns a promise that resolves once [`layoutShiftsSettled`](#layoutshiftssettled) is `true`.
-It returns `null` synchronously when already settled, so callers can take a fast path,
-mirroring `useHighlightGate()`.
-It rejects with an `AbortError` if `signal` aborts first, so a superseding coordination
-announce can abandon the wait.
+Resolves once [`layoutShiftsSettled`](#layoutshiftssettled) is `true`. Returns `null`
+synchronously when already settled so callers can take a fast path (mirrors
+`useHighlightGate`). Rejects with an `AbortError` if `signal` aborts first,
+so a superseding coordination announce can abandon the wait.
 
 **Parameters:**
 
@@ -224,21 +226,20 @@ type ReturnValue = Promise<void> | null;
 
 ### CreateSettleGateOptions
 
-The options of [`createSettleGate`](#createsettlegate).
+Options for [`createSettleGate`](#createsettlegate).
 
 ```typescript
 type CreateSettleGateOptions = {
   /**
-   * The fallback ceiling, in milliseconds, after which the gate opens even if a registered
-   * source never settles.
-   * By default, it's `SETTLE_SAFETY_TIMEOUT_MS`.
+   * Fallback ceiling (ms): open the gate even if a registered source never
+   * settles.
+   * @default SETTLE_SAFETY_TIMEOUT_MS
    */
   safetyTimeoutMs?: number;
   /**
-   * Schedules the deferred settle check.
-   * By default, it's `queueMicrotask()`, which batches a burst of same-tick registrations
-   * before declaring the gate settled.
-   * It's injectable, so tests can drive the check synchronously.
+   * Schedule the deferred settle check. Defaults to `queueMicrotask`, which
+   * batches a burst of same-tick registrations before declaring the gate
+   * settled. Injectable so tests can drive the check synchronously.
    */
   scheduleCheck?: (callback: () => void) => void;
 };
@@ -246,70 +247,67 @@ type CreateSettleGateOptions = {
 
 ### pageSettleGate
 
-The process-global default settle gate that page-level `CoordinatedLazy` swaps register
-with when no explicit gate is supplied.
-The page-wide layout-shift coordination (`layoutShiftGate`) aliases this same instance.
-A demo's fallback-to-content swap and a code block's highlight swap then both feed one
-signal that the page's initial swaps have settled, which `useCoordinated()` can await.
+The process-global default settle gate that page-level `CoordinatedLazy`
+swaps register with when no explicit gate is supplied. The page-wide
+layout-shift coordination (`layoutShiftGate`) aliases this same instance, so
+a demo's fallback->content swap and a code block's highlight swap both feed
+one "page initial swaps settled" signal that `useCoordinated` can await.
 
-It's inert until a client hook registers with it.
-Nothing registers during SSR, so the shared module state can't leak across server
-requests.
+Inert until a client hook registers with it; nothing registers during SSR, so
+the shared module state cannot leak across server requests.
 
 ```typescript
 type pageSettleGate = {
   /**
-   * Registers a pending source, and returns an idempotent settle function.
-   * Call it when the source reaches its stable state.
-   * Calling it more than once does nothing.
-   * Registering after the gate has opened returns a settle function that does nothing, and
-   * doesn't close the gate again.
+   * Register a pending source. Returns an idempotent settle function; call it
+   * when the source reaches its stable state. Calling it more than once is a
+   * no-op. Registering after the gate has already opened returns a no-op settle
+   * and does not re-close the gate.
    */
   register: register;
   /**
-   * Returns whether the gate is open.
-   * It's `true` before any source registers, with nothing to wait for, and once every
+   * `true` before any source registers (nothing to wait for) and once every
    * registered source has settled and any completion constraint is met.
    */
   isSettled: isSettled;
   /**
-   * Returns a promise that resolves once `isSettled` is `true`.
-   * It returns `null` synchronously when already settled, so callers can take a fast path,
-   * mirroring the original `whenLayoutShiftsSettled()`.
-   * It rejects with an `AbortError` if `signal` aborts first, so a superseding wait can be
-   * abandoned.
+   * Resolves once `isSettled` is `true`. Returns `null` synchronously
+   * when already settled so callers can take a fast path (mirrors the original
+   * `whenLayoutShiftsSettled`). Rejects with an `AbortError` if `signal` aborts
+   * first, so a superseding wait can be abandoned.
    */
   whenSettled: whenSettled;
   /**
-   * Declares how many sources register in total (**known-count** completion).
-   * The gate then holds until at least `count` sources have registered and all have settled.
-   * It then doesn't open during a momentary lull while later sources are still arriving, for
-   * example, chunks streaming in across separate ticks.
+   * Declare how many sources register in total. The gate then holds until
+   * at least `count` sources have registered (and all have settled), so it
+   * won't open during a momentary lull while later sources are still arriving -
+   * for example chunks streaming in across separate ticks. This is **known-count**
+   * completion.
    *
-   * To hold the gate open indefinitely for an unknown-count stream, pass a non-finite value,
-   * for example, `Number.POSITIVE_INFINITY`, then call `markLast` when the stream ends.
+   * Pass a non-finite value (for example `Number.POSITIVE_INFINITY`) to hold the gate
+   * open-indefinitely for an unknown-count stream, then call `markLast`
+   * when the stream ends.
    */
   expect: expect;
   /**
-   * Signals the end, for **last-chunk** completion.
-   * Once it's called, the gate opens as soon as every outstanding source has settled,
-   * regardless of any `expect` count.
-   * Use it to end an unknown-count stream held open with `expect(Infinity)`, or to finish
-   * early, before an `expect(n)` count is reached.
-   * It works on its own, without an earlier `expect()` call.
+   * Terminal signal for **last-chunk** completion. Once called, the gate opens
+   * as soon as every outstanding source has settled, regardless of any `expect`
+   * count. Use it to end an unknown-count stream held open via
+   * `expect(Infinity)`, or to finish early before an `expect(n)` count is
+   * reached. Standalone: it does not require `expect` to have been called.
    */
   markLast: markLast;
-  /** Resets all state to the initial unarmed gate. It's test-only. */
+  /** Reset all state to the initial unarmed gate. Test-only. */
   reset: reset;
 };
 ```
 
 ### SETTLE_SAFETY_TIMEOUT_MS
 
-The fallback ceiling of [`createSettleGate`](#createsettlegate), in milliseconds.
-If a registered source never settles, because its swap errored or hung, the gate opens
-anyway after this time, so coordination can never be blocked forever.
-It matches the coordinator's default `ultimateTimeoutMs`, and the value the module-global
+Fallback ceiling for [`createSettleGate`](#createsettlegate): if a registered source never
+settles (its swap errored or hung), the gate opens anyway after this many
+milliseconds so coordination can never be blocked forever. Matches the
+coordinator's default `ultimateTimeoutMs` and the value the module-global
 `layoutShiftGate` shipped with.
 
 ```typescript
@@ -318,67 +316,64 @@ type SETTLE_SAFETY_TIMEOUT_MS = 10000;
 
 ### SettleGate
 
-A reusable gate that opens when all sources have settled.
+A reusable "all sources settled" gate.
 
-The module-global, page-wide layout-shift gate (`layoutShiftGate`) is one instance, and
-each `StreamController` and `CoordinatedLazy` swap registers with one too.
-It behaves like the original layout-shift gate, plus two opt-in completion signals,
-`expect` and `markLast`.
-They're for sources that arrive over time, such as chunks streaming in across ticks,
-rather than all within the initial hydration commit.
+The module-global page-wide layout-shift gate (`layoutShiftGate`) is one
+instance; each `StreamController` and `CoordinatedLazy` swap registers with
+one too. The behavior is the original layout-shift gate's, plus two opt-in
+completion signals (`expect` / `markLast`) for sources that arrive over time
+(chunks streaming in across ticks) rather than all within the initial
+hydration commit.
 
-In its lifecycle, a source calls `register()`, then calls the returned settle function
-when it reaches its stable state.
-The gate opens once every registered source has settled, and any completion constraint is
-met.
-It opens **once** and never closes again.
-A source that registers after the gate has opened adopts the open state, rather than
-closing it again for everyone: "all sources" means "all present by the initial settle".
+Lifecycle: a source `register()`s and later calls the returned settle
+function when it reaches its stable state. The gate opens once every
+registered source has settled (and any completion constraint is met). It
+opens **once** and never re-closes: a source that registers after the gate
+has opened adopts the open state rather than re-closing it for everyone
+("all sources" means "all present by the initial settle").
 
 ```typescript
 type SettleGate = {
   /**
-   * Registers a pending source, and returns an idempotent settle function.
-   * Call it when the source reaches its stable state.
-   * Calling it more than once does nothing.
-   * Registering after the gate has opened returns a settle function that does nothing, and
-   * doesn't close the gate again.
+   * Register a pending source. Returns an idempotent settle function; call it
+   * when the source reaches its stable state. Calling it more than once is a
+   * no-op. Registering after the gate has already opened returns a no-op settle
+   * and does not re-close the gate.
    */
   register: register;
   /**
-   * Returns whether the gate is open.
-   * It's `true` before any source registers, with nothing to wait for, and once every
+   * `true` before any source registers (nothing to wait for) and once every
    * registered source has settled and any completion constraint is met.
    */
   isSettled: isSettled;
   /**
-   * Returns a promise that resolves once `isSettled` is `true`.
-   * It returns `null` synchronously when already settled, so callers can take a fast path,
-   * mirroring the original `whenLayoutShiftsSettled()`.
-   * It rejects with an `AbortError` if `signal` aborts first, so a superseding wait can be
-   * abandoned.
+   * Resolves once `isSettled` is `true`. Returns `null` synchronously
+   * when already settled so callers can take a fast path (mirrors the original
+   * `whenLayoutShiftsSettled`). Rejects with an `AbortError` if `signal` aborts
+   * first, so a superseding wait can be abandoned.
    */
   whenSettled: whenSettled;
   /**
-   * Declares how many sources register in total (**known-count** completion).
-   * The gate then holds until at least `count` sources have registered and all have settled.
-   * It then doesn't open during a momentary lull while later sources are still arriving, for
-   * example, chunks streaming in across separate ticks.
+   * Declare how many sources register in total. The gate then holds until
+   * at least `count` sources have registered (and all have settled), so it
+   * won't open during a momentary lull while later sources are still arriving -
+   * for example chunks streaming in across separate ticks. This is **known-count**
+   * completion.
    *
-   * To hold the gate open indefinitely for an unknown-count stream, pass a non-finite value,
-   * for example, `Number.POSITIVE_INFINITY`, then call `markLast` when the stream ends.
+   * Pass a non-finite value (for example `Number.POSITIVE_INFINITY`) to hold the gate
+   * open-indefinitely for an unknown-count stream, then call `markLast`
+   * when the stream ends.
    */
   expect: expect;
   /**
-   * Signals the end, for **last-chunk** completion.
-   * Once it's called, the gate opens as soon as every outstanding source has settled,
-   * regardless of any `expect` count.
-   * Use it to end an unknown-count stream held open with `expect(Infinity)`, or to finish
-   * early, before an `expect(n)` count is reached.
-   * It works on its own, without an earlier `expect()` call.
+   * Terminal signal for **last-chunk** completion. Once called, the gate opens
+   * as soon as every outstanding source has settled, regardless of any `expect`
+   * count. Use it to end an unknown-count stream held open via
+   * `expect(Infinity)`, or to finish early before an `expect(n)` count is
+   * reached. Standalone: it does not require `expect` to have been called.
    */
   markLast: markLast;
-  /** Resets all state to the initial unarmed gate. It's test-only. */
+  /** Reset all state to the initial unarmed gate. Test-only. */
   reset: reset;
 };
 ```
@@ -388,30 +383,33 @@ type SettleGate = {
 ```typescript
 type UseCoordinatedExtras<TValue> = {
   /**
-   * The most recently announced target value.
-   * It equals the committed `value` when no coordination is in flight.
-   * Use it to show an optimistic preview UI, such as a toolbar selection, that reacts
-   * instantly to a click even when the visible content has a pending barrier.
+   * The most recently announced target value. Equals the committed
+   * `value` when no coordination is in flight. Useful for showing an
+   * optimistic preview UI (toolbar selection, etc.) that should react
+   * instantly to a click even when the visible content has a pending
+   * barrier.
    */
   pendingValue: TValue;
   /**
-   * Whether a coordination that this peer can drive an animation off is in flight.
-   * For receivers and barrier joiners, it flips synchronously with the announce.
-   * For originators, `animateDuringPreload` controls the flip:
-   * - with the default `animateDuringPreload: false`, `isCoordinating` stays `false` until
-   *   the originator's `preload` settles, then flips to `true` for the rest of the barrier;
-   * - with `animateDuringPreload: true`, it flips synchronously on the originating setter
-   *   call, so the animation overlaps with an I/O-bound preload.
-   *
-   * To drive intent-based affordances, such as a toolbar selection, that react instantly to
-   * a click regardless of this flag, use `pendingValue`.
-   * It surfaces as `data-coordinating` on consumers.
+   * `true` while a coordination is in flight that this peer can drive
+   * an animation off of. For receivers and barrier joiners that lands
+   * synchronously with the announce. For originators the flip is
+   * controlled by `animateDuringPreload`: with the default
+   * `animateDuringPreload: false`, `isCoordinating` stays `false`
+   * until the originator's `preload` settles, then flips `true` for
+   * the remainder of the barrier; with `animateDuringPreload: true`,
+   * it flips synchronously on the originating setter call so the
+   * animation overlaps with an I/O-bound preload. Use
+   * `pendingValue` to drive intent-based affordances (toolbar
+   * selection, etc.) that should react instantly to a click
+   * regardless of this flag. Surfaces as `data-coordinating` on
+   * consumers.
    */
   isCoordinating: boolean;
   /**
-   * Whether the grace period has elapsed with the barrier still unresolved.
-   * It's set only on the originating peer.
-   * Surface it to your users as a waiting affordance.
+   * `true` once the grace period has elapsed with the barrier still
+   * unresolved. Only set on the originating peer. Surface as a
+   * "waiting" affordance to the user.
    */
   isWaitingForPeers: boolean;
 };
@@ -419,61 +417,60 @@ type UseCoordinatedExtras<TValue> = {
 
 ### UseCoordinatedOptions
 
-The options of [`useCoordinated`](#usecoordinated).
-See `coordinatePreference` for the underlying semantics.
-Only React-specific behaviors are documented here.
+Options for [`useCoordinated`](#usecoordinated). See `coordinatePreference` for
+the underlying semantics; only React-specific behaviors are
+documented here.
 
 ```typescript
 type UseCoordinatedOptions<TValue, TPreload> = {
   /**
-   * The coordination scope.
-   * All peers (component instances) that share a `channelKey` participate in the same
-   * layout-shift barrier.
-   * Pass `null` to opt out of coordination entirely.
-   * The hook then becomes a plain pass-through of the underlying `[value, setValue]`.
+   * Coordination scope. All peers (component instances) that share a
+   * `channelKey` participate in the same layout-shift barrier. Pass
+   * `null` to opt out of coordination entirely (the hook becomes a
+   * plain pass-through of the underlying `[value, setValue]`).
    */
   channelKey: string | null;
   /**
-   * The stable identifier of *this* peer within the channel.
-   * By default, it's a freshly generated ID on mount.
-   * Override it when stable cross-mount identity matters, for example, for analytics or
-   * debugging.
+   * Stable identifier for *this* peer within the channel. Defaults to
+   * a freshly generated id on mount. Override when stable cross-mount
+   * identity matters (for example for analytics / debugging).
    */
   peerId?: string;
   /**
-   * Returns whether applying this target visibly shifts layout.
-   * When it returns `true`, the peer joins the channel-wide barrier, so all such peers commit
-   * together.
-   * Return `false` for non-disruptive changes: the peer then commits lazily on its own
-   * self-serial chain.
-   * See `coordinatePreference` for the full semantics.
+   * Return `true` when applying this target would visibly shift
+   * layout: the peer joins the channel-wide barrier so all such
+   * peers commit together. Return `false` for non-disruptive changes:
+   * the peer commits lazily on its own self-serial chain. See
+   * `coordinatePreference` for the full semantics.
    */
   causesLayoutShift: (target: TValue) => boolean;
   /**
-   * Runs async work before the barrier commits, for `causesLayoutShift === true`, or before a
-   * lazy commit, for `false`.
-   * The resolved value is handed to `onCommit`.
+   * Optional async work to run before the barrier commits (for
+   * `causesLayoutShift === true`) or before a lazy commit (for
+   * `false`). The resolved value is handed to `onCommit`.
    */
   preload?: (target: TValue, signal: AbortSignal) => TPreload | Promise<TPreload>;
   /**
-   * Called inside the coordinated commit, before the visible value flips.
-   * Use it to install precomputed payloads into neighboring state.
-   * The visible `value` the hook returns always lags `pendingValue` until coordination
-   * settles, so this runs *with* the value flip, not before it.
+   * Hook fired inside the coordinated commit, before the visible
+   * value flips. Useful for installing precomputed payloads into
+   * neighboring state. The visible `value` returned from this hook
+   * always lags `pendingValue` until coordination settles, so this
+   * runs *with* the value flip, not before it.
    *
-   * It's also called once on first mount, with the initial preloaded payload, so consumers
-   * can install precomputed state on hydration without a separate code path.
+   * Also fires once on first mount, with the initial preloaded
+   * payload, so consumers can install precomputed state on hydration
+   * without a separate code path.
    *
-   * Under normal conditions, `preloaded` is whatever this peer's `preload` resolved to.
-   * It can still be `undefined` when:
-   *  - the barrier force-resolved at `ultimateTimeoutMs`, because a sibling peer crashed or
-   *    hung, with a console warning;
-   *  - `preload` threw, which is logged with `console.error()` and treated as a no-op, so the
-   *    rest of the channel still commits;
+   * Under normal conditions `preloaded` is whatever this peer's
+   * `preload` resolved to. It may still be `undefined` when:
+   *  - the barrier force-resolved at `ultimateTimeoutMs` (a sibling
+   *    peer crashed / hung; accompanied by a console warning),
+   *  - `preload` threw (logged via `console.error`, treated as a
+   *    no-op so the rest of the channel still commits), or
    *  - `preload` explicitly returned `undefined`.
    *
-   * Handlers should tolerate the `undefined` case and fall back to a synchronous render path
-   * rather than throwing.
+   * Handlers should tolerate the undefined case and fall back to a
+   * synchronous render path rather than throwing.
    */
   onCommit?: (target: TValue, preloaded?: TPreload) => void;
   /** See . */
@@ -487,51 +484,58 @@ type UseCoordinatedOptions<TValue, TPreload> = {
   /** See . */
   ultimateTimeoutMs?: number;
   /**
-   * Whether `isCoordinating` flips *during* the preload or *after* it.
-   * `pendingValue`, the user-facing intent signal, always flips synchronously regardless of
-   * this flag, so toolbars and other affordances stay responsive on click.
-   * By default, it's `false`.
+   * Controls whether `isCoordinating` flips *during* the preload
+   * or *after* it. `pendingValue` (the user-facing "intent"
+   * signal) always flips synchronously regardless of this flag:
+   * toolbars and other affordances stay responsive on click.
    *
-   * - `false`: defers `isCoordinating` until the originator's `preload` settles.
-   *   Use it when the preload is CPU-bound, such as parsing, syntax highlighting, or layout
-   *   measurement, and the consumer drives a visible animation off `isCoordinating`.
-   *   Running the animation concurrently with the preload would steal main-thread time from
-   *   the compositor and produce a janky transition.
-   *   With the flip deferred, the animation only starts once the heavy work is done.
-   * - `true`: flips `isCoordinating` synchronously on the originating setter call, so the
-   *   animation runs in parallel with the preload.
-   *   Use it when the preload is I/O-bound, such as network fetches or `localStorage` reads,
-   *   so the animation and the I/O round trip overlap.
+   * - `false` (default): defer `isCoordinating` until the
+   *   originator's `preload` settles. Use this when the preload
+   *   is CPU-bound (parsing, syntax highlighting, layout
+   *   measurement, etc.) and the consumer drives a visible
+   *   animation off `isCoordinating`. Running the animation
+   *   concurrently with the preload would steal main-thread time
+   *   from the compositor and produce a janky transition; with
+   *   the flip deferred the animation only starts once the heavy
+   *   work is done.
+   * - `true`: flip `isCoordinating` synchronously on the
+   *   originating setter call, so the animation runs in parallel
+   *   with the preload. Use this when the preload is I/O-bound
+   *   (network fetches, `localStorage` reads, etc.) so the
+   *   animation and the I/O roundtrip overlap.
    *
-   * The coordinator always yields to the browser before invoking `preload`, with
-   * `scheduler.yield()` when available, and otherwise a `setTimeout()` macrotask.
-   * Even synchronous preloads then settle one macrotask after the originating setter call.
-   * This lets the intermediate loading state paint before the preload, which can be
-   * CPU-bound, monopolizes the main thread.
-   * This flag has no effect when `preload` is omitted, because the flip is synchronous either
-   * way.
+   * The coordinator always yields to the browser (via
+   * `scheduler.yield()` when available, otherwise a `setTimeout`
+   * macrotask) before invoking `preload`, so even synchronous
+   * preloads settle one macrotask after the originating setter
+   * call. This lets the intermediate loading state paint before
+   * the (potentially CPU-bound) preload monopolizes the main
+   * thread. This flag has no effect when `preload` is omitted;
+   * the flip is synchronous either way.
    *
-   * Only the originator's flip is affected.
-   * Sibling peers picked up through `notifySiblings` still observe the receiver flow's
-   * synchronous flip, because the originator's broadcast drives their `isCoordinating`,
-   * rather than a local click.
+   * Only the originator's flip is affected. Sibling peers picked
+   * up via `notifySiblings` still observe the receiver flow's
+   * synchronous flip, because their `isCoordinating` is driven
+   * by the originator's broadcast rather than a local click.
    */
   animateDuringPreload?: boolean;
   /**
-   * The scheduling priority of lazy-path commits.
-   * By default, it's `'idle'`.
+   * Scheduling priority for lazy-path commits.
    *
-   * - `'idle'`: lazy-path commits are deferred through `requestIdleCallback()`, so the
-   *   browser can yield to in-flight paints and input.
-   *   Use it when the lazy peer's commit itself is main-thread heavy, such as the DOM
-   *   reconciliation of a freshly transformed tree.
-   * - `'normal'`: the commit lands as soon as the preload resolves.
-   *   Use it for I/O-bound `preload` functions where the commit is cheap and you want each
-   *   peer's swap to surface immediately.
-   *   Otherwise, idle scheduling can cluster commits together near the slowest peer's settle.
+   * - `'idle'` (default): lazy-path commits are deferred via
+   *   `requestIdleCallback` so the browser can yield to in-flight
+   *   paints and input. Use when the lazy peer's commit itself is
+   *   main-thread heavy (DOM reconciliation of a freshly
+   *   transformed tree, etc.).
+   * - `'normal'`: the commit lands as soon as the preload
+   *   resolves. Use for I/O-bound `preload`s where the commit is
+   *   cheap and you want each peer's swap to surface immediately;
+   *   otherwise idle scheduling can cluster commits together near
+   *   the slowest peer's settle.
    *
-   * It has no effect when this peer takes the barrier path, because barrier commits are
-   * batched synchronously inside the barrier's resolve microtask regardless.
+   * Has no effect when this peer takes the barrier path: barrier
+   * commits are batched synchronously inside the barrier's resolve
+   * microtask regardless.
    */
   lazyCommitPriority?: 'idle' | 'normal';
 };
@@ -585,7 +589,7 @@ type reset = () => void;
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `AbortSignal`: <https://developer.mozilla.org/docs/Web/API/AbortSignal>
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

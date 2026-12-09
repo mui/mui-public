@@ -1,27 +1,26 @@
 # Load Precomputed Code Highlighter Client
 
-The precomputed code client loader is a webpack and Turbopack loader that optimizes client-side demo components at build time. It processes demo client files and precomputes external dependencies for live editing environments.
+The precomputed code client loader is a webpack/Turbopack loader that enables build-time optimization of client-side demo components by processing demo client files and precomputing external dependencies for live editing environments.
 
 ---
 
 ## Overview
 
-The loader processes demo client files that use the `createDemoClient` factory pattern, resolving and injecting all external dependencies at build time. This makes live editing efficient: all required imports are available without runtime resolution.
+The loader processes demo client files that use the `createDemoClient` factory pattern, automatically resolving and injecting all external dependencies at build time. This enables efficient live editing by having all required imports available without runtime resolution.
 
 > [!TIP]
-> For the overall factory concept, including server vs client separation, see the [Built Factories Pattern](../../patterns/built-factories/).
+> For the overall factory concept (including server vs client separation) see the [Built Factories Pattern](../../patterns/built-factories/).
 
 > [!NOTE]
-> The loader works with any `create*Client` function, not only `createDemoClient`.
-> You can have custom demo client factories that follow the same pattern.
+> The loader works with any `create*Client` function, not just `createDemoClient`. You could have custom demo client factories that follow the same pattern.
 
 ### Key features
 
-- **Build-time externals injection**: Imports all required external dependencies
+- **Build-time externals injection**: Automatically imports all required external dependencies
 - **Provider pattern support**: Creates React provider components that supply externals to child components
 - **Live editing optimization**: Pre-resolves dependencies for client-side editing environments
 - **Dependency tracking**: Resolves and tracks all file dependencies for hot reloading
-- **Factory pattern support**: Works with `createDemoClient()` or any `create*Client()` calls in `client.ts` files
+- **Factory pattern support**: Works with `createDemoClient()` or any `create*Client()` calls in client.ts files
 
 ---
 
@@ -29,7 +28,7 @@ The loader processes demo client files that use the `createDemoClient` factory p
 
 ### Recommended: withDocsInfra plugin
 
-To configure this loader, use the [`withDocsInfra`](../with-docs-infra/page.mdx) Next.js plugin:
+The easiest way to configure this loader is with the [`withDocsInfra`](../with-docs-infra/page.mdx) Next.js plugin:
 
 ```javascript
 // next.config.js
@@ -48,10 +47,10 @@ export default withDocsInfra({
 
 ### Manual Next.js setup
 
-For manual control, add the loader directly to your `next.config.mjs`:
+If you need manual control, add the loader directly to your `next.config.mjs`:
 
 > [!NOTE]
-> The Turbopack loader requires Next.js v15.5 or later ([vercel/next.js#82112](https://github.com/vercel/next.js/pull/82112)).
+> The Turbopack loader requires Next.js version v15.5 or later ([depends on this fix](https://github.com/vercel/next.js/pull/82112))
 
 ```javascript
 /** @type {import('next').NextConfig} */
@@ -79,12 +78,13 @@ const nextConfig = {
 
 ### File structure
 
-The loader expects client files with `create*Client` factory functions, following this pattern:
+The loader expects client files with `create*Client` factory functions following this pattern:
 
-> [!IMPORTANT] Include the `'use client';` directive at the top of client files, because they're designed for client-side live editing environments.
+> [!IMPORTANT]
+> Client files must include the `'use client';` directive at the top since they are designed for client-side live editing environments.
 
 > [!NOTE]
-> The client loader reads the corresponding `index.ts` file in the same directory to discover variants, the demo name, and slug information. The `client.ts` and `index.ts` files work as a pair.
+> The client loader reads the corresponding `index.ts` file in the same directory to discover variants, demo name, and slug information. The `client.ts` and `index.ts` files work as a pair.
 
 ```ascii
 app/
@@ -136,7 +136,7 @@ export const BasicDemoClient = createDemoClient(import.meta.url, {
 
 ### Multiple variants
 
-The client file doesn't declare variants itself. The loader discovers them from the paired `index.ts` (for example, a `createDemoWithVariants()` call), and collects and merges externals across all of them:
+The client file doesn't declare variants itself — the loader discovers them from the paired `index.ts` (for example, a `createDemoWithVariants` call) and collects and merges externals across all of them:
 
 ```typescript
 'use client';
@@ -174,7 +174,7 @@ Finds your `create*Client` function call and extracts any options.
 
 ### 2. Resolve variant paths
 
-Discovers related variant files by reading the corresponding main demo file (`index.ts` in the same directory) to extract variant information. The client loader uses the variants defined in the main demo file, because client files typically don't define their own variants.
+Discovers related variant files by reading the corresponding main demo file (`index.ts` in the same directory) to extract variant information. The client loader uses the variants defined in the main demo file since client files typically don't define their own variants.
 
 ### 3. Collect externals
 
@@ -217,7 +217,7 @@ export const DemoClient = createDemoClient(import.meta.url, {
 
 ## Output structure
 
-The loader replaces the client factory function call with externals injected as imports, and a data structure containing them:
+The loader replaces the client factory function call with externals injected as imports and a data structure containing:
 
 ```typescript
 // Externals are injected as imports at the top
@@ -252,7 +252,7 @@ const externals = {
 };
 ```
 
-The externals are the actual resolved import values, not descriptors. This lets the live editing environment access the imported modules directly, without additional resolution.
+The externals are the actual resolved import values, not descriptors. This allows the live editing environment to directly access the imported modules without additional resolution.
 
 ---
 
@@ -286,7 +286,7 @@ export const DemoClient2 = createDemoClient(/* ... */);
 
 ### Missing variant files
 
-If the paired `index.ts` can't be read, or contains no `create*` call or variants, the loader logs a warning and leaves the client file unprocessed (no externals are injected). If a variant file itself fails to load, the loader fails the build with an error naming the variant.
+If the paired `index.ts` cannot be read, or contains no `create*` call or variants, the loader logs a warning and leaves the client file unprocessed (no externals are injected). If a variant file itself fails to load, the loader fails the build with an error naming the variant.
 
 ### Server-only imports
 
@@ -305,7 +305,7 @@ createDemoClient(
 
 ### Skip precompute
 
-To skip processing, add `skipPrecompute: true`:
+You can skip processing by adding `skipPrecompute: true`:
 
 ```typescript
 'use client';
@@ -323,7 +323,7 @@ export const DemoClient = createDemoClient(import.meta.url, {
 
 - All external dependencies collected and injected during build
 - No runtime resolution of external modules for live editing
-- Dependencies resolve through the normal bundler graph, so they're deduped with the rest of the app
+- Dependencies resolve through the normal bundler graph, so they are deduped with the rest of the app
 
 ### Live editing support
 
@@ -333,9 +333,9 @@ export const DemoClient = createDemoClient(import.meta.url, {
 
 ### Performance
 
-- Precomputed externals ready for client-side usage
+- Pre-computed externals ready for client-side usage
 - Reduced startup time for live editing environments
-- Efficient caching through the webpack dependency system
+- Efficient caching through webpack dependency system
 
 ---
 
@@ -355,7 +355,7 @@ export const DemoClient = createDemoClient(import.meta.url, {
 
 ### Configuration tips
 
-- Use specific file patterns in Turbopack rules (`client.ts`, not `*.ts`)
+- Use specific file patterns in Turbopack rules (`client.ts` not `*.ts`)
 - Test builds with various demo complexity levels
 - Monitor bundle sizes when adding new externals
 
@@ -373,10 +373,10 @@ import { TypesLoadPrecomputedCodeHighlighterClient } from './types';
 
 ## Related
 
-- [loadPrecomputedCodeHighlighter](../load-precomputed-code-highlighter/page.mdx): main demo loader for syntax highlighting
-- [withDocsInfra](../with-docs-infra/page.mdx): Next.js plugin that configures this loader
-- [abstractCreateDemoClient](../../factories/abstract-create-demo-client/page.mdx): client factory implementation
-- [CodeHighlighter](../../components/code-highlighter/page.mdx): code highlighting component system
+- [loadPrecomputedCodeHighlighter](../load-precomputed-code-highlighter/page.mdx): Main demo loader for syntax highlighting
+- [withDocsInfra](../with-docs-infra/page.mdx): Next.js plugin that configures this loader automatically
+- [abstractCreateDemoClient](../../factories/abstract-create-demo-client/page.mdx): Client factory implementation
+- [CodeHighlighter](../../components/code-highlighter/page.mdx): Code highlighting component system
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

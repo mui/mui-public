@@ -4,22 +4,22 @@ import * as React from 'react';
 import type { EnhancedTypesMeta, EnhancedProperty } from '../abstractCreateTypes/typesToJsx';
 
 /**
- * The data of a single type, including the processed type metadata and its anchor `href`.
+ * Data for a single type, including the processed type metadata and its anchor href.
  */
 export interface TypeData {
-  /** The processed type metadata: a component, hook, function, class, or raw type. */
+  /** The processed type metadata (component, hook, function, class, or raw) */
   meta: EnhancedTypesMeta;
-  /** The anchor `href` for navigating to this type's documentation. */
+  /** The anchor href for navigating to this type's documentation */
   href: string;
 }
 
 /**
- * The data of a single type property, including the processed property and its anchor `href`.
+ * Data for a single type property, including the processed property and its anchor href.
  */
 export interface TypePropData {
-  /** The processed property metadata. */
+  /** The processed property metadata */
   property: EnhancedProperty;
-  /** The anchor `href` for navigating to this property's documentation. */
+  /** The anchor href for navigating to this property's documentation */
   href: string;
 }
 
@@ -37,8 +37,8 @@ export interface TypesDataContextValue {
 export const TypesDataContext = React.createContext<TypesDataContextValue | undefined>(undefined);
 
 /**
- * Returns the `TypesDataContext` value, or `undefined` outside a provider.
- * `useTypes()` uses it internally to register types, and `useType()` to look them up.
+ * Returns the TypesDataContext value, or undefined if not within a provider.
+ * Used internally by `useTypes` to register types and by `useType` to look up types.
  */
 export function useTypesDataContext(): TypesDataContextValue | undefined {
   return React.useContext(TypesDataContext);

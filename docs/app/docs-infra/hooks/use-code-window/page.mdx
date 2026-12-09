@@ -1,18 +1,17 @@
 # Use Code Window
 
-The `useCodeWindow()` hook layers code-block-specific choreography on top of [`useScrollAnchor()`](../use-scroll-anchor/page.mdx). It lets a syntax-highlighted snippet expand and collapse without the user losing their place, and without the horizontal scrollbar snapping in or out.
+The `useCodeWindow` hook layers code-block-specific choreography on top of [`useScrollAnchor`](../use-scroll-anchor/page.mdx) so a syntax-highlighted snippet can expand and collapse without the user losing their place, and without the horizontal scrollbar snapping in or out.
 
-It is the recommended hook when you're building a **collapsible code block**. For non-code layouts, reach for [`useScrollAnchor()`](../use-scroll-anchor/page.mdx) directly.
+It is the recommended hook when you're building a **collapsible code block**. For non-code layouts, reach for [`useScrollAnchor`](../use-scroll-anchor/page.mdx) directly.
 
-By default, this hook assumes a **page-level layout**: it compensates `window` scroll, and the offscreen check it uses to decide between anchors is measured against the window viewport. When your code block is rendered as a fixed-height **window** (its own `overflow: auto` region), attach the forwarded `scrollContainerRef` to that scrollable element. The hook then compensates the panel's own scroll instead of the page; see [Windowed code block](#windowed-code-block). The offscreen check still measures against the window viewport.
+By default this hook assumes a **page-level layout**: it compensates `window` scroll, and the offscreen check it uses to decide between anchors is measured against the window viewport. When your code block is rendered as a fixed-height **window** (its own `overflow: auto` region), attach the forwarded `scrollContainerRef` to that scrollable element and the hook compensates the panel's own scroll instead of the page — see [Windowed code block](#windowed-code-block). The offscreen check still measures against the window viewport.
 
 ## What it does
 
-On top of the page-scroll compensation of `useScrollAnchor()`, this hook:
+On top of `useScrollAnchor`'s page-scroll compensation, this hook:
 
-1. **Picks the anchor for you.** Looks for an element matching `[data-frame-type="highlighted"], [data-frame-type="focus"]` inside the container (the convention used by the highlighter pipeline). Falls back to the toggle ref when no such frame exists, or when the highlighted frame is offscreen on collapse (offscreen is measured against the window viewport). If neither anchor is available, `anchorScroll()` no-ops.
-2. **Animates the scrollbar gutter.** Toggles a `data-scrollbar-gutter` attribute on the inner `<pre>` so your CSS can swap between a real horizontal scrollbar and equivalent `padding-bottom` instead of snapping when overflow appears or disappears. The CSS transition runs regardless of `prefers-reduced-motion`.
-   To honor it, gate the transition in your stylesheet.
+1. **Picks the anchor for you.** Looks for an element matching `[data-frame-type="highlighted"], [data-frame-type="focus"]` inside the container (the convention used by the highlighter pipeline). Falls back to the toggle ref when no such frame exists, or when the highlighted frame is offscreen on collapse (offscreen is measured against the window viewport). If neither anchor is available, `anchorScroll` no-ops.
+2. **Animates the scrollbar gutter.** Toggles a `data-scrollbar-gutter` attribute on the inner `<pre>` so your CSS can swap between a real horizontal scrollbar and equivalent `padding-bottom` instead of snapping when overflow appears or disappears. The CSS transition runs regardless of `prefers-reduced-motion`: if you want to honor it, gate the transition in your stylesheet.
 3. **Slides scroll back to column 0 on collapse.** Translates the inner `<code>` element back to `scrollLeft = 0` via a compositor-driven WAAPI animation, so the focused region (which usually starts at the left edge) is back in view after collapsing. Honors `prefers-reduced-motion`.
 4. **Cancels the most recent `<pre>` animation on unmount.** Earlier `<pre>` animations (if `containerRef` was reattached to a different element during the component's lifetime) are left to garbage collection.
 
@@ -54,13 +53,13 @@ function CollapsibleSnippet() {
 }
 ```
 
-The hook expects a structure of `<div ref={containerRef}><pre><code>…</code></pre>…</div>`. The `<pre>` and `<code>` elements are how the gutter and scroll-back animations find their target. The hook locates them by querying the container's DOM (the first `<pre>` descendant wins), so no extra refs are needed. `anchorScroll('expand' | 'collapse')` uses the configured `expandDuration` / `collapseDuration`, so there's no need to pass a duration at the call site.
+The hook expects a structure of `<div ref={containerRef}><pre><code>…</code></pre>…</div>`. The `<pre>` and `<code>` elements are how the gutter and scroll-back animations find their target: the hook locates them by querying the container's DOM (the first `<pre>` descendant wins), so no extra refs are needed. `anchorScroll('expand' | 'collapse')` uses the configured `expandDuration` / `collapseDuration`, so there's no need to pass a duration at the call site.
 
-The first generic types the **toggle** element (`HTMLButtonElement` here), not the container. This is unlike [`useScrollAnchor()`](../use-scroll-anchor/page.mdx), where the first generic types `containerRef`. The container is always typed as `HTMLDivElement` because the hook needs to query into it. An optional second generic types the `scrollContainerRef` element (see [Windowed code block](#windowed-code-block)).
+The first generic types the **toggle** element (`HTMLButtonElement` here), not the container — unlike [`useScrollAnchor`](../use-scroll-anchor/page.mdx), where the first generic types `containerRef`. The container is always typed as `HTMLDivElement` because the hook needs to query into it. An optional second generic types the `scrollContainerRef` element (see [Windowed code block](#windowed-code-block)).
 
 ### Windowed code block
 
-By default, the hook grows the document flow and compensates the page scroll. To cap the code block at a fixed height with its own internal scroll, wrap it in an `overflow: auto` element and attach `scrollContainerRef` to that wrapper. The anchor element whose layout changes still gets `containerRef`. The two must be **different** elements: a `ResizeObserver` on the fixed-height scroll container would never fire, since its border box stays capped. Compensation then nudges the panel's `scrollTop` instead of the page.
+By default the hook grows the document flow and compensates the page scroll. To cap the code block at a fixed height with its own internal scroll, wrap it in an `overflow: auto` element and attach `scrollContainerRef` to that wrapper. The anchor element whose layout changes still gets `containerRef` (the two must be **different** elements: a `ResizeObserver` on the fixed-height scroll container would never fire, since its border box stays capped). Compensation then nudges the panel's `scrollTop` instead of the page.
 
 ```tsx
 const { containerRef, scrollContainerRef, toggleRef, anchorScroll } = useCodeWindow<
@@ -104,11 +103,11 @@ Default `300` ms. The horizontal `<code>`-transform animation that returns the s
 
 ### `anchorSelector`
 
-Selector evaluated inside the container to pick the anchor. The first match wins. Defaults to `[data-frame-type="highlighted"], [data-frame-type="focus"]`. Override it only if your markup uses different data attributes.
+Selector evaluated inside the container to pick the anchor. The first match wins. Defaults to `[data-frame-type="highlighted"], [data-frame-type="focus"]`: override only if your markup uses different data attributes.
 
 ### `collapsibleProbeSelector`
 
-Defaults to `[data-collapsible]`. When set, the expand transition only animates the gutter if at least one element matching this selector exists inside the `<pre>`. This avoids unnecessary attribute toggling for plain (non-truncated) snippets where no scrollbar appears after expansion. Pass a falsy value (`undefined` or `false`) to skip the gutter animation on expand entirely.
+Defaults to `[data-collapsible]`. When set, the expand transition only animates the gutter if at least one element matching this selector exists inside the `<pre>`. This avoids unnecessary attribute toggling for plain (non-truncated) snippets where no scrollbar will appear after expansion. Pass a falsy value (`undefined` or `false`) to skip the gutter animation on expand entirely.
 
 ## CSS contract
 
@@ -138,11 +137,11 @@ pre[data-scrollbar-gutter='expand-to'] {
 }
 ```
 
-Without these rules, the attribute is harmless: it toggles silently. If you change `expandDuration` / `collapseDuration`, update the `0.35s` values above to match.
+Without these rules the attribute is harmless: it just toggles silently. If you change `expandDuration` / `collapseDuration`, update the `0.35s` values above to match.
 
 ## Animating the frames
 
-The hook choreographs the scroll and the gutter; **growing and shrinking the frames is your CSS**. Each frame outside the focused region collapses to `height: 0` and animates back to `height: auto` (via [`interpolate-size`](https://developer.mozilla.org/en-US/docs/Web/CSS/interpolate-size)) when the toggle expands the block:
+The hook choreographs the scroll and the gutter: **growing and shrinking the frames is your CSS**. Each frame outside the focused region collapses to `height: 0` and animates back to `height: auto` (via [`interpolate-size`](https://developer.mozilla.org/en-US/docs/Web/CSS/interpolate-size)) when the toggle expands the block:
 
 ```css
 @supports (interpolate-size: allow-keywords) {
@@ -163,7 +162,7 @@ The hook choreographs the scroll and the gutter; **growing and shrinking the fra
 
 ### Staggering the expand
 
-A long block opens best when the frames nearest the focused region move first and shove the rest off-screen, rather than every frame growing in lockstep. Drive the whole effect from one custom property: frames **directly bordering** the focused region grow at full speed. Frames farther out wait out the first third (the bordering frames push them off-screen), then cover their height in the remaining two thirds, so every frame still lands on time.
+A long block opens best when the frames nearest the focused region move first and shove the rest off-screen, rather than every frame growing in lock-step. Drive the whole effect from one custom property: frames **directly bordering** the focused region grow at full speed, while frames farther out wait out the first third — the bordering frames push them off-screen — then cover their height in the remaining two thirds, so every frame still lands on time.
 
 ```css
 pre {
@@ -187,11 +186,11 @@ pre {
 }
 ```
 
-The example above borders a single `focus` region. The demos generalize the "visible" side to any focused frame type (`padding-top`, `padding-bottom`, `highlighted`) and treat the hidden `-unfocused` overflow frames as bordering too. See the [`CollapsibleCodeContent.module.css`](#collapsible-code-block:collapsible-code-content.module.css) source for the full selector.
+The example above borders a single `focus` region; the demos generalize the "visible" side to any focused frame type (`padding-top`, `padding-bottom`, `highlighted`) and treat the hidden `-unfocused` overflow frames as bordering too — see the [`CollapsibleCodeContent.module.css`](#collapsible-code-block:collapsible-code-content.module.css) source for the full selector.
 
 ## Examples
 
-These demos all use [`enhanceCodeEmphasis()`](../../pipeline/enhance-code-emphasis/page.mdx) directives (`@highlight`, `@focus`, `@padding`) to mark which lines belong to the focus area. `useCodeWindow()` then handles the choreography: picking the anchor, animating the gutter, and keeping your scroll position pinned.
+These demos all use [`enhanceCodeEmphasis`](../../pipeline/enhance-code-emphasis/page.mdx) directives (`@highlight`, `@focus`, `@padding`) to mark which lines belong to the focus area. `useCodeWindow` then handles the choreography: picking the anchor, animating the gutter, and keeping your scroll position pinned.
 
 ### Collapsible code block
 
@@ -219,7 +218,7 @@ import { DemoCollapseToEmpty } from './demos/collapse-to-empty';
 
 ### Collapsible code block with transform
 
-A collapsible code block that also exposes a TypeScript → JavaScript transform toggle. Use this to verify that swapping transforms and toggling collapse work together. The actions menu surfaces the JavaScript toggle while the collapse choreography keeps the focused region pinned.
+A collapsible code block that also exposes a TypeScript → JavaScript transform toggle. Use this to verify that swapping transforms and toggling collapse work together: the actions menu surfaces the JavaScript toggle while the collapse choreography keeps the focused region pinned.
 
 import { DemoCollapsibleTransform } from './demos/collapsible-transform';
 
@@ -255,7 +254,7 @@ import { DemoCollapsibleDemo } from './demos/collapsible-demo';
 
 ### `@focus` with multiple regions
 
-Uses `@highlight` on the `formatDate()` call and standalone `@focus-start`/`@focus-end` around the `useEffect()` block. The `useEffect()` region is focused (padding frames surround it) but has no line-level highlighting, while the `formatDate()` line has line-level highlighting but is unfocused.
+Uses `@highlight` on the `formatDate` call and standalone `@focus-start`/`@focus-end` around the `useEffect` block. The `useEffect` region is focused (padding frames surround it) but has no line-level highlighting, while the `formatDate` line has line-level highlighting but is unfocused.
 
 import { DemoFocusCode } from './demos/focus-code';
 
@@ -267,7 +266,7 @@ import { DemoFocusCode } from './demos/focus-code';
 
 ### Indent shifting
 
-With no padding configured, only highlighted/focus and normal frames are produced. Opt in to the `data-frame-indent` attribute on region frames by passing `emitFrameIndent: true` to `createEnhanceCodeEmphasis()`. CSS can then read it to know how far the code is indented. This demo highlights an import statement (indent 0) and uses standalone `@focus-start`/`@focus-end` around the deeply nested `<DatePicker>` usage (indent 3). When collapsed, the focused frame shifts left by `6ch` (3 indent levels × `2ch` per level) so it aligns with the left edge, then resets when expanded.
+With no padding configured, only highlighted/focus and normal frames are produced. Opt in to the `data-frame-indent` attribute on region frames by passing `emitFrameIndent: true` to `createEnhanceCodeEmphasis`: CSS can then read it to know how far the code is indented. This demo highlights an import statement (indent 0) and uses standalone `@focus-start`/`@focus-end` around the deeply nested `<DatePicker>` usage (indent 3). When collapsed, the focused frame shifts left by `6ch` (3 indent levels × `2ch` per level) so it aligns with the left edge, then resets when expanded.
 
 import { DemoIndentCode } from './demos/indent-code';
 
@@ -299,5 +298,5 @@ import { TypesUseCodeWindow } from './types.ts';
 
 ## Related
 
-- [`useScrollAnchor()`](../use-scroll-anchor/page.mdx): the underlying page-scroll compensation primitive. Use it directly for non-code layouts.
-- [`enhanceCodeEmphasis()`](../../pipeline/enhance-code-emphasis/page.mdx): adds the `[data-frame-type]` markers this hook anchors to.
+- [`useScrollAnchor`](../use-scroll-anchor/page.mdx): the underlying page-scroll compensation primitive. Use directly for non-code layouts.
+- [`enhanceCodeEmphasis`](../../pipeline/enhance-code-emphasis/page.mdx): adds the `[data-frame-type]` markers this hook anchors to.

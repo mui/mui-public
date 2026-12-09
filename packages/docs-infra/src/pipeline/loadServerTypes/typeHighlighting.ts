@@ -17,15 +17,15 @@ import { getHastTextContent } from './hastTypeUtils';
  */
 export type FormatInlineTypeOptions = {
   /**
-   * Maximum line width before union types in `shortType` fields are split across multiple lines.
-   * When a union type exceeds this width, it's formatted with each
+   * Maximum line width before union types in shortType fields are split across multiple lines.
+   * When a union type exceeds this width, it is formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
   shortTypeUnionPrintWidth?: number;
   /**
-   * Maximum line width before union types in `defaultValue` fields are split across multiple lines.
-   * When a union type exceeds this width, it's formatted with each
+   * Maximum line width before union types in defaultValue fields are split across multiple lines.
+   * When a union type exceeds this width, it is formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */

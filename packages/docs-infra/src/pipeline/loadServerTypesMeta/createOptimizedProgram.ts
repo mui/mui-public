@@ -391,7 +391,7 @@ function getOrCreateLanguageService(
  * - Reuses the same language service and DocumentRegistry across calls
  * - Sets root files to only the current entrypoints (not accumulated)
  * - Caches file contents so the DocumentRegistry can reuse parsed SourceFiles
- * - Components with heavy dependencies (e.g. date-fns) don't slow down other components
+ * - Components with heavy dependencies (for example date-fns) don't slow down other components
  *
  * @param projectPath - Path to the project directory
  * @param compilerOptions - TypeScript compiler options

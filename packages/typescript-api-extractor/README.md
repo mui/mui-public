@@ -1,6 +1,6 @@
-# TypeScript API extractor
+# TypeScript API Extractor
 
-A utility for extracting API descriptions from [TypeScript](https://www.npmjs.com/package/typescript) definitions using the TypeScript Compiler API. It analyzes TypeScript source code and generates structured metadata about exported functions, components, interfaces, types, and more.
+A utility for extracting API descriptions from [TypeScript](https://www.npmjs.com/package/typescript) definitions using the TypeScript Compiler API. This tool analyzes TypeScript source code and generates structured metadata about exported functions, components, interfaces, types, and more.
 
 ## Features
 
@@ -44,9 +44,12 @@ for (const file of config.fileNames) {
 
 ## Documentation
 
-- [Usage](./docs/usage.md): parsing a project or a single file, filtering properties, limiting object expansion, and handling parser warnings.
-- [API reference](./docs/api-reference.md): exported functions, `ParserOptions`, and the parser warning types.
-- [Output format](./docs/output-format.md): the extracted module model, type operator representation, and an annotated example.
+- [Usage](./docs/usage.md): parsing a project or a single file, filtering
+  properties, limiting object expansion, and handling parser warnings.
+- [API reference](./docs/api-reference.md): exported functions, `ParserOptions`,
+  and the parser warning types.
+- [Output format](./docs/output-format.md): the extracted module model, type
+  operator representation, and an annotated example.
 
 ## Requirements
 

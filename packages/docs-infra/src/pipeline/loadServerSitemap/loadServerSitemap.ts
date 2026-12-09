@@ -6,7 +6,7 @@ import { createLoadServerPageIndex } from '../loadServerPageIndex/loadServerPage
 import { parseCreateFactoryCall } from '../parseCreateFactoryCall/parseCreateFactoryCall';
 
 /**
- * Options for `createLoadServerSitemap()`.
+ * Options for creating a loadServerSitemap function
  */
 export interface CreateLoadServerSitemapOptions {
   /**
@@ -17,7 +17,7 @@ export interface CreateLoadServerSitemapOptions {
 }
 
 /**
- * A function that loads sitemap data from the URL of a sitemap index file.
+ * Function type for loading sitemap data from a sitemap index file URL
  */
 export type LoadServerSitemap = (url: string) => Promise<Sitemap>;
 
@@ -38,22 +38,23 @@ export function createSitemapSchema(): Sitemap['schema'] {
 }
 
 /**
- * Loads sitemap data from a sitemap index file.
- * It parses the sitemap index file to find `createSitemap()` calls and resolves
+ * Default loadServerSitemap function that loads sitemap data from a sitemap index file.
+ * This function parses the sitemap index file to find createSitemap calls and resolves
  * the page index paths from the imports.
  */
 export const loadServerSitemap: LoadServerSitemap = createLoadServerSitemap();
 
 /**
- * Creates a `loadServerSitemap()` function with custom options.
+ * Creates a loadServerSitemap function with custom options.
  *
- * The returned `LoadServerSitemap` function:
- * 1. Parses the sitemap index file to find `createSitemap()` calls with page imports
+ * This factory function creates a LoadServerSitemap implementation that:
+ * 1. Parses the sitemap index file to find createSitemap calls with page imports
  * 2. Resolves all page index paths from the imports
- * 3. Loads each page index with `loadServerPageIndex()`
- * 4. Returns a `Sitemap` object with schema and page data
+ * 3. Loads each page index using loadServerPageIndex
+ * 4. Returns a Sitemap object with schema and page data
  *
  * @param options - Configuration options for the loader
+ * @returns LoadServerSitemap function that takes a file URL and returns `Promise<Sitemap>`
  */
 export function createLoadServerSitemap(
   options: CreateLoadServerSitemapOptions = {},

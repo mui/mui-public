@@ -48,7 +48,7 @@ export function generatePageFileContent(exportName: string): string {
  * Reads the demo's export name from a demo `index.ts` by reusing the same
  * `create*` factory parser the precomputed code highlighter loader uses to load
  * variants. Returns `null` when no named `export const X = create*(...)` is
- * found (e.g. an anonymous default export), since a re-export page needs a name
+ * found (for example an anonymous default export), since a re-export page needs a name
  * to import.
  *
  * Exported for tests.
@@ -66,7 +66,7 @@ export async function findDemoExportName(source: string, filePath: string): Prom
  * sibling `page.tsx` that renders the demo as the route's default export.
  *
  * Existing `page.tsx`/`page.ts` files are left untouched so developers can
- * customise the page (e.g. wrap the demo with additional layout). Returns the
+ * customize the page (for example wrap the demo with additional layout). Returns the
  * list of files that were created, plus any errors encountered.
  */
 export async function ensureDemoPages(

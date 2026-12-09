@@ -1,8 +1,9 @@
 # Load Isomorphic Code Variant
 
-The `loadIsomorphicCodeVariant` module provides utilities for loading, processing, and transforming code variants. It supports syntax highlighting, TypeScript-to-JavaScript transformation, extra files, and metadata management.
+The `loadIsomorphicCodeVariant` module provides utilities for loading, processing, and transforming code variants with support for syntax highlighting, TypeScript-to-JavaScript transformation, extra files, and metadata management.
 
-> [!NOTE] [`CodeHighlighter`](../../components/code-highlighter/page.mdx) uses this module internally for runtime code loading and processing. You usually don't need to call these functions directly.
+> [!NOTE]
+> This module is primarily used internally by [`CodeHighlighter`](../../components/code-highlighter/page.mdx) for runtime code loading and processing. Most users won't need to call these functions directly.
 
 ## Basic usage
 
@@ -39,7 +40,7 @@ The function:
 - Loads source code from files or URLs
 - Applies syntax highlighting (HAST transformation)
 - Generates language transforms (for example, TypeScript → JavaScript)
-- Recursively loads extra files (CSS, utils, and so on)
+- Recursively loads extra files (CSS, utils, etc.)
 - Tracks dependencies for caching and hot reloading
 
 ---
@@ -48,7 +49,7 @@ The function:
 
 ### Loading with extra files
 
-You can specify extra files directly in the variant, or have your `loadSource()` function return them:
+Extra files can be specified directly in the variant, or returned automatically by your `loadSource` function:
 
 ```ts
 // Option 1: Specify extraFiles in the variant
@@ -86,12 +87,11 @@ const loadSource = async (url) => {
 
 > [!NOTE]
 > Each `extraFiles` value is a URL/source string or an object `{ source?, transforms?, relativeUrl?, metadata?, ... }`.
-> When an entry is rewritten relative to the entry source (for example, in `'flat'` mode), `relativeUrl` is preserved so the original file URL can be reconstructed through `new URL(relativeUrl, variant.url)`.
-> Otherwise, the key itself resolves against `variant.url`.
+> When an entry is rewritten relative to the entry source (for example, in `'flat'` mode), `relativeUrl` is preserved so the original file URL can be reconstructed via `new URL(relativeUrl, variant.url)`; otherwise the key itself resolves against `variant.url`.
 
 ### Loading with global dependencies
 
-Add shared dependencies (like `package.json` or global configs) to all variants:
+Add shared dependencies (like package.json or global configs) to all variants:
 
 ```ts
 const result = await loadIsomorphicCodeVariant(
@@ -130,7 +130,7 @@ const parsed = parseCode(code, parseSource);
 
 ### Enhancing parsed code
 
-Use `sourceEnhancers` to modify HAST nodes after parsing. Enhancers receive the parsed HAST root, any comments extracted from the source (through [`loadServerCodeSource()`](../load-server-code-source/page.mdx)), and the file name:
+Use `sourceEnhancers` to modify HAST nodes after parsing. Enhancers receive the parsed HAST root, any comments extracted from the source (via [`loadServerCodeSource`](../load-server-code-source/page.mdx)), and the file name:
 
 ```ts
 import type {
@@ -171,7 +171,7 @@ const result = await loadIsomorphicCodeVariant(
 );
 ```
 
-Enhancers run sequentially after parsing, each receiving the output of the previous enhancer. They're applied to both main files and extra files.
+Enhancers run sequentially after parsing, each receiving the output of the previous enhancer. They are applied to both main files and extra files.
 
 ### Flattening for file systems
 
@@ -199,12 +199,24 @@ const flattened = flattenCodeVariant(variant);
 // }
 ```
 
-The shape of the flattened tree follows the `extraFiles` keys, which the loader's [`storeAt` mode](../load-isomorphic-code-source/page.mdx#import-storage-modes) determines:
+The shape of the flattened tree follows the `extraFiles` keys, which are
+determined by the loader's
+[`storeAt` mode](../load-isomorphic-code-source/page.mdx#import-storage-modes):
 
-- **`'flat'`** (the loader default): every key is `./X`, so the flattened output is a single directory with all files next to the main file. Imports were rewritten during loading to match, so the files keep working from one folder.
-- **`'canonical'`/`'import'`**: keys keep their `../` back-navigation, so flattening reconstructs the original directory hierarchy. The deepest back-navigation determines the project root, and each file lands at its real depth (as in the example above). Imports are left untouched and still resolve within the rebuilt tree.
+- **`'flat'`** (the loader default): every key is `./X`, so the flattened output
+  is a single directory with all files next to the main file. Imports were
+  rewritten during loading to match, so the files keep working from one folder.
+- **`'canonical'` / `'import'`** — keys keep their `../` back-navigation, so
+  flattening reconstructs the original directory hierarchy: the deepest
+  back-navigation determines the project root, and each file lands at its real
+  depth (as in the example above). Imports are left untouched and still resolve
+  within the rebuilt tree.
 
-Files marked `metadata: true` (for example, from `globalsCode` or `mergeCodeMetadata()`) are scoped to the project root rather than the source directory. Compressed sources are decoded back to plain text during flattening. This is the same flattening that powers the [Open in StackBlitz or CodeSandbox](../../hooks/use-demo/page.mdx#open-in-stackblitz-or-codesandbox) export of `useDemo()`.
+Files marked `metadata: true` (for example, from `globalsCode` or `mergeCodeMetadata`)
+are scoped to the project root rather than the source directory, and compressed
+sources are decoded back to plain text during flattening. This is the same
+flattening that powers `useDemo`'s
+[StackBlitz / CodeSandbox export](../../hooks/use-demo/page.mdx#open-in-stackblitz-or-codesandbox).
 
 ### Checking data availability
 
@@ -238,7 +250,7 @@ if (initialData) {
 
 ### Loading fallback data
 
-Use `loadCodeFallback()` to load the minimal data needed for initial render:
+Use `loadCodeFallback` to load the minimal data needed for initial render:
 
 ```ts
 import { loadCodeFallback } from '@mui/internal-docs-infra/pipeline/loadIsomorphicCodeVariant';
@@ -286,7 +298,7 @@ const jsSource = applyCodeTransform(
 
 ### Merging metadata files
 
-Position metadata files (`package.json`, configs) relative to source files:
+Position metadata files (package.json, configs) relative to source files:
 
 ```ts
 import { mergeCodeMetadata } from '@mui/internal-docs-infra/pipeline/loadIsomorphicCodeVariant';
@@ -329,18 +341,18 @@ const context = examineCodeVariant(variant);
 
 ### Loading pipeline
 
-1. **Resolve variant**: if the variant is a string URL, load metadata through `loadVariantMeta()`
-2. **Load main file**: load source code through `loadSource()` if not provided
-3. **Apply transforms**: generate language variants (TypeScript → JavaScript)
-4. **Parse source**: convert strings to HAST nodes through `sourceParser`
-5. **Enhance HAST**: run `sourceEnhancers` sequentially with comments from the source
-6. **Process extra files**: recursively load and process dependencies
-7. **Merge globals**: add global dependencies with metadata flags
-8. **Track dependencies**: return all URLs for caching/hot reloading
+1. **Resolve Variant**: If variant is a string URL, load metadata via `loadVariantMeta`
+2. **Load Main File**: Load source code via `loadSource` if not provided
+3. **Apply Transforms**: Generate language variants (TypeScript → JavaScript)
+4. **Parse Source**: Convert strings to HAST nodes via `sourceParser`
+5. **Enhance HAST**: Run `sourceEnhancers` sequentially with comments from source
+6. **Process Extra Files**: Recursively load and process dependencies
+7. **Merge Globals**: Add global dependencies with metadata flags
+8. **Track Dependencies**: Return all URLs for caching/hot reloading
 
 ### Source enhancement pipeline
 
-When you provide `sourceEnhancers`, they process the HAST after parsing:
+When `sourceEnhancers` are provided, they process the HAST after parsing:
 
 ```ts
 // Enhancement flow
@@ -352,9 +364,9 @@ const enhancedRoot = await sourceEnhancers.reduce(async (rootPromise, enhancer) 
 
 Each enhancer receives:
 
-- `root`: the current HAST root (output of the previous enhancer)
-- `comments`: comments extracted by `loadSource()` (for example, from `parseImportsAndComments()`)
-- `fileName`: the file name for context
+- `root`: The current HAST root (output of previous enhancer)
+- `comments`: Comments extracted by `loadSource` (for example, from `parseImportsAndComments`)
+- `fileName`: The file name for context
 
 Enhancers can be synchronous or asynchronous and are applied to both main files and extra files.
 
@@ -378,28 +390,39 @@ The loader:
 
 ### Transform generation
 
-When you provide `sourceTransformers`, the loader:
+When `sourceTransformers` are provided:
 
 1. Checks file extension (`.ts`, `.tsx`, etc.)
 2. Transforms source to target language
 3. Generates JSON diff delta
 4. Stores delta in `transforms` object
 
-Transforms are applied on demand during rendering through `applyCodeTransform()`.
+Transforms are applied on-demand during rendering via `applyCodeTransform`.
 
 #### Comments and line shifting
 
-Source comments (for example, `// @focus`, `// @padding-top`) are keyed by 1-indexed line number (the convention everywhere a `Code` is stored). When a transform is applied, those keys need to track the lines they were attached to. The runtime handles this automatically for the common case:
+Source comments (for example, `// @focus`, `// @padding-top`) are keyed by
+1-indexed line number (the convention everywhere a `Code` is stored). When
+a transform is applied, those keys need to track the lines they were
+attached to. The runtime handles this automatically for the common case:
 
-- **Removing lines:** replace them with **empty strings** in the transformer output rather than dropping them. Empty lines collapse automatically at render time, and any comment that was on a surviving line is shifted onto its new line number for you. You don't need to return a `comments` map for this case.
-- **Adding lines or completely replacing the file:** the auto-shift can't tell where the original comments belong.
-  So the transformer must return its own `comments` map alongside each transformed source.
-  The returned map uses the same 1-indexed line scheme (keyed against the transformed source).
-  It replaces (rather than augments) the source's original comment map for that transform.
+- **Removing lines**: replace them with **empty strings** in the
+  transformer output rather than dropping them. Empty lines collapse
+  automatically at render time, and any comment that was on a surviving
+  line is shifted onto its new line number for you. You do not need to
+  return a `comments` map for this case.
+- **Adding lines or completely replacing the file**: the auto-shift
+  cannot tell where the original comments belong, so the transformer
+  must return its own `comments` map alongside each transformed source.
+  The returned map uses the same 1-indexed line scheme (keyed against the
+  transformed source) and replaces (rather than augments) the source's
+  original comment map for that transform.
 
 #### Styling the collapsed-lines placeholder
 
-Wiped-line runs are rendered as `<span class="collapse" data-lines={n}>` inside their parent frame. Demos in this repo style the placeholder at `height: 0`, compacting the removed lines without a runtime animation.
+Wiped-line runs are rendered as `<span class="collapse" data-lines={n}>`
+inside their parent frame. Demos in this repo style the placeholder at
+`height: 0`, compacting the removed lines without a runtime animation.
 
 ### Metadata positioning
 
@@ -426,16 +449,16 @@ This ensures metadata files remain accessible at the project root while source f
 
 ## When to use
 
-- **Runtime loading**: when code isn't precomputed at build time
-- **Client-side rendering**: loading code in browser environments
-- **Server-side rendering**: processing code in Next.js server components
-- **Dynamic content**: when demos are generated from APIs or databases
+- **Runtime loading**: When code isn't precomputed at build time
+- **Client-side rendering**: Loading code in browser environments
+- **Server-side rendering**: Processing code in Next.js server components
+- **Dynamic content**: When demos are generated from APIs or databases
 
 **When NOT to use:**
 
-- **Build-time optimization**: use the [`loadPrecomputedCodeHighlighter` webpack loader](../load-precomputed-code-highlighter/page.mdx) instead
-- **Static demos**: pass precomputed code directly to `CodeHighlighter`
-- **Simple highlighting**: use [`parseSource()`](../parse-source/page.mdx) directly for basic needs
+- **Build-time optimization**: Use the [webpack loader](../load-precomputed-code-highlighter/page.mdx) instead
+- **Static demos**: Pass precomputed code directly to `CodeHighlighter`
+- **Simple highlighting**: Use [`parseSource`](../parse-source/page.mdx) directly for basic needs
 
 ---
 
@@ -443,7 +466,7 @@ This ensures metadata files remain accessible at the project root while source f
 
 ### Parallel loading
 
-The loader uses `Promise.all()` to load extra files in parallel:
+The loader uses `Promise.all` to load extra files in parallel:
 
 ```ts
 // Loads all files simultaneously
@@ -457,7 +480,7 @@ extraFiles: {
 
 ### Caching
 
-`loadSource()` calls are cached within a single `loadIsomorphicCodeVariant()` execution to prevent duplicate requests for the same file.
+`loadSource` calls are cached within a single `loadIsomorphicCodeVariant` execution to prevent duplicate requests for the same file.
 
 ### Circular dependency detection
 
@@ -471,7 +494,7 @@ The loader tracks loaded files and throws errors on circular dependencies:
 
 ### Output formats
 
-- `output: 'hast'` (default): raw HAST objects in memory
+- `output: 'hast'` (default): Raw HAST objects in memory
 - `output: 'hastJson'`: JSON-stringified HAST
 - `output: 'hastCompressed'`: DEFLATE-compressed HAST (smallest payload)
 
@@ -495,7 +518,7 @@ Fix: Restructure imports to remove circular references.
 Error: Invalid extraFiles from loadSource: key "file:///..." appears to be an absolute path.
 ```
 
-Fix: Use relative paths as keys in `extraFiles`.
+Fix: Use relative paths as keys in extraFiles.
 
 **Missing loadSource:**
 
@@ -511,7 +534,7 @@ Fix: Provide `loadSource` in options or include source inline.
 Error: Transform "javascript" not found in transforms
 ```
 
-Fix: Ensure `sourceTransformers` generated the requested transform.
+Fix: Ensure sourceTransformers generated the requested transform.
 
 ---
 
@@ -617,10 +640,10 @@ import { TypesLoadIsomorphicCodeVariant, TypesLoadIsomorphicCodeVariantAdditiona
 
 ## Related
 
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): build-time alternative
-- [`parseSource()`](../parse-source/page.mdx): syntax highlighting function
-- [`loadServerCodeSource()`](../load-server-code-source/page.mdx): server-side source loading
-- [`transformTypescriptToJavascript()`](../transform-typescript-to-javascript/page.mdx): TypeScript transformer
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): Build-time alternative
+- [`parseSource`](../parse-source/page.mdx): Syntax highlighting function
+- [`loadServerCodeSource`](../load-server-code-source/page.mdx): Server-side source loading
+- [`transformTypescriptToJavascript`](../transform-typescript-to-javascript/page.mdx): TypeScript transformer
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

@@ -1,12 +1,12 @@
 # Use Search
 
-The `useSearch` hook provides a client-side search engine for documentation sites, built on [Orama](https://github.com/oramasearch/orama). It handles index creation, search queries, and result formatting, with built-in support for stemming, grouping, faceting, and customizable result types.
+The `useSearch` hook provides a powerful client-side search engine using [Orama](https://github.com/oramasearch/orama) for documentation sites. It handles index creation, search queries, and result formatting with built-in support for stemming, grouping, faceting, and customizable result types.
 
 ---
 
 ## Overview
 
-`useSearch` creates an in-memory search index from your sitemap data. It returns instant search results, with fuzzy matching, boosting, and tolerance controls. It's designed for documentation structures that include pages, sections, subsections, component parts, and exports.
+`useSearch` creates an in-memory search index from your sitemap data and provides instant search results with fuzzy matching, boosting, and tolerance controls. It's designed to work seamlessly with documentation structures that include pages, sections, subsections, component parts, and exports.
 
 ### Key features
 
@@ -59,7 +59,7 @@ function SearchComponent() {
 
 ### Stemming
 
-To improve search quality by reducing words to their root form, enable stemming:
+Enable stemming to improve search quality by reducing words to their root form:
 
 ```tsx
 const { search } = useSearch({
@@ -70,11 +70,11 @@ const { search } = useSearch({
 
 When enabled, searches for "running" also match "run", "runs", and "runner".
 
-Stop words are preserved, so partial queries such as "me" can match "menu".
+Stop words are preserved so partial queries such as "me" can match "menu".
 
 ### Fuzzy matching
 
-To control how tolerant the search is to typos, set `tolerance`:
+Control how tolerant the search is to typos:
 
 ```tsx
 const { search } = useSearch({
@@ -87,7 +87,7 @@ Higher tolerance values allow more character differences between the query and r
 
 ### Result limiting
 
-To configure how many results to return, set `maxDefaultResults` and `limit`:
+Configure how many results to return:
 
 ```tsx
 const { search, defaultResults } = useSearch({
@@ -97,11 +97,11 @@ const { search, defaultResults } = useSearch({
 });
 ```
 
-When `maxDefaultResults` is `undefined`, the default results include all pages, but not headings, exports, or parts.
+When `maxDefaultResults` is `undefined`, all pages are included in the default results (but not headings, exports, or parts).
 
 ### Including private pages
 
-To include pages with `audience: 'private'` in both the search index and the default results when deploying internally, use `showPrivatePages`:
+When deploying internally, use `showPrivatePages` to include pages with `audience: 'private'` in both the search index and default results:
 
 ```tsx
 const { search } = useSearch({
@@ -110,11 +110,11 @@ const { search } = useSearch({
 });
 ```
 
-By default, `showPrivatePages` is `false`, and the search index excludes pages with `audience: 'private'`.
+When `showPrivatePages` is `false` (the default), pages with `audience: 'private'` are excluded from the search index.
 
 ### Category grouping
 
-To organize results better, include page categories in result groups:
+Include page categories in result groups for better organization:
 
 ```tsx
 const { search } = useSearch({
@@ -125,7 +125,7 @@ const { search } = useSearch({
 
 ### Field boosting
 
-To prioritize certain result types, boost specific fields. You can import `defaultSearchBoost` and extend it:
+Boost specific fields to prioritize certain result types. You can import `defaultSearchBoost` and extend it:
 
 ```tsx
 import { useSearch, defaultSearchBoost } from '@mui/internal-docs-infra/useSearch';
@@ -171,7 +171,7 @@ export const defaultSearchBoost = {
 
 ### Custom flattening
 
-To override how pages are converted to search entries, pass `flattenPage`:
+Override how pages are converted to search entries:
 
 ```tsx
 const { search } = useSearch({
@@ -194,7 +194,7 @@ const { search } = useSearch({
 
 ### Custom formatting
 
-To override how search hits are formatted, pass `formatResult`:
+Override how search hits are formatted:
 
 ```tsx
 const { search } = useSearch({
@@ -219,13 +219,13 @@ const { search } = useSearch({
 
 ## URL building
 
-The `buildResultUrl()` function handles different result types:
+The `buildResultUrl` function handles different result types:
 
-- **Page results**: returns the page path
-- **Section results**: adds `#section-slug` to the page path
-- **Subsection results**: adds `#subsection-slug` to the page path
-- **Part results**: adds `#part-name` to the page path
-- **Export results**: adds `#export-name` or `#api-reference` to the page path
+- **Page results**: Returns the page path
+- **Section results**: Adds `#section-slug` to the page path
+- **Subsection results**: Adds `#subsection-slug` to the page path
+- **Part results**: Adds `#part-name` to the page path
+- **Export results**: Adds `#export-name` or `#api-reference` to the page path
 
 Example output:
 
@@ -244,7 +244,7 @@ buildResultUrl(exportResult); // "/components/button#api-reference"
 
 ## Performance
 
-The search index is built asynchronously when the component mounts. To show loading states, use the `isReady` flag:
+The search index is built asynchronously when the component mounts. Use the `isReady` flag to show loading states:
 
 ```tsx
 const { isReady, search, results } = useSearch({
@@ -256,7 +256,7 @@ if (!isReady) {
 }
 ```
 
-Index creation is fast, and happens only once per mount. For optimal performance, consider memoizing the sitemap import.
+Index creation is fast but happens only once per mount. Consider memoizing the sitemap import for optimal performance.
 
 ---
 
@@ -266,7 +266,7 @@ The `useSearch` hook requires a sitemap with page metadata. Here's how to set on
 
 ### 1. Extract page metadata
 
-To extract titles, descriptions, and sections from your MDX pages, use the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) remark plugin:
+Use the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) remark plugin to automatically extract titles, descriptions, and sections from your MDX pages:
 
 ```typescript
 // Each MDX page will have metadata extracted:
@@ -309,13 +309,13 @@ See [`createSitemap`](../../factories/create-sitemap/page.mdx) for the full API 
 
 ## Best practices
 
-1. **Enable stemming** for better search quality in English documentation.
-2. **Use default results** to show popular pages when the search is empty.
-3. **Boost important fields**, such as `type`, `title`, and `slug`, to prioritize exact matches.
-4. **Set an appropriate tolerance** for your use case (1–2 for strict, 3+ for lenient).
-5. **Limit results** to keep the UI manageable (10–20 results is typical).
-6. **Use `buildResultUrl()`** for consistent URL formatting across result types.
-7. **Check `isReady`** before allowing searches, to prevent errors.
+1. **Enable stemming** for better search quality in English documentation
+2. **Use default results** to show popular pages when the search is empty
+3. **Boost important fields** like `type`, `title`, and `slug` to prioritize exact matches
+4. **Set appropriate tolerance** based on your use case (1-2 for strict, 3+ for lenient)
+5. **Limit results** to keep the UI manageable (10-20 results is typical)
+6. **Use `buildResultUrl`** to ensure consistent URL formatting across result types
+7. **Check `isReady`** before allowing searches to prevent errors
 
 ---
 
@@ -331,7 +331,7 @@ import { TypesUseSearch } from './types';
 
 ## Related
 
-- [`createSitemap`](../../factories/create-sitemap/page.mdx): define sitemap data for search indexing
-- [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx): extract page metadata from MDX
-- [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx): runtime sitemap loading
+- [`createSitemap`](../../factories/create-sitemap/page.mdx): Define sitemap data for search indexing
+- [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx): Extract page metadata from MDX
+- [`loadServerSitemap`](../../pipeline/load-server-sitemap/page.mdx): Runtime sitemap loading
 - [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx): Next.js plugin that configures the build

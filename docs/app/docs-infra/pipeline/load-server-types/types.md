@@ -6,20 +6,20 @@
 
 ### loadServerTypes
 
-Loads and processes TypeScript types on the server.
+Server-side function for loading and processing TypeScript types.
 
-It:
+This function:
 
-1. Either syncs types from source (`sync: true`) or loads them from an existing `types.md` (`sync: false`)
-2. Applies syntax highlighting to Markdown content with `highlightTypes()`
-3. Converts type fields to highlighted HAST with `highlightTypesMeta()`
+1. Either syncs types from source (sync: true) or loads from existing types.md (sync: false)
+2. Applies syntax highlighting to markdown content via highlightTypes
+3. Highlights type fields with HAST via highlightTypesMeta
 
 The pipeline is:
 
-- `sync: true`: `syncTypes()` extracts types, formats them to plain text, and generates Markdown
-- `sync: false`: `loadServerTypesText()` reads and parses an existing `types.md` file
-- `highlightTypes()`: highlights Markdown code blocks and builds the `highlightedExports` map
-- `highlightTypesMeta()`: converts type text to HAST and derives `shortType` and `detailedType`
+- sync: true: syncTypes extracts types, formats to plain text, generates markdown
+- sync: false: loadServerTypesText reads and parses an existing types.md file
+- highlightTypes: highlights markdown code blocks, builds highlightedExports map
+- highlightTypesMeta: converts type text to HAST, derives shortType/detailedType
 
 **Parameters:**
 
@@ -38,7 +38,7 @@ type ReturnValue = Promise<LoadServerTypesResult>;
 ### HighlightedClassProperty
 
 Highlighted class property with syntax-highlighted HAST fields.
-Extends `HighlightedProperty` with class-specific modifiers.
+Extends HighlightedProperty with class-specific modifiers.
 
 ```typescript
 type HighlightedClassProperty = {
@@ -60,15 +60,15 @@ type HighlightedClassProperty = {
   default?: HastField;
   /** Detailed expanded type view (only when different from basic type) */
   detailedType?: HastField;
-  /** Plain-text default value */
+  /** Plain text default value */
   defaultText?: string;
   /** Whether the property is required */
   required?: true;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  /** Plain-text version of example for Markdown generation */
+  /** Plain text version of example for markdown generation */
   exampleText?: string;
-  /** Plain-text version of `@see` references for Markdown generation */
+  /** Plain text version of `@see` references for markdown generation */
   seeText?: string;
 };
 ```
@@ -84,7 +84,7 @@ type HighlightedClassTypeMeta = {
   constructorParameters: HighlightedParameter[];
   properties: Record<string, HighlightedClassProperty>;
   methods: Record<string, HighlightedMethod>;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   name: string;
   /** Type parameters (generics) if any */
@@ -100,7 +100,7 @@ Highlighted component type metadata with highlighted types.
 type HighlightedComponentTypeMeta = {
   props: Record<string, HighlightedProperty>;
   description?: HastRoot;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   name: string;
   dataAttributes: Record<string, FormattedEnumMember>;
@@ -130,7 +130,7 @@ Highlighted function type metadata with highlighted types.
 type HighlightedFunctionTypeMeta = {
   parameters?: HighlightedParameter[];
   returnValue: Record<string, HighlightedProperty> | HastField;
-  /** Expanded return type with resolved type references (only when `returnValue` is a `HastRoot`) */
+  /** Expanded return type with resolved type references (only when returnValue is HastRoot) */
   returnValueDetailedType?: HastField;
   /** Description of the return value as HAST */
   returnValueDescription?: HastField;
@@ -141,12 +141,12 @@ type HighlightedFunctionTypeMeta = {
   /** Type name of the expanded properties, when they came from a named type reference */
   expandedTypeName?: string;
   description?: HastRoot;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   name: string;
-  /** Plain-text version of `returnValueDescription` for Markdown generation */
+  /** Plain text version of returnValueDescription for markdown generation */
   returnValueDescriptionText?: string;
-  /** Plain-text version of `returnValue` for Markdown generation (when `returnValue` is a string) */
+  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
 };
 ```
@@ -159,7 +159,7 @@ Highlighted hook type metadata with highlighted types.
 type HighlightedHookTypeMeta = {
   parameters?: HighlightedParameter[];
   returnValue: Record<string, HighlightedProperty> | HastField;
-  /** Expanded return type with resolved type references (only when `returnValue` is a `HastRoot`) */
+  /** Expanded return type with resolved type references (only when returnValue is HastRoot) */
   returnValueDetailedType?: HastField;
   /** Description of the return value as HAST */
   returnValueDescription?: HastField;
@@ -170,12 +170,12 @@ type HighlightedHookTypeMeta = {
   /** Type name of the expanded properties, when they came from a named type reference */
   expandedTypeName?: string;
   description?: HastRoot;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   name: string;
-  /** Plain-text version of `returnValueDescription` for Markdown generation */
+  /** Plain text version of returnValueDescription for markdown generation */
   returnValueDescriptionText?: string;
-  /** Plain-text version of `returnValue` for Markdown generation (when `returnValue` is a string) */
+  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
 };
 ```
@@ -218,13 +218,13 @@ type HighlightedParameter = {
   default?: HastField;
   /** Detailed type with expanded type references as HAST */
   detailedType?: HastField;
-  /** Plain-text default value */
+  /** Plain text default value */
   defaultText?: string;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  /** Plain-text version of example for Markdown generation */
+  /** Plain text version of example for markdown generation */
   exampleText?: string;
-  /** Plain-text version of `@see` references for Markdown generation */
+  /** Plain text version of `@see` references for markdown generation */
   seeText?: string;
   /** Parameter name */
   name: string;
@@ -253,15 +253,15 @@ type HighlightedProperty = {
   default?: HastField;
   /** Detailed expanded type view (only when different from basic type) */
   detailedType?: HastField;
-  /** Plain-text default value */
+  /** Plain text default value */
   defaultText?: string;
   /** Whether the property is required */
   required?: true;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  /** Plain-text version of example for Markdown generation */
+  /** Plain text version of example for markdown generation */
   exampleText?: string;
-  /** Plain-text version of `@see` references for Markdown generation */
+  /** Plain text version of `@see` references for markdown generation */
   seeText?: string;
 };
 ```
@@ -280,12 +280,12 @@ type HighlightedRawTypeMeta = {
   enumMembers?: HighlightedEnumMemberMeta[];
   /**
    * Highlighted properties extracted from the type.
-   * JSDoc comments are extracted from the `formattedCode` with `extractTypeProps()`
+   * JSDoc comments are extracted from the formattedCode via `extractTypeProps`
    * and added here with syntax-highlighted HAST fields.
-   * Property paths use dot notation for nested objects (for example, `appearance.theme`).
+   * Property paths use dot-notation for nested objects (for example, `appearance.theme`).
    */
   properties?: Record<string, HighlightedProperty>;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   /** Display name for this type (may include dots like "Component.Root.State") */
   name: string;
@@ -303,7 +303,7 @@ type HighlightedRawTypeMeta = {
 
 ### HighlightedTypesMeta
 
-A `TypesMeta` with highlighted type fields.
+Highlighted TypesMeta with highlighted type fields.
 
 ```typescript
 type HighlightedTypesMeta = (
@@ -326,52 +326,52 @@ type HighlightedTypesMeta = (
 ```typescript
 type LoadServerTypesOptions = {
   /**
-   * When `true`, calls `syncTypes()` to extract types from TypeScript source,
-   * generate Markdown, and write it to disk before highlighting.
+   * When true, calls syncTypes to extract types from TypeScript source,
+   * generate markdown, and write to disk before highlighting.
    *
-   * When `false`, loads types from an existing `types.md` file with
-   * `loadServerTypesText()`, skipping type extraction and Markdown generation.
+   * When false, loads types from an existing types.md file using
+   * loadServerTypesText, skipping type extraction and markdown generation.
    * @default false
    */
   sync?: boolean;
   /**
    * Controls the output format for HAST nodes in the result.
    *
-   * - `'hast'`: live HAST `Root` objects (default)
-   * - `'hastJson'`: JSON-serialized `{ hastJson: string }` wrappers, which defer
+   * - `'hast'`: Live HAST Root objects (default)
+   * - `'hastJson'`: JSON-serialized `{ hastJson: string }` wrappers — defers
    *   tree allocation from module-evaluation time to render time
-   * - `'hastCompressed'`: dictionary-compressed, base64-encoded `{ hastCompressed: string }`
-   *   wrappers, the smallest payload, decompressed with a shared dictionary at render time
+   * - `'hastCompressed'`: Dictionary-compressed + base64-encoded `{ hastCompressed: string }`
+   *   wrappers — smallest payload, decompressed with shared dictionary at render time
    * @default 'hast'
    */
   output?: TypesOutputFormat;
   /** Options for code blocks highlighted inside generated type metadata */
   codeBlockEmphasisOptions?: TransformHtmlCodeBlockOptions;
-  /** Absolute path to the `types.md` file to generate */
+  /** Absolute path to the types.md file to generate */
   typesMarkdownPath: string;
   /** Root context directory (workspace root) */
   rootContext: string;
   /**
    * Map of variant name to file path (relative or package path).
-   * For a single component: `{ Default: './Component' }`
-   * For multiple components: `{ CssModules: './css-modules/Component', Tailwind: './tailwind/Component' }`
+   * For single component: `{ Default: './Component' }`
+   * For multiple: `{ CssModules: './css-modules/Component', Tailwind: './tailwind/Component' }`
    */
   variants?: Record<string, string>;
   /**
-   * When `true`, resolves library paths to their source files for watching.
+   * When true, resolves library paths to their source files for watching.
    * Useful during development to watch the original source rather than built files.
    */
   watchSourceDirectly?: boolean;
   /** Options for formatting types in tables */
   formattingOptions?: FormatInlineTypeOptions;
-  /** Whether to log performance */
+  /** Enable performance logging */
   performanceLogging?: boolean;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, `syncTypes()` calls `syncPageIndex()` to update the parent directory's `page.mdx`
-   * with the props, `dataAttributes`, and `cssVariables` extracted from the component types.
+   * When provided, calls syncPageIndex to update the parent directory's page.mdx
+   * with props, dataAttributes, and cssVariables extracted from the component types.
    *
-   * These options are passed through to `syncPageIndex()`.
+   * These options are passed through to syncPageIndex.
    */
   updateParentIndex?: {
     baseDir?: string;
@@ -386,7 +386,7 @@ type LoadServerTypesOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, all qualifying named union types (unions of literals) are
+   * When not provided, ALL qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior for most projects.
    *
    * When provided, only external types whose names match this pattern are collected.
@@ -407,10 +407,10 @@ type LoadServerTypesOptions = {
    */
   inheritedExternalProps?: InheritedExternalPropsConfig;
   /**
-   * Directory for the SHA-256-validated JSON cache of the types pipeline. When set, after
-   * writing `types.md`, `syncTypes()` pre-populates `{cacheDir}/types-text/{route}.json` with the
-   * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText()` read.
-   * When `undefined`, the cache is disabled.
+   * Directory for the sha256-validated JSON cache of the types pipeline. When set, after
+   * writing types.md syncTypes pre-populates `{cacheDir}/types-text/{route}.json` with the
+   * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText` read.
+   * @default undefined (disabled)
    */
   cacheDir?: string;
 };
@@ -431,8 +431,8 @@ type LoadServerTypesResult = {
   variantOnlyAdditionalTypes: Record<string, HighlightedTypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (for example, `* as Types`) to filter `additionalTypes`
-   * down to the types from that specific module.
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
+   * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
   /** All dependencies that should be watched for changes */
@@ -441,7 +441,7 @@ type LoadServerTypesResult = {
   typeNameMap?: Record<string, string>;
   /**
    * Platform-scoped anchor maps for linking type references in code.
-   * Keys include both dotted names (`"Accordion.Trigger"`) and flat names (`"AccordionTrigger"`).
+   * Keys include both dotted names ("Accordion.Trigger") and flat names ("AccordionTrigger").
    */
   anchorMap: { js?: Record<string, string>; css?: Record<string, string> };
   /**
@@ -454,7 +454,7 @@ type LoadServerTypesResult = {
 
 ### SerializedHastCompressed
 
-A DEFLATE-compressed (with shared dictionary), base64-encoded wrapper around a `HastRoot`.
+A DEFLATE-compressed (with shared dictionary), base64-encoded wrapper around a HastRoot.
 Smaller than JSON for transport; decompressed with the matching dictionary at render time.
 
 ```typescript
@@ -463,8 +463,8 @@ type SerializedHastCompressed = { hastCompressed: string };
 
 ### SerializedHastRoot
 
-A JSON-serialized wrapper around a `HastRoot`. Defers tree allocation to
-render time: V8 stores only a string, and `JSON.parse()` at render time
+A JSON-serialized wrapper around a HastRoot. Defers tree allocation to
+render time: V8 stores only a string, and `JSON.parse` at render time
 provides both deserialization and a free deep clone.
 
 ```typescript
@@ -481,6 +481,6 @@ type TypesOutputFormat = 'hast' | 'hastJson' | 'hastCompressed';
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

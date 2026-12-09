@@ -28,8 +28,8 @@ async function load(): Promise<SourceEnhancer> {
 
 /**
  * Warms the emphasis-enhancer chunk so the next enhancement runs synchronously
- * (no flash during live-edit re-enhancement). Optional — the wrapper loads on
- * first use anyway; this is a head start, e.g. when a block becomes editable.
+ * (no flash during live-edit re-enhancement). Optional: the wrapper loads on
+ * first use anyway; this is a head start, for example when a block becomes editable.
  */
 export async function preloadCodeEmphasis(): Promise<void> {
   await load();

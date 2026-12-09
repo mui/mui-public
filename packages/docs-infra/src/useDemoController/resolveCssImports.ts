@@ -2,7 +2,7 @@
 export interface CssModuleToResolve {
   /** The registry key this module is exported under (used verbatim in the output). */
   key: string;
-  /** The module's path within the demo (e.g. `dir/theme.module.css`) — drives `from` resolution. */
+  /** The module's path within the demo (for example `dir/theme.module.css`): drives `from` resolution. */
   fileName: string;
   /** Single-file exports; a `composes ... from` value still holds opaque placeholder tokens. */
   exports: Record<string, string>;
@@ -59,7 +59,7 @@ function applyReplacements(value: string, replacements: Record<string, string>):
  *
  * This runs on every assembly rather than being cached per file: a module's
  * resolved value depends on its SIBLINGS' exports, which change when a sibling is
- * edited even though this module's own source — and its cache entry — did not.
+ * edited even though this module's own source, and its cache entry, did not.
  */
 export function resolveCssImports(
   modules: CssModuleToResolve[],

@@ -33,11 +33,11 @@ import type { ResolvedActionVariant } from '../useCode/resolveActionVariant';
 export type UseDemoOpts = UseCodeOpts & {
   codeSandboxUrlPrefix?: string;
   stackBlitzPrefix?: string;
-  /** The common export configuration, applied to both StackBlitz and CodeSandbox. */
+  /** Common export configuration applied to both StackBlitz and CodeSandbox */
   export?: ExportConfig;
-  /** The StackBlitz-specific export configuration, merged with the common export configuration. */
+  /** StackBlitz-specific export configuration (merged with common export config) */
   exportStackBlitz?: ExportConfig;
-  /** The CodeSandbox-specific export configuration, merged with the common export configuration. */
+  /** CodeSandbox-specific export configuration (merged with common export config) */
   exportCodeSandbox?: ExportConfig;
 };
 
@@ -60,7 +60,7 @@ function runResolvedAction(
 }
 
 /**
- * Adds a hidden input with the given name and value to an HTML form element.
+ * Helper to create HTML form element with hidden inputs
  */
 export function addHiddenInput(form: HTMLFormElement, name: string, value: string): void {
   const input = document.createElement('input');
@@ -71,8 +71,8 @@ export function addHiddenInput(form: HTMLFormElement, name: string, value: strin
 }
 
 /**
- * Creates and submits a form that opens an online demo platform.
- * It creates HTML elements, so use it in browser contexts.
+ * Generic function to create and submit a form for opening online demo platforms
+ * This function creates HTML elements and should be used in browser contexts
  */
 export function openWithForm({
   url,

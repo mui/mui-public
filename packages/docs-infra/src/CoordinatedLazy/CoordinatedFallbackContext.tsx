@@ -4,13 +4,12 @@ import * as React from 'react';
 import type { CoordinatedFallbackContextValue } from './types';
 
 /**
- * Carries the upward hoist channel and the nested-suppression flag.
- * A `CoordinatedLazy` provides it to its fallback subtree while the fallback is shown.
+ * Provided by a `CoordinatedLazy` to its fallback subtree while the fallback is
+ * shown. Carries the upward hoist channel and the nested-suppression flag.
  *
- * Its value is `undefined` outside a fallback subtree.
- * A fallback reads it through `useCoordinatedFallback()`.
- * A nested `CoordinatedLazy` detects its presence to know that it's rendered inside an outer
- * instance's fallback that's still loading.
+ * `undefined` outside a fallback subtree: a fallback reads it via
+ * `useCoordinatedFallback`, and a nested `CoordinatedLazy` detects its presence
+ * to know it is rendered inside an outer instance's still-loading fallback.
  */
 export const CoordinatedFallbackContext = React.createContext<
   CoordinatedFallbackContextValue | undefined

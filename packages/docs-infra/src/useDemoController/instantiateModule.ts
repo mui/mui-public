@@ -6,7 +6,7 @@ import type { ModuleRun } from './types';
  * Compiles ALREADY-TRANSPILED CommonJS-style module code into a runner that
  * evaluates it against a `require` registry, writing into a caller-provided
  * `exports`. This is the main-thread half of loading a module: `new Function`
- * (and the eval it produces) cannot run in a Web Worker, so it stays here — while
+ * (and the eval it produces) cannot run in a Web Worker, so it stays here, while
  * the heavy `transformCode` transpile that produces `transpiled` can run
  * off-thread.
  *

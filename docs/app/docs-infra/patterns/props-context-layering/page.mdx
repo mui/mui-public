@@ -1,26 +1,26 @@
-# Props Context Layering
+# Props context layering
 
-**Purpose**: let isomorphic components work with React Server Components while keeping a single, ergonomic API.
+**Purpose**: Enable isomorphic components to work seamlessly with React Server Components while maintaining a single, ergonomic API.
 
-**Core strategy**: render early with initial props, then progressively enhance through context when additional data and functions become available on the client.
+**Core Strategy**: Render early with initial props, then progressively enhance via context when additional data/functions become available on the client.
 
-This pattern solves a fundamental challenge. Components need to render before the server-client boundary is crossed, but the complete data they need might only be available after client-side processing.
+This pattern solves a fundamental challenge: components need to render before the server-client boundary is crossed, but the complete data they need might only be available after client-side processing.
 
 ## Server-client boundary constraints
 
-A key driver for this pattern is the serialization limits of React Server Components:
+A key driver for this pattern is React Server Components' serialization limitations:
 
-**Can't pass across the server-client boundary:**
+**Cannot pass across server-client boundary:**
 
 - Functions (event handlers, utilities, transformers)
 - Class instances (complex objects, parsed data structures)
 - Non-serializable values (Date objects, Map/Set, symbols)
 
-**Can pass across the server-client boundary:**
+**Can pass across server-client boundary:**
 
-- Primitive values (strings, numbers, and booleans)
+- Primitive values (strings, numbers, booleans)
 - Plain objects and arrays
-- **React nodes** (prerendered JSX elements)
+- **React Nodes** (pre-rendered JSX elements)
 
 **Example of the constraint:**
 
@@ -40,33 +40,33 @@ A key driver for this pattern is the serialization limits of React Server Compon
 
 **Why Props Context Layering helps:**
 
-- **Props**: carry serializable data and prerendered React nodes from the server
-- **Context**: provides functions and complex objects on the client side
-- **Result**: the same API works in both environments without serialization issues
+- **Props**: Carry serializable data and pre-rendered React Nodes from server
+- **Context**: Provide functions and complex objects on the client side
+- **Result**: Same API works in both environments without serialization issues
 
 ---
 
 ## 1. Early rendering with fallback values
 
-Components must render on the server before crossing the client boundary. When you pass components as props to server components, those child components render immediately, often before all ideal props are available.
+Components must render on the server before crossing the client boundary. When users pass components as props to server components, those child components are immediately rendered, often before all ideal props are available.
 
-**The challenge**: you need to display something useful immediately while waiting for enhanced data.
+**The challenge**: You need to display something useful immediately while waiting for enhanced data.
 
-**The solution**: accept whatever props are available initially, then upgrade through context without changing the component's API.
+**The solution**: Accept whatever props are available initially, then seamlessly upgrade via context without changing the component's API.
 
-**Implementation pattern**: create a custom hook that merges props (immediate) with context (enhanced) values.
+**Implementation pattern**: Create a custom hook that merges props (immediate) with context (enhanced) values.
 
 ## 2. Conditional async operations
 
-**The problem**: the same component may run in either server or client environments. Async server components throw errors when executed on the client.
+**The problem**: The same component may run in either server or client environments. Async server components throw errors when executed on the client.
 
-**The solution**: guard async operations behind conditions. Only execute them when the data is actually needed and the environment supports it.
+**The solution**: Guard async operations behind conditions: only execute them when the data is actually needed and the environment supports it.
 
 **When to defer async work**:
 
 - Props already contain the required data → skip async fetching
-- Heavy functions are missing → assume they're provided later through context
-- `forceClient` flag is set → defer to `useEffect()` instead of server async
+- Heavy functions are missing → assume they'll be provided later via context
+- `forceClient` flag is set → defer to `useEffect` instead of server async
 
 **Example scenarios**:
 
@@ -114,11 +114,11 @@ function ClientDataLoader({ initialData, url }) {
 <IsomorphicData data={maybePrefetched} url="/api/fallback" forceClient={isClientOnlyContext} />;
 ```
 
-You can provide heavy functions either as props (server-side) or through context (client-side). With the [Built Factories pattern](../built-factories/page.mdx), expensive operations can even run at build time with caching.
+Heavy functions can be provided either as props (server-side) or context (client-side). When using the [Built Factories pattern](../built-factories/page.mdx), expensive operations can even run at build time with caching.
 
 ## 3. Props-first, context-enhanced hooks
 
-**The pattern**: create hooks that accept props and automatically layer context updates on top. This hides the complexity from consumers while enabling progressive enhancement.
+**The pattern**: Create hooks that accept props and automatically layer context updates on top. This hides the complexity from consumers while enabling progressive enhancement.
 
 **Real-world example** from this codebase:
 
@@ -142,7 +142,7 @@ function ErrorHandler({ errors }: { errors?: Error[] }) {
 }
 ```
 
-**Another example**: the `useCode` hook:
+**Another example** - the `useCode` hook:
 
 ```ts
 function useCode(contentProps, opts) {
@@ -160,12 +160,12 @@ function useCode(contentProps, opts) {
 
 **Benefits**:
 
-- **Server components** can pass data through props normally
-- **Client components** get enhanced data through context automatically
+- **Server components** can pass data via props normally
+- **Client components** get enhanced data via context automatically
 - **Same API** works in both environments
-- **No mental overhead** for consumers: they only pass props
+- **No mental overhead** for consumers: they just pass props
 
-**Component flexibility**: the same component can perform its async task as either a server or client component:
+**Component flexibility**: The same component can perform their async task as either a server or client component:
 
 ```ts
 // Server component version (no client code needed)
@@ -185,12 +185,12 @@ Both preserve the same API shape and timing semantics.
 
 ## 4. Lazy-load heavy functions
 
-**The goal**: avoid shipping expensive functions to the client unless they're actually needed.
+**The goal**: Avoid shipping expensive functions to the client unless actually needed.
 
 **The strategy**:
 
-- Heavy functions are **imported conditionally**: if they aren't imported, they aren't bundled
-- Provide them through props (server-side) or context (client-side) only when needed
+- Heavy functions are **imported conditionally**: if not imported, they're not bundled
+- Provide them via props (server-side) or context (client-side) only when needed
 - Keep the core component logic lightweight
 
 **Example**:
@@ -265,17 +265,17 @@ export function PrecomputedFeature() {
 }
 ```
 
-**Tip: works with Built Factories**: this build-time path composes directly with the [Built Factories pattern](../built-factories/page.mdx). Instead of hand-writing a separate script, you can let a factory call (`createX(import.meta.url, variants?, options?)`) produce and cache the heavy result through a `precompute` injection. Tooling (a loader or build step) replaces the original call with one that includes `precompute: { ... }`, so the runtime code:
+**Tip - Works with Built Factories**: This build-time path composes directly with the [Built Factories pattern](../built-factories/page.mdx). Instead of hand‑writing a separate script you can let a factory call (`createX(import.meta.url, variants?, options?)`) produce and cache the heavy result via a `precompute` injection. Tooling (loader / build step) replaces the original call with one that includes `precompute: { ... }`, so runtime code:
 
 - Keeps the one-line factory contract (identity = `import.meta.url`)
-- Ships only the precomputed data object (no parser or transformer code)
+- Ships only the precomputed data object (no parser / transformer code)
 - Lets a server factory precompute rich metadata while a sibling client factory only receives the minimal externals map
-- Still supports progressive enhancement: props carry precomputed output early, and context can reload heavy functions later (a client provider with dynamic `import()`) for live editing or reparsing
+- Still supports progressive enhancement: props carry precomputed output early, context can re-load heavy functions later (client provider with dynamic `import()`) for live editing or re-parsing
 - Avoids dynamic `import()` entirely when live mutation isn't needed; add it back only in the client enhancement path
 
-If requirements change (variants, extra metadata, or live editing), you update the shared factory implementation. Call sites and component APIs stay stable, and Props Context Layering keeps delivering the upgraded client experience without breaking server renders.
+If requirements change (need variants, extra metadata, live editing), you update the shared factory implementation: call sites and component APIs stay stable, and Props Context layering continues to deliver the upgraded client experience without breaking server renders.
 
-**Outcome**: a minimal initial bundle, with rich functionality that loads on demand.
+**Outcome**: Minimal initial bundle, rich functionality loads on-demand.
 
 ---
 
@@ -285,17 +285,17 @@ When implementing Props → Context Layering:
 
 - **Create a merging hook** that accepts props and checks context
 - **Context values override props** (latest data wins)
-- **Handle undefined context gracefully** (server and client compatibility)
+- **Handle undefined context gracefully** (server/client compatibility)
 - **Guard async operations** behind conditions
-- **Heavy functions through dynamic imports** and context providers
+- **Heavy functions via dynamic imports** + context providers
 - **Same component API** works in server and client environments
 - **Progressive enhancement** without breaking changes
 
 ## Real-world usage
 
-The docs-infra system uses this pattern throughout:
+This pattern is used throughout the docs-infra system:
 
-- **[`useErrors`](../../hooks/use-errors/page.mdx)**: server-side syntax errors → client-side runtime errors
-- **[`useCode`](../../hooks/use-code/page.mdx)**: static code props → dynamic context code
-- **[`useDemo`](../../hooks/use-demo/page.mdx)**: build-time demos → interactive client demos
-- **[`CodeHighlighter`](../../components/code-highlighter/page.mdx)**: server highlighting → client enhancement
+- **[`useErrors`](../../hooks/use-errors/page.mdx)**: Server-side syntax errors → client-side runtime errors
+- **[`useCode`](../../hooks/use-code/page.mdx)**: Static code props → dynamic context code
+- **[`useDemo`](../../hooks/use-demo/page.mdx)**: Build-time demos → interactive client demos
+- **[`CodeHighlighter`](../../components/code-highlighter/page.mdx)**: Server highlighting → client enhancement

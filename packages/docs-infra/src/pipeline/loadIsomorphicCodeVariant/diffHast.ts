@@ -390,7 +390,7 @@ function compactCollapseInTreeInPlace(tree: Nodes, wiped: Set<number>): void {
  * a `Transforms` map where every entry carries a `delta`.
  *
  * NOTE: `parsedSource` is temporarily mutated for the duration of this
- * call — `dataLn` properties are stripped from line spans before diffing
+ * call: `dataLn` properties are stripped from line spans before diffing
  * (so the always-sequential gutter numbering doesn't leak into the
  * delta) and restored in `finally`. Callers must not read from the tree
  * concurrently, and must not invoke `diffHast` against the same

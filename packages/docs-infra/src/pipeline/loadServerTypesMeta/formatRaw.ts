@@ -42,11 +42,11 @@ export type RawTypeMeta = {
   name: string;
   /** Description parsed from JSDoc as HAST */
   description?: HastRoot;
-  /** Plain-text version of description for Markdown generation */
+  /** Plain text version of description for markdown generation */
   descriptionText?: string;
   /**
    * The formatted type declaration as plain text (for example, "type ButtonProps = { ... }").
-   * It's highlighted to HAST in `loadServerTypes()`.
+   * Will be highlighted to HAST in loadServerTypes.
    */
   formattedCode: string;
   /**
@@ -316,7 +316,7 @@ async function generateFormattedCode(
 
 /**
  * Type guard to check if an export node represents a "raw" type that should be
- * formatted as a code block (i.e., not a component, hook, or function).
+ * formatted as a code block (that is, not a component, hook, or function).
  *
  * @param exportNode - The export node to check
  * @param isComponent - Whether the node has been identified as a component

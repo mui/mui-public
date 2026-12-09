@@ -25,15 +25,15 @@ function isNextJsContext(): boolean {
 }
 
 /**
- * Creates sitemap data from page components, with optional precomputed data.
- * It returns a sitemap data object with the schema and page data.
+ * Creates sitemap data from page components with optional precomputed data.
+ * Returns a sitemap data object containing schema and page data.
  *
  * In Next.js builds, the webpack loader precomputes the sitemap data.
- * Outside Next.js, for example, in tests or scripts, use `loadServerSitemap()` for runtime loading.
+ * Outside Next.js (for example, tests or scripts), use `loadServerSitemap()` for runtime loading.
  *
- * @param sourceUrl The source file location, from `import.meta.url`.
- * @param pages The record of page components, indexed by path.
- * @param meta The additional metadata and precomputed sitemap configuration.
+ * @param sourceUrl Depends on `import.meta.url` to determine the source file location.
+ * @param pages Record of page components indexed by path.
+ * @param meta Additional meta and precomputed sitemap configuration.
  */
 export function createSitemap(
   sourceUrl: string,

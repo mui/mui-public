@@ -24,54 +24,52 @@ const DEFAULT_ENHANCERS: PluggableList = [enhanceCodeInline];
 const DEFAULT_ENHANCERS_INLINE: PluggableList = [enhanceCodeInline];
 
 /**
- * An export's data: its main type and its related additional types.
- * The `precompute` field uses it for structured type data.
+ * Export data structure containing a main type and its related additional types.
+ * Used in the precompute field for structured type data.
  */
 export interface ExportData {
-  /** The main component, hook, or function type of this export. */
+  /** The main component/hook/function type for this export */
   type: HighlightedTypesMeta;
-  /** The related types of this export, such as `.Props`, `.State`, and `.ChangeEventDetails`. */
+  /** Related types like .Props, .State, .ChangeEventDetails for this export */
   additionalTypes: HighlightedTypesMeta[];
 }
 
 export type TypesTableMeta = {
   precompute?: {
     /**
-     * The structured export data, where each export has a main type and related additional
-     * types.
-     * The keys are export names, such as `"Root"` and `"Trigger"`.
+     * Structured export data where each export has a main type and related additional types.
+     * Keys are export names like "Root", "Trigger", etc.
      */
     exports: Record<string, ExportData>;
     /**
-     * The top-level types that aren't namespaced under any component part, and that no
-     * variant-only group claims.
+     * Top-level types that are not namespaced under any component part
+     * and not claimed by any variant-only group.
      */
     additionalTypes: HighlightedTypesMeta[];
     /**
-     * The types of variant-only groups, that is, variants with no main export.
-     * It's keyed by variant name, and holds the types from that variant.
-     * It's separate from `additionalTypes` to avoid duplication.
+     * Types belonging to variant-only groups (variants with no main export).
+     * Keyed by variant name, containing the types from that variant.
+     * Separated from `additionalTypes` to avoid duplication.
      */
     variantOnlyAdditionalTypes?: Record<string, HighlightedTypesMeta[]>;
     /**
-     * The map from variant names to the type names that originated from that variant.
-     * Namespace imports, for example, `* as Types`, use it to filter `additionalTypes` down to
-     * the types from that specific module.
+     * Maps variant names to the type names that originated from that variant.
+     * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
+     * to only show types from that specific module.
      */
     variantTypeNames?: Record<string, string[]>;
     singleComponentName?: string;
     /**
-     * The platform-scoped anchor maps for linking type references in code.
-     * `enhanceCodeTypes` uses them to create links to type documentation.
+     * Platform-scoped anchor maps for linking type references in code.
+     * Used by enhanceCodeTypes to create links to type documentation.
      */
     anchorMap?: {
       js?: Record<string, string>;
       css?: Record<string, string>;
     };
     /**
-     * The links for the built-in types on the page, such as `HTMLElement` to its MDN page,
-     * keyed by the name they're printed as.
-     * `enhanceCodeTypes` uses them.
+     * Links for the built-in types on the page, such as `HTMLElement` to its MDN page,
+     * keyed by the name they are printed as. Used by enhanceCodeTypes.
      */
     externalTypeLinks?: Record<string, string>;
   };
@@ -80,111 +78,111 @@ export type TypesTableMeta = {
   disableOptimization?: boolean;
   watchSourceDirectly?: boolean;
   /**
-   * Whether to exclude this component from the parent index page.
+   * When true, excludes this component from the parent index page.
    * The component types are still processed, but aren't added to the index.
    */
   excludeFromIndex?: boolean;
   components?: TypesJsxOptions['components'];
   /**
-   * The pre component for type code blocks.
-   * When set, it overrides the factory-level `TypePre`.
+   * Override pre component for type code blocks.
+   * When set, overrides the factory-level TypePre.
    */
   TypePre?: TypesJsxOptions['TypePre'];
   /**
-   * The pre component for `shortType` code blocks.
-   * When set, it overrides the factory-level `ShortTypePre`.
+   * Override pre component for shortType code blocks.
+   * When set, overrides the factory-level ShortTypePre.
    */
   ShortTypePre?: TypesJsxOptions['ShortTypePre'];
   /**
-   * The pre component for detailed type blocks.
-   * When set, it overrides the factory-level `DetailedTypePre`.
+   * Override pre component for detailed type blocks.
+   * When set, overrides the factory-level DetailedTypePre.
    */
   DetailedTypePre?: TypesJsxOptions['DetailedTypePre'];
   /**
-   * The code component for `shortType` fields.
-   * When set, it overrides the factory-level `ShortTypeCode`.
+   * Override code component for shortType fields.
+   * When set, overrides the factory-level ShortTypeCode.
    */
   ShortTypeCode?: TypesJsxOptions['ShortTypeCode'];
   /**
-   * The code component for default value fields.
-   * When set, it overrides the factory-level `DefaultCode`.
+   * Override code component for default value fields.
+   * When set, overrides the factory-level DefaultCode.
    */
   DefaultCode?: TypesJsxOptions['DefaultCode'];
   /**
-   * The pre component for raw type formatted code blocks.
-   * When set, it overrides the factory-level `RawTypePre`.
+   * Override pre component for raw type formatted code blocks.
+   * When set, overrides the factory-level RawTypePre.
    */
   RawTypePre?: TypesJsxOptions['RawTypePre'];
   /**
-   * The rehype plugins to run on HAST before converting it to JSX.
-   * When set, it completely overrides `enhancers` from `AbstractCreateTypesOptions`.
-   * When it's `undefined`, it's `[enhanceCodeInline]`.
+   * Rehype plugins to run on HAST before converting to JSX.
+   * If set, completely overrides enhancers from AbstractCreateTypesOptions.
+   * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all enhancers.
    */
   enhancers?: PluggableList;
   /**
-   * The rehype plugins to run on inline HAST fields (`shortType` and `default`).
-   * When set, it completely overrides `enhancersInline` from `AbstractCreateTypesOptions`.
-   * When it's `undefined`, it's `[enhanceCodeInline]`.
+   * Rehype plugins to run on inline HAST fields (shortType and default).
+   * If set, completely overrides enhancersInline from AbstractCreateTypesOptions.
+   * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all inline enhancers.
    */
   enhancersInline?: PluggableList;
   /**
-   * When to convert the expensive `detailedType` and `formattedCode` HAST fields to fully
-   * highlighted JSX.
-   * When set, it overrides the factory-level `highlightAt`.
+   * Controls when expensive detailedType and formattedCode HAST fields are
+   * converted to fully-highlighted JSX.
+   * When set, overrides the factory-level highlightAt.
    */
   highlightAt?: TypesJsxOptions['highlightAt'];
   /**
-   * The custom component tag name to use instead of `<a>` for type reference links.
-   * When set, `enhanceCodeTypes` emits elements with this tag name, adding a `name` prop, the
-   * matched identifier, alongside `href`.
-   * This enables interactive type popovers through a `TypeRef` component.
+   * Custom component tag name to use instead of `<a>` for type reference links.
+   * When set, enhanceCodeTypes emits elements with this tag name,
+   * adding a `name` property (the matched identifier) alongside `href`.
+   * This enables interactive type popovers via a `TypeRef` component.
    */
   typeRefComponent?: string;
   /**
-   * The custom component tag name to use instead of a plain HTML element for property
-   * references within type definitions, object literals, function calls, and JSX.
-   * For definitions, the element receives `id`, and for references, it receives `href`.
-   * Both also receive `name`, the owner, and `prop`, the kebab-case property path.
+   * Custom component tag name to use instead of a plain HTML element
+   * for property references within type definitions, object literals, function calls, and JSX.
+   * For definitions the element receives `id`, for references it receives `href`.
+   * Both also receive `name` (owner) and `prop` (kebab-case property path).
    */
   typePropRefComponent?: string;
   /**
-   * The custom component tag name to use instead of a plain HTML element for function
-   * parameter references.
-   * For definitions, the element receives `id`, and for references, it receives `href`.
-   * Both also receive `name`, the owner, and `param`, the parameter name.
+   * Custom component tag name to use instead of a plain HTML element
+   * for function parameter references.
+   * For definitions the element receives `id`, for references it receives `href`.
+   * Both also receive `name` (owner) and `param` (parameter name).
    */
   typeParamRefComponent?: string;
   /**
-   * The opt-in property linking mode of `enhanceCodeTypes`:
-   * - `'shallow'`: links only the top-level properties of known owners.
-   * - `'deep'`: links nested properties with dotted paths, for example, `address.street-name`.
-   * - `undefined`: no property linking.
-   *
-   * By default, it's `undefined`.
+   * Opt-in property linking mode for enhanceCodeTypes.
+   * - `'shallow'`: Link only top-level properties of known owners.
+   * - `'deep'`: Link nested properties with dotted paths (for example, `address.street-name`).
+   * - `undefined` (default): No property linking.
    */
   linkProps?: 'shallow' | 'deep';
   /**
-   * Whether `enhanceCodeTypes` links function parameter names to documentation anchors.
+   * Opt-in function parameter linking for enhanceCodeTypes.
+   * When `true`, links function parameter names to documentation anchors.
    */
   linkParams?: boolean;
   /**
-   * Whether `enhanceCodeTypes` links variable references to the type from their declaration,
-   * with single-pass scope tracking.
+   * Opt-in scope-based variable linking for enhanceCodeTypes.
+   * When `true`, links variable references to the type from their declaration
+   * using single-pass scope tracking.
    */
   linkScope?: boolean;
   /**
-   * The module import linking map of `enhanceCodeTypes`.
-   * It maps module specifiers to their documentation page and exports.
+   * Module import linking map for enhanceCodeTypes.
+   * Maps module specifiers to their documentation page and exports.
    */
   moduleLinkMap?: {
     js?: Record<string, ModuleLinkMapEntry>;
     css?: Record<string, ModuleLinkMapEntry>;
   };
   /**
-   * The default anchor slug for default and namespace imports, when the module entry in
-   * `moduleLinkMap` doesn't specify a `defaultSlug`.
+   * Default anchor slug for default/namespace imports when the module entry
+   * in `moduleLinkMap` does not specify a `defaultSlug`.
    */
   defaultImportSlug?: string;
 };
@@ -193,104 +191,105 @@ export type AbstractCreateTypesOptions<T extends {} = {}> = {
   TypesTable: React.ComponentType<TypesTableProps<T>>;
   components?: TypesJsxOptions['components'];
   /**
-   * The required pre component for type code blocks.
-   * Type signatures aren't precomputed, so it has a different contract from `components.pre`.
-   * `TypesTableMeta.TypePre` can override it.
+   * Required pre component for type code blocks.
+   * Type signatures are not precomputed, so this has a different
+   * contract from `components.pre`.
+   * Can be overridden by TypesTableMeta.TypePre.
    */
   TypePre: TypesJsxOptions['TypePre'];
   /**
-   * The pre component for `shortType` code blocks.
-   * When it's not provided, `TypePre` is used.
-   * `TypesTableMeta.ShortTypePre` can override it.
+   * Optional pre component for shortType code blocks.
+   * Falls back to `TypePre` when not provided.
+   * Can be overridden by TypesTableMeta.ShortTypePre.
    */
   ShortTypePre?: TypesJsxOptions['ShortTypePre'];
   /**
-   * The pre component for detailed type blocks.
-   * When it's not provided, `TypePre` is used.
-   * `TypesTableMeta.DetailedTypePre` can override it.
+   * Optional pre component for detailed type blocks.
+   * Falls back to `TypePre` when not provided.
+   * Can be overridden by TypesTableMeta.DetailedTypePre.
    */
   DetailedTypePre?: TypesJsxOptions['DetailedTypePre'];
   /**
-   * The code component for `shortType` fields.
-   * When it's not provided, `components.code` is used.
-   * `TypesTableMeta.ShortTypeCode` can override it.
+   * Optional code component for shortType fields.
+   * Falls back to `components.code` when not provided.
+   * Can be overridden by TypesTableMeta.ShortTypeCode.
    */
   ShortTypeCode?: TypesJsxOptions['ShortTypeCode'];
   /**
-   * The code component for default value fields.
-   * When it's not provided, `components.code` is used.
-   * `TypesTableMeta.DefaultCode` can override it.
+   * Optional code component for default value fields.
+   * Falls back to `components.code` when not provided.
+   * Can be overridden by TypesTableMeta.DefaultCode.
    */
   DefaultCode?: TypesJsxOptions['DefaultCode'];
   /**
-   * The pre component for raw type formatted code blocks.
-   * When it's not provided, `DetailedTypePre` is used, then `TypePre`.
-   * `TypesTableMeta.RawTypePre` can override it.
+   * Optional pre component for raw type formatted code blocks.
+   * Falls back to `DetailedTypePre`, then `TypePre` when not provided.
+   * Can be overridden by TypesTableMeta.RawTypePre.
    */
   RawTypePre?: TypesJsxOptions['RawTypePre'];
   /**
-   * The rehype plugins to run on HAST before converting it to JSX.
-   * `TypesTableMeta.enhancers` can override it.
-   * When it's `undefined`, it's `[enhanceCodeInline]`.
+   * Rehype plugins to run on HAST before converting to JSX.
+   * Can be overridden by TypesTableMeta.enhancers.
+   * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all enhancers.
    */
   enhancers?: PluggableList;
   /**
-   * The rehype plugins to run on inline HAST fields (`shortType` and `default`).
-   * `TypesTableMeta.enhancersInline` can override it.
-   * When it's `undefined`, it's `[enhanceCodeInline]`.
+   * Rehype plugins to run on inline HAST fields (shortType and default).
+   * Can be overridden by TypesTableMeta.enhancersInline.
+   * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all inline enhancers.
    */
   enhancersInline?: PluggableList;
   /**
-   * The custom component tag name to use instead of `<a>` for type reference links.
-   * When set, `enhanceCodeTypes` emits elements with this tag name, adding a `name` prop, the
-   * matched identifier, alongside `href`.
-   * `TypesTableMeta.typeRefComponent` can override it.
+   * Custom component tag name to use instead of `<a>` for type reference links.
+   * When set, enhanceCodeTypes emits elements with this tag name,
+   * adding a `name` property (the matched identifier) alongside `href`.
+   * Can be overridden by TypesTableMeta.typeRefComponent.
    */
   typeRefComponent?: string;
   /**
-   * The custom component tag name for property reference elements.
-   * `TypesTableMeta.typePropRefComponent` can override it.
+   * Custom component tag name for property reference elements.
+   * Can be overridden by TypesTableMeta.typePropRefComponent.
    */
   typePropRefComponent?: string;
   /**
-   * The custom component tag name for function parameter reference elements.
-   * `TypesTableMeta.typeParamRefComponent` can override it.
+   * Custom component tag name for function parameter reference elements.
+   * Can be overridden by TypesTableMeta.typeParamRefComponent.
    */
   typeParamRefComponent?: string;
   /**
-   * The opt-in property linking mode of `enhanceCodeTypes`.
-   * `TypesTableMeta.linkProps` can override it.
+   * Opt-in property linking mode for enhanceCodeTypes.
+   * Can be overridden by TypesTableMeta.linkProps.
    */
   linkProps?: 'shallow' | 'deep';
   /**
-   * Whether `enhanceCodeTypes` links function parameters.
-   * `TypesTableMeta.linkParams` can override it.
+   * Opt-in function parameter linking for enhanceCodeTypes.
+   * Can be overridden by TypesTableMeta.linkParams.
    */
   linkParams?: boolean;
   /**
-   * Whether `enhanceCodeTypes` links variables, based on scope.
-   * `TypesTableMeta.linkScope` can override it.
+   * Opt-in scope-based variable linking for enhanceCodeTypes.
+   * Can be overridden by TypesTableMeta.linkScope.
    */
   linkScope?: boolean;
   /**
-   * The module import linking map of `enhanceCodeTypes`.
-   * `TypesTableMeta.moduleLinkMap` can override it.
+   * Module import linking map for enhanceCodeTypes.
+   * Can be overridden by TypesTableMeta.moduleLinkMap.
    */
   moduleLinkMap?: {
     js?: Record<string, ModuleLinkMapEntry>;
     css?: Record<string, ModuleLinkMapEntry>;
   };
   /**
-   * The default anchor slug for default and namespace imports.
-   * `TypesTableMeta.defaultImportSlug` can override it.
+   * Default anchor slug for default/namespace imports.
+   * Can be overridden by TypesTableMeta.defaultImportSlug.
    */
   defaultImportSlug?: string;
   /**
-   * When to convert the expensive `detailedType` and `formattedCode` HAST fields to fully
-   * highlighted JSX.
-   * `TypesTableMeta.highlightAt` can override it.
+   * Controls when expensive detailedType and formattedCode HAST fields are
+   * converted to fully-highlighted JSX.
+   * Can be overridden by TypesTableMeta.highlightAt.
    */
   highlightAt?: TypesJsxOptions['highlightAt'];
 };

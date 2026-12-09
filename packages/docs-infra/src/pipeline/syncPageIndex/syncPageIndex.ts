@@ -40,12 +40,12 @@ function getParentDir(path: string, skipRouteGroups: boolean = false): string {
 /**
  * Builds the route-group-preserving relative path that identifies a page within its
  * parent index (for example, `./(components)/accordion/page.mdx`). The parent directory is
- * resolved by skipping route groups, but the returned path keeps the route-group segment,
- * so the index can be grouped into `## Section` headings.
+ * resolved by skipping route groups, but the route-group segment is retained in the
+ * returned path so the index can be grouped into `## Section` headings.
  *
  * Both index producers, the remark metadata transform (`transformMarkdownMetadata`)
- * and the types loader (`syncTypes`), must build a page's path this way. That way, they agree
- * on its identity, and the grouping is derivable from the stored path.
+ * and the types loader (`syncTypes`), must build a page's path this way so they agree
+ * on its identity and the grouping is derivable from the stored path.
  * @param pageDir Absolute directory of the page whose index entry is being built.
  * @param pageFileName File name of the page within that directory (for example, `page.mdx`).
  */
@@ -95,116 +95,116 @@ function shouldIncludePath(path: string, include?: string[], exclude?: string[])
 
 export interface SyncPageIndexOptions {
   /**
-   * The path to the page file (for example, `'./app/components/button/page.mdx'`),
-   * or the path to the index file itself when using `metadataList`.
+   * The path to the page file (for example, './app/components/button/page.mdx')
+   * OR the path to the index file itself when using metadataList
    */
   pagePath: string;
 
   /**
-   * The metadata extracted from the page.
-   * Provide either this for a single update, or `metadataList` for batch updates.
+   * The metadata extracted from the page
+   * Either provide this for a single update, or metadataList for batch updates
    */
   metadata?: PageMetadata;
 
   /**
-   * Array of metadata for batch updates.
-   * When provided, all metadata is merged in a single file lock and write operation.
+   * Array of metadata for batch updates
+   * When provided, all metadata is merged in a single file lock/write operation
    */
   metadataList?: PageMetadata[];
 
   /**
-   * The title for the index file (for example, `'Components'`).
-   * If not provided, it's derived from the parent directory name
-   * (for example, `'app/components/page.mdx'` → `'Components'`).
+   * The title for the index file (for example, 'Components')
+   * If not provided, is derived from the parent directory name
+   * (for example, 'app/components/page.mdx' -> 'Components')
    */
   indexTitle?: string;
 
   /**
-   * The name of the index file to update (for example, `'page.mdx'`).
-   * @default 'page.mdx'
+   * The name of the index file to update (for example, 'page.mdx')
+   * Defaults to 'page.mdx'
    */
   indexFileName?: string;
 
   /**
-   * Lock options for `proper-lockfile`.
+   * Lock options for proper-lockfile
    */
   lockOptions?: lockfile.LockOptions;
 
   /**
-   * The base directory to stop recursion at (for example, `'./app'`).
-   * If not provided, recursion continues until it reaches the root directory.
+   * The base directory to stop recursion at (for example, './app')
+   * If not provided, continues until reaching the root directory
    */
   baseDir?: string;
 
   /**
-   * Whether to update parent indexes recursively.
+   * Whether to update parent indexes recursively
    * @default false
    */
   updateParents?: boolean;
 
   /**
-   * Path patterns to include when creating or updating indexes.
-   * Only indexes within these paths are created or modified.
-   * Patterns are matched against the directory path relative to `baseDir`.
+   * Path patterns to include when creating/updating indexes
+   * Only indexes within these paths are created or modified
+   * Patterns are matched against the directory path relative to baseDir
    */
   include?: string[];
 
   /**
-   * Path patterns to exclude when creating or updating indexes.
-   * Indexes matching these patterns aren't created or modified.
-   * Patterns are matched against the directory path relative to `baseDir`.
+   * Path patterns to exclude when creating/updating indexes
+   * Indexes matching these patterns are not created or modified
+   * Patterns are matched against the directory path relative to baseDir
    */
   exclude?: string[];
 
   /**
-   * Whether to only update existing indexes, without creating new ones.
-   * When `true`, skips updating if the index file doesn't already exist.
+   * Only update existing indexes, don't create new ones
+   * When true, skips updating if the index file doesn't already exist
    * @default false
    */
   onlyUpdateIndexes?: boolean;
 
   /**
-   * Directory to write marker files to when indexes are updated.
-   * The path is relative to `baseDir`.
-   * To disable marker file creation, set it to `false`.
-   * A marker file is created at `${markerDir}/${relativePath}/page.mdx`.
+   * Directory to write marker files when indexes are updated.
+   * Path is relative to baseDir.
+   * Set to false to disable marker file creation.
+   * A marker file is created at: `${markerDir}/${relativePath}/page.mdx`
    * @default false
    */
   markerDir?: string | false;
 
   /**
-   * Whether to throw an error if the index is out of date or missing.
-   * Useful in CI environments to ensure indexes are committed.
+   * Throw an error if the index is out of date or missing.
+   * Useful for CI environments to ensure indexes are committed.
    * @default false
    */
   errorIfOutOfDate?: boolean;
 
   /**
    * Optional component name to wrap the autogenerated index content.
-   * When provided, the content is wrapped like `<ComponentName>...</ComponentName>`.
+   * When provided, the content is wrapped like: `<ComponentName>...</ComponentName>`
    * @example 'PagesIndex'
    */
   indexWrapperComponent?: string;
 
   /**
-   * Whether to preserve existing page titles and slugs when they exist.
-   * New metadata titles and slugs are only used if the existing page doesn't have them.
-   * Useful when auto-generating metadata that shouldn't override values you set.
+   * If true, preserve existing page titles and slugs when they exist.
+   * New metadata titles/slugs are only used if the existing page doesn't have them.
+   * Useful when auto-generating metadata that shouldn't override user-set values.
    * @default false
    */
   preserveExistingTitleAndSlug?: boolean;
 
   /**
-   * Directory for the SHA-256-validated JSON cache of page indexes. When set, each
+   * Directory for the sha256-validated JSON cache of page indexes. When set, each
    * index written is also saved to the page-index cache in `cacheDir`, leaving
-   * it warm for the next cold `loadServerPageIndex()` read. When unset, no cache is written.
+   * it warm for the next cold `loadServerPageIndex` read. When unset, no cache is written.
    */
   cacheDir?: string;
 
   /**
-   * Root context directory used to derive the cache key and route. For cache keys to align,
-   * it must match the `rootContext` used by `loadServerPageIndex()`.
-   * Defaults to `process.cwd()`.
+   * Root context directory used to derive the cache key/route. Must match the
+   * `rootContext` used by `loadServerPageIndex` for cache keys to align.
+   * @default process.cwd()
    */
   rootContext?: string;
 }
@@ -304,9 +304,9 @@ async function renderIndexPages(
  *
  * This function:
  * 1. Acquires a lock on the index file
- * 2. Reads the existing index Markdown (if it exists)
+ * 2. Reads the existing index markdown (if it exists)
  * 3. Merges the new page metadata with existing metadata
- * 4. Writes the updated Markdown back to the index file
+ * 4. Writes the updated markdown back to the index file
  * 5. Releases the lock
  * 6. Optionally updates parent indexes recursively
  *

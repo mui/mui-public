@@ -6,16 +6,14 @@
 
 ### abstractCreateStream
 
-Returns a component that renders a chunked object, as a factory factory that mirrors
-`abstractCreateDemo()`.
-It binds the chunk config, and injects the build-time `precompute` from `meta` as the
-chunk's preloaded data.
-A precomputed chunk then renders directly, and one that isn't precomputed falls back to the
-config's loaders.
+Factory-factory for chunked objects, mirroring `abstractCreateDemo`. Binds the
+chunk config and produces a component that renders the chunk with the build-
+time `precompute` (from `meta`) injected as its preloaded data, so a
+precomputed chunk renders directly, and a non-precomputed one falls back to
+the config's loaders.
 
-The `url` is the call-site identity, from `import.meta.url`, that the build-time loader
-uses to inject `precompute`.
-It isn't needed at runtime.
+The `url` is the call-site identity (from `import.meta.url`) used by the
+build-time loader to inject `precompute`; it is not needed at runtime.
 
 **Parameters:**
 
@@ -33,8 +31,8 @@ type ReturnValue = React.ComponentType<{}>;
 
 ### createStreamFactory
 
-Binds chunk options once and returns a `createStream(url, meta?)` entry point.
-It mirrors how `createDemoFactory()` returns `createDemo()`.
+Bind chunk options once and get a `createStream(url, meta?)` entry
+point (mirrors `createDemoFactory` -> `createDemo`).
 
 **Parameters:**
 
@@ -52,68 +50,64 @@ type ReturnValue = (url: string, meta?: CreateStreamMeta<P, O>) => React.Compone
 
 ### AbstractCreateStreamOptions
 
-The options that [`createStreamFactory`](#createstreamfactory) binds.
-They extend the chunk config with an optional client provider wrapped around the chunk, for
-example, a `ChunkProvider` that supplies client loaders, or a `PreloadProvider`.
+Options bound by [`createStreamFactory`](#createstreamfactory). Extends the chunk config with
+an optional client provider (for example, a `ChunkProvider` supplying client loaders,
+or a `PreloadProvider`) wrapped around the chunk.
 
-The caller's module should dynamically import all loader functions on the config, so they
-can be bundled, and never called, on the client.
-To keep a sensitive loader off the client entirely, add `import 'server-only'` to its
-module.
+All loader functions on the config are expected to be dynamically imported by
+the caller's module, so they can be bundled (and never called) on the client;
+add `import 'server-only'` to a loader module to keep a sensitive loader off
+the client entirely.
 
 ```typescript
 type AbstractCreateStreamOptions<T extends {} = {}, P = unknown, O = unknown> = {
-  /** The client provider wrapped around the chunk, for loaders, preload deduplication, and so on. */
+  /** Client provider wrapped around the chunk (loaders, preload dedup, etc.). */
   ClientProvider?: React.ComponentType<{ children: React.ReactNode }>;
   /** The full content component. */
   ChunkContent: React.ComponentType<ChunkContentProps<T, P>>;
-  /** The loading placeholder. By default, it's a component that renders `null`. */
+  /** The loading placeholder. Defaults to a component that renders `null`. */
   ChunkLoading?: React.ComponentType<ChunkLoadingProps<T, P>>;
-  /** Returns whether the preloaded value suffices for the full content. */
+  /** Whether the preloaded value suffices for the full content. */
   isLoaded?: IsLoaded<P>;
-  /** Returns whether the preloaded value suffices for the initial state. */
+  /** Whether the preloaded value suffices for the initial state. */
   isInitial?: IsInitial<P>;
   /**
-   * The data source, discriminated by `mode`.
-   * Its loader functions run **on the server only**.
-   * `ChunkServerLoader` executes a `data`-mode source, with `source.load` for the full content
-   * and `source.initial` for a quick streamed paint, and never serializes it into a Client
-   * Component.
-   * To load on the *client*, supply the source through a `ChunkProvider`, which lazily
-   * imports it, rather than this field.
-   * Calling `useChunk()` with a `source` directly inside your own client component is still
-   * fine, because no server-client boundary is crossed there.
+   * Data source (discriminated by `mode`). Its loader functions run **on the
+   * server only**: a `data`-mode source is executed by `ChunkServerLoader`
+   * (`source.load` for the full content, `source.initial` for a quick streamed
+   * paint) and never serialized into a Client Component. To load on the *client*,
+   * supply the source through a `ChunkProvider` (which lazily imports it)
+   * rather than this field. (Calling `useChunk` directly inside your own client
+   * component with a `source` is still fine: no server/client boundary is
+   * crossed there.)
    */
   source?: StreamSource<P, O>;
   /**
-   * The server component rendered, under Suspense, to produce the full content.
-   * It's always dynamically imported, and only when the render decision routes to it, so it
-   * never reaches the client bundle.
+   * Server component rendered (under Suspense) to produce the full content.
+   * Always dynamically imported, and only imported when the render decision
+   * routes to it, so it never reaches the client bundle.
    */
   Loader?: LazyComponentImport<ChunkContentProps<T, P>>;
-  /** The server component rendered, under Suspense, to produce the initial state. */
+  /** Server component rendered (under Suspense) to produce the initial state. */
   InitialLoader?: LazyComponentImport<ChunkContentProps<T, P>>;
-  /** The swap timing forwarded to `CoordinatedLazy`. */
+  /** Swap timing forwarded to `CoordinatedLazy`. */
   swap?: ChunkSwapConfig;
-  /** The default options passed to the source loaders. */
+  /** Default options passed to the source loaders. */
   loaderOptions?: O;
   /**
-   * Whether the `ChunkContent` component performs its own client-side loading and
-   * fallback-to-content swap.
-   * When it's set, the client-driven render modes render `ChunkContent` directly, with
-   * `loading: true`, instead of wrapping it in the framework's `useChunk` and swap
-   * (`CoordinatedLazyClient`).
-   * Self-managing content, for example, content already built on `useCoordinatedSwap()`, then
-   * isn't swapped twice.
-   * The server, `content`, and `content-initial` modes are unaffected.
+   * The `ChunkContent` component performs its own client-side loading and
+   * fallback->content swap. When set, the client-driven render modes render
+   * `ChunkContent` directly (with `loading: true`) instead of wrapping it in the
+   * framework's `useChunk`+swap (`CoordinatedLazyClient`), so a
+   * self-managing content (for example one already built on `useCoordinatedSwap`) is not
+   * double-swapped. Server and content/`content-initial` modes are unaffected.
    */
   contentManagesSwap?: boolean;
   /**
-   * Whether to opt into stale-while-revalidate.
-   * Once the chunk has loaded, the loader reruns once on the first idle period, through
-   * `requestIdleCallback()`, to refresh potentially stale data in the background.
-   * It's client-only.
-   * The chunk keeps showing its current data while the refresh is in flight.
+   * Opt into stale-while-revalidate: once the chunk has loaded, automatically
+   * re-run the loader once on the first idle period (via `requestIdleCallback`)
+   * to refresh potentially-stale data in the background. Client-only. The chunk
+   * keeps showing its current data while the refresh is in flight.
    */
   revalidateOnIdle?: boolean;
 };
@@ -121,20 +115,20 @@ type AbstractCreateStreamOptions<T extends {} = {}, P = unknown, O = unknown> = 
 
 ### CreateStreamMeta
 
-The per-call metadata that the build-time loader injects.
-It mirrors `CreateDemoMeta`.
-`precompute` is the chunk's build-time data, rendered directly without a client fetch.
+Per-call metadata, injected by the build-time loader (mirrors
+`CreateDemoMeta`). `precompute` is the chunk's build-time data, rendered
+directly without a client fetch.
 
 ```typescript
 type CreateStreamMeta<P = unknown, O = unknown> = {
   name?: string;
   slug?: string;
   displayName?: string;
-  /** Whether to skip build-time precomputation for this call. */
+  /** Skip build-time precomputation for this call. */
   skipPrecompute?: boolean;
-  /** The build-time precomputed value, rendered as the chunk's data. */
+  /** Build-time precomputed value, rendered as the chunk's data. */
   precompute?: P;
-  /** The default loader options for this call. */
+  /** Default loader options for this call. */
   loaderOptions?: O;
 };
 ```

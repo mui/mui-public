@@ -199,14 +199,14 @@ describe('user can highlight code', () => {
 ### New component
 
 1. Create `src/{ComponentName}/{ComponentName}.tsx`
-2. Keep TSX minimal; extract logic to `.ts` files
+2. Keep TSX minimal: extract logic to `.ts` files
 3. Mark client components with `'use client'`
 4. Document at `docs/app/docs-infra/components/{component-name}/page.mdx`
 
 ### New webpack loader
 
 1. Create `src/pipeline/loadPrecomputed{Name}/loadPrecomputed{Name}.ts`
-2. Add to `withDocsInfra()` default patterns if appropriate
+2. Add to `withDocsInfra` default patterns if appropriate
 3. Document configuration options
 
 ---

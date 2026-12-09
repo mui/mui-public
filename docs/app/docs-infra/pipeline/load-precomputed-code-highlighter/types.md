@@ -8,13 +8,13 @@
 
 A webpack loader that processes demo files and precomputes variant data.
 
-Finds `createDemo()` calls, loads and processes all variants with syntax highlighting
+Finds createDemo calls, loads and processes all variants with syntax highlighting
 and TypeScript transformation, then injects the precomputed data back into the source.
 
-Supports the single-component syntax, `createDemo(import.meta.url, Component)`,
-and the object syntax, `createDemo(import.meta.url, { Component1, Component2 })`.
+Supports single component syntax: createDemo(import.meta.url, Component)
+And object syntax: createDemo(import.meta.url, { Component1, Component2 })
 
-Skips processing when `skipPrecompute: true` is set.
+Automatically skips processing if skipPrecompute: true is set.
 
 **Parameters:**
 
@@ -30,6 +30,6 @@ type ReturnValue = Promise<void>;
 
 ## External Type Links
 
-Maps each built-in type the page references, as `Type`, to the `URL` of its docs.
+Maps `Type`: `URL` — the docs of a built-in type the page references.
 
 - `Promise`: <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise>

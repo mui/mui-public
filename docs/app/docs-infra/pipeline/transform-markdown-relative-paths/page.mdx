@@ -1,20 +1,20 @@
 # Transform Markdown Relative Paths
 
-The `transformMarkdownRelativePaths` plugin is a Remark plugin that automatically transforms relative Markdown links to work in both development environments (VS Code, GitHub) and production builds. It strips page file extensions and converts relative paths to absolute URLs.
+The `transformMarkdownRelativePaths` plugin is a Remark plugin that automatically transforms relative markdown links to work seamlessly in both development environments (VS Code, GitHub) and production builds. It strips page file extensions and converts relative paths to absolute URLs.
 
 ## Features
 
-- **Page extension stripping**: removes `/page.tsx`, `/page.jsx`, `/page.js`, `/page.mdx`, and `/page.md` from URLs
-- **Relative path resolution**: converts `./` and `../` paths to absolute URLs based on the current file location
-- **Native Markdown compatibility**: works with standard Markdown linking syntax
-- **Automatic integration**: included by default when using the Next.js plugin
+- **Page extension stripping**: Removes `/page.tsx`, `/page.jsx`, `/page.js`, `/page.mdx`, `/page.md` from URLs
+- **Relative path resolution**: Converts `./` and `../` paths to absolute URLs based on current file location
+- **Native markdown compatibility**: Works with standard markdown linking syntax
+- **Automatic integration**: Included by default when using the Next.js plugin
 
 ## How it works
 
-The plugin processes Markdown links in two phases:
+The plugin processes markdown links in two phases:
 
-1. **Strip page extensions**: removes page file extensions from all URLs
-2. **Resolve relative paths**: converts relative paths to absolute paths based on the current file's directory structure
+1. **Strip page extensions**: Removes page file extensions from all URLs
+2. **Resolve relative paths**: Converts relative paths to absolute paths based on the current file's directory structure
 
 ### URL transformations
 
@@ -31,29 +31,29 @@ The plugin processes Markdown links in two phases:
 
 Always link to `page.mdx` files using relative paths for the best compatibility:
 
-1. **Use relative links for internal navigation**
+1. **Use Relative Links for Internal Navigation**
    - Link to sibling pages with `./sibling-page/page.mdx`
    - Link to parent directory with `../page.mdx`
    - Link to child directories with `./child/page.mdx`
 
-2. **Maintain GitHub compatibility**
+2. **Maintain GitHub Compatibility**
    - All links work in GitHub's file browser
    - VS Code navigation follows links correctly
-   - No broken links in raw Markdown view
+   - No broken links in raw markdown view
 
-3. **Keep links simple and readable**
+3. **Keep Links Simple and Readable**
    - Use clear, descriptive file names
    - Organize content in logical directory structures
    - Avoid deeply nested paths when possible
 
-4. **Avoid links in headings**
-   - Don't use Markdown links within heading text (h1–h6)
-   - Links in headings can interfere with anchor generation
-   - Use separate paragraphs below headings for navigation links
+4. **Avoid Links in Headers**
+   - Don't use markdown links within header text (h1-h6)
+   - Links in headers can interfere with anchor generation
+   - Use separate paragraphs below headers for navigation links
 
-5. **Use function/class names as link text**
+5. **Use Function/Class Names as Link Text**
    - When linking to functions or classes, use their actual names as the link text
-   - For example: `validateInput`, not `Input Validator`
+   - Example: `validateInput` not `Input Validator`
    - This makes it clear what API you're referencing and improves searchability
 
 ````markdown
@@ -130,10 +130,10 @@ From `/components/input/page.mdx`:
 
 ### Why this approach works
 
-1. **GitHub compatibility**: links work when browsing the repository on GitHub
-2. **VS Code navigation**: click-to-navigate works in your editor
-3. **Build-time optimization**: the plugin transforms links for production
-4. **SEO-friendly**: clean URLs without file extensions in production
+1. **GitHub Compatibility**: Links work when browsing the repository on GitHub
+2. **VS Code Navigation**: Click-to-navigate works in your editor
+3. **Build-time Optimization**: Plugin transforms links for production
+4. **SEO Friendly**: Clean URLs without file extensions in production
 
 ## Integration
 
@@ -181,7 +181,7 @@ The plugin preserves query parameters and URL fragments:
 
 ### Nested directory navigation
 
-The plugin handles deeply nested directory structures:
+The plugin correctly handles deeply nested directory structures:
 
 ```markdown
 <!-- From /components/forms/inputs/text-field/page.mdx -->
@@ -251,14 +251,14 @@ See the [Component examples](../../components/page.mdx) for usage.
 
 ## Benefits
 
-- **Developer experience**: natural Markdown linking that works everywhere
-- **Maintainability**: links remain valid as files move within the `/app/` structure
-- **Performance**: clean URLs in production builds
-- **Accessibility**: standard Markdown link behavior for screen readers
-- **Version control**: link changes are easy to review in diffs
+- **Developer Experience**: Natural markdown linking that works everywhere
+- **Maintainability**: Links remain valid as files move within the `/app/` structure
+- **Performance**: Clean URLs in production builds
+- **Accessibility**: Standard markdown link behavior for screen readers
+- **Version Control**: Easy to review link changes in diffs
 
 ## Related
 
-- **Next.js integration**: automatic inclusion in Next.js builds
-- **Remark pipeline**: part of the Markdown processing pipeline
-- **Markdown standards**: compatible with standard Markdown linking syntax
+- **Next.js Integration**: Automatic inclusion in Next.js builds
+- **Remark Pipeline**: Part of the markdown processing pipeline
+- **Markdown Standards**: Compatible with standard markdown linking syntax

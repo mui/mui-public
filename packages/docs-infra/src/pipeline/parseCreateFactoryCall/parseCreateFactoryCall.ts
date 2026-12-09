@@ -13,20 +13,20 @@ import type { SplitArguments } from './parseFunctionArguments';
 import type { Externals } from '../../CodeHighlighter/types';
 
 /**
- * Options for parsing `create*()` factory calls.
+ * Parse options for create* factory call parsing
  */
 export interface ParseOptions {
   /**
-   * Only extract metadata (`url` and options), skipping variant-import resolution.
-   * Treats the call as `create*(url, options?)`. Implies `noVariants`.
+   * Only extract metadata (url + options), skipping variant-import resolution.
+   * Treats the call as `create*(url, options?)`. Implies {@link ParseOptions.noVariants}.
    */
   metadataOnly?: boolean;
   /**
    * The factory has no variants argument: its call shape is `create*(url, options?)`
-   * (for example, `createStream()`), so the argument after `url` is the options
-   * object rather than variants. To build a precompute loader for a no-variants factory,
-   * use this with `replacePrecomputeValue()`. Unlike `metadataOnly`, variant
-   * resolution isn't applicable, rather than intentionally skipped.
+   * (for example `createStream`), so the argument after `url` is the options
+   * object rather than variants. Use this (with `replacePrecomputeValue`) to build
+   * a precompute loader for a no-variants factory. Unlike `metadataOnly`, variant
+   * resolution is simply not applicable rather than intentionally skipped.
    */
   noVariants?: boolean;
   allowExternalVariants?: boolean;
@@ -651,9 +651,9 @@ function validateVariantsArgument(
 }
 
 /**
- * Parses a file to extract a single `create*()` factory call, with its variants and options.
- * Returns the parsed result, including the remaining content.
- * Returns `null` if no `create*()` call is found.
+ * Parses a file to extract a single create* factory call and its variants and options
+ * Returns the parsed result with remaining content included
+ * Returns null if no create* call is found
  */
 export async function parseCreateFactoryCall(
   code: string,
@@ -707,8 +707,8 @@ export async function parseCreateFactoryCall(
 }
 
 /**
- * Parses all `create*()` factory calls in a file sequentially.
- * Returns a record of export names mapped to their parsed factory calls.
+ * Parses all create* factory calls in a file sequentially
+ * Returns a record of export names mapped to their parsed factory calls
  */
 export async function parseAllCreateFactoryCalls(
   code: string,

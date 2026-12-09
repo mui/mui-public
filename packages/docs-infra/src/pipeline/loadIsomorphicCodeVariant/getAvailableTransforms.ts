@@ -5,7 +5,7 @@ import type { Code, Transforms } from '../../CodeHighlighter/types';
  *
  * Variant-level `transforms` is a manifest produced by `splitTransformsForEmbed`
  * (or by the legacy `Transforms` shape with deltas, for back-compat). Only
- * entries that produced a real source delta are reported here — rename-only
+ * entries that produced a real source delta are reported here: rename-only
  * entries (manifest entries with `hasDelta: false`, kept around so the
  * runtime can still apply the rename based on user preference) are filtered
  * out so the transform toggle stays hidden when nothing meaningful changes.

@@ -1,6 +1,6 @@
 # Fragment delimiters
 
-We use `:` to express hierarchy inside URL fragments. For example, `https://example.com/page#section:subsection` uses `:` to separate a primary section (`section`) from a nested part (`subsection`). The full value appears in an element's `id`, for example, <span id="section:subsection">`section:subsection`</span>.
+We use `:` to express hierarchy inside URL fragments. Example: `https://example.com/page#section:subsection` uses `:` to separate a primary section (`section`) from a nested part (`subsection`). The full value appears in an element's `id`, for example, <span id="section:subsection">`section:subsection`</span>.
 
 ## Rationale
 
@@ -13,7 +13,7 @@ We need a delimiter that clearly separates logical segments without clashing wit
 
 ## Syntax
 
-Typical patterns (1–3 levels):
+Typical patterns (1-3 levels):
 
 ```text
 #<primary>
@@ -54,13 +54,13 @@ Don't:
 
 ## Interoperability
 
-- **Headings**: Default MDX headings remain single-segment. Multi-segment IDs are required only when the UI exposes structured state (tabs, variants, language switches) via deep links.
+- **Headings**: Default MDX headings remain single-segment; multi-segment IDs are required only when the UI exposes structured state (tabs, variants, language switches) via deep links.
 - **Interpretation**: Each full fragment like `api:props` must map to an actual element for consistent scrolling and focus. Secondary (and tertiary) segments then drive local state (which tab / variant) after the primary region is in view.
-- **Backward compatibility**: Primary-only fragments (`#api`) keep working. Multi-segment forms layer precision without breaking earlier links.
+- **Backwards compatibility**: Primary-only fragments (`#api`) keep working. Multi-segment forms layer precision without breaking earlier links.
 
 ### History behavior
 
-Goal: The **Back** button should move between major sections, not every small variant change.
+Goal: The Back button should move between major sections, not every small variant change.
 
 - Primary segment change → new history entry.
 - Only secondary / tertiary change → update current entry instead of adding one.
@@ -69,23 +69,22 @@ Goal: The **Back** button should move between major sections, not every small va
 
 If a feature must record variant transitions individually, document the exception and its justification.
 
-### Text fragment compatibility
+### Text Fragment compatibility
 
-Modern browsers support the [Text Fragment](https://wicg.github.io/scroll-to-text-fragment/) syntax `#:~:text=...`, which allows deep linking to arbitrary text ranges. We MUST avoid colliding with this mechanism.
+Modern browsers support the [Text Fragment](https://wicg.github.io/scroll-to-text-fragment/) syntax: `#:~:text=...` which allows deep linking to arbitrary text ranges. We MUST avoid colliding with this mechanism.
 
 Rules:
 
 - Treat everything starting at the first occurrence of `:~:text=` as reserved for the browser. Our hierarchical parsing stops before that sequence.
 - Do not generate IDs (or segments) that themselves contain `:~:`.
-- When sharing links, prefer placing our structured fragment _before_ any text fragment directive.
-  For example, in `#api:props:~:text=Primary%20Color`, our hierarchy is `api:props`, and the remainder is the text fragment directive.
+- When sharing links, prefer placing our structured fragment _before_ any text fragment directive. Example: `#api:props:~:text=Primary%20Color` — our hierarchy is `api:props`; the remainder is the text fragment directive.
 - If a user arrives with a text fragment appended, we apply normal logic to the portion before `:~:` and let the UA handle highlighting the text range.
 
 Parser note (conceptual): Split off the reserved suffix first, then process hierarchy on the remaining prefix.
 
 ## Accessibility
 
-Colon-separated IDs are neutral for assistive tech. Ensure that:
+Colon-separated IDs are neutral for assistive tech. Ensure:
 
 - The element for each fragment (especially the full multi-segment form) is focusable or associated with a landmark / heading.
 - Interactive mode switches (tabs, language toggles) reflect active state via appropriate roles and `aria-*` attributes.
@@ -138,13 +137,13 @@ Migration strategy (if delimiter ever changes):
 
 1. Attempt exact match.
 2. Optionally translate old delimiter to new and retry.
-3. Fall back to primary segment only.
+3. Fallback to primary segment only.
 
 ## Implementation (conceptual)
 
-1. If the fragment contains `:~:text=`, separate the prefix (hierarchy) from the text fragment suffix. Ignore the suffix for hierarchy parsing.
+1. If the fragment contains `:~:text=`, separate the prefix (hierarchy) from the text fragment suffix; ignore the suffix for hierarchy parsing.
 2. Split the (possibly shortened) fragment into ordered segments.
-3. Locate the element matching the full hierarchical fragment (else fall back to primary; treat absence as a defect to fix, not a permanent mode).
+3. Locate element matching the full hierarchical fragment (else fall back to primary; treat absence as a defect to fix, not a permanent mode).
 4. Scroll / focus that element.
 5. Apply UI state inferred from remaining segments.
 6. Record history only on primary changes.

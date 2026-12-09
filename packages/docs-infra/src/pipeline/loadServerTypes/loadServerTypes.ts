@@ -56,11 +56,11 @@ const TYPES_ENHANCED_CACHE_NAMESPACE = 'types-enhanced';
 
 export interface LoadServerTypesOptions extends SyncTypesOptions {
   /**
-   * When `true`, calls `syncTypes()` to extract types from TypeScript source,
-   * generate Markdown, and write it to disk before highlighting.
+   * When true, calls syncTypes to extract types from TypeScript source,
+   * generate markdown, and write to disk before highlighting.
    *
-   * When `false`, loads types from an existing `types.md` file with
-   * `loadServerTypesText()`, skipping type extraction and Markdown generation.
+   * When false, loads types from an existing types.md file using
+   * loadServerTypesText, skipping type extraction and markdown generation.
    *
    * @default false
    */
@@ -68,11 +68,11 @@ export interface LoadServerTypesOptions extends SyncTypesOptions {
   /**
    * Controls the output format for HAST nodes in the result.
    *
-   * - `'hast'`: live HAST `Root` objects (default)
-   * - `'hastJson'`: JSON-serialized `{ hastJson: string }` wrappers, which defer
+   * - `'hast'`: Live HAST Root objects (default)
+   * - `'hastJson'`: JSON-serialized `{ hastJson: string }` wrappers — defers
    *   tree allocation from module-evaluation time to render time
-   * - `'hastCompressed'`: dictionary-compressed, base64-encoded `{ hastCompressed: string }`
-   *   wrappers, the smallest payload, decompressed with a shared dictionary at render time
+   * - `'hastCompressed'`: Dictionary-compressed + base64-encoded `{ hastCompressed: string }`
+   *   wrappers — smallest payload, decompressed with shared dictionary at render time
    *
    * @default 'hast'
    */
@@ -93,8 +93,8 @@ export interface LoadServerTypesResult {
   variantOnlyAdditionalTypes: Record<string, HighlightedTypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (for example, `* as Types`) to filter `additionalTypes`
-   * down to the types from that specific module.
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
+   * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
   /** All dependencies that should be watched for changes */
@@ -103,7 +103,7 @@ export interface LoadServerTypesResult {
   typeNameMap?: Record<string, string>;
   /**
    * Platform-scoped anchor maps for linking type references in code.
-   * Keys include both dotted names (`"Accordion.Trigger"`) and flat names (`"AccordionTrigger"`).
+   * Keys include both dotted names ("Accordion.Trigger") and flat names ("AccordionTrigger").
    */
   anchorMap: {
     js?: Record<string, string>;
@@ -117,18 +117,18 @@ export interface LoadServerTypesResult {
 }
 
 /**
- * Loads and processes TypeScript types on the server.
+ * Server-side function for loading and processing TypeScript types.
  *
- * It:
- * 1. Either syncs types from source (`sync: true`) or loads them from an existing `types.md` (`sync: false`)
- * 2. Applies syntax highlighting to Markdown content with `highlightTypes()`
- * 3. Converts type fields to highlighted HAST with `highlightTypesMeta()`
+ * This function:
+ * 1. Either syncs types from source (sync: true) or loads from existing types.md (sync: false)
+ * 2. Applies syntax highlighting to markdown content via highlightTypes
+ * 3. Highlights type fields with HAST via highlightTypesMeta
  *
  * The pipeline is:
- * - `sync: true`: `syncTypes()` extracts types, formats them to plain text, and generates Markdown
- * - `sync: false`: `loadServerTypesText()` reads and parses an existing `types.md` file
- * - `highlightTypes()`: highlights Markdown code blocks and builds the `highlightedExports` map
- * - `highlightTypesMeta()`: converts type text to HAST and derives `shortType` and `detailedType`
+ * - sync: true: syncTypes extracts types, formats to plain text, generates markdown
+ * - sync: false: loadServerTypesText reads and parses an existing types.md file
+ * - highlightTypes: highlights markdown code blocks, builds highlightedExports map
+ * - highlightTypesMeta: converts type text to HAST, derives shortType/detailedType
  */
 export async function loadServerTypes(
   options: LoadServerTypesOptions,

@@ -11,11 +11,11 @@ Renders a `<button>` element.
 
 **Trigger Props:**
 
-| Prop      | Type                                                       | Default | Description                                                                                                  |
-| :-------- | :--------------------------------------------------------- | :------ | :----------------------------------------------------------------------------------------------------------- |
-| disabled  | `boolean`                                                  | -       | Whether the trigger is disabled.                                                                             |
-| children  | `React.ReactNode`                                          | -       | The child elements.                                                                                          |
-| className | `string \| ((state: AlertDialog.Trigger.State) => string)` | -       | The CSS class applied to the trigger element.&#xA;It can be a string, or a function that receives the state. |
+| Prop      | Type                                                       | Default | Description                                                                                          |
+| :-------- | :--------------------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------- |
+| disabled  | `boolean`                                                  | -       | Whether the trigger is disabled.                                                                     |
+| children  | `React.ReactNode`                                          | -       | Child elements.                                                                                      |
+| className | `string \| ((state: AlertDialog.Trigger.State) => string)` | -       | CSS class applied to the trigger element.&#xA;Can be a string or a function that receives the state. |
 
 ### Trigger.Props
 
@@ -25,7 +25,7 @@ Re-export of [Trigger](#trigger) props.
 
 ```typescript
 type AlertDialogTriggerState = {
-  /** Whether the alert requires acknowledgment from your users. */
+  /** Whether the alert requires user acknowledgment. */
   requiresAcknowledgment: boolean;
   /** Whether the dialog is currently open. */
   open: boolean;
@@ -41,10 +41,10 @@ Renders a `<button>` element.
 
 **Close Props:**
 
-| Prop     | Type                                                             | Default | Description                                                                                                                |
-| :------- | :--------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------- |
-| children | `React.ReactNode`                                                | -       | The child elements.                                                                                                        |
-| render   | `((triggerState: AlertDialog.Trigger.State) => React.ReactNode)` | -       | Renders the element from the trigger state.&#xA;This demonstrates a component depending on another component's state type. |
+| Prop     | Type                                                             | Default | Description                                                                                                                     |
+| :------- | :--------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------ |
+| children | `React.ReactNode`                                                | -       | Child elements.                                                                                                                 |
+| render   | `((triggerState: AlertDialog.Trigger.State) => React.ReactNode)` | -       | Render function that receives the trigger state.&#xA;This demonstrates a component depending on another component's state type. |
 
 ### Close.Props
 
@@ -58,7 +58,7 @@ Re-export of [Close](#close) props.
 
 ## Canonical Types
 
-Maps each `Canonical` name to its `Alias`. Use the canonical name when its namespace is already imported, and the alias otherwise.
+Maps `Canonical`: `Alias` — Use Canonical when its namespace is already imported; otherwise use Alias.
 
 - `AlertDialog.Trigger.Props`: `AlertDialogTriggerProps`
 - `AlertDialog.Trigger.State`: `AlertDialogTriggerState`
