@@ -418,8 +418,14 @@ steps:
       # project's check gets no log.
       circleci() { curl -fsS "https://circleci.com/api/$1"; }
       circleci_log() {
-        local number
-        number=$(circleci "v2/workflow/$1/job" | jq -r --arg job "$2" '.items[] | select(.id == $job) | .job_number')
+        local job number
+        job=$(circleci "v2/workflow/$1/job" | jq -c --arg job "$2" '.items[] | select(.id == $job)')
+        # A cancelled job has no failed step to show.
+        if [[ $(jq -r .status <<<"$job") == canceled ]]; then
+          echo 'CircleCI cancelled this job before it finished.'
+          return
+        fi
+        number=$(jq -r .job_number <<<"$job")
         circleci "v1.1/project/github/$GITHUB_REPOSITORY/$number" \
           | jq -r '.steps[].actions[] | select(.failed == true) | .output_url // empty' \
           | while read -r output; do curl -fsS --compressed "$output" | jq -r '.[].message'; done
@@ -488,7 +494,7 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
 - `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing check's log, GitHub Actions and
   CircleCI. A failing CircleCI check has its job ID as `circleciJob`: the `circleci` tool
   `list_job_tests` lists its failing tests, and `list_flaky_tests` the project's known flaky ones.
-  Reproduce a check that has no log, such as one that never reported.
+  Reproduce a check that has no log, such as one that never reported, but not a cancelled one.
 
 ## Find the cause
 
@@ -507,7 +513,7 @@ report instead of trying. Then decide:
   error on a changed line, a type error, a broken link it introduced, a test of what it changed).
 - **Not caused by it:** the same failure happens on the default branch, it's in code the pull
   request doesn't touch, or it's a flaky or infrastructure failure (timeouts, network, a runner
-  problem) that passes when run again. A cancelled check is usually this.
+  problem) that passes when run again. A cancelled check is this: it needs a rerun, not a cause.
 
 ## Fix
 
@@ -530,7 +536,7 @@ reverted or a behavior you changed. A fix that keeps the pull request's intent a
 judgment, such as a lint error, gets no comment: its commit message is the record.
 
 Keep the comment short: one line per check with what failed and why, quoting the error, then what
-a person should do, if anything. No headings, no account of how you investigated, and no guesses
+a person should do, if anything. Leave out checks you fixed without judgment. No headings, no account of how you investigated, and no guesses
 about causes you didn't confirm. For example:
 
 > `ci/circleci: test_unit`: not caused by this pull request. `mainThread.test.ts` is flaky
