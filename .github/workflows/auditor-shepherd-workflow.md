@@ -46,7 +46,9 @@ timeout-minutes: 60
 inlined-imports: true
 # The Code Infra - Auditor App's credentials and the CircleCI token are secrets of a
 # `code-infra-auditor` environment in the repository the workflow runs against, restricted to the
-# default branch, so a workflow pushed to any other branch can't read them.
+# default branch, so a workflow pushed to any other branch can't read them. Every job runs in it,
+# the hourly pre-activation check included: required reviewers or a wait timer on the environment
+# would stall every run.
 environment:
   name: code-infra-auditor
   deployment: false
