@@ -49,8 +49,7 @@ timeout-minutes: 60
 # Compile the prompt into the lock file: when another repository calls this workflow, its checkout
 # doesn't contain it.
 inlined-imports: true
-# The Code Infra - Auditor App's credentials and the CircleCI token are secrets of a
-# `code-infra-auditor` environment in the repository the workflow runs against, restricted to the
+# The Code Infra - Auditor App's credentials are secrets of a `code-infra-auditor` environment in the repository the workflow runs against, restricted to the
 # default branch, so a workflow pushed to any other branch can't read them.
 environment:
   name: code-infra-auditor
@@ -67,14 +66,6 @@ tools:
   github:
     mode: gh-proxy
     toolsets: [default]
-mcp-servers:
-  # CircleCI's test results and known flaky tests. The gateway holds the token, outside the agent's
-  # sandbox.
-  circleci:
-    url: https://mcp.circleci.com/v1/mcp
-    headers:
-      Authorization: Bearer ${{ secrets.CIRCLECI_READ_TOKEN }}
-    allowed: [list_job_tests, list_flaky_tests]
 network:
   allowed: [defaults, node]
 jobs:
@@ -273,7 +264,7 @@ jobs:
                   workflow,
                   bucket,
                   url,
-                  // The job ID CircleCI's MCP tools take.
+                  // The job ID, to fetch a CircleCI check's log.
                   circleciJob: url?.match(/^https:\/\/app\.circleci\.com\/workflow\/[\w-]+\/job\/([\w-]+)/)?.[1],
                 }));
               if (Date.now() - Date.parse(commit.committedDate) > timeoutMs) {
@@ -412,10 +403,9 @@ steps:
           --jq '.[] | "\(.status)\t\(.filename)"' > "$out/pr-files.txt"
         echo 'GitHub does not serve this diff; pr-files.txt lists the changed files.' > "$out/pr.diff"
       fi
-      # The output of a CircleCI job's failed steps: CircleCI's MCP server returns none. The v2 API
-      # maps the job ID to its number, and only the v1.1 API serves step output. Both serve public
-      # projects without a token, and gh-aw keeps secrets out of requests like these; a private
-      # project's check gets no log.
+      # The output of a CircleCI job's failed steps. The v2 API maps the job ID to its number, and
+      # only the v1.1 API serves step output. Both serve public projects without a token, and gh-aw
+      # keeps secrets out of requests like these; a private project's check gets no log.
       circleci() { curl -fsS "https://circleci.com/api/$1"; }
       circleci_log() {
         local job number
@@ -492,9 +482,8 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
   instead. Don't diff the branch with the default branch: they share no history here, so that also
   shows everything the default branch changed since, as if the pull request had undone it.
 - `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing check's log, GitHub Actions and
-  CircleCI. A failing CircleCI check has its job ID as `circleciJob`: the `circleci` tool
-  `list_job_tests` lists its failing tests, and `list_flaky_tests` the project's known flaky ones.
-  Reproduce a check that has no log, such as one that never reported, but not a cancelled one.
+  CircleCI. Reproduce a check that has no log, such as one that never reported, but not a cancelled
+  one.
 
 ## Find the cause
 
