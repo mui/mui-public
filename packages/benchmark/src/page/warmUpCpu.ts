@@ -18,9 +18,9 @@ export function warmUpCpu(): void {
     return;
   }
   const start = performance.now();
-  const end = start + WARMUP_MS;
-  while (performance.now() < end) {
-    // Spin.
+  let end = start;
+  while (end - start < WARMUP_MS) {
+    end = performance.now();
   }
   performance.measure('warm-up', { start, end, detail: benchmarkTrackDetail('tertiary') });
 }
