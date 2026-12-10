@@ -7,7 +7,7 @@ import * as path from 'node:path';
  */
 export function toPosixPath(filePath) {
   // Already POSIX: nothing to replace.
-  if (path.sep == '/') {
+  if (path.sep === '/') {
     return filePath;
   }
   return filePath.split(path.sep).join('/');
