@@ -19,8 +19,8 @@ export function warmUpCpu(): void {
   }
   const start = performance.now();
   let end = start;
-  // Compares the elapsed time, not `end` against `start + WARMUP_MS`: the measure's duration is
-  // `end - start`, which float rounding can put just under `WARMUP_MS` for the latter.
+  // The measure reports `end - start`, so the loop checks that same value: comparing against
+  // `start + WARMUP_MS` instead can stop at a duration that float rounding puts just under it.
   while (end - start < WARMUP_MS) {
     end = performance.now();
   }
