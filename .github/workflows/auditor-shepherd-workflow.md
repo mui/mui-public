@@ -24,9 +24,8 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
-  # The pull request's diff and its GitHub Actions failure logs.
+  # The pull request's diff.
   pull-requests: read
-  actions: read
   # The agent's default GitHub toolset.
   issues: read
   # Mints the GitHub OIDC token exchanged for a Claude token (engine.auth below).
@@ -266,16 +265,9 @@ jobs:
                   (check) =>
                     check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run)),
                 )
-                .map(({ name, workflow, bucket, url }) => ({
-                  name,
-                  workflow,
-                  bucket,
-                  url,
-                }));
-              if (Date.now() - Date.parse(commit.committedDate) > timeoutMs) {
-                failed.push(...missing.map((name) => ({ name, bucket: 'missing' })));
-              }
-              if (failed.length === 0) {
+                .map((check) => check.name);
+              const overdue = Date.now() - Date.parse(commit.committedDate) > timeoutMs ? missing : [];
+              if (failed.length === 0 && overdue.length === 0) {
                 return { status: 'pending' };
               }
               if (takenOver(pullRequest)) {
@@ -288,7 +280,7 @@ jobs:
               if (attempted.size >= maxAttempts) {
                 return { status: 'exhausted' };
               }
-              return { status: 'fixable', failed };
+              return { status: 'fixable', failed, missing: overdue };
             }
 
             const messages = {
@@ -304,7 +296,7 @@ jobs:
               left.createdAt.localeCompare(right.createdAt),
             );
             for (const pullRequest of pullRequests) {
-              const { status, failed } = await decide(pullRequest);
+              const { status, failed, missing } = await decide(pullRequest);
               // A draft goes to review once its checks pass, or once the shepherd is out of attempts so
               // it doesn't sit unnoticed, but only once: never after a person turned it back into a
               // draft.
@@ -345,6 +337,7 @@ jobs:
                   branch: pullRequest.headRefName,
                   sha: pullRequest.headRefOid,
                   failed,
+                  missing,
                 };
               }
             }
@@ -384,6 +377,8 @@ jobs:
             const index = await collectCiLogs({
               repository: `${context.repo.owner}/${context.repo.repo}`,
               pullRequest: failing.number,
+              sha: failing.sha,
+              checks: failing.failed,
               out,
               githubToken: core.getInput('github-token'),
               circleciToken: process.env.CIRCLECI_TOKEN || undefined,
@@ -495,14 +490,13 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
 ## Input
 
 - `/tmp/gh-aw/agent/failing-pr.json`: the pull request's `number`, `branch` (fetched locally,
-  without history), head commit `sha`, and its failing or cancelled checks (`failed`), with their
-  names, `workflow`, `bucket` and links. A required check that never reported has `bucket` `missing`
-  and no link: its CI didn't run.
+  without history), head commit `sha`, the names of its failing or cancelled checks (`failed`), and
+  the required checks that never reported (`missing`): their CI didn't run.
 - `/tmp/gh-aw/agent/pr.diff`: what the pull request changes. When GitHub doesn't serve the diff
   because it's too large, `/tmp/gh-aw/agent/pr-files.txt` lists the changed files and their status
   instead. Don't diff the branch with the default branch: they share no history here, so that also
   shows everything the default branch changed since, as if the pull request had undone it.
-- `/tmp/gh-aw/agent/index.json`: every failing, cancelled and pending check, with its provider,
+- `/tmp/gh-aw/agent/index.json`: each check in `failed`, with its provider,
   state, link, description, and the path of its log under `/tmp/gh-aw/agent/logs/`: the last 400
   lines of a GitHub Actions job's log, a CircleCI job's failed steps, or a Netlify build. A check
   without a log has its state in the description: Argos reports changed screenshots waiting for a

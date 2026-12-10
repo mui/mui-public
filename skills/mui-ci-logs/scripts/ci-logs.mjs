@@ -44,13 +44,9 @@ function github(token) {
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
   };
-  return {
-    /** @param {string} route */
-    json: async (route) => (await request(`https://api.github.com/${route}`, { headers })).json(),
-    // Redirects to blob storage; fetch drops the Authorization header on the way.
-    /** @param {string} route */
-    text: async (route) => (await request(`https://api.github.com/${route}`, { headers })).text(),
-  };
+  // Job logs redirect to blob storage; fetch drops the Authorization header on the way.
+  /** @param {string} route */
+  return (route) => request(`https://api.github.com/${route}`, { headers });
 }
 
 /**
@@ -85,11 +81,15 @@ async function circleciLog(api, workflowId, jobId) {
   }
   // The v2 API knows the job by its ID, but only the v1.1 API serves step output.
   const [, organization, repository] = job.project_slug.split('/');
-  /** @type {{ steps: Array<{ name: string, actions: Array<{ failed?: boolean, output_url?: string }> }> }} */
+  /** @type {{ steps: Array<{ name: string, actions: Array<{ failed?: boolean, status?: string, output_url?: string }> }> }} */
   const details = await api(`v1.1/project/github/${organization}/${repository}/${job.job_number}`);
   const failed = details.steps.flatMap((step) =>
     step.actions
-      .filter((action) => action.failed && action.output_url)
+      .filter(
+        (action) =>
+          (action.failed || ['failed', 'timedout'].includes(action.status ?? '')) &&
+          action.output_url,
+      )
       .map((action) => ({ name: step.name, outputUrl: /** @type {string} */ (action.output_url) })),
   );
   const chunks = await Promise.all(
@@ -120,6 +120,8 @@ function tail(text, tailLines) {
  * @param {object} options
  * @param {string} options.repository `owner/name`.
  * @param {number} options.pullRequest
+ * @param {string} [options.sha] The commit to read the checks of, if not the pull request's head.
+ * @param {string[]} [options.checks] Only these checks, by name.
  * @param {string} options.out
  * @param {string} options.githubToken
  * @param {string} [options.circleciToken] Only needed for a private CircleCI project.
@@ -129,6 +131,8 @@ function tail(text, tailLines) {
 export async function collectCiLogs({
   repository,
   pullRequest,
+  sha: commit,
+  checks,
   out,
   githubToken,
   circleciToken,
@@ -136,14 +140,18 @@ export async function collectCiLogs({
 }) {
   const api = github(githubToken);
   const circleciApi = circleci(circleciToken);
-  /** @type {{ head: { sha: string } }} */
-  const pull = await api.json(`repos/${repository}/pulls/${pullRequest}`);
-  const sha = pull.head.sha;
+  const sha =
+    commit ??
+    /** @type {{ head: { sha: string } }} */ (
+      await (await api(`repos/${repository}/pulls/${pullRequest}`)).json()
+    ).head.sha;
 
   /** @typedef {{ id: number, name: string, status: string, conclusion: string | null, details_url: string | null, app: { slug: string } | null, output: { title: string | null, summary: string | null, text: string | null } }} CheckRun */
   /** @param {number} page @returns {Promise<{ total_count: number, check_runs: CheckRun[] }>} */
   const checkRunPage = (page) =>
-    api.json(`repos/${repository}/commits/${sha}/check-runs?per_page=100&page=${page}`);
+    api(`repos/${repository}/commits/${sha}/check-runs?per_page=100&page=${page}`).then(
+      (response) => response.json(),
+    );
   const first = await checkRunPage(1);
   const rest = await Promise.all(
     Array.from({ length: Math.ceil(first.total_count / 100) - 1 }, (_, index) =>
@@ -184,14 +192,16 @@ export async function collectCiLogs({
           : async () => ({
               // A GitHub Actions check run's ID is its job's.
               text: isActions
-                ? await api.text(`repos/${repository}/actions/jobs/${run.id}/logs`)
+                ? await (await api(`repos/${repository}/actions/jobs/${run.id}/logs`)).text()
                 : output,
             }),
     });
   }
 
   /** @type {{ statuses: Array<{ context: string, state: string, description: string | null, target_url: string | null }> }} */
-  const { statuses } = await api.json(`repos/${repository}/commits/${sha}/status?per_page=100`);
+  const { statuses } = await (
+    await api(`repos/${repository}/commits/${sha}/status?per_page=100`)
+  ).json();
   for (const status of statuses) {
     if (!['failure', 'error', 'pending'].includes(status.state)) {
       continue;
@@ -222,24 +232,26 @@ export async function collectCiLogs({
 
   await mkdir(path.join(out, 'logs'), { recursive: true });
   const index = await Promise.all(
-    found.map(async ({ check, fetch: fetchLog }) => {
-      /** @type {CheckLog} */
-      const entry = { ...check, log: null };
-      if (!fetchLog) {
-        return entry;
-      }
-      try {
-        const { state, text } = await fetchLog();
-        entry.state = state ?? entry.state;
-        if (text.trim()) {
-          entry.log = path.join('logs', `${check.name.replace(/[^\w.-]/g, '_')}.log`);
-          await writeFile(path.join(out, entry.log), `${tail(text, tailLines)}\n`);
+    found
+      .filter(({ check }) => !checks || checks.includes(check.name))
+      .map(async ({ check, fetch: fetchLog }) => {
+        /** @type {CheckLog} */
+        const entry = { ...check, log: null };
+        if (!fetchLog) {
+          return entry;
         }
-      } catch (error) {
-        entry.error = error instanceof Error ? error.message : String(error);
-      }
-      return entry;
-    }),
+        try {
+          const { state, text } = await fetchLog();
+          entry.state = state ?? entry.state;
+          if (text.trim()) {
+            entry.log = path.join('logs', `${check.name.replace(/[^\w.-]/g, '_')}.log`);
+            await writeFile(path.join(out, entry.log), `${tail(text, tailLines)}\n`);
+          }
+        } catch (error) {
+          entry.error = error instanceof Error ? error.message : String(error);
+        }
+        return entry;
+      }),
   );
   await writeFile(path.join(out, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   return index;
