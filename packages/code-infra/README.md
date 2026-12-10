@@ -56,7 +56,7 @@ pnpm code-infra publish-new-package
 ```
 
 This command detects the new public packages in the repo and asks for your confirmation before publishing them to the npm registry. Add the `--dryRun` flag to skip the actual publishing.
-If publishing fails with npm asking for `otp`, run the command again with 6 digit auth code from your authenticator app where you've added npm; Google Authenticator, Authy or similar:
+If publishing fails with npm asking for `otp`, run the command again with 6 digit auth code from your authenticator app where you've added npm; Google Authenticator, Authy, or similar:
 
 ```bash
 pnpm code-infra publish-new-package --otp=123456
@@ -81,16 +81,16 @@ The agent skills previously shipped with this package now live at the repository
 ## Upcoming tsdown builds
 
 `code-infra build-new` is experimental. It compiles the `src` modules behind the package's
-`exports`, `imports` and `bin`, plus every module they import, to the `publishConfig.directory` with
+`exports`, `imports`, and `bin`, plus every module they import, to the `publishConfig.directory` with
 tsdown, keeping every package import external. Modules loaded with
 `new URL('./file', import.meta.url)`, such as workers, are built too, and the URL points at their
 output. It copies files with tsdown's `copy` option using the same `--copy` rules as
 `code-infra build`. It writes the same `package.json` as `code-infra build` (the deprecated
 `--no-expand` keeps `exports`/`imports` patterns). Every JavaScript file starts with the package's
-license header. Oxc strips types, compiles JSX and lowers syntax for the `stable` (ESM) and `node`
+license header. Oxc strips types, compiles JSX, and lowers syntax for the `stable` (ESM) and `node`
 (CJS) browserslist environments, and `MUI_VERSION` variables are inlined. Babel runs the workspace
 `babel.config.js` with `getBaseConfig` reduced to the MUI plugins Oxc lacks: display names, React
-pure annotations, prop-types removal and clsx optimization, plus the React compiler with
+pure annotations, prop-types removal, and clsx optimization, plus the React compiler with
 `--enableReactCompiler`. Babel helpers, and the helpers Oxc's lowering needs, are imported from the
 `@babel/runtime` version the package depends on; the build fails when the output imports them
 without that dependency. Declarations come from tsdown's `dts` with the workspace TypeScript 7 `tsc`

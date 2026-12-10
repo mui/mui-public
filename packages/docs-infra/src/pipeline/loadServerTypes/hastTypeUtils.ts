@@ -210,7 +210,7 @@ export function isTupleHast(hast: HastRoot): boolean {
  * Derives the short type string from a highlighted HAST based on its structure.
  *
  * This function analyzes the HAST structure to determine what simplified label
- * to show (e.g., "Union", "function") without needing the original plain text.
+ * to show (for example, "Union", "function") without needing the original plain text.
  *
  * @param name - The property name (used for special cases like className, render)
  * @param hast - The syntax-highlighted HAST to analyze
@@ -322,7 +322,7 @@ export function shouldShowDetailedTypeFromHast(name: string, hast: HastRoot): bo
  * Result of collecting type references from HAST.
  */
 export interface TypeReference {
-  /** The full dotted name (e.g., "Slider.Root.State" or "DirectionProvider") */
+  /** The full dotted name (for example, "Slider.Root.State" or "DirectionProvider") */
   name: string;
   /** Start index in parent's children array */
   startIndex: number;
@@ -337,8 +337,8 @@ export interface TypeReference {
  *
  * This function walks the HAST and identifies type references that could be
  * replaced with their definitions. It handles both:
- * - Single identifiers (e.g., `DirectionProvider`)
- * - Dotted identifiers (e.g., `Slider.Root.State`)
+ * - Single identifiers (for example, `DirectionProvider`)
+ * - Dotted identifiers (for example, `Slider.Root.State`)
  *
  * @param hast - The HAST root to analyze
  * @returns Array of type references found
@@ -414,7 +414,7 @@ export function collectTypeReferences(hast: HastRoot): TypeReference[] {
 /**
  * Replaces type references in a HAST with their expanded definitions.
  *
- * @param hast - The HAST to modify (will be cloned)
+ * @param hast - The HAST to modify (is cloned)
  * @param highlightedExports - Map of export names to their highlighted HAST definitions
  * @returns A new HAST with references replaced, or the original if no replacements needed
  */
@@ -518,7 +518,7 @@ export function resolveSerializer(
   return hastIdentity;
 }
 
-/** No-op passthrough — avoids allocating a fresh closure on every call. */
+/** No-op passthrough: avoids allocating a fresh closure on every call. */
 export function hastIdentity(hast: HastRoot): HastRoot {
   return hast;
 }

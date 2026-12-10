@@ -21,9 +21,9 @@ function capitalizeWord(word: string): string {
 
 /**
  * Converts a kebab-case (or snake_case) string to Title Case, honoring brand-name overrides
- * (e.g. `javascript` -> `JavaScript`). This is the single title-casing rule shared by the
- * producers that turn a slug/folder name into a display title — directory-derived index titles,
- * URL-segment names, and route-group section headings — so those titles never diverge.
+ * (for example `javascript` -> `JavaScript`). This is the single title-casing rule shared by the
+ * producers that turn a slug/folder name into a display title (directory-derived index titles,
+ * URL-segment names, and route-group section headings) so those titles never diverge.
  *
  * @example kebabToTitleCase('alert-dialog') -> 'Alert Dialog'
  * @example kebabToTitleCase('getting_started') -> 'Getting Started'

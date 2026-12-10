@@ -74,7 +74,7 @@ type TypesSourceData = {
   variantOnlyAdditionalTypes: Record<string, TypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
    * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;

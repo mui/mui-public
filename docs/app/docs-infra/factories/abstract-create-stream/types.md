@@ -8,7 +8,7 @@
 
 Factory-factory for chunked objects, mirroring `abstractCreateDemo`. Binds the
 chunk config and produces a component that renders the chunk with the build-
-time `precompute` (from `meta`) injected as its preloaded data - so a
+time `precompute` (from `meta`) injected as its preloaded data, so a
 precomputed chunk renders directly, and a non-precomputed one falls back to
 the config's loaders.
 
@@ -73,19 +73,19 @@ type AbstractCreateStreamOptions<T extends {} = {}, P = unknown, O = unknown> = 
   isInitial?: IsInitial<P>;
   /**
    * Data source (discriminated by `mode`). Its loader functions run **on the
-   * server only** - a `data`-mode source is executed by `ChunkServerLoader`
+   * server only**: a `data`-mode source is executed by `ChunkServerLoader`
    * (`source.load` for the full content, `source.initial` for a quick streamed
    * paint) and never serialized into a Client Component. To load on the *client*,
    * supply the source through a `ChunkProvider` (which lazily imports it)
    * rather than this field. (Calling `useChunk` directly inside your own client
-   * component with a `source` is still fine - no server/client boundary is
+   * component with a `source` is still fine: no server/client boundary is
    * crossed there.)
    */
   source?: StreamSource<P, O>;
   /**
    * Server component rendered (under Suspense) to produce the full content.
    * Always dynamically imported, and only imported when the render decision
-   * routes to it - so it never reaches the client bundle.
+   * routes to it, so it never reaches the client bundle.
    */
   Loader?: LazyComponentImport<ChunkContentProps<T, P>>;
   /** Server component rendered (under Suspense) to produce the initial state. */
@@ -98,8 +98,8 @@ type AbstractCreateStreamOptions<T extends {} = {}, P = unknown, O = unknown> = 
    * The `ChunkContent` component performs its own client-side loading and
    * fallback->content swap. When set, the client-driven render modes render
    * `ChunkContent` directly (with `loading: true`) instead of wrapping it in the
-   * framework's `useChunk`+swap (`CoordinatedLazyClient`) - so a
-   * self-managing content (e.g. one already built on `useCoordinatedSwap`) is not
+   * framework's `useChunk`+swap (`CoordinatedLazyClient`), so a
+   * self-managing content (for example one already built on `useCoordinatedSwap`) is not
    * double-swapped. Server and content/`content-initial` modes are unaffected.
    */
   contentManagesSwap?: boolean;

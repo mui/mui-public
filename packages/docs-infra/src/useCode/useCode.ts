@@ -49,10 +49,10 @@ export type UseCodeOpts = {
   /**
    * Called when the code block is asked to expand its collapsed window — most
    * importantly from the editor itself, when the caret navigates past the
-   * visible region (e.g. `ArrowUp` at the top of a collapsed block). Fires
+   * visible region (for example `ArrowUp` at the top of a collapsed block). Fires
    * synchronously, *before* the expansion re-renders, so a host can capture the
-   * still-collapsed layout and engage a scroll anchor (e.g. `useCodeWindow`'s
-   * `anchorScroll('expand')`) — matching the timing of a click on the expand
+   * still-collapsed layout and engage a scroll anchor (for example `useCodeWindow`'s
+   * `anchorScroll('expand')`), matching the timing of a click on the expand
    * toggle. Without this, keyboard-driven expansion would jump the viewport
    * instead of smoothly anchoring it.
    */
@@ -105,7 +105,7 @@ export interface UseCodeResult<T extends {} = {}> {
   selectedFileUrl: string | undefined;
   /**
    * Slug for the currently selected file. Always derived from the canonical
-   * (original) file name — transforms are a view preference and do not
+   * (original) file name: transforms are a view preference and do not
    * produce separate slugs. Useful for building permalinks (for example, `#${slug}`)
    * that survive transform changes.
    */
@@ -128,7 +128,7 @@ export interface UseCodeResult<T extends {} = {}> {
   hasControlledEdits: boolean;
   /**
    * Whether edit mode is currently on. `true` by default; starts `false` when the block
-   * opts in via `initialDisabled` — per demo through the `createDemo` `meta`, or across a
+   * opts in via `initialDisabled`: per demo through the `createDemo` `meta`, or across a
    * factory's demos through `createDemoFactory`. While `false` the block renders
    * read-only and the live-editing engine is not even warmed; flip it with
    * {@link setEditable}. Independent of `editActivation`, which governs *when* the engine
@@ -136,8 +136,8 @@ export interface UseCodeResult<T extends {} = {}> {
    */
   editable: boolean;
   /**
-   * Turns edit mode on or off. `undefined` when the block can't be edited at all — no
-   * `CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled` — so
+   * Turns edit mode on or off. `undefined` when the block can't be edited at all (no
+   * `CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled`), so
    * a toggle button can render only when this is defined. Toggling off keeps the
    * reader's edits (use {@link reset} to discard them).
    */

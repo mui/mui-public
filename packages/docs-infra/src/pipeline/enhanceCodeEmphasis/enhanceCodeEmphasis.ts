@@ -1328,15 +1328,15 @@ function reconcileLineAndFrameEmphasis(
  *
  * Supports six patterns:
  *
- * 1. **Single line emphasis** - `@highlight` emphasizes its line.
- * 2. **Multiline emphasis** - `@highlight-start` and `@highlight-end`
+ * 1. **Single line emphasis**: `@highlight` emphasizes its line.
+ * 2. **Multiline emphasis**: `@highlight-start` and `@highlight-end`
  *    emphasize the lines between them.
- * 3. **Multiline with description** - add a quoted description after
+ * 3. **Multiline with description**: add a quoted description after
  *    `@highlight-start`.
- * 4. **Text highlight** - `@highlight-text "Heading 1"` emphasizes matching text.
- * 5. **Focused highlight** - combine `@highlight` with `@focus` to emphasize a line
+ * 4. **Text highlight**: `@highlight-text "Heading 1"` emphasizes matching text.
+ * 5. **Focused highlight**: combine `@highlight` with `@focus` to emphasize a line
  *    and select it for the collapsed preview.
- * 6. **Focus only** - `@focus-start` and `@focus-end` select preview lines
+ * 6. **Focus only**: `@focus-start` and `@focus-end` select preview lines
  *    without emphasizing them.
  *
  * Frames are restructured with `data-frame-type` attributes for focused and highlighted

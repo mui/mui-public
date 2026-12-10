@@ -18,7 +18,7 @@ This function is separated from the webpack loader to allow reuse in other conte
 
 ## Usage
 
-### Basic Usage
+### Basic usage
 
 ```typescript
 import { syncTypes } from '@mui/internal-docs-infra/pipeline/syncTypes';
@@ -48,15 +48,15 @@ The return type is `TypesSourceData`, the shared contract consumed by [`loadServ
 
 > **Note**: The result contains plain text type fields (`typeText`, `defaultText`). Use [`loadServerTypes`](../load-server-types/page.mdx) if you need `HighlightedTypesMeta` with syntax-highlighted HAST fields (`type`, `shortType`, `detailedType`, `default`).
 
-## TypesMeta Structure
+## TypesMeta structure
 
 For details on the `TypesMeta` union type and its variants (component, hook, function, class, raw), see [`loadServerTypesMeta`](../load-server-types-meta/page.mdx).
 
-## Processing Pipeline
+## Processing pipeline
 
 `syncTypes` coordinates a two-stage pipeline:
 
-### 1. Load and Format Types
+### 1. Load and format types
 
 Delegates to [`loadServerTypesMeta`](../load-server-types-meta/page.mdx):
 
@@ -73,7 +73,7 @@ const typesMetaResult = await loadServerTypesMeta({
 
 This handles TypeScript configuration, worker processing, and type formatting. See [loadServerTypesMeta Processing Pipeline](../load-server-types-meta/page.mdx#processing-pipeline) for details.
 
-### 2. Generate and Write Markdown
+### 2. Generate and write Markdown
 
 Generates markdown documentation and writes to disk:
 
@@ -99,7 +99,7 @@ if (existingMarkdown !== markdown) {
 }
 ```
 
-### 3. Update Parent Index (Optional)
+### 3. Update parent index (optional)
 
 When `updateParentIndex` is configured, updates the parent directory's index page:
 
@@ -117,12 +117,12 @@ await syncPageIndex({
 
 ## Related
 
-- [`loadServerTypesMeta`](../load-server-types-meta/page.mdx) - Core type loading and formatting (used internally)
-- [`loadServerTypes`](../load-server-types/page.mdx) - Server-side function that calls this and applies highlighting
-- [`loadPrecomputedTypes`](../load-precomputed-types/page.mdx) - webpack loader that uses this function
-- [`syncPageIndex`](../sync-page-index/page.mdx) - Updates parent index pages with component metadata
-- [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) - Create type documentation factories
-- [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor) - Underlying type extraction library
+- [`loadServerTypesMeta`](../load-server-types-meta/page.mdx): Core type loading and formatting (used internally)
+- [`loadServerTypes`](../load-server-types/page.mdx): Server-side function that calls this and applies highlighting
+- [`loadPrecomputedTypes`](../load-precomputed-types/page.mdx): webpack loader that uses this function
+- [`syncPageIndex`](../sync-page-index/page.mdx): Updates parent index pages with component metadata
+- [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx): Create type documentation factories
+- [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor): Underlying type extraction library
 
 ## Types
 

@@ -5,7 +5,7 @@ import type { FallbackNode } from './fallbackFormat';
 import { parsePlainText } from '../pipeline/parseSource/createPlainTextRoot';
 
 export interface StringFallbackResult {
-  /** Compact, windowed fallback frames (text only — `.line` spans stripped). */
+  /** Compact, windowed fallback frames (text only: `.line` spans stripped). */
   fallback: FallbackNode[];
   /** Total source lines. */
   totalLines: number;
@@ -26,14 +26,14 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
 /**
  * Derive a *windowed* fallback for a plain-string source by running the same
  * `sourceEnhancers` the live render uses over a cheap line-guttered HAST
- * (`parsePlainText` — gutters, no syntax highlighting). The inline-string
+ * (`parsePlainText`: gutters, no syntax highlighting). The inline-string
  * fallback path otherwise wraps the whole source in one un-windowed focus frame,
  * so an oversized source (with or without `@focus` / `@highlight` directives)
  * paints its full text before hydration then snaps to the collapsed window. Running the enhancers here makes
  * the loading frames match the live render, and the resulting `root.data` carries
  * the `totalLines` / `focusedLines` the compact fallback can't preserve.
  *
- * Synchronous by design — it runs at server fallback-prep time inside the
+ * Synchronous by design: it runs at server fallback-prep time inside the
  * (sync) `prepareInitialSource`. An enhancer that returns a promise is skipped
  * (returns `undefined`) so the caller falls back to the naive single-frame wrap
  * rather than blocking; the built-in `enhanceCodeEmphasis` is synchronous, so

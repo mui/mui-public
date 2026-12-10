@@ -11,7 +11,7 @@ import type {
  * content on the server, to be rendered under a Suspense boundary so React
  * streams the fallback until it resolves (per-chunk Suspense). It is a plain
  * async render function (no Node-only imports), so it bundles harmlessly with
- * the client surface - it just never runs there.
+ * the client surface: it just never runs there.
  *
  * With `initial`, it renders the server `InitialLoader` (the quick initial
  * state). Otherwise it prefers the server `Loader` component (dynamically
@@ -19,7 +19,7 @@ import type {
  * `data`-mode `load`. When none applies it renders the loading placeholder (the
  * client then takes over).
  *
- * Readiness/coordination is a client concern, so there is no gate here - the
+ * Readiness/coordination is a client concern, so there is no gate here: the
  * parent Suspense owns the fallback, and the streamed content hydrates into the
  * client swap.
  */

@@ -9,7 +9,7 @@ import { toKebabCase } from '../pipeline/loaderUtils/toKebabCase';
 export type TypesTableProps<T extends {}> = T & {
   /**
    * The main type for this export (component, hook, or function).
-   * Undefined when rendering only additional types (e.g., AdditionalTypes component).
+   * Undefined when rendering only additional types (for example, AdditionalTypes component).
    */
   type: EnhancedTypesMeta | undefined;
   /**

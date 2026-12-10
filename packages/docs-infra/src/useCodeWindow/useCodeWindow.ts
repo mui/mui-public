@@ -72,7 +72,7 @@ export type UseCodeWindowResult<
   toggleRef: React.RefObject<ToggleElement | null>;
   /**
    * Call **just before** flipping the expanded/collapsed state. The
-   * page will scroll so the anchor element stays put while the
+   * page scrolls so the anchor element stays put while the
    * container animates.
    */
   anchorScroll: (direction: 'collapse' | 'expand') => void;

@@ -47,7 +47,7 @@ const gate = pageSettleGate;
 /**
  * Register a source that may cause a layout shift once it settles. Call the
  * returned function when the source has reached its stable post-hydration
- * layout. Idempotent — calling it more than once is a no-op.
+ * layout. Idempotent: calling it more than once is a no-op.
  */
 export function registerLayoutShiftSource(): () => void {
   return gate.register();
@@ -73,7 +73,7 @@ export function whenLayoutShiftsSettled(signal?: AbortSignal): Promise<void> | n
 }
 
 /**
- * Reset all gate state. Test-only — there is no production reason to reopen a
+ * Reset all gate state. Test-only: there is no production reason to reopen a
  * settled gate.
  */
 export function resetLayoutShiftGate(): void {

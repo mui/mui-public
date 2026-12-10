@@ -24,7 +24,7 @@ Used by demo client providers to make precomputed externals available to child c
 
 ```typescript
 type CodeExternalsContext = {
-  /** Map of module specifiers to their imported values (e.g., { 'react': React, '@mui/material': { Button } }) */
+  /** Map of module specifiers to their imported values (for example, { 'react': React, '@mui/material': { Button } }) */
   externals?: Record<string, {}>;
 };
 ```

@@ -5,7 +5,7 @@ The `loadServerSitemap` utility parses sitemap index files to load page metadata
 > [!TIP]
 > Use this function for runtime loading outside of Next.js builds (for example, in tests, scripts, or non-Next.js applications).
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { loadServerSitemap } from '@mui/internal-docs-infra/pipeline/loadServerSitemap';
@@ -26,9 +26,9 @@ The function:
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Loading from Sitemap Index
+### Loading from sitemap index
 
 Given a sitemap index file:
 
@@ -77,9 +77,9 @@ const sitemap = await loadServerSitemap('file:///path/to/app/sitemap/index.ts');
 
 ---
 
-## Advanced Usage
+## Advanced usage
 
-### Custom Implementation
+### Custom implementation
 
 Create a custom `loadServerSitemap` function using the factory:
 
@@ -94,7 +94,7 @@ const customLoadSitemap = createLoadServerSitemap({
 const sitemap = await customLoadSitemap('file:///path/to/sitemap/index.ts');
 ```
 
-### Integration with Search
+### Integration with search
 
 Using with Orama search:
 
@@ -127,7 +127,7 @@ const results = await search(searchIndex, { term: 'code' });
 
 ---
 
-## Comparison: Build-Time vs Runtime
+## Comparison: build-time vs runtime
 
 | Feature            | Build-Time (webpack Loader) | Runtime (`loadServerSitemap`)    |
 | :----------------- | :-------------------------- | :------------------------------- |
@@ -161,7 +161,7 @@ import { TypesLoadServerSitemap, TypesLoadServerSitemapAdditional } from './type
 
 [See Types](./types.md#createSitemapSchema)
 
-## Additional Types
+## Additional types
 
 <TypesLoadServerSitemapAdditional />
 
@@ -169,5 +169,5 @@ import { TypesLoadServerSitemap, TypesLoadServerSitemapAdditional } from './type
 
 ## Related
 
-- [`loadServerPageIndex`](../load-server-page-index/page.mdx) - Loads individual page metadata
-- [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx) - webpack loader for build-time processing
+- [`loadServerPageIndex`](../load-server-page-index/page.mdx): Loads individual page metadata
+- [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx): webpack loader for build-time processing

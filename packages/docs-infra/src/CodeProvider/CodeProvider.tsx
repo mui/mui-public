@@ -59,7 +59,7 @@ export function CodeProvider({
   loadSource,
   sourceEnhancers,
 }: {
-  /** Child components that will have access to the code handling context */
+  /** Child components that have access to the code handling context */
   children: React.ReactNode;
   /** Function to load code metadata from a URL */
   loadCodeMeta?: LoadCodeMeta;

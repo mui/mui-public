@@ -6,7 +6,7 @@ A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into
 
 This plugin is typically used in the **second stage** of a markdown-to-HTML processing pipeline, after [`transformMarkdownCode`](../transform-markdown-code/page.mdx) has converted markdown code blocks into HTML structures.
 
-## Key Features
+## Key features
 
 - **Multiple code variants**: Process multiple languages or versions within a single code block
 - **Automatic language detection**: Determines file types from `class="language-*"` attributes
@@ -20,7 +20,7 @@ This plugin is typically used in the **second stage** of a markdown-to-HTML proc
 - **Ignore comment stripping**: Automatically removes tool-specific ignore comments (`prettier-ignore`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`) that are noise in documentation
 - **Error handling**: Gracefully handles processing errors
 
-## Installation & Usage
+## Installation & usage
 
 ```typescript
 import { unified } from 'unified';
@@ -30,7 +30,7 @@ import transformHtmlCodeBlock from '@mui/internal-docs-infra/pipeline/transformH
 const processor = unified().use(rehypeParse).use(transformHtmlCodeBlock).use(rehypeStringify);
 ```
 
-## Optional Configuration
+## Optional configuration
 
 You can override the site-wide fallback emphasis window for authored inline code blocks:
 
@@ -56,7 +56,7 @@ for details.
 
 `collapseToEmpty` is a **render-time** flag that collapses a code block to an _empty_ window: the whole
 block is hidden until the reader expands it. Unlike `oversizedFocus: 'hide'` (which only affects
-oversized regions and is baked into the precomputed HAST), `collapseToEmpty` never changes the HAST — it
+oversized regions and is baked into the precomputed HAST), `collapseToEmpty` never changes the HAST: it
 only rewrites how frames render, demoting every collapsed-visible frame (`focus`, `highlighted`,
 `padding-*`) to a hidden variant so the existing collapse CSS hides everything. It is orthogonal to
 the expanded state.
@@ -123,9 +123,9 @@ export default withMDX({
 });
 ```
 
-## Input Examples
+## Input examples
 
-### Single Code Block
+### Single code block
 
 ```html
 <pre><code class="language-typescript">
@@ -134,7 +134,7 @@ console.log(greeting);
 </code></pre>
 ```
 
-### Multiple Code Variants
+### Multiple code variants
 
 Multi-variant input arrives as the semantic structure that [`transformMarkdownCode`](../transform-markdown-code/page.mdx) emits — a `<section>` of `<figure>` elements, each with a `<figcaption>` label and a `<dl>` holding that variant's files:
 
@@ -161,7 +161,7 @@ Multi-variant input arrives as the semantic structure that [`transformMarkdownCo
 
 The variant name comes from the `<figcaption>` text (with the ` variant` suffix stripped), falling back to the first file's `data-variant` attribute. A standalone `<dl>` (without a `<section>` wrapper) is treated as a single variant, with `<dt>` elements naming the files.
 
-### Custom Filenames
+### Custom filenames
 
 ```html
 <pre><code class="language-javascript" data-filename="app.jsx">
@@ -170,7 +170,7 @@ export default App;
 </code></pre>
 ```
 
-### Code Block Transformations
+### Code block transformations
 
 By default, code blocks are processed for syntax highlighting only. To enable transformations (like TypeScript-to-JavaScript conversion), explicitly mark the code block:
 
@@ -181,7 +181,7 @@ console.log(greeting);
 </code></pre>
 ```
 
-This will generate both the original TypeScript and the transformed JavaScript versions.
+This generates both the original TypeScript and the transformed JavaScript versions.
 
 ## Output
 
@@ -203,11 +203,11 @@ After processing, the plugin:
 </pre>
 ```
 
-## Data Attributes
+## Data attributes
 
 The following `data-*` attributes are supported on code elements:
 
-### Reserved Attributes (handled internally)
+### Reserved attributes (handled internally)
 
 | Attribute               | Purpose                                                                                                       |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
@@ -218,9 +218,9 @@ The following `data-*` attributes are supported on code elements:
 | `data-slug`             | URL slug for the demo, passed through to the output `<pre>` element                                           |
 | `data-display-comments` | Keeps `@highlight`/`@focus` comments visible in the rendered source (set by the `displayComments` fence flag) |
 
-The two output attributes, `data-precompute` and `data-content-props`, are also reserved — they are never forwarded as custom props.
+The two output attributes, `data-precompute` and `data-content-props`, are also reserved: they are never forwarded as custom props.
 
-### Custom Attributes (passed to content component)
+### Custom attributes (passed to content component)
 
 Any other `data-*` attributes on the code element are serialized as JSON in the `data-content-props` attribute on the output `<pre>` element. These can be used by your content component for custom features.
 
@@ -233,13 +233,13 @@ const y = 2;
 </code></pre>
 ```
 
-The output `<pre>` element will include:
+The output `<pre>` element includes:
 
 ```html
 <pre data-content-props='{"title":"Example"}' ...></pre>
 ```
 
-## Variant Naming
+## Variant naming
 
 | Scenario                        | Variant Names                                                                             |
 | :------------------------------ | :---------------------------------------------------------------------------------------- |
@@ -247,21 +247,21 @@ The output `<pre>` element will include:
 | `<figcaption>` label            | The caption text with the ` variant` suffix stripped (for example, `npm variant` → `npm`) |
 | `data-variant` attribute        | Used when no `<figcaption>` label is present                                              |
 
-## Supported Languages
+## Supported languages
 
-| `class="language-*"` | Extension | Notes                                                                            |
-| :------------------- | :-------- | :------------------------------------------------------------------------------- |
-| `javascript`         | `.js`     | Also accepts `js` (normalized)                                                   |
-| `typescript`         | `.ts`     | Also accepts `ts`; includes TypeScript→JS transform when `data-transform="true"` |
-| `tsx`                | `.tsx`    | React TypeScript                                                                 |
-| `jsx`                | `.jsx`    | React JavaScript                                                                 |
-| `json`               | `.json`   |                                                                                  |
-| `html`               | `.html`   |                                                                                  |
-| `css`                | `.css`    |                                                                                  |
-| `shell`              | `.sh`     | Also accepts `bash`, `sh`                                                        |
-| `yaml`               | `.yaml`   | Also accepts `yml`                                                               |
-| `markdown`           | `.md`     | Also accepts `md`                                                                |
-| Others               | `.txt`    | Fallback                                                                         |
+| `class="language-*"` | Extension | Notes                                                                                    |
+| :------------------- | :-------- | :--------------------------------------------------------------------------------------- |
+| `javascript`         | `.js`     | Also accepts `js` (normalized)                                                           |
+| `typescript`         | `.ts`     | Also accepts `ts`; includes TypeScript→JavaScript transform when `data-transform="true"` |
+| `tsx`                | `.tsx`    | React TypeScript                                                                         |
+| `jsx`                | `.jsx`    | React JavaScript                                                                         |
+| `json`               | `.json`   |                                                                                          |
+| `html`               | `.html`   |                                                                                          |
+| `css`                | `.css`    |                                                                                          |
+| `shell`              | `.sh`     | Also accepts `bash`, `sh`                                                                |
+| `yaml`               | `.yaml`   | Also accepts `yml`                                                                       |
+| `markdown`           | `.md`     | Also accepts `md`                                                                        |
+| Others               | `.txt`    | Fallback                                                                                 |
 
 ## Integration with transformMarkdownCode
 
@@ -270,7 +270,7 @@ These plugins work together in a processing pipeline:
 1. **[transformMarkdownCode](../transform-markdown-code/page.mdx)** (remark): Converts markdown code blocks with variants into semantic HTML
 2. **transformHtmlCodeBlock** (rehype): Processes the HTML and precomputes data for rendering
 
-### Complete Example
+### Complete example
 
 **Markdown Input:**
 
@@ -328,11 +328,11 @@ pnpm install package
 
 ## Related
 
-- [`transformMarkdownCode`](../transform-markdown-code/page.mdx) - The remark plugin that produces this plugin's input from markdown fences
-- [`transformHtmlCodeInline`](../transform-html-code-inline/page.mdx) - Lightweight sibling for inline code
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx) - The same precompute approach for `createDemo` files
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Renders the precomputed output
-- [`withDocsInfra`](../with-docs-infra/page.mdx) - Includes this plugin in its default MDX setup
+- [`transformMarkdownCode`](../transform-markdown-code/page.mdx): The remark plugin that produces this plugin's input from markdown fences
+- [`transformHtmlCodeInline`](../transform-html-code-inline/page.mdx): Lightweight sibling for inline code
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): The same precompute approach for `createDemo` files
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Renders the precomputed output
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Includes this plugin in its default MDX setup
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

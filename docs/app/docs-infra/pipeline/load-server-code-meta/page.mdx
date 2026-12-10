@@ -5,7 +5,7 @@ The `loadServerCodeMeta` utility parses demo files to extract variant informatio
 > [!NOTE]
 > This function is primarily used internally by [`CodeHighlighter`](../../components/code-highlighter/page.mdx) when rendering demos on the server. Most users won't need to call it directly.
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { loadServerCodeMeta } from '@mui/internal-docs-infra/pipeline/loadServerCodeMeta';
@@ -25,9 +25,9 @@ The function:
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Single Variant Demo
+### Single variant demo
 
 For demos with a single component:
 
@@ -43,7 +43,7 @@ const code = await loadServerCodeMeta('file:///app/components/button/demos/basic
 // }
 ```
 
-### Multiple Variants Demo
+### Multiple variants demo
 
 For demos with multiple styling approaches:
 
@@ -63,7 +63,7 @@ const code = await loadServerCodeMeta('file:///app/components/button/demos/style
 // }
 ```
 
-### Named Exports
+### Named exports
 
 When variants use named exports instead of default exports:
 
@@ -93,9 +93,9 @@ const code = await loadServerCodeMeta('file:///app/components/form/demos/validat
 
 ---
 
-## Advanced Usage
+## Advanced usage
 
-### Custom Implementation
+### Custom implementation
 
 Create a custom `loadCodeMeta` function using the factory:
 
@@ -142,7 +142,7 @@ More commonly, it is wired once into your `createDemo` factory (via [`abstractCr
 
 ---
 
-## How It Works
+## How it works
 
 1. **Read Demo File**: Reads the demo index file from the filesystem using `readFile`
 2. **Parse Factory Call**: Uses [`parseCreateFactoryCall`](../parse-create-factory-call/page.mdx) to find `createDemo()` or `createDemoWithVariants()` calls
@@ -161,17 +161,17 @@ If the file contains no `create*` call or no variants, the function returns an e
 
 ---
 
-## When to Use
+## When to use
 
-- **Server-side rendering** - When rendering `CodeHighlighter` on the server
-- **Build-time processing** - When pre-loading demo metadata during build
-- **Custom demo systems** - When building custom demo infrastructure
+- **Server-side rendering**: When rendering `CodeHighlighter` on the server
+- **Build-time processing**: When pre-loading demo metadata during build
+- **Custom demo systems**: When building custom demo infrastructure
 
 **When NOT to use:**
 
-- **Client-side rendering** - Use client-side loaders instead (filesystem access unavailable)
-- **Pre-computed demos** - Use the webpack loader for build-time optimization
-- **Static demos** - Pass code directly to `CodeHighlighter` if you already have it
+- **Client-side rendering**: Use client-side loaders instead (filesystem access unavailable)
+- **Pre-computed demos**: Use the webpack loader for build-time optimization
+- **Static demos**: Pass code directly to `CodeHighlighter` if you already have it
 
 ---
 
@@ -185,10 +185,10 @@ import { TypesLoadServerCodeMeta } from './types';
 
 ## Related
 
-- [`loadIsomorphicCodeVariant`](../load-isomorphic-code-variant/page.mdx) - For loading individual variant metadata
-- [`loadServerCodeSource`](../load-server-code-source/page.mdx) - For loading source code content
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Uses this for server-side code loading
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx) - Build-time alternative
+- [`loadIsomorphicCodeVariant`](../load-isomorphic-code-variant/page.mdx): For loading individual variant metadata
+- [`loadServerCodeSource`](../load-server-code-source/page.mdx): For loading source code content
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Uses this for server-side code loading
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): Build-time alternative
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

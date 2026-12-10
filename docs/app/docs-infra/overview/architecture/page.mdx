@@ -48,13 +48,13 @@ The package is built around one core principle: **move locally-derived computati
 
 **Why this architecture?**
 
-- Syntax highlighting libraries are large (~500KB+) - keep them out of client bundles
-- TypeScript parsing is slow - do it once, cache the results
-- HAST is JSON - webpack can cache it, and it serializes across server/client boundaries
+- Syntax highlighting libraries are large (~500KB+): keep them out of client bundles
+- TypeScript parsing is slow: do it once, cache the results
+- HAST is JSON: webpack can cache it, and it serializes across server/client boundaries
 
-## Data Flows
+## Data flows
 
-### Code Demos Pipeline
+### Code demos pipeline
 
 When you write a demo with `createDemo()`:
 
@@ -98,11 +98,11 @@ demos/basic/index.ts (createDemo call)
 
 **Key files:**
 
-- [loadPrecomputedCodeHighlighter](../../pipeline/load-precomputed-code-highlighter/page.mdx) - webpack loader
-- [parseSource](../../pipeline/parse-source/page.mdx) - Starry Night wrapper
-- [transformTypescriptToJavascript](../../pipeline/transform-typescript-to-javascript/page.mdx) - TS→JS transform
+- [loadPrecomputedCodeHighlighter](../../pipeline/load-precomputed-code-highlighter/page.mdx): webpack loader
+- [parseSource](../../pipeline/parse-source/page.mdx): Starry Night wrapper
+- [transformTypescriptToJavascript](../../pipeline/transform-typescript-to-javascript/page.mdx): TypeScript→JavaScript transform
 
-### Type Documentation Pipeline
+### Type documentation pipeline
 
 Type documentation has two paths that converge on the same highlighting steps:
 
@@ -176,17 +176,17 @@ types.md (already on disk)
     HighlightedTypesMeta with HAST fields
 ```
 
-Both paths produce identical `HighlightedTypesMeta` with syntax-highlighted HAST — the only difference is where the type data comes from.
+Both paths produce identical `HighlightedTypesMeta` with syntax-highlighted HAST: the only difference is where the type data comes from.
 
 **Key files:**
 
-- [loadPrecomputedTypes](../../pipeline/load-precomputed-types/page.mdx) - webpack loader (build-time path)
-- [loadServerTypes](../../pipeline/load-server-types/page.mdx) - Orchestrates both paths
-- [syncTypes](../../pipeline/sync-types/page.mdx) - Type extraction and types.md generation
-- [loadServerTypesText](../../pipeline/load-server-types-text/page.mdx) - Parses existing types.md (runtime path)
-- [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor) - TypeScript parser
+- [loadPrecomputedTypes](../../pipeline/load-precomputed-types/page.mdx): webpack loader (build-time path)
+- [loadServerTypes](../../pipeline/load-server-types/page.mdx): Orchestrates both paths
+- [syncTypes](../../pipeline/sync-types/page.mdx): Type extraction and types.md generation
+- [loadServerTypesText](../../pipeline/load-server-types-text/page.mdx): Parses existing types.md (runtime path)
+- [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor): TypeScript parser
 
-### Search Pipeline
+### Search pipeline
 
 ```ascii
                     [Out of band - transformMarkdownMetadata]
@@ -230,13 +230,13 @@ app/sitemap/index.ts (createSitemap call)
 
 **Key files:**
 
-- [transformMarkdownMetadata](../../pipeline/transform-markdown-metadata/page.mdx) - Metadata extraction (out of band)
-- [loadPrecomputedSitemap](../../pipeline/load-precomputed-sitemap/page.mdx) - webpack loader
-- [useSearch](../../hooks/use-search/page.mdx) - Client-side search hook
+- [transformMarkdownMetadata](../../pipeline/transform-markdown-metadata/page.mdx): Metadata extraction (out of band)
+- [loadPrecomputedSitemap](../../pipeline/load-precomputed-sitemap/page.mdx): webpack loader
+- [useSearch](../../hooks/use-search/page.mdx): Client-side search hook
 
-## Coordinated Loading & Streaming
+## Coordinated loading & streaming
 
-The pipelines above decide _what_ crosses the server→client boundary and how small it is. A separate **runtime** architecture decides _when_ deferred content swaps in — and coordinates that swap across every block on the page so it settles as one update instead of a staggered cascade. It is layered, and each layer is usable on its own:
+The pipelines above decide _what_ crosses the server→client boundary and how small it is. A separate **runtime** architecture decides _when_ deferred content swaps in, and coordinates that swap across every block on the page so it settles as one update instead of a staggered cascade. It is layered, and each layer is usable on its own:
 
 ```ascii
 useStream · abstractCreateStream   load a list of pieces   (client stream · server/build)
@@ -251,11 +251,11 @@ Each layer composes on the one below and is usable on its own.
 
 ### The settle gate
 
-`createSettleGate()` is the shared "all sources settled" primitive. A source `register()`s on mount and calls the returned `settle()` once it reaches its stable layout; the gate opens when every source has settled. It opens **once** — a source mounting after the page settled adopts the open state rather than re-closing it. Two opt-in completion signals extend it for content that arrives over time: `expect(n)` (known count) and `markLast()` (last chunk).
+`createSettleGate()` is the shared "all sources settled" primitive. A source `register()`s on mount and calls the returned `settle()` once it reaches its stable layout; the gate opens when every source has settled. It opens **once**: a source mounting after the page settled adopts the open state rather than re-closing it. Two opt-in completion signals extend it for content that arrives over time: `expect(n)` (known count) and `markLast()` (last chunk).
 
-One module-global instance, `pageSettleGate`, is what the page-wide `layoutShiftGate` and every `CoordinatedLazy` swap register with — so `useCoordinated` can hold a page-wide transform/variant change until the initial swaps have all landed.
+One module-global instance, `pageSettleGate`, is what the page-wide `layoutShiftGate` and every `CoordinatedLazy` swap register with, so `useCoordinated` can hold a page-wide transform/variant change until the initial swaps have all landed.
 
-### The swap — `CoordinatedLazy`
+### The swap: `CoordinatedLazy`
 
 `CoordinatedLazy` generalizes the fallback↔content swap that was previously welded into `CodeHighlighterClient`:
 
@@ -267,10 +267,10 @@ Server: pre-render BOTH                Client: state-driven swap
                                             (hoisted data flows down)
 ```
 
-- **Force-mount-once** — even when the content is precomputed, the loading component mounts for one commit so its hoist hook runs (the same trick `CodeHighlighter` uses to recover its decompression dictionary).
-- **Hoist up / content-context down** — the fallback hoists data via `useCoordinatedFallback`; the swap collects it and hands it to the content via `useCoordinatedContent`, so the full content reuses what the fallback already fetched (a DEFLATE dictionary, or a low-resolution chart line).
-- **Nested suppression** — an inner instance nested inside an outer's still-showing fallback stays in its own fallback, collapsing a "fallback → content → fallback → content" flicker into one transition.
-- **Settle registration** — each swap registers with the page gate (and, inside a controller, that controller's gate too) so the page can coordinate.
+- **Force-mount-once**: even when the content is precomputed, the loading component mounts for one commit so its hoist hook runs (the same trick `CodeHighlighter` uses to recover its decompression dictionary).
+- **Hoist up / content-context down**: the fallback hoists data via `useCoordinatedFallback`; the swap collects it and hands it to the content via `useCoordinatedContent`, so the full content reuses what the fallback already fetched (a DEFLATE dictionary, or a low-resolution chart line).
+- **Nested suppression**: an inner instance nested inside an outer's still-showing fallback stays in its own fallback, collapsing a "fallback → content → fallback → content" flicker into one transition.
+- **Settle registration**: each swap registers with the page gate (and, inside a controller, that controller's gate too) so the page can coordinate.
 
 A **codeblock frame is the simplest instance**: its plain-text `data.fallback` → highlighted HAST is exactly a loading→full swap, and a multi-frame file is serial chunking of one source.
 
@@ -278,27 +278,27 @@ A **codeblock frame is the simplest instance**: its plain-text `data.fallback` �
 
 `createCoordinatedLazy()` builds a self-loading component that loads one piece's data and swaps via `CoordinatedLazy`. Its `source` is a **discriminated union** (no overloads, no runtime return-sniffing):
 
-| `source.mode` | Loads                                                         |
-| :------------ | :------------------------------------------------------------ |
-| `data`        | one value directly (optionally a quick `initial` first)       |
-| `urls`        | a list of chunk URLs, then each URL's data                    |
-| `stream`      | pushes chunks into an array and `yield`s — progressive reveal |
+| `source.mode` | Loads                                                        |
+| :------------ | :----------------------------------------------------------- |
+| `data`        | one value directly (optionally a quick `initial` first)      |
+| `urls`        | a list of chunk URLs, then each URL's data                   |
+| `stream`      | pushes chunks into an array and `yield`s: progressive reveal |
 
-`useChunk()` loads a single chunk. Driving a _list_ is the layer above, split by who loads: `useStream()` streams the list in on the client (accumulating into state) and `useStreamController()` scopes a group so the page can tell when they have **all** loaded — via known count or a last-chunk flag — while `abstractCreateStream()` is the server/build counterpart that injects precomputed data. A list controller hands its gate down as the **ambient gate**, so each chunk's `CoordinatedLazy` registers with it without a threaded `gate` prop. On the server, each chunk is its own async component under a per-chunk Suspense boundary, so React flushes them as they resolve.
+`useChunk()` loads a single chunk. Driving a _list_ is the layer above, split by who loads: `useStream()` streams the list in on the client (accumulating into state) and `useStreamController()` scopes a group so the page can tell when they have **all** loaded, via known count or a last-chunk flag, while `abstractCreateStream()` is the server/build counterpart that injects precomputed data. A list controller hands its gate down as the **ambient gate**, so each chunk's `CoordinatedLazy` registers with it without a threaded `gate` prop. On the server, each chunk is its own async component under a per-chunk Suspense boundary, so React flushes them as they resolve.
 
 ### Speculative preload
 
-When the fallback hoists its data, `CoordinatedLazy` fires a `preload(hoisted)` callback. A consumer uses it to start dynamic `import()`s of the heavy helpers the data implies — a transform function, say — **in parallel** with loading the full content, instead of the content mounting and then requesting them in a serial roundtrip. `PreloadProvider` / `usePreload` dedup those imports across every instance on the page, so a shared helper is fetched once.
+When the fallback hoists its data, `CoordinatedLazy` fires a `preload(hoisted)` callback. A consumer uses it to start dynamic `import()`s of the heavy helpers the data implies (a transform function, say) **in parallel** with loading the full content, instead of the content mounting and then requesting them in a serial roundtrip. `PreloadProvider` / `usePreload` dedup those imports across every instance on the page, so a shared helper is fetched once.
 
 **Why this architecture?**
 
-- The swap, hoist, and coordination logic is identical whether content is precomputed, server-loaded, or client-loaded — so it lives in one tested primitive instead of being copied per feature.
+- The swap, hoist, and coordination logic is identical whether content is precomputed, server-loaded, or client-loaded, so it lives in one tested primitive instead of being copied per feature.
 - Coordinating swaps avoids layout-shift cascades: blocks settle together, and a later page-wide change can wait for the initial settle.
 - Streaming plus per-chunk Suspense lets large content (a detailed chart, a long file) reveal progressively without blocking first paint.
 
 **Key files:** `useCoordinated/` (settle gate + page coordination), `CoordinatedLazy/` (the swap plus `createCoordinatedLazy` / `useChunk` / `LazyContent` / the `*Server` render functions — one deferred piece), `useStream/` (`useStream` / `useStreamController` / `streamChunks` — client list loading), `ChunkProvider/` (lazy client-loader context + `usePreload` dedup), `abstractCreateStream/` (the server/build `createStream` factory).
 
-## The Factory Pattern
+## The factory pattern
 
 All precomputable features use the same pattern:
 
@@ -322,7 +322,7 @@ export const DemoCheckbox = createDemo(import.meta.url, Checkbox);
 
 See [Built Factories](../../patterns/built-factories/page.mdx) for details.
 
-## Worker Thread Architecture
+## Worker thread architecture
 
 Type processing uses a singleton worker thread to preserve the TypeScript language service cache:
 
@@ -352,7 +352,7 @@ Type processing uses a singleton worker thread to preserve the TypeScript langua
 
 See [workerManager.ts](https://github.com/mui/mui-public/blob/master/packages/docs-infra/src/pipeline/syncTypes/workerManager.ts) for implementation.
 
-## Module Organization
+## Module organization
 
 | Module                               | Environment | Purpose                              |
 | :----------------------------------- | :---------- | :----------------------------------- |
@@ -369,30 +369,30 @@ See [workerManager.ts](https://github.com/mui/mui-public/blob/master/packages/do
 | `pipeline/syncTypes`                 | Build       | TypeScript parsing, worker threads   |
 | `withDocsInfra/`                     | Build       | Next.js configuration plugin         |
 
-## Key Design Decisions
+## Key design decisions
 
 ### Why HAST?
 
-1. **JSON-serializable** - Can be cached by webpack, stored in bundles, passed across server/client boundary
-2. **Framework-agnostic** - Convert to React, Vue, or any framework
-3. **Transformable** - Rich ecosystem of rehype plugins for post-processing
-4. **Safer** - Avoids `dangerouslySetInnerHTML` and its XSS risks
+1. **JSON-serializable**: Can be cached by webpack, stored in bundles, passed across server/client boundary
+2. **Framework-agnostic**: Convert to React, Vue, or any framework
+3. **Transformable**: Rich ecosystem of rehype plugins for post-processing
+4. **Safer**: Avoids `dangerouslySetInnerHTML` and its XSS risks
 
 ### Why webpack loaders over runtime processing?
 
-1. **Caching** - webpack caches loader results, rebuilds only changed files
-2. **Dependency tracking** - Loaders can declare file dependencies for watch mode
-3. **Zero runtime cost** - Client never parses or highlights code
-4. **Works with RSC** - Precomputed data is just JSON, serializes cleanly
+1. **Caching**: webpack caches loader results, rebuilds only changed files
+2. **Dependency tracking**: Loaders can declare file dependencies for watch mode
+3. **Zero runtime cost**: Client never parses or highlights code
+4. **Works with RSC**: Precomputed data is just JSON, serializes cleanly
 
 ### Why the factory pattern?
 
-1. **Single source of truth** - Factory controls all behavior, index files are copy-paste
-2. **Future-proof** - Change factory implementation without touching hundreds of files
-3. **Type-safe** - TypeScript infers types from factory configuration
-4. **Loader-friendly** - Predictable pattern for loaders to detect and process
+1. **Single source of truth**: Factory controls all behavior, index files are copy-paste
+2. **Future-proof**: Change factory implementation without touching hundreds of files
+3. **Type-safe**: TypeScript infers types from factory configuration
+4. **Loader-friendly**: Predictable pattern for loaders to detect and process
 
-## Performance Characteristics
+## Performance characteristics
 
 | Operation                 | When           | Typical Time     |
 | :------------------------ | :------------- | :--------------- |
@@ -405,9 +405,9 @@ See [workerManager.ts](https://github.com/mui/mui-public/blob/master/packages/do
 
 The worker thread architecture makes TypeScript parsing ~10x faster after the first file by preserving the language service cache.
 
-## Related Documentation
+## Related documentation
 
-- [Built Factories](../../patterns/built-factories/page.mdx) - The factory pattern in depth
-- [HAST](../../patterns/hast/page.mdx) - Understanding the HAST format
-- [Props Context Layering](../../patterns/props-context-layering/page.mdx) - Isomorphic component patterns
-- [withDocsInfra](../../pipeline/with-docs-infra/page.mdx) - Next.js configuration
+- [Built Factories](../../patterns/built-factories/page.mdx): The factory pattern in depth
+- [HAST](../../patterns/hast/page.mdx): Understanding the HAST format
+- [Props Context Layering](../../patterns/props-context-layering/page.mdx): Isomorphic component patterns
+- [withDocsInfra](../../pipeline/with-docs-infra/page.mdx): Next.js configuration

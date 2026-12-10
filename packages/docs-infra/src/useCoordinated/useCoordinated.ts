@@ -25,14 +25,14 @@ export interface UseCoordinatedOptions<TValue, TPreload> {
   /**
    * Stable identifier for *this* peer within the channel. Defaults to
    * a freshly generated id on mount. Override when stable cross-mount
-   * identity matters (e.g. for analytics / debugging).
+   * identity matters (for example for analytics / debugging).
    */
   peerId?: PeerId;
   /**
    * Return `true` when applying this target would visibly shift
-   * layout — the peer joins the channel-wide barrier so all such
-   * peers commit together. Return `false` for non-disruptive changes
-   * — the peer commits lazily on its own self-serial chain. See
+   * layout: the peer joins the channel-wide barrier so all such
+   * peers commit together. Return `false` for non-disruptive changes:
+   * the peer commits lazily on its own self-serial chain. See
    * `coordinatePreference` for the full semantics.
    */
   causesLayoutShift: (target: TValue) => boolean;
@@ -88,10 +88,10 @@ export interface UseCoordinatedOptions<TValue, TPreload> {
   /**
    * Controls whether `isCoordinating` flips *during* the preload
    * or *after* it. `pendingValue` (the user-facing "intent"
-   * signal) always flips synchronously regardless of this flag —
+   * signal) always flips synchronously regardless of this flag:
    * toolbars and other affordances stay responsive on click.
    *
-   * - `false` (default) — defer `isCoordinating` until the
+   * - `false` (default): defer `isCoordinating` until the
    *   originator's `preload` settles. Use this when the preload
    *   is CPU-bound (parsing, syntax highlighting, layout
    *   measurement, etc.) and the consumer drives a visible
@@ -100,7 +100,7 @@ export interface UseCoordinatedOptions<TValue, TPreload> {
    *   from the compositor and produce a janky transition; with
    *   the flip deferred the animation only starts once the heavy
    *   work is done.
-   * - `true` — flip `isCoordinating` synchronously on the
+   * - `true`: flip `isCoordinating` synchronously on the
    *   originating setter call, so the animation runs in parallel
    *   with the preload. Use this when the preload is I/O-bound
    *   (network fetches, `localStorage` reads, etc.) so the
@@ -124,18 +124,18 @@ export interface UseCoordinatedOptions<TValue, TPreload> {
   /**
    * Scheduling priority for lazy-path commits.
    *
-   * - `'idle'` (default) — lazy-path commits are deferred via
+   * - `'idle'` (default): lazy-path commits are deferred via
    *   `requestIdleCallback` so the browser can yield to in-flight
    *   paints and input. Use when the lazy peer's commit itself is
    *   main-thread heavy (DOM reconciliation of a freshly
    *   transformed tree, etc.).
-   * - `'normal'` — the commit lands as soon as the preload
+   * - `'normal'`: the commit lands as soon as the preload
    *   resolves. Use for I/O-bound `preload`s where the commit is
    *   cheap and you want each peer's swap to surface immediately;
    *   otherwise idle scheduling can cluster commits together near
    *   the slowest peer's settle.
    *
-   * Has no effect when this peer takes the barrier path — barrier
+   * Has no effect when this peer takes the barrier path: barrier
    * commits are batched synchronously inside the barrier's resolve
    * microtask regardless.
    */
@@ -204,7 +204,7 @@ function generatePeerId(): PeerId {
  *   3. The visible `value` returned by this hook is held at the
  *      previous value until the barrier resolves, then flips
  *
- * Pass `channelKey: null` to disable coordination — the hook becomes
+ * Pass `channelKey: null` to disable coordination: the hook becomes
  * a transparent pass-through of the underlying tuple.
  */
 export function useCoordinated<TValue, TPreload = void>(

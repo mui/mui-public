@@ -8,7 +8,7 @@ This convention works together with [Markdown First](../markdown-first/page.mdx)
 markdown provides a readable source format, and semantic HTML ensures the
 rendered output is equally accessible to both humans and machines.
 
-## Code Blocks
+## Code blocks
 
 The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component
 first renders plain text inside standard `<pre><code>` elements,
@@ -36,7 +36,7 @@ in the initial HTML for comprehensive automated indexing.
 the plain text output, so the swap from plain text to highlighted code
 is seamless.
 
-## Type Tables
+## Type tables
 
 All exported types should be accessible in the initial HTML.
 The [`useTypes`](../../hooks/use-types/page.mdx) hook and its companion
@@ -54,7 +54,7 @@ into a shared context, but the underlying markup uses semantic elements:
   in a [`TypesDataProvider`](../../hooks/use-type/page.mdx), the
   `TypeRef` component falls back to a plain link rather than an interactive popover.
 
-## Testing by Disabling JavaScript
+## Testing by disabling JavaScript
 
 If your site functions at a basic level without JavaScript,
 it's a good indication that crawlers have access to all the same information.
@@ -67,6 +67,6 @@ Try disabling JavaScript in the browser and verifying that:
 
 ## Related
 
-- [Markdown First](../markdown-first/page.mdx) — the source-format counterpart to this convention
-- [CodeHighlighter](../../components/code-highlighter/page.mdx) — the component that implements progressive code rendering
-- [HAST](../../patterns/hast/page.mdx) — the intermediate format that preserves semantic structure
+- [Markdown First](../markdown-first/page.mdx): the source-format counterpart to this convention
+- [CodeHighlighter](../../components/code-highlighter/page.mdx): the component that implements progressive code rendering
+- [HAST](../../patterns/hast/page.mdx): the intermediate format that preserves semantic structure

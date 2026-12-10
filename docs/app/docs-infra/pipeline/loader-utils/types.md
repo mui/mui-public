@@ -220,7 +220,7 @@ relative imports are resolved via WHATWG `URL`, which means demos can be
 parsed straight out of remote sources without first being mapped onto a
 placeholder `file://` URL.
 
-Parsing is fully synchronous — no I/O, no `await`.
+Parsing is fully synchronous: no I/O, no `await`.
 
 **Parameters:**
 
@@ -331,7 +331,7 @@ Resolves a module path by reading directory contents to find matching files.
 This is more efficient than checking each file individually with stat calls.
 
 Given a path like `file:///Code/mui-public/packages/docs-infra/docs/app/components/code-highlighter/demos/code/BasicCode`,
-this function will try to find the actual file by checking for:
+this function tries to find the actual file by checking for:
 
 - `BasicCode.ts`, `BasicCode.tsx`, `BasicCode.js`, `BasicCode.jsx`
 - `BasicCode/index.ts`, `BasicCode/index.tsx`, `BasicCode/index.js`, `BasicCode/index.jsx`
@@ -518,7 +518,7 @@ Represents a single import name with its properties.
 type ImportName = {
   /** The imported name or identifier */
   name: string;
-  /** The alias used when importing (e.g., 'as newName') */
+  /** The alias used when importing (for example, 'as newName') */
   alias?: string;
   /** The type of import: default, named, or namespace (*) */
   type: 'default' | 'named' | 'namespace';
@@ -631,7 +631,7 @@ type StoreAtMode = 'canonical' | 'import' | 'flat';
 
 ### TYPE_IMPORT_EXTENSIONS
 
-Extension priority for type-only imports - prioritize .d.ts first
+Extension priority for type-only imports: prioritize .d.ts first
 
 ```typescript
 type TYPE_IMPORT_EXTENSIONS = ['.d.ts', '.ts', '.tsx', '.js', '.jsx', '.mdx'];
@@ -645,7 +645,7 @@ type TypeAwareResolveResult = { import: string; typeImport?: string };
 
 ### VALUE_IMPORT_EXTENSIONS
 
-Extension priority for value imports - standard priority with .d.ts last
+Extension priority for value imports: standard priority with .d.ts last
 
 ```typescript
 type VALUE_IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'];

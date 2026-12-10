@@ -14,10 +14,10 @@ export type TypeCompatibilityMap = Map<string, string>;
  * Builds a map from original type names to their canonical export names.
  *
  * This map is built from two sources:
- * 1. `reexportedFrom` - when an export is re-exported with a different name
- *    e.g., `export { DialogTrigger as Trigger }` -> "DialogTrigger" -> "AlertDialog.Trigger"
- * 2. `extendsTypes` - when an interface extends another type
- *    e.g., `interface AlertDialogRootProps extends Dialog.Props` -> "Dialog.Props" -> "AlertDialog.Root.Props"
+ * 1. `reexportedFrom`: when an export is re-exported with a different name
+ *    for example, `export { DialogTrigger as Trigger }` -> "DialogTrigger" -> "AlertDialog.Trigger"
+ * 2. `extendsTypes`: when an interface extends another type
+ *    for example, `interface AlertDialogRootProps extends Dialog.Props` -> "Dialog.Props" -> "AlertDialog.Root.Props"
  *
  * The map allows type references in the original namespace to be rewritten
  * to the canonical namespace in the documentation.
@@ -105,7 +105,7 @@ export interface TypeRewriteContext {
   typeCompatibilityMap: TypeCompatibilityMap;
   /** Available export names in the current module for namespace resolution */
   exportNames: string[];
-  /** Map from flat type names to dotted names (e.g., AlertDialogTriggerState -> AlertDialog.Trigger.State) */
+  /** Map from flat type names to dotted names (for example, AlertDialogTriggerState -> AlertDialog.Trigger.State) */
   typeNameMap?: Record<string, string>;
 }
 

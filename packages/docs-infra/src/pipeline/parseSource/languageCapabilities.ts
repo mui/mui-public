@@ -10,7 +10,7 @@ export interface LanguageCapabilities {
   /** Whether JSX `<Component prop={}>` syntax is recognized. */
   supportsJsx: boolean;
   /**
-   * Which platform semantics apply: `'js'` for function calls / JS patterns,
+   * Which platform semantics apply: `'js'` for function calls / JavaScript patterns,
    * `'css'` for CSS patterns, or `undefined` for unknown languages.
    */
   semantics?: 'js' | 'css';

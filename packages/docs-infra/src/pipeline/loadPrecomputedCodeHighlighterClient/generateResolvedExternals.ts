@@ -68,7 +68,7 @@ function isValidIdentifier(str: string): boolean {
  * Returns the import statements and the externals as a JavaScript object
  *
  * `existingNames` are identifier names already in scope at the injection site
- * (e.g. existing imports or top-level declarations in the destination file).
+ * (for example existing imports or top-level declarations in the destination file).
  * They are seeded into the conflict-resolution set so injected imports get
  * aliased to a unique name when they would collide.
  */

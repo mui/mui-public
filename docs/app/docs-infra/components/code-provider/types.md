@@ -17,13 +17,13 @@ the initial bundle (loaded on demand, deduped across the page), use
 
 **CodeProvider Props:**
 
-| Prop            | Type               | Default | Description                                                         |
-| :-------------- | :----------------- | :------ | :------------------------------------------------------------------ |
-| loadCodeMeta    | `LoadCodeMeta`     | -       | Function to load code metadata from a URL                           |
-| loadSource      | `LoadSource`       | -       | Function to load raw source code and dependencies                   |
-| loadVariantMeta | `LoadVariantMeta`  | -       | Function to load specific variant metadata                          |
-| sourceEnhancers | `SourceEnhancer[]` | -       | -                                                                   |
-| children\*      | `React.ReactNode`  | -       | Child components that will have access to the code handling context |
+| Prop            | Type               | Default | Description                                                    |
+| :-------------- | :----------------- | :------ | :------------------------------------------------------------- |
+| loadCodeMeta    | `LoadCodeMeta`     | -       | Function to load code metadata from a URL                      |
+| loadSource      | `LoadSource`       | -       | Function to load raw source code and dependencies              |
+| loadVariantMeta | `LoadVariantMeta`  | -       | Function to load specific variant metadata                     |
+| sourceEnhancers | `SourceEnhancer[]` | -       | -                                                              |
+| children\*      | `React.ReactNode`  | -       | Child components that have access to the code handling context |
 
 ### CodeProviderLazy
 
@@ -33,8 +33,8 @@ Lazy counterpart to `CodeProvider`: the same context, but the heavy functions
 Use this as the general default to keep them out of the initial bundle.
 
 It renders its own `PreloadProvider`, so the heavy-chunk fetches dedupe across
-every code block in its subtree - and `CodeHighlighter`'s first-render
-speculative preload shares the same promise the eventual consumer resolves -
+every code block in its subtree, and `CodeHighlighter`'s first-render
+speculative preload shares the same promise the eventual consumer resolves,
 with no extra wiring. (Cross-page network fetches of an identical chunk are
 deduped by the browser module cache regardless.)
 

@@ -6,8 +6,8 @@ export const UNION_OR_INTERSECTION = '|&';
  * Whether a formatted type composes at its top level with one of `operators`, so it needs
  * grouping before being placed somewhere that binds tighter.
  *
- * Operators nested inside the type — an object's property type, a type argument, a function
- * signature — are already grouped by their own brackets and are left alone.
+ * Operators nested inside the type (an object's property type, a type argument, a function
+ * signature) are already grouped by their own brackets and are left alone.
  */
 export function hasTopLevelOperator(formatted: string, operators: string): boolean {
   let depth = 0;

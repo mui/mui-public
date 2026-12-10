@@ -13,7 +13,7 @@ The `CodeProvider` component provides client-side functions for fetching source 
 - **Browser-only execution** with SSR safety
 - **Heavy function provision** for code processing (parsing, transforming, loading)
 
-## When to Use CodeProvider
+## When to use CodeProvider
 
 Use `CodeProvider` when you need:
 
@@ -25,7 +25,7 @@ Use `CodeProvider` when you need:
 > [!NOTE]
 > If you need interactive code editing with shared state management, use the [`CodeControllerContext`](../code-controller-context/page.mdx) instead.
 
-## Basic Usage
+## Basic usage
 
 The simplest way to use `CodeProvider` is to wrap components that need client-side highlighting:
 
@@ -39,7 +39,7 @@ import { DemoCodeProviderBase } from './demos/base';
 
 ---
 
-## Advanced Features
+## Advanced features
 
 import { DemoCodeProviderFetchDemo } from './demos/fetch-demo';
 
@@ -70,7 +70,7 @@ The previous demo asks `loadVariantMeta` to enumerate every file a variant expos
 | **Best for**           | Demos that expose a known set of files (for example, `index.tsx` + a sibling `styles.css`)      | Demos with deeper, evolving import trees where listing every file up front is awkward                          |
 | **Stale risk**         | Each variant points at a `tree` URL; ref drift between variants is possible if you don't pin it | Pinning the entry to a commit SHA cascades to every recursively discovered file                                |
 
-In practice the eager variant is the right starting point for documentation that mirrors a small, hand-curated set of files. Reach for the recursive variant once a demo grows beyond a couple of files or starts importing helpers from sibling directories — at that point the savings from on-demand resolution and SHA-pinned caching outweigh the extra request round-trips.
+In practice the eager variant is the right starting point for documentation that mirrors a small, hand-curated set of files. Reach for the recursive variant once a demo grows beyond a couple of files or starts importing helpers from sibling directories: at that point the savings from on-demand resolution and SHA-pinned caching outweigh the extra request round-trips.
 
 ## Integration with CodeHighlighter
 
@@ -90,7 +90,7 @@ function DynamicCodeExample() {
 }
 ```
 
-## Custom Loading Functions
+## Custom loading functions
 
 You can provide custom functions for loading code from different sources:
 
@@ -131,9 +131,9 @@ import { TypesCodeProvider } from './types';
 
 [See Types](./types.md)
 
-## Worker-Backed Live Highlighting
+## Worker-backed live highlighting
 
-When the runtime is a browser that supports Web Workers, `CodeProvider` automatically spawns a single dedicated worker per provider and uses it to syntax-highlight source code while the user is typing in an editable code block. This keeps the main thread responsive during fast keystrokes — the synchronous highlighter that runs after each commit can still take low single-digit milliseconds for large files, which is enough to drop a frame on slower devices.
+When the runtime is a browser that supports Web Workers, `CodeProvider` automatically spawns a single dedicated worker per provider and uses it to syntax-highlight source code while the user is typing in an editable code block. This keeps the main thread responsive during fast keystrokes: the synchronous highlighter that runs after each commit can still take low single-digit milliseconds for large files, which is enough to drop a frame on slower devices.
 
 ### Lifecycle
 
@@ -149,7 +149,7 @@ Each parse request accepts an optional `AbortSignal`. When a newer keystroke sup
 
 ### Wiring
 
-The worker integration is fully automatic — no opt-in is required. A consumer that wraps an editable code block in `CodeProvider` will see worker-backed highlighting as long as `Worker` is defined and the editable's host (typically [`useCode`](../../hooks/use-code/page.mdx)) provides a `setSource` callback. Until the worker is ready, or when it is unavailable, the editor displays escaped plain text.
+The worker integration is fully automatic: no opt-in is required. A consumer that wraps an editable code block in `CodeProvider` sees worker-backed highlighting as long as `Worker` is defined and the editable's host (typically [`useCode`](../../hooks/use-code/page.mdx)) provides a `setSource` callback. Until the worker is ready, or when it is unavailable, the editor displays escaped plain text.
 
 > [!NOTE]
 > The worker is initialized with only the editable block's grammar scopes, the same per-language chunks the main-thread `parseSource` loads (see [Per-language grammar loading](#per-language-grammar-loading)). The browser dedupes the chunk fetch across the worker and main thread, so enabling the worker does not double the grammar download cost.
@@ -157,18 +157,18 @@ The worker integration is fully automatic — no opt-in is required. A consumer 
 ## Per-language grammar loading
 
 Syntax-highlighting grammars (TextMate JSON for each language) are the heaviest
-part of client-side highlighting — all ten together are roughly **146 KB
+part of client-side highlighting: all ten together are roughly **146 KB
 gzipped**. Under `CodeProviderLazy` they are loaded **per language and on
 demand**, so a block only fetches the grammars it actually needs:
 
 - A read-only block that ships precomputed (already-highlighted) HAST never
   highlights client-side, so it loads **no grammar at all**.
-- A block that highlights client-side loads only its languages' chunks — a
+- A block that highlights client-side loads only its languages' chunks: a
   `tsx`+`css` block fetches ~45 KB instead of ~146 KB.
 
 `CodeHighlighter` detects the grammar scopes a block needs from its variants'
 file extensions and `language` props, and speculatively preloads them on first
-render — in parallel with the content — so they are usually ready before the
+render, in parallel with the content, so they are usually ready before the
 block parses. A block keeps showing its fallback until its grammars land (rather
 than flashing un-highlighted text), then highlights. Languages discovered later
 (for example, a variant fetched from a URL) are loaded on demand the same way.
@@ -181,7 +181,7 @@ than flashing un-highlighted text), then highlights. Languages discovered later
 
 By default each block loads its own grammars on demand. If a layout knows the
 languages it will render, `CodeProviderLazy` accepts a `preloadGrammars` prop to
-warm them at the provider level instead — a list of language names (`'tsx'`,
+warm them at the provider level instead: a list of language names (`'tsx'`,
 `'css'`) or scope names (`'source.tsx'`), or `'all'` to fetch the single grammar
 barrel up front:
 
@@ -198,15 +198,15 @@ Use a list when a section renders a fixed, small set of languages; use `'all'`
 when it renders many languages and a single upfront fetch beats many
 per-language chunks. Omit it (the default) to keep grammars fully lazy.
 
-## Best Practices
+## Best practices
 
-1. **Wrap at the appropriate level** - Place `CodeProvider` high enough to cover all components that need highlighting
-2. **Handle loading states** - Remember that highlighting is async, so provide loading feedback
-3. **Use for dynamic content** - `CodeProvider` is perfect for code that can't be precomputed
-4. **Consider performance** - For static content, [precomputed demos](../code-highlighter/page.mdx#demo-factory-pattern) are faster
-5. **Handle errors gracefully** - Custom loading functions should include proper error handling
+1. **Wrap at the appropriate level**: Place `CodeProvider` high enough to cover all components that need highlighting
+2. **Handle loading states**: Remember that highlighting is async, so provide loading feedback
+3. **Use for dynamic content**: `CodeProvider` is perfect for code that can't be precomputed
+4. **Consider performance**: For static content, [precomputed demos](../code-highlighter/page.mdx#demo-factory-pattern) are faster
+5. **Handle errors gracefully**: Custom loading functions should include proper error handling
 
-## Comparison with Other Components
+## Comparison with other components
 
 | Feature                | CodeProvider                        | Code Controller          | CodeHighlighter               |
 | :--------------------- | :---------------------------------- | :----------------------- | :---------------------------- |
@@ -235,14 +235,14 @@ them, these boundaries keep a read-only block's `useCode` chunk smaller.
   speculatively preloads the right chunk on first render (when it detects it will
   fetch variant data, compute transforms client-side, or host an editable
   controller), in parallel with the content, so the fetch is usually in
-  flight — or already resolved — before the content needs it.
+  flight, or already resolved, before the content needs it.
 
 Either way the first render is unaffected: `CodeHighlighter` paints its fallback
-synchronously and these functions only run in effects after the first paint —
+synchronously and these functions only run in effects after the first paint:
 post-swap transforms for the loaders/delta computer, and effects once a block
 becomes editable for the editor and source-state helpers. The synchronous
-parser function and the HAST **decompression** path stay eager in both providers
-— but the syntax-highlighting **grammars** the parser needs (~146&nbsp;KB gzip
+parser function and the HAST **decompression** path stay eager in both providers,
+but the syntax-highlighting **grammars** the parser needs (~146&nbsp;KB gzip
 for all ten) are loaded per-language and on demand under `CodeProviderLazy`, so a
 block only fetches the grammars for its languages and a precomputed read-only
 block fetches none (see [Per-language grammar loading](#per-language-grammar-loading)).
@@ -268,13 +268,13 @@ export default function Layout({ children }) {
 ```
 
 Cross-page network fetches of an identical chunk are deduped by the browser
-module cache regardless, so multiple providers never double-fetch a chunk — the
+module cache regardless, so multiple providers never double-fetch a chunk: the
 built-in `PreloadProvider` just adds promise sharing (speculative preload ↔
 consumer) within each provider's subtree.
 
 ## Troubleshooting
 
-### Common Issues
+### Common issues
 
 **Highlighting not working:**
 

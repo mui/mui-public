@@ -20,47 +20,47 @@ never reaches the path that renders precomputed content.
 
 **CodeHighlighter Props:**
 
-| Prop                    | Type                                           | Default   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| :---------------------- | :--------------------------------------------- | :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| name                    | `string`                                       | -         | Display name for the code example, used for identification and titles                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| collapseToEmpty         | `boolean`                                      | -         | Render-time "collapse to empty": collapse the code block to an empty window so&#xA;the whole block is hidden until expanded. Threaded into `contentProps` and&#xA;consumed by `useCode`/`<Pre>`. Runtime-only — the precomputed HAST is&#xA;unchanged.                                                                                                                                                                                                                                                                  |
-| initialExpanded         | `boolean`                                      | -         | Whether the (collapsible) code block starts expanded. Threaded into&#xA;`contentProps` so both `useCode` and the loading fallback honor it.                                                                                                                                                                                                                                                                                                                                                                             |
-| Content\*               | `React.ComponentType<ContentProps<{}>>`        | -         | Component to render the code content and preview                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ContentFrame            | `React.ComponentType<ContentFrameProps<{}>>`   | -         | Client Component that keeps the preview shell mounted while loading and&#xA;interactive chrome change. Requires `ContentLoading`.                                                                                                                                                                                                                                                                                                                                                                                       |
-| ContentLoading          | `React.ComponentType<ContentLoadingProps<{}>>` | -         | Component to show while code is being loaded or processed                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| code                    | `Code`                                         | -         | Static code content with variants and metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| components              | `Components`                                   | -         | React components for live preview alongside code                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| contentProps            | `{}`                                           | -         | Additional props passed to the Content component                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| controlled              | `boolean`                                      | -         | Enable controlled mode for external code state management                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| defaultVariant          | `string`                                       | -         | Fallback variant when the requested variant is not available                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| deferParsing            | `'none' \| 'json' \| 'gzip'`                   | `'gzip'`  | Defer parsing and populating the AST into memory until the code is enhanced&#xA;Applies only in production when RSC loading                                                                                                                                                                                                                                                                                                                                                                                             |
-| editActivation          | `'eager' \| 'interaction'`                     | `'eager'` | When the textarea editor loads for an editable block: `'eager'` (default): load it as soon as the block is editable, and let&#xA;`CodeHighlighter` speculatively preload it on first render.`'interaction'`: defer the load until the reader hovers, focuses, or&#xA;clicks the code, and suppress the speculative preload — so a block the&#xA;reader never engages does not fetch the editor chunk at all. Only meaningful for editable blocks (a `CodeControllerContext` exposing&#xA;`setCode`); ignored otherwise. |
-| enhanceAfter            | `'init' \| 'stream' \| 'hydration' \| 'idle'`  | `'idle'`  | When to enhance the code display with interactivity                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| fallbackCollapsed       | `boolean`                                      | `false`   | Paint only the collapsed window in the `ContentLoading` fallback and defer&#xA;each file's full fallback into the compressed payload. Shrinks the initial&#xA;HTML of a collapsed block to its on-screen lines, but removes the hidden&#xA;lines from the server-rendered markup — so it is **only** appropriate for&#xA;content that will not be crawled (authenticated or internal pages). See the&#xA;prop-compression pattern's "Splitting the Fallback by Visibility".                                             |
-| fallbackUsesAllVariants | `boolean`                                      | -         | Whether fallback content should include all variants                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| fallbackUsesExtraFiles  | `boolean`                                      | -         | Whether fallback content should include extra files                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| fileName                | `string`                                       | -         | Currently selected file name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| forceClient             | `boolean`                                      | -         | Force client-side rendering even when server rendering is available                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| globalsCode             | `(string \| Code)[]`                           | -         | Global static code snippets to inject, typically for styling or tooling                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| highlightAfter          | `'init' \| 'stream' \| 'hydration' \| 'idle'`  | `'idle'`  | When to perform syntax highlighting and code processing                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| initialDisabled         | `boolean`                                      | -         | Start the editable code read-only. Threaded into `contentProps`; `useCode` seeds its&#xA;`editable` toggle from it (a reader flips it back with `setEditable`). Runtime-only.                                                                                                                                                                                                                                                                                                                                           |
-| initialVariant          | `string`                                       | -         | Default variant to show on first load                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| language                | `string`                                       | -         | Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| loadCodeMeta            | `LoadCodeMeta`                                 | -         | Function to load code metadata from a URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| loadPrecompute          | `(() => Promise<Code>)`                        | -         | Loads the complete precomputed source after the fallback approaches the viewport.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| loadSource              | `LoadSource`                                   | -         | Function to load raw source code and dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| loadVariantMeta         | `LoadVariantMeta`                              | -         | Function to load specific variant metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| precompute              | `Code`                                         | -         | Pre-computed code data from build-time optimization                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| slug                    | `string`                                       | -         | URL-friendly identifier for deep linking and navigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| sourceEnhancers         | `SourceEnhancers`                              | -         | Array of source enhancers that run after parsing to enhance the HAST tree                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| sourceParser            | `Promise<ParseSource>`                         | -         | Promise resolving to a source parser for syntax highlighting                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| sourceTransformers      | `SourceTransformers`                           | -         | Array of source transformers for code processing (for example, TypeScript to JavaScript)                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| url                     | `string`                                       | -         | Source URL where the code content originates from                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| urlPrefix               | `{ from: string; to: string }`                 | -         | Optional URL-prefix rewrite forwarded to .&#xA;Lets the demo factory translate local `file://` URLs returned by&#xA;`loadSource` into hosted URLs before they reach the client.                                                                                                                                                                                                                                                                                                                                         |
-| variant                 | `string`                                       | -         | Currently selected variant name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| variantType             | `string`                                       | -         | What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available)                                                                                                                                                                                                                                                                                                                                                                                                 |
-| variants                | `string[]`                                     | -         | Static variant names that should be fetched at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| children                | `string`                                       | -         | Raw code string for simple use cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Prop                    | Type                                           | Default   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| :---------------------- | :--------------------------------------------- | :-------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| name                    | `string`                                       | -         | Display name for the code example, used for identification and titles                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| collapseToEmpty         | `boolean`                                      | -         | Render-time "collapse to empty": collapse the code block to an empty window so&#xA;the whole block is hidden until expanded. Threaded into `contentProps` and&#xA;consumed by `useCode`/`<Pre>`. Runtime-only: the precomputed HAST is&#xA;unchanged.                                                                                                                                                                                                                                                                  |
+| initialExpanded         | `boolean`                                      | -         | Whether the (collapsible) code block starts expanded. Threaded into&#xA;`contentProps` so both `useCode` and the loading fallback honor it.                                                                                                                                                                                                                                                                                                                                                                            |
+| Content\*               | `React.ComponentType<ContentProps<{}>>`        | -         | Component to render the code content and preview                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ContentFrame            | `React.ComponentType<ContentFrameProps<{}>>`   | -         | Client Component that keeps the preview shell mounted while loading and&#xA;interactive chrome change. Requires `ContentLoading`.                                                                                                                                                                                                                                                                                                                                                                                      |
+| ContentLoading          | `React.ComponentType<ContentLoadingProps<{}>>` | -         | Component to show while code is being loaded or processed                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| code                    | `Code`                                         | -         | Static code content with variants and metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| components              | `Components`                                   | -         | React components for live preview alongside code                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| contentProps            | `{}`                                           | -         | Additional props passed to the Content component                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| controlled              | `boolean`                                      | -         | Enable controlled mode for external code state management                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| defaultVariant          | `string`                                       | -         | Fallback variant when the requested variant is not available                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| deferParsing            | `'none' \| 'json' \| 'gzip'`                   | `'gzip'`  | Defer parsing and populating the AST into memory until the code is enhanced&#xA;Applies only in production when RSC loading                                                                                                                                                                                                                                                                                                                                                                                            |
+| editActivation          | `'eager' \| 'interaction'`                     | `'eager'` | When the textarea editor loads for an editable block: `'eager'` (default): load it as soon as the block is editable, and let&#xA;`CodeHighlighter` speculatively preload it on first render.`'interaction'`: defer the load until the reader hovers, focuses, or&#xA;clicks the code, and suppress the speculative preload, so a block the&#xA;reader never engages does not fetch the editor chunk at all. Only meaningful for editable blocks (a `CodeControllerContext` exposing&#xA;`setCode`); ignored otherwise. |
+| enhanceAfter            | `'init' \| 'stream' \| 'hydration' \| 'idle'`  | `'idle'`  | When to enhance the code display with interactivity                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| fallbackCollapsed       | `boolean`                                      | `false`   | Paint only the collapsed window in the `ContentLoading` fallback and defer&#xA;each file's full fallback into the compressed payload. Shrinks the initial&#xA;HTML of a collapsed block to its on-screen lines, but removes the hidden&#xA;lines from the server-rendered markup, so it is **only** appropriate for&#xA;content that is not crawled (authenticated or internal pages). See the&#xA;prop-compression pattern's "Splitting the Fallback by Visibility".                                                  |
+| fallbackUsesAllVariants | `boolean`                                      | -         | Whether fallback content should include all variants                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| fallbackUsesExtraFiles  | `boolean`                                      | -         | Whether fallback content should include extra files                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| fileName                | `string`                                       | -         | Currently selected file name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| forceClient             | `boolean`                                      | -         | Force client-side rendering even when server rendering is available                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| globalsCode             | `(string \| Code)[]`                           | -         | Global static code snippets to inject, typically for styling or tooling                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| highlightAfter          | `'init' \| 'stream' \| 'hydration' \| 'idle'`  | `'idle'`  | When to perform syntax highlighting and code processing                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| initialDisabled         | `boolean`                                      | -         | Start the editable code read-only. Threaded into `contentProps`; `useCode` seeds its&#xA;`editable` toggle from it (a reader flips it back with `setEditable`). Runtime-only.                                                                                                                                                                                                                                                                                                                                          |
+| initialVariant          | `string`                                       | -         | Default variant to show on first load                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| language                | `string`                                       | -         | Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| loadCodeMeta            | `LoadCodeMeta`                                 | -         | Function to load code metadata from a URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| loadPrecompute          | `(() => Promise<Code>)`                        | -         | Loads the complete precomputed source after the fallback approaches the viewport.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| loadSource              | `LoadSource`                                   | -         | Function to load raw source code and dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| loadVariantMeta         | `LoadVariantMeta`                              | -         | Function to load specific variant metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| precompute              | `Code`                                         | -         | Pre-computed code data from build-time optimization                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| slug                    | `string`                                       | -         | URL-friendly identifier for deep linking and navigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| sourceEnhancers         | `SourceEnhancers`                              | -         | Array of source enhancers that run after parsing to enhance the HAST tree                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| sourceParser            | `Promise<ParseSource>`                         | -         | Promise resolving to a source parser for syntax highlighting                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| sourceTransformers      | `SourceTransformers`                           | -         | Array of source transformers for code processing (for example, TypeScript to JavaScript)                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| url                     | `string`                                       | -         | Source URL where the code content originates from                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| urlPrefix               | `{ from: string; to: string }`                 | -         | Optional URL-prefix rewrite forwarded to .&#xA;Lets the demo factory translate local `file://` URLs returned by&#xA;`loadSource` into hosted URLs before they reach the client.                                                                                                                                                                                                                                                                                                                                        |
+| variant                 | `string`                                       | -         | Currently selected variant name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| variantType             | `string`                                       | -         | What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available)                                                                                                                                                                                                                                                                                                                                                                                                |
+| variants                | `string[]`                                     | -         | Static variant names that should be fetched at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| children                | `string`                                       | -         | Raw code string for simple use cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### LoadCodeMeta
 
@@ -120,7 +120,7 @@ keys — it only matches them by value — so 0-indexed and 1-indexed
 conventions are both supported, but **both inputs must use the same
 convention**. The repository's `SourceTransformer` contract supplies
 1-indexed line numbers; if you build `mine` by hand, match the
-upstream indexing of `input` or your markers will land on the wrong
+upstream indexing of `input` or your markers land on the wrong
 lines.
 
 In non-production builds a heuristic dev warning is emitted when the
@@ -129,7 +129,7 @@ two inputs look like they disagree about indexing (one contains a
 production builds.
 
 For any line present in either map, the resulting entry is
-`[...input[line] ?? [], ...mine[line] ?? []]` — `input` markers come
+`[...input[line] ?? [], ...mine[line] ?? []]`: `input` markers come
 first, the transformer's own markers (`mine`) are appended.
 
 Returns `undefined` when the merge would produce no entries (both
@@ -215,7 +215,7 @@ verbatim when present; when omitted, surviving lines' comments are
 shifted automatically based on which source lines survived the transform.
 
 Transformers that only **remove** lines should replace those lines with
-empty strings rather than dropping them — the empty lines collapse
+empty strings rather than dropping them: the empty lines collapse
 automatically at runtime and the auto-shift correctly maps the
 surviving lines' comments. Only transformers that **add lines** or
 completely replace the file need to return an explicit `comments` map.
@@ -276,7 +276,7 @@ type UseCodeFallbackResult = {
   /**
    * `true` when the surrounding `CodeHighlighter` uses `fallbackCollapsed`, so
    * `source` is only the collapsed window. A `ContentLoading` should disable any
-   * expand control while this is set — the hidden lines arrive with the full
+   * expand control while this is set: the hidden lines arrive with the full
    * content, not the fallback.
    */
   collapsed?: boolean;
@@ -284,7 +284,7 @@ type UseCodeFallbackResult = {
    * Line counts for the displayed file, threaded from the server (the compact
    * `source` has dropped `root.data`, where they live). A `ContentLoading` mirrors
    * them onto the fallback `<code>` as `data-total-lines` / `data-focused-lines` so
-   * it matches the hydrated `<Pre>`. `focusedLines` is the visible-window size —
+   * it matches the hydrated `<Pre>`. `focusedLines` is the visible-window size,
    * forced to 0 here when `collapseToEmpty` empties the painted window, so it stays
    * consistent with the demoted `source`. `collapsible` is threaded separately
    * from the enhancer/loader because counts alone cannot describe whether the
@@ -294,7 +294,7 @@ type UseCodeFallbackResult = {
   focusedLines?: number;
   collapsible?: boolean;
   /**
-   * Ready-to-render `<code>` for the displayed file — the rendered `source` with
+   * Ready-to-render `<code>` for the displayed file: the rendered `source` with
    * `data-filename` / `data-collapsible` / `data-total-lines` / `data-focused-lines`
    * and the `language-{language}` class already applied, matching `<Pre>`. Drop it
    * into a `<pre>` so a `ContentLoading` needn't re-wire (or drift from) those
@@ -329,7 +329,7 @@ type BaseContentLoadingProps = {
   focusedLines?: number;
   collapsible?: boolean;
   /**
-   * Language hint for the rendered `source` (e.g. `'tsx'`, `'css'`). Derived
+   * Language hint for the rendered `source` (for example `'tsx'`, `'css'`). Derived
    * from the variant's explicit `language` when set, otherwise from the
    * selected file name's extension. Consumers typically forward this as a
    * `language-{language}` class on the fallback `<code>` element so it picks
@@ -436,7 +436,7 @@ type CodeHighlighterBaseProps<T extends {}> = {
   /**
    * Render-time "collapse to empty": collapse the code block to an empty window so
    * the whole block is hidden until expanded. Threaded into `contentProps` and
-   * consumed by `useCode`/`<Pre>`. Runtime-only — the precomputed HAST is
+   * consumed by `useCode`/`<Pre>`. Runtime-only: the precomputed HAST is
    * unchanged.
    */
   collapseToEmpty?: boolean;
@@ -488,8 +488,8 @@ type CodeHighlighterBaseProps<T extends {}> = {
    * Paint only the collapsed window in the `ContentLoading` fallback and defer
    * each file's full fallback into the compressed payload. Shrinks the initial
    * HTML of a collapsed block to its on-screen lines, but removes the hidden
-   * lines from the server-rendered markup — so it is **only** appropriate for
-   * content that will not be crawled (authenticated or internal pages). See the
+   * lines from the server-rendered markup, so it is **only** appropriate for
+   * content that is not crawled (authenticated or internal pages). See the
    * prop-compression pattern's "Splitting the Fallback by Visibility".
    * @default false
    */
@@ -501,7 +501,7 @@ type CodeHighlighterBaseProps<T extends {}> = {
    *   - `'eager'` (default): load it as soon as the block is editable, and let
    *     `CodeHighlighter` speculatively preload it on first render.
    *   - `'interaction'`: defer the load until the reader hovers, focuses, or
-   *     clicks the code, and suppress the speculative preload — so a block the
+   *     clicks the code, and suppress the speculative preload, so a block the
    *     reader never engages does not fetch the editor chunk at all.
    *
    * Only meaningful for editable blocks (a `CodeControllerContext` exposing
@@ -576,8 +576,8 @@ type CodeHighlighterClientProps = {
    * The variant/file fallbacks a `ContentLoading` component never renders,
    * consolidated into a single DEFLATE blob (see `compressResidualFallbacks`).
    * The rendered subset crosses plain on `ContentLoading` props; this carries
-   * everything else compressed. Decompressed once on the client — using the
-   * hoisted rendered text as its preset dictionary — and scattered back onto
+   * everything else compressed. Decompressed once on the client, using the
+   * hoisted rendered text as its preset dictionary, and scattered back onto
    * `Code` before the content decodes. Absent when there is no residual worth
    * compressing.
    */
@@ -620,8 +620,8 @@ type CodeHighlighterClientProps = {
    * Paint only the collapsed window in the `ContentLoading` fallback and defer
    * each file's full fallback into the compressed payload. Shrinks the initial
    * HTML of a collapsed block to its on-screen lines, but removes the hidden
-   * lines from the server-rendered markup — so it is **only** appropriate for
-   * content that will not be crawled (authenticated or internal pages). See the
+   * lines from the server-rendered markup, so it is **only** appropriate for
+   * content that is not crawled (authenticated or internal pages). See the
    * prop-compression pattern's "Splitting the Fallback by Visibility".
    * @default false
    */
@@ -633,7 +633,7 @@ type CodeHighlighterClientProps = {
    *   - `'eager'` (default): load it as soon as the block is editable, and let
    *     `CodeHighlighter` speculatively preload it on first render.
    *   - `'interaction'`: defer the load until the reader hovers, focuses, or
-   *     clicks the code, and suppress the speculative preload — so a block the
+   *     clicks the code, and suppress the speculative preload, so a block the
    *     reader never engages does not fetch the editor chunk at all.
    *
    * Only meaningful for editable blocks (a `CodeControllerContext` exposing
@@ -673,7 +673,7 @@ type CodeHighlighterProps<T extends {}> = {
   /**
    * Render-time "collapse to empty": collapse the code block to an empty window so
    * the whole block is hidden until expanded. Threaded into `contentProps` and
-   * consumed by `useCode`/`<Pre>`. Runtime-only — the precomputed HAST is
+   * consumed by `useCode`/`<Pre>`. Runtime-only: the precomputed HAST is
    * unchanged.
    */
   collapseToEmpty?: boolean;
@@ -725,8 +725,8 @@ type CodeHighlighterProps<T extends {}> = {
    * Paint only the collapsed window in the `ContentLoading` fallback and defer
    * each file's full fallback into the compressed payload. Shrinks the initial
    * HTML of a collapsed block to its on-screen lines, but removes the hidden
-   * lines from the server-rendered markup — so it is **only** appropriate for
-   * content that will not be crawled (authenticated or internal pages). See the
+   * lines from the server-rendered markup, so it is **only** appropriate for
+   * content that is not crawled (authenticated or internal pages). See the
    * prop-compression pattern's "Splitting the Fallback by Visibility".
    * @default false
    */
@@ -738,7 +738,7 @@ type CodeHighlighterProps<T extends {}> = {
    *   - `'eager'` (default): load it as soon as the block is editable, and let
    *     `CodeHighlighter` speculatively preload it on first render.
    *   - `'interaction'`: defer the load until the reader hovers, focuses, or
-   *     clicks the code, and suppress the speculative preload — so a block the
+   *     clicks the code, and suppress the speculative preload, so a block the
    *     reader never engages does not fetch the editor chunk at all.
    *
    * Only meaningful for editable blocks (a `CodeControllerContext` exposing
@@ -829,8 +829,8 @@ type CodeLoadingProps = {
    * Paint only the collapsed window in the `ContentLoading` fallback and defer
    * each file's full fallback into the compressed payload. Shrinks the initial
    * HTML of a collapsed block to its on-screen lines, but removes the hidden
-   * lines from the server-rendered markup — so it is **only** appropriate for
-   * content that will not be crawled (authenticated or internal pages). See the
+   * lines from the server-rendered markup, so it is **only** appropriate for
+   * content that is not crawled (authenticated or internal pages). See the
    * prop-compression pattern's "Splitting the Fallback by Visibility".
    * @default false
    */
@@ -842,7 +842,7 @@ type CodeLoadingProps = {
    *   - `'eager'` (default): load it as soon as the block is editable, and let
    *     `CodeHighlighter` speculatively preload it on first render.
    *   - `'interaction'`: defer the load until the reader hovers, focuses, or
-   *     clicks the code, and suppress the speculative preload — so a block the
+   *     clicks the code, and suppress the speculative preload, so a block the
    *     reader never engages does not fetch the editor chunk at all.
    *
    * Only meaningful for editable blocks (a `CodeControllerContext` exposing
@@ -931,7 +931,7 @@ type ContentFrameProps<T extends {}> = ContentLoadingVariant &
 A framed fallback for one file: the compact `source` frames plus the file's
 loading metadata (`totalLines` whole-file, `focusedLines` collapsed-window,
 `collapsible` frame state). Carried per extra file so a `ContentLoading` can
-render the full framed code — with the right collapsed window — for every
+render the full framed code, with the right collapsed window, for every
 file/variant passed to the fallback, not just the displayed one. The main
 file's equivalent metadata lives on the variant as top-level fields alongside
 its top-level `source`.
@@ -971,7 +971,7 @@ type ContentLoadingVariant = {
   focusedLines?: number;
   collapsible?: boolean;
   /**
-   * Language hint for the rendered `source` (e.g. `'tsx'`, `'css'`). Derived
+   * Language hint for the rendered `source` (for example `'tsx'`, `'css'`). Derived
    * from the variant's explicit `language` when set, otherwise from the
    * selected file name's extension. Consumers typically forward this as a
    * `language-{language}` class on the fallback `<code>` element so it picks
@@ -1025,8 +1025,8 @@ type ControlledVariantCode = {
   /**
    * The pre-edit build inputs, carried ONLY on the first edit of a variant (the
    * transition from precomputed to controlled). The live runner builds this as a
-   * baseline first — so a broken first edit has a good last-good render to fall
-   * back to — then swaps to the edited `source`. Read by `useVariantBuilds`;
+   * baseline first, so a broken first edit has a good last-good render to fall
+   * back to, then swaps to the edited `source`. Read by `useVariantBuilds`;
    * stripped on the next edit so it does not linger in the controlled state.
    */
   original?: Pick<ControlledVariantCode, 'source' | 'extraFiles'>;
@@ -1132,7 +1132,7 @@ type LoadFallbackCodeOptions = {
   disableParsing?: boolean;
   /**
    * When parsing is skipped (`disableParsing`/deferred highlight) and the source
-   * stays a plain string, still derive a *framed* loading fallback from it —
+   * stays a plain string, still derive a *framed* loading fallback from it:
    * line-guttered plain-text HAST + enhancers → root fallback. Set by the loading
    * fallback loader so the un-highlighted initial paint is framed (rendered code
    * needs frames); left off for lazy variant loads that don't paint a fallback.
@@ -1150,7 +1150,7 @@ type LoadFallbackCodeOptions = {
   /**
    * Optional URL-prefix rewrite applied to the loaded variant's `url` and any
    * string-form `extraFiles` entries. Useful for translating local `file://`
-   * URLs (e.g. those returned by `loadServerCodeSource`) into hosted URLs (e.g.
+   * URLs (for example those returned by `loadServerCodeSource`) into hosted URLs (for example
    * `https://github.com/owner/repo/tree/<branch>/`) before they reach the
    * client.
    */
@@ -1188,7 +1188,7 @@ type LoadFileOptions = {
   disableParsing?: boolean;
   /**
    * When parsing is skipped (`disableParsing`/deferred highlight) and the source
-   * stays a plain string, still derive a *framed* loading fallback from it —
+   * stays a plain string, still derive a *framed* loading fallback from it:
    * line-guttered plain-text HAST + enhancers → root fallback. Set by the loading
    * fallback loader so the un-highlighted initial paint is framed (rendered code
    * needs frames); left off for lazy variant loads that don't paint a fallback.
@@ -1208,7 +1208,7 @@ type LoadFileOptions = {
   /**
    * Optional URL-prefix rewrite applied to the loaded variant's `url` and any
    * string-form `extraFiles` entries. Useful for translating local `file://`
-   * URLs (e.g. those returned by `loadServerCodeSource`) into hosted URLs (e.g.
+   * URLs (for example those returned by `loadServerCodeSource`) into hosted URLs (for example
    * `https://github.com/owner/repo/tree/<branch>/`) before they reach the
    * client.
    */
@@ -1228,7 +1228,7 @@ type LoadVariantOptions = {
   disableParsing?: boolean;
   /**
    * When parsing is skipped (`disableParsing`/deferred highlight) and the source
-   * stays a plain string, still derive a *framed* loading fallback from it —
+   * stays a plain string, still derive a *framed* loading fallback from it:
    * line-guttered plain-text HAST + enhancers → root fallback. Set by the loading
    * fallback loader so the un-highlighted initial paint is framed (rendered code
    * needs frames); left off for lazy variant loads that don't paint a fallback.
@@ -1248,7 +1248,7 @@ type LoadVariantOptions = {
   /**
    * Optional URL-prefix rewrite applied to the loaded variant's `url` and any
    * string-form `extraFiles` entries. Useful for translating local `file://`
-   * URLs (e.g. those returned by `loadServerCodeSource`) into hosted URLs (e.g.
+   * URLs (for example those returned by `loadServerCodeSource`) into hosted URLs (for example
    * `https://github.com/owner/repo/tree/<branch>/`) before they reach the
    * client.
    */
@@ -1339,7 +1339,7 @@ type VariantCode = {
   /**
    * Staging-only highlighted-visible fallback, stored **sparsely**: a map from frame
    * index to the highlighted `FallbackNode` for ONLY the frames visible on the initial
-   * (collapsed, `collapseToEmpty: false`) render. Off-screen frames are omitted — they
+   * (collapsed, `collapseToEmpty: false`) render. Off-screen frames are omitted: they
    * are byte-identical to `fallback`'s plain output, so storing them would just
    * duplicate `fallback` in the precompute. Computed at load time (where the source is
    * still a live `HastRoot`, so no decompression) and carried in precomputed payloads
@@ -1351,7 +1351,7 @@ type VariantCode = {
    */
   fallbackCritical?: { [frameIndex: number]: FallbackNode };
   /**
-   * Line counts for this variant's main source — the same for the full (highlighted)
+   * Line counts for this variant's main source: the same for the full (highlighted)
    * source and its `fallback`, since they're the same file. `totalLines` is the whole
    * file; `focusedLines` is the collapsed-window size. The loader surfaces them
    * with `collapsible` (notably for deferred plain-string sources, where the compact
@@ -1363,7 +1363,7 @@ type VariantCode = {
   collapsible?: boolean;
   /** Additional files associated with this variant */
   extraFiles?: VariantExtraFiles;
-  /** Prefix for metadata keys, e.g. /src */
+  /** Prefix for metadata keys, for example /src */
   metadataPrefix?: string;
   /** External module dependencies */
   externals?: string[];

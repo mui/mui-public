@@ -54,11 +54,11 @@ export interface UseStreamResult<P> {
  * and the list's completion (`markLast`) plus those swaps drive `loading`.
  *
  * The controller runs in `streaming` mode, so it stays `loading` until the list
- * finishes streaming - at which point the chunks present can settle it.
+ * finishes streaming, at which point the chunks present can settle it.
  *
  * `refresh()` (and the opt-in `revalidateOnIdle`) re-stream the list in the
  * background and swap the result in atomically when it completes, without a
- * loading flash — the current list stays visible the whole time.
+ * loading flash: the current list stays visible the whole time.
  */
 export function useStream<P, O>(options: UseStreamOptions<P, O>): UseStreamResult<P> {
   const { source, loaderOptions, channelKey, revalidateOnIdle } = options;

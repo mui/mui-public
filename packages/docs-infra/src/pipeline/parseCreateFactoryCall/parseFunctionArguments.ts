@@ -5,14 +5,14 @@
 
 /**
  * Structured argument types for discriminating between different code constructs:
- * - `[Array]`: Literal array - e.g., `['1', '2', '3']`
- * - `[String, Array]`: Function call - e.g., `['func', ['a', 'b']]`
- * - `[String, Array, Array]`: Function with generics - e.g., `['Component', [{ foo: 'string' }], []]`
- * - `[String, Array, null]`: Type with generics - e.g., `['Theme', ['"dark" | "light"'], null]`
- * - `[Array, any]`: Simple arrow function - e.g., `[['evt'], 'evt.preventDefault()']`
- * - `[Array, [any, any], any]`: Typed arrow function - e.g., `[['data'], ['string', 'Promise<string>'], ['Promise.resolve', ['data']]]`
- * - `['as', string, any]`: TypeScript type assertion - e.g., `['as', 'React.FC<Props>', 'Component']`
- * - `Record<string, any>`: Object literal - e.g., `{ key: 'value' }`
+ * - `[Array]`: Literal array - for example, `['1', '2', '3']`
+ * - `[String, Array]`: Function call - for example, `['func', ['a', 'b']]`
+ * - `[String, Array, Array]`: Function with generics - for example, `['Component', [{ foo: 'string' }], []]`
+ * - `[String, Array, null]`: Type with generics - for example, `['Theme', ['"dark" | "light"'], null]`
+ * - `[Array, any]`: Simple arrow function - for example, `[['evt'], 'evt.preventDefault()']`
+ * - `[Array, [any, any], any]`: Typed arrow function - for example, `[['data'], ['string', 'Promise<string>'], ['Promise.resolve', ['data']]]`
+ * - `['as', string, any]`: TypeScript type assertion - for example, `['as', 'React.FC<Props>', 'Component']`
+ * - `Record<string, any>`: Object literal - for example, `{ key: 'value' }`
  * - `string`: Plain string value
  */
 export type SplitArguments = Array<string | SplitArguments | Record<string, any>>;

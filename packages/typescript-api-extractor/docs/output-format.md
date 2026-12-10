@@ -1,4 +1,4 @@
-# Output Format
+# Output format
 
 The parser returns a module object with the following structure. The default
 `ResolvedModuleNode` and opt-in `SyntaxOnlyModuleNode` types are recursively
@@ -24,7 +24,7 @@ interface ExportNode {
 `TypeNode` represents a TypeScript type. There are multiple classes of types. See
 the contents of the `src/models/types` directory to discover them.
 
-## Declaration Spaces
+## Declaration spaces
 
 `isValue`, `isType`, and `isNamespace` report which of TypeScript's declaration
 spaces the export occupies. `type` describes the resolved type shape, which does
@@ -81,7 +81,7 @@ external declarations that `includeExternalTypes` excludes. The field is omitted
 when `properties` lists every property, so an empty object without it, such as
 `{}` or an `Omit` that removes every key, has no properties.
 
-## Documentation Tags
+## Documentation tags
 
 `documentation.tags` lists the JSDoc block tags other than `@default`, `@param`,
 and the visibility tags. Each `value` is the tag text as written, with inline
@@ -89,7 +89,7 @@ and the visibility tags. Each `value` is the tag text as written, with inline
 `https://example.com`, and `@see {@link https://example.com|Docs}` yields
 `{@link https://example.com|Docs}`.
 
-## Type Operators
+## Type operators
 
 Authored `keyof` expressions are represented without expanding away their syntax:
 
@@ -178,7 +178,7 @@ have erased their source syntax. For example, `ReturnType`, `Parameters`,
 `Awaited`, `ConstructorParameters`, `ThisParameterType`, and user-authored
 conditional `infer` selectors can expose only their reduced semantic result.
 
-## Conditional Types
+## Conditional types
 
 A conditional type that TypeScript cannot decide yet, because it tests a type
 parameter, is emitted as the union of its branches.
@@ -222,7 +222,7 @@ type-check, the exports that depend on it are left to the type resolvers too,
 with a `conditional-substitution-failed` warning naming the declaration it was
 generated for.
 
-## Generic Indexed Access
+## Generic indexed access
 
 An indexed access that TypeScript can't resolve yet, because its object or index
 is still generic, is output as the union of the members its constraint selects.
@@ -239,7 +239,7 @@ selectors, or has properties declared in dependencies, such as React's
 `JSX.IntrinsicElements[T]`, and for the operand of `keyof`, which is replayed
 from the declaration's syntax.
 
-## Template Literals
+## Template literals
 
 Template literal types keep their literal text and resolve each placeholder like
 any other type:
@@ -263,7 +263,7 @@ template literals, and nested template literals are flattened into one. A
 template literal without open-ended placeholders, such as `` `on${'click'}` ``,
 is a plain string literal.
 
-## React Components
+## React components
 
 Exports recognized as React components become component nodes. The props
 parameter of every call signature is merged into one `props` list:
@@ -289,7 +289,7 @@ through `typeParameter` nodes. It is omitted unless every call signature declare
 the same names, constraints, and defaults. Components wrapped in `forwardRef` or
 `memo` usually have none, since TypeScript erases them from the wrapper's type.
 
-## External Types
+## External types
 
 Unless `includeExternalTypes` is set, types declared outside the parsed project,
 such as DOM types or types from npm packages, are kept as named references
@@ -319,7 +319,7 @@ has kind `package`.
 External types with the same name but a different `source` are distinct, so the
 DOM `Range` and a package's own `Range` stay separate members of a union.
 
-## Example Output
+## Example output
 
 For a React component like this:
 

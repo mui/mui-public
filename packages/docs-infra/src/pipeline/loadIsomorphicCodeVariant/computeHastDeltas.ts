@@ -8,8 +8,8 @@ import { embedTransformsInRoot, splitTransformsForEmbed } from './embedTransform
  * Returns entries of variants that have transforms requiring processing.
  *
  * Skips variants whose transforms have already been embedded into
- * `source.data.transforms` (i.e. already processed). Also requires at least
- * one transform entry to still carry a `delta` — manifest-only entries
+ * `source.data.transforms` (that is already processed). Also requires at least
+ * one transform entry to still carry a `delta`: manifest-only entries
  * (with `delta` stripped after embedding) are ignored.
  */
 export function getVariantsToTransform(parsedCode: Code): Array<[string, any]> {

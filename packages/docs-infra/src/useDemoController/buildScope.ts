@@ -12,9 +12,9 @@ import type { ModuleRun, Scope } from './types';
 export interface BuildScopeOptions {
   /** Sibling files the sources can import, keyed by file name. */
   extraFiles?: ControlledVariantExtraFiles;
-  /** Identifiers (e.g. `react`) seeded into the registry before the demo's files. */
+  /** Identifiers (for example `react`) seeded into the registry before the demo's files. */
   externals: Record<string, unknown>;
-  /** The variant's main source — registered so an extra can import the entry, and returned (transpiled) as `runnerCode`. */
+  /** The variant's main source: registered so an extra can import the entry, and returned (transpiled) as `runnerCode`. */
   mainCode?: string;
   /** Transpiles one source off the main thread (worker) or on it (fallback). */
   transpile: Transpile;
@@ -25,7 +25,7 @@ export interface BuildScopeOptions {
 }
 
 export interface BuiltScope {
-  /** The runner's module registry — the `import` map handed to the runner. */
+  /** The runner's module registry: the `import` map handed to the runner. */
   imports: Record<string, unknown>;
   /** The concatenated stylesheet text collected from CSS extra files. */
   css: string;
@@ -277,8 +277,8 @@ function assembleScope(
 
 /**
  * Builds the runner scope from a variant's extra files (and optionally the main
- * source). {@link collectSources} plans the registry keys (pure); each JS/TS file
- * is then transpiled — relative imports rewritten + sucrase — by `transpile`, which
+ * source). {@link collectSources} plans the registry keys (pure); each JavaScript/TypeScript file
+ * is then transpiled, relative imports rewritten + sucrase, by `transpile`, which
  * runs off the main thread in a Web Worker (with a main-thread async fallback); CSS
  * is scoped + autoprefixed by PostCSS (dynamically imported, off the main bundle).
  * The compiled files are assembled into a lazy, circular-safe `import` registry,

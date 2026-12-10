@@ -6,7 +6,7 @@ An ESLint rule that automatically inserts `@focus` comments around the preview s
 
 Demo files in `docs/app/**/demos/**` need `@focus` comments so the docs infrastructure knows which code to emphasize. Writing these by hand is tedious and error-prone. This ESLint rule detects the preview section of each demo and auto-fixes the comments in.
 
-### Key Features
+### Key features
 
 - **Auto-fixable**: Run `eslint --fix` to insert all comments automatically
 - **Smart comment style**: Uses JSX comments (`{/* */}`) inside wrapper elements and JavaScript comments (`//`) elsewhere
@@ -15,7 +15,7 @@ Demo files in `docs/app/**/demos/**` need `@focus` comments so the docs infrastr
 - **Function body highlighting**: Wraps the entire body when hooks or setup statements are present
 - **Skip when present**: Files that already contain a valid `@focus` directive are left untouched. Highlight directives remain independent, so a file containing only `@highlight` markers still receives an auto-generated focus region.
 
-## Installation & Usage
+## Installation & usage
 
 Import the rule and wire it into your ESLint flat config:
 
@@ -46,7 +46,7 @@ rules: {
 },
 ```
 
-## How It Works
+## How it works
 
 The rule identifies the main component export of a demo file and inserts comments based on the structure of its return value.
 
@@ -94,7 +94,7 @@ export default function Demo() {
 
 ### 2. Non-wrapper returns
 
-When the return is a bare element (not wrapped in `div`, `Box`, `Stack`, or a fragment), JS comments are inserted before the return line:
+When the return is a bare element (not wrapped in `div`, `Box`, `Stack`, or a fragment), JavaScript comments are inserted before the return line:
 
 ```tsx displayComments
 // Before
@@ -163,7 +163,7 @@ export default function Demo() {
 }
 ```
 
-## Named Export Detection
+## Named export detection
 
 Not all demos use `export default`. The rule handles named exports with two strategies:
 

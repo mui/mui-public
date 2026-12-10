@@ -69,8 +69,8 @@ interface CodeProviderLazyProps {
  * Use this as the general default to keep them out of the initial bundle.
  *
  * It renders its own `PreloadProvider`, so the heavy-chunk fetches dedupe across
- * every code block in its subtree - and `CodeHighlighter`'s first-render
- * speculative preload shares the same promise the eventual consumer resolves -
+ * every code block in its subtree, and `CodeHighlighter`'s first-render
+ * speculative preload shares the same promise the eventual consumer resolves,
  * with no extra wiring. (Cross-page network fetches of an identical chunk are
  * deduped by the browser module cache regardless.)
  */

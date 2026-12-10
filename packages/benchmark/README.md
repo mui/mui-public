@@ -2,11 +2,11 @@
 
 Two ways to measure, while repositories move from the first to the second.
 
-**Under Vitest** — a React component benchmarking tool built on Vitest and Playwright, using React's
+**Under Vitest**: a React component benchmarking tool built on Vitest and Playwright, using React's
 profiling build to capture render durations against your source. Everything up to
 [the `benchmark` CLI](#the-benchmark-cli) covers it. It uploads version 1 of the `benchmark` report.
 
-**The `benchmark` CLI** — `benchmark()` and `reactBenchmark()` files, the working tree against a baseline
+**The `benchmark` CLI**: `benchmark()` and `reactBenchmark()` files, the working tree against a baseline
 commit, both **built** and installed the way a consumer gets them, sampled alternately in one browser
 run and compared on paired differences. It uploads version 2 of the `benchmark` report. A repository
 uploads one version or the other; the dashboard reads each by its version.
@@ -54,7 +54,7 @@ function MyComponent() {
 benchmark('MyComponent mount', () => <MyComponent />);
 ```
 
-The second argument is a render function (not an element) — it's called on each iteration to produce a fresh React element.
+The second argument is a render function (not an element): it's called on each iteration to produce a fresh React element.
 
 ### Interactions
 
@@ -91,7 +91,7 @@ benchmark(
 ```
 
 A gesture's event count follows what the browser coalesced, so its render count can vary from one
-iteration to the next. Wait for the mount to be painted — `await waitForElementTiming('default')` —
+iteration to the next. Wait for the mount to be painted, `await waitForElementTiming('default')`,
 before starting a gesture on something the case just rendered; until then, the browser may not route
 the gesture to it.
 
@@ -134,7 +134,7 @@ run.
 
 ### Scoping which renders are measured
 
-By default a benchmark records every React render and paint, from the mount through the whole interaction. To measure only part of an interaction — or to exclude the mount — pause and resume recording from the interaction callback:
+By default a benchmark records every React render and paint, from the mount through the whole interaction. To measure only part of an interaction, or to exclude the mount, pause and resume recording from the interaction callback:
 
 ```tsx
 benchmark(
@@ -150,7 +150,7 @@ benchmark(
 );
 ```
 
-`pauseReactRecording()` / `resumeReactRecording()` toggle only the harness's React render and `bench:paint` recording — your own custom metrics keep recording. They are a strict pair: pausing while already paused, or resuming while already active, throws (this catches unbalanced calls early).
+`pauseReactRecording()` / `resumeReactRecording()` toggle only the harness's React render and `bench:paint` recording: your own custom metrics keep recording. They are a strict pair: pausing while already paused, or resuming while already active, throws (this catches unbalanced calls early).
 
 To exclude the mount itself, start paused with the `reactRecordingPaused` option and resume at the point you care about — the mount is captured before the interaction callback runs, so pausing inside the callback can't drop it:
 
@@ -169,7 +169,7 @@ benchmark(
 
 ### Paint metrics
 
-By default, every benchmark captures a `bench:paint` metric — the time from iteration start until the browser actually paints the rendered output. This uses the [Element Timing API](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceElementTiming) via an invisible sentinel element that the benchmark harness renders automatically. The harness owns the `bench:` namespace, so avoid it for your own metric names.
+By default, every benchmark captures a `bench:paint` metric: the time from iteration start until the browser actually paints the rendered output. This uses the [Element Timing API](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceElementTiming) via an invisible sentinel element that the benchmark harness renders automatically. The harness owns the `bench:` namespace, so avoid it for your own metric names.
 
 You can track additional paint metrics by placing `<ElementTiming>` markers and awaiting them in an interaction callback. The component renders an invisible `<span>` that fires in the same paint frame as its surrounding content.
 
@@ -200,12 +200,12 @@ This produces a `bench:paint#my-component` sub-series alongside the automatic `b
 
 ### Custom metrics
 
-Record your own measurements — a timing, a count, anything measured inside or outside React — from a plain `it()` loop or from inside a `benchmark()`. There are two primitives:
+Record your own measurements (a timing, a count, anything measured inside or outside React) from a plain `it()` loop or from inside a `benchmark()`. There are two primitives:
 
-- `ScalarMetric` — a continuous value (timings, sizes).
-- `DiscreteMetric` — a count of events, formatted as a whole number.
+- `ScalarMetric`: a continuous value (timings, sizes).
+- `DiscreteMetric`: a count of events, formatted as a whole number.
 
-Both record values with `record(value)`. `ScalarMetric` additionally offers `time()`/`timeEnd()` — a `console.time`-style shortcut that records the elapsed milliseconds for you.
+Both record values with `record(value)`. `ScalarMetric` additionally offers `time()`/`timeEnd()`: a `console.time`-style shortcut that records the elapsed milliseconds for you.
 
 ```tsx
 import { it } from 'vitest';
@@ -236,12 +236,12 @@ You can also `record()` or `time()` from inside a `benchmark()` render function 
 
 #### Metric configuration
 
-- `name` — the metric's report key (**required**).
-- `format` — an [`Intl.NumberFormatOptions`](https://developer.mozilla.org/en-US/docs/Web/API/Intl/NumberFormat/NumberFormat) object used to display the value.
-- `alarm` — opts the metric into regression flagging. Omit it and the metric is informational (its diff is shown but never flagged). Holds:
-  - `direction` — `'lowerIsBetter'` (default) or `'higherIsBetter'`.
-  - `warn` — softer band, for version 1 reports only; a regression past it is flagged as a warning.
-  - `error` — harder band; a regression past it is flagged as an error.
+- `name`: the metric's report key (**required**).
+- `format`: an [`Intl.NumberFormatOptions`](https://developer.mozilla.org/en-US/docs/Web/API/Intl/NumberFormat/NumberFormat) object used to display the value.
+- `alarm`: opts the metric into regression flagging. Omit it and the metric is informational (its diff is shown but never flagged). Holds:
+  - `direction`: `'lowerIsBetter'` (default) or `'higherIsBetter'`.
+  - `warn`: softer band, for version 1 reports only; a regression past it is flagged as a warning.
+  - `error`: harder band; a regression past it is flagged as an error.
   - Bands are relative fractions for scalar metrics (`0.1` = 10%) and absolute count deltas for discrete metrics (`1`, `2`). Either band is optional.
 
 How a regression is judged depends on which report the repository uploads:
@@ -249,7 +249,7 @@ How a regression is judged depends on which report the repository uploads:
 - **Version 1** (this Vitest reporter) compares the two runs' means. A scalar metric's change must pass a band; with neither band set, `error` is the dashboard's ±20% noise band. A discrete metric flags any change in its mean.
 - **Version 2** ([the `benchmark` CLI](#the-benchmark-cli)) first needs the metric's confidence interval to lie wholly on the worse side; the `error` band then applies to the end of that interval nearest zero, so a change alarms only once it is confidently that large. Without an `error` band, a scalar metric uses 5% and a discrete one alarms on any confirmed change in its count. Version 2 has no `warn`: the dashboard colors every confirmed change for the worse, and the PR comment shows only alarms. A benchmark can override a metric's alarm for itself; see [Choosing what alarms](#choosing-what-alarms).
 
-Alarms are evaluated against the baseline when the PR comment is generated, not during the local `vitest run` — a regression never fails the test suite locally. In a version 1 PR comment, `error`-band regressions surface as failures and `warn`-band regressions as warnings.
+Alarms are evaluated against the baseline when the PR comment is generated, not during the local `vitest run`: a regression never fails the test suite locally. In a version 1 PR comment, `error`-band regressions surface as failures and `warn`-band regressions as warnings.
 
 #### Sub-series
 
@@ -295,7 +295,7 @@ BENCHMARK_PROFILE=true vitest run -t "MyComponent mount"
 Each `benchmark()` case renders a toolbar pinned to the top of the page with **Render**, **Finish**, and (when the case has an interaction) **Run interaction** buttons. The **Render** button toggles between mounting and unmounting (it reads **Unmount** while the component is mounted). The component under test stays unmounted until you click **Render**, so the flow is:
 
 1. Switch to the DevTools **Performance** tab and start recording.
-2. Click **Render** — this mounts the component (the thing you're profiling).
+2. Click **Render**: this mounts the component (the thing you're profiling).
 3. Stop the recording and inspect. Toggle **Unmount** / **Render** to capture more frames, or **Run interaction** to profile a re-render.
 4. Click **Finish** to end the case and move to the next one.
 
@@ -321,11 +321,11 @@ export default createBenchmarkVitestConfig({
 `createBenchmarkVitestConfig` accepts:
 
 - `outputPath` — path for JSON results (default: `benchmarks/results.json`). Also settable via `BENCHMARK_OUTPUT_PATH`.
-- `baselinePath` — path to a prior results JSON file to inline as the comparison base (see [Baseline comparisons](#baseline-comparisons)). Also settable via `BENCHMARK_BASELINE_PATH`.
-- `launchArgs` — additional browser launch arguments
-- `profile` — run an interactive profiling session in a headed browser with DevTools instead of measuring (see [Profiling in DevTools](#profiling-in-devtools)). Also settable via `BENCHMARK_PROFILE=true`.
-- `viewport` — `{ width, height }` browser viewport (and window size in profile mode), applied to both modes. Defaults to `1920x1080`. Also settable via `BENCHMARK_VIEWPORT` (for example, `2560x1440`).
-- `reactProfiling` — whether to run React's profiling build, `true` by default (see [Choosing the React build](#choosing-the-react-build)). Also settable via `BENCHMARK_REACT_PROFILING=false`.
+- `baselinePath`: path to a prior results JSON file to inline as the comparison base (see [Baseline comparisons](#baseline-comparisons)). Also settable via `BENCHMARK_BASELINE_PATH`.
+- `launchArgs`: additional browser launch arguments
+- `profile`: run an interactive profiling session in a headed browser with DevTools instead of measuring (see [Profiling in DevTools](#profiling-in-devtools)). Also settable via `BENCHMARK_PROFILE=true`.
+- `viewport`: `{ width, height }` browser viewport (and window size in profile mode), applied to both modes. Defaults to `1920x1080`. Also settable via `BENCHMARK_VIEWPORT` (for example, `2560x1440`).
+- `reactProfiling`: whether to run React's profiling build, `true` by default (see [Choosing the React build](#choosing-the-react-build)). Also settable via `BENCHMARK_REACT_PROFILING=false`.
 
 #### Choosing the React build
 
@@ -359,7 +359,7 @@ git worktree add /tmp/base $BASE_SHA
 BENCHMARK_BASELINE_PATH=/tmp/base-bench.json pnpm test:bench   # head run, inlines base
 ```
 
-The feature is opt-in — without `BENCHMARK_BASELINE_PATH` (or the `baselinePath` config option), the dashboard falls back to fetching the base from S3 by merge-base SHA as before.
+The feature is opt-in: without `BENCHMARK_BASELINE_PATH` (or the `baselinePath` config option), the dashboard falls back to fetching the base from S3 by merge-base SHA as before.
 
 ## The `benchmark` CLI
 
@@ -399,7 +399,7 @@ benchmark('parse', () => {
 `reactBenchmark()` wraps it for React: every sample mounts the element, runs the interaction, waits
 for the paint and unmounts, and records `render` (total render duration), `render:count` and
 `bench:paint`, plus a `render:<phase>` split when there is more than one phase. It takes the same
-arguments as the Vitest `benchmark()` — so moving a file over is a rename and a new import.
+arguments as the Vitest `benchmark()`, so moving a file over is a rename and a new import.
 
 ```tsx
 import { reactBenchmark } from '@mui/internal-benchmark/page';
@@ -419,7 +419,7 @@ reactBenchmark(
 );
 ```
 
-`compare()` measures cases against each other — one library's implementation against another's —
+`compare()` measures cases against each other, one library's implementation against another's,
 on the working tree's build, instead of each against its baseline. The first case is the reference.
 
 ```tsx
@@ -444,15 +444,15 @@ through Playwright and runs a file's benchmarks in one tab. Every round, it load
 once and samples every benchmark of the file that is still sampling there, with garbage collected
 right before each sample; the cases of a `compare()` share the working tree's page. Benchmarks run in
 the order the file declares them. A page is loaded afresh every round, and every variant runs in the same renderer process.
-Whatever a page or a process holds on to — the JIT tier its code settled into, the heap it grew —
-then never favours one variant for the whole benchmark, which the paired rounds below could not tell
+Whatever a page or a process holds on to (the JIT tier its code settled into, the heap it grew)
+then never favors one variant for the whole benchmark, which the paired rounds below could not tell
 from a real difference. A file's benchmarks do share a page within a round, so code one of them
 warmed can speed up the next: a file is a unit of related benchmarks, and an unrelated one belongs in
 a file of its own.
 
 Every variant is sampled once per round, in a shuffled order, and a difference is judged on the
 per-round differences rather than on two independent sets of samples. Whatever the machine was doing
-during a round — thermal throttling, a background process — then affects both sides of it and cancels
+during a round (thermal throttling, a background process) then affects both sides of it and cancels
 out.
 
 Every interval is 99%. The level is fixed rather than tightened for every comparison a run holds,
@@ -461,8 +461,8 @@ alarming is mostly the alarm's bands: the interval's near end has to reach them,
 a change bigger than the band, not just one beyond zero. The nightly A/A job tracks how often a run
 of unchanged code alarms anyway.
 
-Only differences that can raise an alarm — an alarmed metric of a benchmark measured against the
-baseline — keep a run sampling past `sampleSize`. The rest are there to read: a `compare()`, or a
+Only differences that can raise an alarm, an alarmed metric of a benchmark measured against the
+baseline, keep a run sampling past `sampleSize`. The rest are there to read: a `compare()`, or a
 benchmark without alarmed metrics, stops at `sampleSize`, and the run page shows how precise its
 numbers got.
 
@@ -584,28 +584,28 @@ benchmark upload --timeline release
   benchmark sets its own `alarm`; `render:count` and the per-phase split are informational; every
   other metric brings its own alarm.
 - Tables list the baseline before the current build, so a row reads old to new. The pull request
-  comment is one line unless something alarmed — the count, improvements past an alarm's band and a
-  link — and then tables only the rows that alarmed; the terminal and the dashboard show every
+  comment is one line unless something alarmed (the count, improvements past an alarm's band, and a
+  link) and then tables only the rows that alarmed; the terminal and the dashboard show every
   metric.
 
 ### Choosing the baseline
 
-`--baseline` names the build the working tree is compared against: a revision — a SHA, a tag, a
-branch, `HEAD~1` — on its own or behind `git:`. It is resolved to an immutable SHA before anything is
+`--baseline` names the build the working tree is compared against: a revision (a SHA, a tag, a
+branch, `HEAD~1`) on its own or behind `git:`. It is resolved to an immutable SHA before anything is
 cached, and defaults to `HEAD~1`, the parent commit.
 
 Which commit a branch should actually be compared against is `code-infra baseline`'s question: on a
 feature branch the fork point, on the base branch the previous commit. On master, then, every commit
 is measured against its parent, and the history the dashboard draws is each commit's own paired
-change — which commit moved a number reads off the chart rather than out of a noisy trend.
+change: which commit moved a number reads off the chart rather than out of a noisy trend.
 
 ### Building and installing each side
 
 Both sides are built the same way: packed to tarballs and installed the way a consumer gets them, so
 neither resolves the library through a workspace link. Their builds take turns, so two don't outgrow
 a CI machine's memory. The benchmark files themselves stay on the current branch and only the built
-library changes between refs — so a commit whose public
-API differs from today's benchmarks will fail that ref's build, with the error surfaced. Only the
+library changes between refs, so a commit whose public
+API differs from today's benchmarks fails that ref's build, with the error surfaced. Only the
 pages of the files the run selected are built, so that takes a change to an API those files import.
 To keep a pull request's run working through one, keep the old API for a commit, or accept the failed
 run. A run whose pages don't build still writes its report, with every selected file failed and the
@@ -617,11 +617,11 @@ keyed on the baseline SHA, and check out with full history so a fork point can b
 
 A run pins the packed build in the repository's own `pnpm-workspace.yaml`, installs it there, and
 resolution is then ordinary. The repository is put
-back, and reinstalled, when the run ends — including when it fails, and at the start of the next run
+back, and reinstalled, when the run ends, including when it fails, and at the start of the next run
 if one was killed outright. Two things follow from it. A tracked file names tarballs under
 `.benchmark/` until the run ends, so do not commit while one is in flight. And the pins are global to
 the workspace for that time, because pnpm scopes an override by parent package name and a harness has
-none — so nothing else should build against the same checkout meanwhile.
+none, so nothing else should build against the same checkout meanwhile.
 
 ### Choosing what runs, and how it prints
 
@@ -632,9 +632,9 @@ and `-t` / `--testNamePattern` the benchmarks whose name matches a regular expre
 benchmark grid -t "scroll$" --sample-size 20 --timeout 0
 ```
 
-`--reporter json` prints the run's analysis to stdout as JSON — per benchmark and metric, each
-variant's median and each comparison's interval, verdict and severity, plus the regressions and how
-long it all took — with everything else a run prints sent to stderr. `summarizeRun` from
+`--reporter json` prints the run's analysis to stdout as JSON (per benchmark and metric, each
+variant's median and each comparison's interval, verdict, and severity, plus the regressions and how
+long it all took) with everything else a run prints sent to stderr. `summarizeRun` from
 `@mui/internal-benchmark/runReport` produces the same from a report. `NO_COLOR` turns color off.
 
 `--profile` runs the same way, for 5 rounds unless `--sample-size` says otherwise, and also records a
@@ -653,12 +653,12 @@ built-in one rather than replacing it, which would drop the `--expose-gc` the fo
 
 ## API
 
-- `benchmark` — define a benchmark test case
-- `@mui/internal-benchmark/vitePlugin` — `benchmarkPlugin()`, the harness's vite plugin for the `benchmark` CLI
-- `@mui/internal-benchmark/runReport` — the report schema of the `benchmark` CLI, and `analyzeRun`
-- `ElementTiming` — invisible marker component for paint timing (renders a `<span>` tracked by the Element Timing API)
-- `ScalarMetric` — record a continuous custom measurement (with a `console.time`-style timing helper)
-- `DiscreteMetric` — record a discrete custom count
-- `mainThreadTime` / `mainThreadTimeEnd` (`@mui/internal-benchmark/page`) — main-thread task time between them (see [Measuring the main thread](#measuring-the-main-thread))
-- `createBenchmarkVitestConfig` — create a Vitest config with browser benchmarking defaults
-- `BenchmarkReporter` — Vitest reporter that collects and outputs benchmark results
+- `benchmark`: define a benchmark test case
+- `@mui/internal-benchmark/vitePlugin`: `benchmarkPlugin()`, the harness's vite plugin for the `benchmark` CLI
+- `@mui/internal-benchmark/runReport`: the report schema of the `benchmark` CLI, and `analyzeRun`
+- `ElementTiming`: invisible marker component for paint timing (renders a `<span>` tracked by the Element Timing API)
+- `ScalarMetric`: record a continuous custom measurement (with a `console.time`-style timing helper)
+- `DiscreteMetric`: record a discrete custom count
+- `mainThreadTime` / `mainThreadTimeEnd` (`@mui/internal-benchmark/page`): main-thread task time between them (see [Measuring the main thread](#measuring-the-main-thread))
+- `createBenchmarkVitestConfig`: create a Vitest config with browser benchmarking defaults
+- `BenchmarkReporter`: Vitest reporter that collects and outputs benchmark results

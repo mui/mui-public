@@ -142,7 +142,7 @@ export interface UseFileNavigationResult {
   /**
    * Slug for the currently selected file, derived from the canonical
    * (original) file name. Transforms are a view preference applied after
-   * navigation, so transformed files do not get their own slug — the slug
+   * navigation, so transformed files do not get their own slug: the slug
    * for `Counter.tsx` remains the same whether the `js` transform is
    * active or not.
    */

@@ -15,7 +15,7 @@ export interface ChunkContextValue<P = unknown, O = unknown> {
 export interface ChunkProviderProps<P = unknown, O = unknown> {
   children: React.ReactNode;
   /**
-   * Dynamic import of the client source module - its `default` export is the
+   * Dynamic import of the client source module: its `default` export is the
    * {@link StreamSource}. Imported once, lazily, on the first chunk that needs
    * to load; the resolved promise is shared across descendants.
    */

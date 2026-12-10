@@ -8,17 +8,17 @@
 
 Layout-level provider that supplies a client `StreamSource` to descendant
 chunks, dynamically importing the loader module only when a chunk first needs
-to load - so the loaders stay out of the initial bundle and are never
+to load, so the loaders stay out of the initial bundle and are never
 imported when chunks are precomputed/preloaded. The import promise is cached,
 so many chunks share one fetch (mirrors how `CodeProvider` lazily provides
 its parser/loaders).
 
 **ChunkProvider Props:**
 
-| Prop       | Type                                               | Default | Description                                                                                                                                                                                                       |
-| :--------- | :------------------------------------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| source\*   | `(() => Promise<{ default: StreamSource<P, O> }>)` | -       | Dynamic import of the client source module - its `default` export is the&#xA;`StreamSource`. Imported once, lazily, on the first chunk that needs&#xA;to load; the resolved promise is shared across descendants. |
-| children\* | `React.ReactNode`                                  | -       | -                                                                                                                                                                                                                 |
+| Prop       | Type                                               | Default | Description                                                                                                                                                                                                      |
+| :--------- | :------------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| source\*   | `(() => Promise<{ default: StreamSource<P, O> }>)` | -       | Dynamic import of the client source module: its `default` export is the&#xA;`StreamSource`. Imported once, lazily, on the first chunk that needs&#xA;to load; the resolved promise is shared across descendants. |
+| children\* | `React.ReactNode`                                  | -       | -                                                                                                                                                                                                                |
 
 ### PreloadFn
 
@@ -45,7 +45,7 @@ type ReturnValue = Promise<T>;
 Scopes a cross-instance preload cache (typically at a layout). Descendants
 call `usePreload` to start dynamic imports of shared helpers keyed by a
 stable string; the first call per key runs the factory and every other
-instance reuses its promise - so a helper a chunk's data implies (a transform
+instance reuses its promise, so a helper a chunk's data implies (a transform
 fn, say) is fetched once, in parallel with the content, across the page.
 
 **PreloadProvider Props:**
@@ -82,7 +82,7 @@ type ReturnValue = PreloadFn;
 ### ChunkContext
 
 Supplies the lazily-resolved client `StreamSource` to descendant chunks.
-`undefined` outside a `ChunkProvider` - a chunk then relies on its own config
+`undefined` outside a `ChunkProvider`: a chunk then relies on its own config
 source (or stays in its loading/preloaded state).
 
 ```typescript
@@ -110,7 +110,7 @@ Props for [`ChunkProvider`](#chunkprovider).
 type ChunkProviderProps<P = unknown, O = unknown> = {
   children: React.ReactNode;
   /**
-   * Dynamic import of the client source module - its `default` export is the
+   * Dynamic import of the client source module: its `default` export is the
    * `StreamSource`. Imported once, lazily, on the first chunk that needs
    * to load; the resolved promise is shared across descendants.
    */
@@ -121,7 +121,7 @@ type ChunkProviderProps<P = unknown, O = unknown> = {
 ### PreloadContext
 
 Provides the cross-instance `PreloadFn`. `undefined` outside a
-`PreloadProvider` - `usePreload` then falls back to calling the factory
+`PreloadProvider`: `usePreload` then falls back to calling the factory
 directly (the browser's module cache still dedups identical `import()`s).
 
 ```typescript

@@ -181,9 +181,9 @@ type defaultOrdering = {
   dataAttributes: string[];
   /** Order of component props in documentation output */
   props: string[];
-  /** Order of namespace member parts (e.g., Root, Trigger, Item) */
+  /** Order of namespace member parts (for example, Root, Trigger, Item) */
   namespaceParts: string[];
-  /** Order of type suffixes (e.g., Props, State, DataAttributes) */
+  /** Order of type suffixes (for example, Props, State, DataAttributes) */
   typeSuffixes: string[];
 };
 ```
@@ -218,9 +218,9 @@ type OrderingConfig = {
   dataAttributes?: string[];
   /** Order of component props in documentation output */
   props?: string[];
-  /** Order of namespace member parts (e.g., Root, Trigger, Item) */
+  /** Order of namespace member parts (for example, Root, Trigger, Item) */
   namespaceParts?: string[];
-  /** Order of type suffixes (e.g., Props, State, DataAttributes) */
+  /** Order of type suffixes (for example, Props, State, DataAttributes) */
   typeSuffixes?: string[];
 };
 ```
@@ -244,7 +244,7 @@ type TypesTableMeta = {
   watchSourceDirectly?: boolean;
   /**
    * When true, excludes this component from the parent index page.
-   * The component types will still be processed, but won't be added to the index.
+   * The component types are still processed, but aren't added to the index.
    */
   excludeFromIndex?: boolean;
   components?: { pre?: React.ComponentType<{ 'data-precompute'?: string }> };
@@ -322,7 +322,7 @@ type TypesTableMeta = {
   /**
    * Opt-in property linking mode for enhanceCodeTypes.
    * - `'shallow'`: Link only top-level properties of known owners.
-   * - `'deep'`: Link nested properties with dotted paths (e.g., `address.street-name`).
+   * - `'deep'`: Link nested properties with dotted paths (for example, `address.street-name`).
    * - `undefined` (default): No property linking.
    */
   linkProps?: 'shallow' | 'deep';

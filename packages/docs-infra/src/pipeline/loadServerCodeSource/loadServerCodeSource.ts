@@ -52,9 +52,9 @@ export const loadServerCodeSource = createLoadServerCodeSource();
  * Creates a loadSource function that reads a file and extracts its dependencies.
  *
  * @param options.storeAt - Controls how imports are stored in extraFiles:
- *   - 'canonical': Full resolved path (e.g., '../Component/index.js')
- *   - 'import': Import path with file extension (e.g., '../Component.js')
- *   - 'flat': Flattened to current directory with rewritten imports (e.g., './Component.js')
+ *   - 'canonical': Full resolved path (for example, '../Component/index.js')
+ *   - 'import': Import path with file extension (for example, '../Component.js')
+ *   - 'flat': Flattened to current directory with rewritten imports (for example, './Component.js')
  * @param options.removeCommentsWithPrefix - Prefixes for comments to strip from source
  * @param options.notableCommentsPrefix - Prefixes for comments to collect
  */

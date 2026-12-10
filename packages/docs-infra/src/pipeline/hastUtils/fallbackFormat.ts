@@ -6,17 +6,17 @@ import type { Root as HastRoot, RootContent, Element as HastElement, Text as Has
  * A `FallbackNode` is either:
  * - a plain string (text node), or
  * - a variable-length tuple whose meaning is determined by length:
- *   - `[tagName, children]`                                – no class, no props
- *   - `[tagName, className, children]`                     – has class, no props
- *   - `[tagName, className, properties, children]`         – has class and props
- *   - `[tagName, className, properties, children, extra]`  – full
+ *   - `[tagName, children]`: no class, no props
+ *   - `[tagName, className, children]`: has class, no props
+ *   - `[tagName, className, properties, children]`: has class and props
+ *   - `[tagName, className, properties, children, extra]`: full
  *
  * Where:
- *   - `tagName`    – HTML element name (e.g. `'span'`, `'a'`)
- *   - `className`  – space-joined class string
- *   - `properties` – remaining HTML properties (without `className`)
- *   - `children`   – a single text string **or** an array of child `FallbackNode`s
- *   - `extra`      – optional bag for anything else (data attributes, etc.)
+ *   - `tagName`: HTML element name (for example `'span'`, `'a'`)
+ *   - `className`: space-joined class string
+ *   - `properties`: remaining HTML properties (without `className`)
+ *   - `children`: a single text string **or** an array of child `FallbackNode`s
+ *   - `extra`: optional bag for anything else (data attributes, etc.)
  *
  * This eliminates the repeated `type`, `tagName`, `properties`, `children`,
  * and `value` keys that make raw HAST costly in RSC payloads.

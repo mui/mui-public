@@ -230,7 +230,7 @@ type ReturnValue = Promise<FallbackVariants>;
 ### loadIsomorphicCodeVariant
 
 Loads a variant with support for recursive extra file loading.
-The loadSource function can now return extraFiles that will be loaded recursively.
+The loadSource function can now return extraFiles that are loaded recursively.
 Supports both relative and absolute paths for extra files.
 Uses Promise.all for efficient parallel loading of extra files.
 
@@ -280,7 +280,7 @@ The function checks data availability in this order:
 
 **Synchronous vs Asynchronous Behavior**
 
-This function operates **synchronously** and only validates existing data - it never triggers
+This function operates **synchronously** and only validates existing data: it never triggers
 any loading operations. This design is crucial for performance and rendering strategies:
 
 - **Synchronous validation** allows immediate decisions about rendering paths without async overhead

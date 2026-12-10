@@ -186,17 +186,17 @@ export interface ExportConfig {
    */
   language?: string;
   /**
-   * Prefix for output file paths (e.g., 'public/' for CRA, '' for Vite)
+   * Prefix for output file paths (for example, 'public/' for CRA, '' for Vite)
    * @example
    * htmlPrefix: 'public/' // outputs index.html to correct depth + public/index.html
    */
   htmlPrefix?: string;
   /**
-   * Prefix for asset files (e.g., 'assets/' for CRA)
+   * Prefix for asset files (for example, 'assets/' for CRA)
    */
   assetPrefix?: string;
   /**
-   * Prefix for code files (e.g., 'src/' for Vite)
+   * Prefix for code files (for example, 'src/' for Vite)
    */
   sourcePrefix?: string;
   /**
@@ -247,7 +247,7 @@ export interface ExportConfig {
   /** Custom metadata files to add */
   extraMetadataFiles?: Record<string, { source: string }>;
   /**
-   * Whether the framework handles entrypoint and HTML generation (e.g., CRA with webpack)
+   * Whether the framework handles entrypoint and HTML generation (for example, CRA with webpack)
    * When true, skips generating index.html and entrypoint files
    */
   frameworkHandlesEntrypoint?: boolean;
@@ -270,8 +270,8 @@ export interface ExportConfig {
    * Transform function that runs at the very start of the export process.
    * Can modify the variant code and metadata before any other processing happens.
    *
-   * Every source handed to this hook — `variant.source`, each
-   * `variant.extraFiles[*].source`, and each `globals[*].source` — is decoded to
+   * Every source handed to this hook (`variant.source`, each
+   * `variant.extraFiles[*].source`, and each `globals[*].source`) is decoded to
    * either a plain string or a live HAST tree (`HastRoot`); the serialized
    * `hastCompressed` / `hastJson` shapes never reach it. Read a source as text
    * with `stringOrHastToString`, or inspect / transform the HAST directly.

@@ -16,32 +16,32 @@ import { yieldToMain } from './scheduleTasks';
  * originators always take the barrier path so a user click always
  * feels coordinated):
  *
- *   - **`causesLayoutShift(target) === true`** — the peer joins a
+ *   - **`causesLayoutShift(target) === true`**: the peer joins a
  *     channel-wide barrier. Every joining peer's `preload` runs
  *     serially across the channel (so no main-thread contention
  *     while we prepare the swap), and all `onCommit`s fire together
  *     in a single microtask once everyone is ready. Use for changes
  *     that visibly resize content (collapse/expand, code transforms,
  *     image swaps with different aspect ratios).
- *   - **`causesLayoutShift(target) === false`** — the peer runs its
+ *   - **`causesLayoutShift(target) === false`**: the peer runs its
  *     `preload`+`commit` on its own self-serial chain. Multiple
  *     peers' lazy chains run concurrently with each other and with
  *     any in-flight barrier. Use for changes that are visually
- *     non-disruptive (e.g. updating a value that only shows on hover).
+ *     non-disruptive (for example updating a value that only shows on hover).
  *
- * Different peers may classify the same target differently — each
+ * Different peers may classify the same target differently: each
  * peer's classification governs only that peer's path through the
  * coordinator.
  *
  * **Cross-tab behavior is intentionally out of scope.** Tabs sync via
  * the underlying state primitive (`useLocalStorageState` etc.); this
- * coordinator only handles peers in the same JS context. A receiving
+ * coordinator only handles peers in the same JavaScript context. A receiving
  * tab independently runs its own barrier across its local peers,
  * which is sequenced naturally after the originator's commit because
  * the originator defers the underlying `setValue` write until its
  * own barrier commits (see `useCoordinated`).
  *
- * No React, no DOM, no BroadcastChannel — pure module-scoped state
+ * No React, no DOM, no BroadcastChannel: pure module-scoped state
  * suitable for any state primitive.
  *
  * **Browser-only.** All state (channels, barriers, lazy queues) is
@@ -62,19 +62,19 @@ export type ChannelKey = string;
 
 /**
  * Sentinel returned by the coordinator's `announceTarget` when no
- * commit is needed for this peer (e.g. its current value already
+ * commit is needed for this peer (for example its current value already
  * matches the target). Always-defined to keep the API ergonomic.
  */
 export interface AnnounceHandle {
   /**
-   * Abort a pending announcement (e.g. before the preload has run, or
+   * Abort a pending announcement (for example before the preload has run, or
    * before the barrier has resolved). After `cancel()` no `onCommit`
    * fires for this peer.
    */
   cancel(): void;
   /**
    * Resolves when this peer's `onCommit` has fired or the announcement
-   * has been cancelled. Useful for tests and for callers that want to
+   * has been canceled. Useful for tests and for callers that want to
    * `await` a settled coordination.
    */
   settled: Promise<void>;
@@ -84,9 +84,9 @@ export interface AnnounceOptions<TValue, TPreload> {
   /**
    * Per-target classifier consulted for **non-originator peers only**.
    * Return `true` when applying this target would visibly shift
-   * layout — the peer will join the channel-wide barrier so all
+   * layout: the peer joins the channel-wide barrier so all
    * such peers commit together. Return `false` for non-disruptive
-   * changes — the peer will commit lazily on its own self-serial
+   * changes: the peer commits lazily on its own self-serial
    * chain. Originators (the peer the user is directly interacting
    * with) always take the barrier path regardless of this
    * classifier, so a click always feels coordinated with whichever
@@ -97,7 +97,7 @@ export interface AnnounceOptions<TValue, TPreload> {
   /**
    * Per-peer preload work. The returned value is handed back to
    * `onCommit`. Receives an `AbortSignal` that fires if the
-   * announcement is cancelled (e.g. superseded by a newer target).
+   * announcement is canceled (for example superseded by a newer target).
    * Barrier peers run their `preload` in serial across the channel;
    * lazy peers run their own self-serial chain. May be omitted for
    * pure value-flip use cases.
@@ -117,7 +117,7 @@ export interface AnnounceOptions<TValue, TPreload> {
    *    no-op so the rest of the channel still commits), or
    *  - the preload returned `undefined`/no value.
    *
-   * A superseded announce does not call this `onCommit` — the
+   * A superseded announce does not call this `onCommit`: the
    * superseding announce takes over and only its `onCommit` runs.
    *
    * Callers must tolerate `preloaded === undefined` and fall back to
@@ -149,7 +149,7 @@ export interface AnnounceOptions<TValue, TPreload> {
    * Overrides `minWaitMs` for the lazy path only. Useful when
    * non-layout-shift peers should land their swap *after* the
    * sibling barrier has finished its expand-swap-collapse window
-   * (e.g. `2 * minWaitMs`) so the page settles in one paint instead
+   * (for example `2 * minWaitMs`) so the page settles in one paint instead
    * of cascading. Falls back to `minWaitMs` when unset.
    */
   lazyMinWaitMs?: number;
@@ -158,13 +158,13 @@ export interface AnnounceOptions<TValue, TPreload> {
    * moment this peer announces, run its `preload` concurrently with
    * the barrier's preloads instead of waiting for the barrier to
    * commit. Use only for I/O-bound preloads that don't tax the main
-   * thread (e.g. fetching a JSON payload) — main-thread-heavy
+   * thread (for example fetching a JSON payload): main-thread-heavy
    * preloads (parsing, highlighting, layout measurement) should
    * leave this `false` so the barrier's layout-shifting peers get
    * uncontended CPU time to settle their swap.
    *
    * The lazy peer's `onCommit` still waits until the render after
-   * the barrier commits, regardless of this flag — the visible flip
+   * the barrier commits, regardless of this flag: the visible flip
    * never lands before the layout-shifting siblings have painted.
    *
    * No effect when no barrier exists at announce time (the lazy
@@ -176,13 +176,13 @@ export interface AnnounceOptions<TValue, TPreload> {
   /**
    * Lazy-path only: scheduling priority for the per-peer commit.
    *
-   * - `'idle'` (default) — the commit is scheduled via
+   * - `'idle'` (default): the commit is scheduled via
    *   `requestIdleCallback` so the browser can yield to
    *   higher-priority work (input, in-flight barrier paints)
    *   before the swap lands. Useful when the lazy peer's commit
    *   itself is main-thread heavy (DOM reconciliation of a
    *   freshly transformed tree, etc.).
-   * - `'normal'` — the commit lands as soon as the preload
+   * - `'normal'`: the commit lands as soon as the preload
    *   resolves, without an idle defer. Use this for I/O-bound
    *   preloads where the commit is cheap and you want each peer's
    *   swap to surface immediately; otherwise idle scheduling can
@@ -190,7 +190,7 @@ export interface AnnounceOptions<TValue, TPreload> {
    *   defeating the visible "cascade" the lazy path is meant to
    *   provide.
    *
-   * Has no effect on the barrier path — barrier commits are batched
+   * Has no effect on the barrier path: barrier commits are batched
    * synchronously inside the barrier's resolve microtask regardless.
    *
    * `'idle'` falls back to a synchronous commit if
@@ -256,7 +256,7 @@ const NOOP_ANNOUNCE_HANDLE: AnnounceHandle = {
  * Fired on a registered peer when *another* peer in the same channel
  * calls `announceTarget`. Lets a peer learn about a sibling-driven
  * change without having to wait for the underlying state primitive
- * (e.g. `useLocalStorageState`) to echo the new value back — that
+ * (for example `useLocalStorageState`) to echo the new value back: that
  * echo only happens after the originator commits, which itself is
  * gated on every sibling joining the barrier. Without this hook
  * sibling peers would deadlock the barrier until
@@ -464,7 +464,7 @@ function disposeChannelIfEmpty(channel: Channel<unknown>): void {
  * work owned by the peer and drops it from any open barrier-path barriers.
  *
  * Pass `onSiblingAnnounce` to learn about target announcements made
- * by other peers on the channel — this is what lets a peer join the
+ * by other peers on the channel: this is what lets a peer join the
  * originator's barrier window without waiting for the underlying
  * state primitive to echo the new value (which only happens after
  * the originator commits, creating a deadlock when every peer is
@@ -1293,7 +1293,7 @@ function enqueueLazy<TValue, TPreload>(
 
 /**
  * Returns `true` if any peer has ever called `announceTarget` on this
- * channel since the channel was created (i.e., since the first peer
+ * channel since the channel was created (that is, since the first peer
  * registered without an existing channel object). Useful for
  * first-render reconciliation: a peer that wakes up post-hydration
  * and finds the channel "fresh" (no announcements yet) can safely
@@ -1313,7 +1313,7 @@ export function hasEverAnnounced(channelKey: ChannelKey): boolean {
  * `target` was opened, or `null` if no barrier is currently pending
  * for that target on `channelKey`. Late-joining peers can use this
  * to anchor their local timers to the originator's wall-clock window
- * instead of restarting a fresh one \u2014 e.g. a peer whose state
+ * instead of restarting a fresh one: for example a peer whose state
  * propagated 200ms after the originator's click should commit 200ms
  * earlier than its local `Date.now()` would suggest, so the visible
  * paint lines up.
@@ -1335,7 +1335,7 @@ export function getBarrierAnnounceTime<TValue>(
  * Internal handles for the `coordinatePreference.testUtils` sibling.
  *
  * Not part of the public API. Do not import this from production
- * code or from tests directly — use the helpers re-exported from
+ * code or from tests directly: use the helpers re-exported from
  * `./coordinatePreference.testUtils` instead so that the boundary
  * between runtime API and test affordances stays clear.
  */

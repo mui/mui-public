@@ -32,7 +32,7 @@ export interface TransformHtmlCodeInlineOptions {
   /**
    * When true, also processes code elements inside pre elements.
    * By default, code inside pre is skipped (handled by transformHtmlCodeBlock).
-   * When enabled, code inside pre will NOT get the data-inline attribute.
+   * When enabled, code inside pre does NOT get the data-inline attribute.
    * @default false
    */
   includePreElements?: boolean;

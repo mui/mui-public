@@ -9,7 +9,7 @@ import type { Blockquote, Text } from 'mdast';
  * > [!NOTE]
  * > This is a note.
  *
- * Into blockquotes with a custom data attribute that will be preserved when converted to HTML:
+ * Into blockquotes with a custom data attribute that is preserved when converted to HTML:
  * <blockquote data-callout-type="note">
  *   <p>This is a note.</p>
  * </blockquote>

@@ -87,17 +87,17 @@ export default defineConfig(async () => {
 });
 ```
 
-### S3 Upload
+### S3 upload
 
-When the `upload` configuration is provided, the snapshot will be uploaded to S3 after generation.
+When the `upload` configuration is provided, the snapshot is uploaded to S3 after generation.
 
-The snapshot will be uploaded to:
+The snapshot is uploaded to:
 
 ```bash
 s3://mui-org-ci/artifacts/{project}/{commit-sha}/size-snapshot.json
 ```
 
-The following tags will be applied:
+The following tags are applied:
 
 - `isPullRequest`: 'yes' or 'no'
 - `branch`: The branch name
@@ -108,7 +108,7 @@ Required AWS environment variables:
 - `AWS_SECRET_ACCESS_KEY` or `AWS_SECRET_ACCESS_KEY_ARTIFACTS`
 - `AWS_REGION` or `AWS_REGION_ARTIFACTS` (defaults to 'eu-central-1')
 
-If the upload fails, the CLI will exit with an error code.
+If the upload fails, the CLI exits with an error code.
 
 ## API
 

@@ -44,11 +44,11 @@ for (const file of config.fileNames) {
 
 ## Documentation
 
-- [Usage](./docs/usage.md) - parsing a project or a single file, filtering
+- [Usage](./docs/usage.md): parsing a project or a single file, filtering
   properties, limiting object expansion, and handling parser warnings.
-- [API reference](./docs/api-reference.md) - exported functions, `ParserOptions`,
+- [API reference](./docs/api-reference.md): exported functions, `ParserOptions`,
   and the parser warning types.
-- [Output format](./docs/output-format.md) - the extracted module model, type
+- [Output format](./docs/output-format.md): the extracted module model, type
   operator representation, and an annotated example.
 
 ## Requirements

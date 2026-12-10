@@ -10,11 +10,11 @@ Initializes Starry Night and returns a configured `parseSource` function.
 Only needs to be called once per application; the instance is stored globally
 for reuse across calls.
 
-With no `initialScopes`, loads ALL grammars via the (lazy) `./grammars` barrel
-— the eager `CodeProvider` / Node / build-time behavior, so the heavy TextMate
+With no `initialScopes`, loads ALL grammars via the (lazy) `./grammars` barrel:
+the eager `CodeProvider` / Node / build-time behavior, so the heavy TextMate
 JSON is split into its own chunk but fully available. Pass `initialScopes`
 (possibly `[]`) to create a lean instance that registers grammars on demand
-via [`registerGrammars`](#registergrammars) — the `CodeProviderLazy` per-language path.
+via [`registerGrammars`](#registergrammars): the `CodeProviderLazy` per-language path.
 
 **Parameters:**
 
@@ -50,14 +50,14 @@ type ReturnValue = string | undefined;
 
 ### parsePlainText
 
-Parses source into a line-guttered HAST **without** syntax highlighting — the
+Parses source into a line-guttered HAST **without** syntax highlighting: the
 raw text wrapped in the same `.line`/`.frame` structure `parseSource` produces,
 just no starry-night tokenization. It is a `ParseSource` so it can be dropped
 into the loader in place of the highlighting parser.
 
 Used for the deferred (un-highlighted) fallback: the enhancer pipeline needs the
 line/frame structure to compute focus windows and truncation, but the syntax
-colors are exactly the part being deferred — so we skip them. Cheap (no grammar,
+colors are exactly the part being deferred, so we skip them. Cheap (no grammar,
 no `getInstance`); the frames it produces collapse back to text via `buildRootFallback`.
 
 Takes only `source` (it ignores file name / language since it never highlights) but

@@ -38,7 +38,7 @@ export const IGNORE_COMMENT_PREFIXES = [
 export interface ImportName {
   /** The imported name or identifier */
   name: string;
-  /** The alias used when importing (e.g., 'as newName') */
+  /** The alias used when importing (for example, 'as newName') */
   alias?: string;
   /** The type of import: default, named, or namespace (*) */
   type: 'default' | 'named' | 'namespace';
@@ -1875,13 +1875,13 @@ function detectJavaScriptImport(
  * parsed straight out of remote sources without first being mapped onto a
  * placeholder `file://` URL.
  *
- * Parsing is fully synchronous — no I/O, no `await`.
+ * Parsing is fully synchronous: no I/O, no `await`.
  *
  * @param code - The source code to parse
  * @param fileUrl - The file URL (`file://`, `http://`, `https://`) or path, used to determine file type and resolve relative imports
  * @param options - Optional configuration for comment processing
- * @param options.removeCommentsWithPrefix - Array of prefixes; comments starting with these will be stripped from output
- * @param options.notableCommentsPrefix - Array of prefixes; comments starting with these will be collected regardless of stripping
+ * @param options.removeCommentsWithPrefix - Array of prefixes; comments starting with these are stripped from output
+ * @param options.notableCommentsPrefix - Array of prefixes; comments starting with these are collected regardless of stripping
  * @returns Parsed import data, optionally including processed code and collected comments
  *
  * @example

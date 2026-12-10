@@ -16,7 +16,7 @@ real to drive. For real benchmarks, see `base-ui-mosaic` and `base-ui-charts`.
 | `accounting/accounting.bench.tsx` | Self-checks of main-thread task time, which fail the run when it mismeasures |
 
 `workload` and `list` import `@mui/internal-test-utils` and put its value on screen. That is the
-load-bearing part: every ref — the working tree included — resolves it from a packed tarball, so both sides of a comparison consume the library the way a consumer does. If that
+load-bearing part: every ref, the working tree included, resolves it from a packed tarball, so both sides of a comparison consume the library the way a consumer does. If that
 path breaks the page fails to build, rather than quietly measuring nothing.
 
 The `compare()` files cover the other axis, where nothing is compared across commits. Their cases
@@ -45,7 +45,7 @@ pnpm -F ./test/benchmark benchmark --baseline HEAD
 ```
 
 A filter is a case-insensitive substring of a benchmark file's path under `src/`, the way vitest
-matches test files. Because both sides run identical code, the expected result is `no change detected` — that is
+matches test files. Because both sides run identical code, the expected result is `no change detected`: that is
 the "no change" outcome, not a failure.
 
 Everything a run writes goes under `.benchmark/`: the report in `results/`, the pages built per ref in
@@ -61,7 +61,7 @@ update cannot move the numbers on its own.
 
 ### A note on the baseline
 
-The `benchmark` CLI does not work out which commit to compare against — `code-infra baseline` does, for
+The `benchmark` CLI does not work out which commit to compare against: `code-infra baseline` does, for
 every job that compares a branch to its base, so bundle size and the benchmarks agree on the answer
 instead of each deriving it. Pass it in:
 
@@ -71,7 +71,7 @@ pnpm test:benchmark --baseline "$(pnpm code-infra baseline)"
 
 Without `--baseline` the previous commit is used.
 
-A baseline older than the introduction of the `benchmark` CLI will fail to build its pages: this
+A baseline older than the introduction of the `benchmark` CLI fails to build its pages: this
 harness's vite config imports a plugin that did not exist at that commit. `--baseline HEAD` compares
 the working tree against the current commit while that is still true.
 

@@ -8,10 +8,10 @@ import type { UseStreamControllerOptions, UseStreamControllerResult } from './ty
 /**
  * Scope a group of chunks so the page can tell when they have all loaded.
  *
- * Returns a `Controller` provider to wrap the chunks in - it supplies the
+ * Returns a `Controller` provider to wrap the chunks in (it supplies the
  * controller's gate as the ambient gate (via `CoordinatedGateContext`), so
  * chunks rendered inside register their swap with it through `CoordinatedLazy`
- * without a `gate` prop - and a reactive `loading` flag that stays `true` until
+ * without a `gate` prop) and a reactive `loading` flag that stays `true` until
  * every registered chunk settles. Completion resolves via the gate's
  * **known-count** (`knownCount`) or **last-chunk** (`streaming` + `markLast`)
  * signals; with neither, it opens as soon as the chunks present in the initial

@@ -9,7 +9,7 @@
 Create an independent "all sources settled" gate. See [`SettleGate`](#settlegate) for
 the contract.
 
-Isomorphic - it touches only `setTimeout` and the injectable `scheduleCheck`
+Isomorphic: it touches only `setTimeout` and the injectable `scheduleCheck`
 (default `queueMicrotask`), so it runs in tests and during SSR without the
 DOM. Client-only consumers are responsible for never registering during SSR
 (the page-wide layout-shift gate is only ever touched on the client for this
@@ -43,7 +43,7 @@ type ReturnValue = boolean;
 
 Register a source that may cause a layout shift once it settles. Call the
 returned function when the source has reached its stable post-hydration
-layout. Idempotent — calling it more than once is a no-op.
+layout. Idempotent: calling it more than once is a no-op.
 
 **Return Value:**
 
@@ -77,7 +77,7 @@ thin wrapper around any `useState`-shaped primitive (for example,
 3. The visible `value` returned by this hook is held at the
    previous value until the barrier resolves, then flips
 
-Pass `channelKey: null` to disable coordination — the hook becomes
+Pass `channelKey: null` to disable coordination: the hook becomes
 a transparent pass-through of the underlying tuple.
 
 **useCoordinated Parameters:**
@@ -100,13 +100,13 @@ type ReturnValue = [
 ### useCoordinatedLazy
 
 Declares the calling component as a source of an initial, post-hydration
-layout shift — for example, a code block that swaps from its plain fallback to
+layout shift: for example, a code block that swaps from its plain fallback to
 highlighted (and focus-collapsed) output once it hydrates.
 
 While any registered source is unsettled, [`useCoordinated`](#usecoordinated) holds its
 layout-shifting commits, so a page-wide transform/variant change lands as a
 single unified update instead of a cascade as blocks swap in at staggered
-idle times. The host doesn't wire anything into its coordinated hooks — this
+idle times. The host doesn't wire anything into its coordinated hooks: this
 registration is the only opt-in.
 
 Pass `settled: true` once the component has reached its stable
@@ -278,13 +278,13 @@ type pageSettleGate = {
    */
   whenSettled: whenSettled;
   /**
-   * Declare how many sources will register in total. The gate then holds until
+   * Declare how many sources register in total. The gate then holds until
    * at least `count` sources have registered (and all have settled), so it
    * won't open during a momentary lull while later sources are still arriving -
-   * e.g. chunks streaming in across separate ticks. This is **known-count**
+   * for example chunks streaming in across separate ticks. This is **known-count**
    * completion.
    *
-   * Pass a non-finite value (e.g. `Number.POSITIVE_INFINITY`) to hold the gate
+   * Pass a non-finite value (for example `Number.POSITIVE_INFINITY`) to hold the gate
    * open-indefinitely for an unknown-count stream, then call `markLast`
    * when the stream ends.
    */
@@ -294,7 +294,7 @@ type pageSettleGate = {
    * as soon as every outstanding source has settled, regardless of any `expect`
    * count. Use it to end an unknown-count stream held open via
    * `expect(Infinity)`, or to finish early before an `expect(n)` count is
-   * reached. Standalone - it does not require `expect` to have been called.
+   * reached. Standalone: it does not require `expect` to have been called.
    */
   markLast: markLast;
   /** Reset all state to the initial unarmed gate. Test-only. */
@@ -328,7 +328,7 @@ hydration commit.
 Lifecycle: a source `register()`s and later calls the returned settle
 function when it reaches its stable state. The gate opens once every
 registered source has settled (and any completion constraint is met). It
-opens **once** and never re-closes - a source that registers after the gate
+opens **once** and never re-closes: a source that registers after the gate
 has opened adopts the open state rather than re-closing it for everyone
 ("all sources" means "all present by the initial settle").
 
@@ -354,13 +354,13 @@ type SettleGate = {
    */
   whenSettled: whenSettled;
   /**
-   * Declare how many sources will register in total. The gate then holds until
+   * Declare how many sources register in total. The gate then holds until
    * at least `count` sources have registered (and all have settled), so it
    * won't open during a momentary lull while later sources are still arriving -
-   * e.g. chunks streaming in across separate ticks. This is **known-count**
+   * for example chunks streaming in across separate ticks. This is **known-count**
    * completion.
    *
-   * Pass a non-finite value (e.g. `Number.POSITIVE_INFINITY`) to hold the gate
+   * Pass a non-finite value (for example `Number.POSITIVE_INFINITY`) to hold the gate
    * open-indefinitely for an unknown-count stream, then call `markLast`
    * when the stream ends.
    */
@@ -370,7 +370,7 @@ type SettleGate = {
    * as soon as every outstanding source has settled, regardless of any `expect`
    * count. Use it to end an unknown-count stream held open via
    * `expect(Infinity)`, or to finish early before an `expect(n)` count is
-   * reached. Standalone - it does not require `expect` to have been called.
+   * reached. Standalone: it does not require `expect` to have been called.
    */
   markLast: markLast;
   /** Reset all state to the initial unarmed gate. Test-only. */
@@ -433,14 +433,14 @@ type UseCoordinatedOptions<TValue, TPreload> = {
   /**
    * Stable identifier for *this* peer within the channel. Defaults to
    * a freshly generated id on mount. Override when stable cross-mount
-   * identity matters (e.g. for analytics / debugging).
+   * identity matters (for example for analytics / debugging).
    */
   peerId?: string;
   /**
    * Return `true` when applying this target would visibly shift
-   * layout — the peer joins the channel-wide barrier so all such
-   * peers commit together. Return `false` for non-disruptive changes
-   * — the peer commits lazily on its own self-serial chain. See
+   * layout: the peer joins the channel-wide barrier so all such
+   * peers commit together. Return `false` for non-disruptive changes:
+   * the peer commits lazily on its own self-serial chain. See
    * `coordinatePreference` for the full semantics.
    */
   causesLayoutShift: (target: TValue) => boolean;
@@ -486,10 +486,10 @@ type UseCoordinatedOptions<TValue, TPreload> = {
   /**
    * Controls whether `isCoordinating` flips *during* the preload
    * or *after* it. `pendingValue` (the user-facing "intent"
-   * signal) always flips synchronously regardless of this flag —
+   * signal) always flips synchronously regardless of this flag:
    * toolbars and other affordances stay responsive on click.
    *
-   * - `false` (default) — defer `isCoordinating` until the
+   * - `false` (default): defer `isCoordinating` until the
    *   originator's `preload` settles. Use this when the preload
    *   is CPU-bound (parsing, syntax highlighting, layout
    *   measurement, etc.) and the consumer drives a visible
@@ -498,7 +498,7 @@ type UseCoordinatedOptions<TValue, TPreload> = {
    *   from the compositor and produce a janky transition; with
    *   the flip deferred the animation only starts once the heavy
    *   work is done.
-   * - `true` — flip `isCoordinating` synchronously on the
+   * - `true`: flip `isCoordinating` synchronously on the
    *   originating setter call, so the animation runs in parallel
    *   with the preload. Use this when the preload is I/O-bound
    *   (network fetches, `localStorage` reads, etc.) so the
@@ -522,18 +522,18 @@ type UseCoordinatedOptions<TValue, TPreload> = {
   /**
    * Scheduling priority for lazy-path commits.
    *
-   * - `'idle'` (default) — lazy-path commits are deferred via
+   * - `'idle'` (default): lazy-path commits are deferred via
    *   `requestIdleCallback` so the browser can yield to in-flight
    *   paints and input. Use when the lazy peer's commit itself is
    *   main-thread heavy (DOM reconciliation of a freshly
    *   transformed tree, etc.).
-   * - `'normal'` — the commit lands as soon as the preload
+   * - `'normal'`: the commit lands as soon as the preload
    *   resolves. Use for I/O-bound `preload`s where the commit is
    *   cheap and you want each peer's swap to surface immediately;
    *   otherwise idle scheduling can cluster commits together near
    *   the slowest peer's settle.
    *
-   * Has no effect when this peer takes the barrier path — barrier
+   * Has no effect when this peer takes the barrier path: barrier
    * commits are batched synchronously inside the barrier's resolve
    * microtask regardless.
    */

@@ -14,7 +14,7 @@ Demo clients created with `abstractCreateDemoClient` automatically integrate wit
 - **[react-runner](https://github.com/nihgwu/react-runner)**: For executing code with externals
 - **[`loadPrecomputedCodeHighlighterClient`](../../pipeline/load-precomputed-code-highlighter-client/page.mdx)**: For optimized loading with precomputed externals
 
-## When to Use Demo Clients
+## When to use demo clients
 
 Demo clients are specifically needed for **live demos** where:
 
@@ -25,7 +25,7 @@ Demo clients are specifically needed for **live demos** where:
 
 For static code examples without live execution, use [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx) instead.
 
-## Factory Function Requirements
+## Factory function requirements
 
 The `abstractCreateDemoClient` creates provider components that wrap demo content and supply externals:
 
@@ -54,14 +54,14 @@ export const createDemoClient = createDemoClientFactory({
 });
 ```
 
-## Usage Pattern
+## Usage pattern
 
 Demo clients work in conjunction with demos to provide the complete live demo experience. **You must define your client provider in a separate file with `'use client';` at the top.**
 
 > [!NOTE]
 > `createDemoClient` must be called in a file with `'use client';` because it creates a client component. `createDemo` should **not** be called in a client file, as it may interfere with server-side loading and parsing.
 
-> Keep the server (`createDemo*`) and client (`createDemoClient*`) factories separate—one per file—to avoid accidental boundary crossings.
+> Keep the server (`createDemo*`) and client (`createDemoClient*`) factories separate, one per file, to avoid accidental boundary crossings.
 
 ```ts
 // demos/example/index.ts (server file)
@@ -82,7 +82,7 @@ export const DemoExampleClient = createDemoClient(import.meta.url, {
 });
 ```
 
-## Client Provider Features
+## Client provider features
 
 The generated client provider component:
 
@@ -91,7 +91,7 @@ The generated client provider component:
 3. **Development Support**: Includes displayName and debugging metadata
 4. **Runtime Injection**: Makes dependencies available to child components
 
-## Externals Context
+## Externals context
 
 The client provider supplies externals through [`CodeExternalsContext`](../../components/code-externals-context/page.mdx):
 
@@ -105,14 +105,14 @@ const context = {
 };
 ```
 
-## Best Practices
+## Best practices
 
 1. **Use with Live Demos**: Only create demo clients for interactive demos that execute code
 2. **Leverage Precomputation**: Let the build system inject externals automatically
 3. **Consistent Naming**: Follow the pattern `DemoExampleClient` for client providers
 4. **Provider Wrapping**: Wrap your demo content with the client provider for live functionality
 
-## Example: Complete Live Demo Setup
+## Example: complete live demo setup
 
 ```ts
 // createDemoClient.ts - Define your client factory

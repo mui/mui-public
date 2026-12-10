@@ -13,7 +13,7 @@ Key features include:
 - **URL-aware file navigation** with automatic hash management
 - **Automatic name and slug generation** from URLs when not provided
 - **Multi-file code management** with seamless file switching
-- **Transform support** for code modifications (for example, JS ↔ TS conversion)
+- **Transform support** for code modifications (for example, JavaScript ↔ TypeScript conversion)
 - **Clipboard integration** with copy functionality
 - **Source editing capabilities** for interactive code editing
 
@@ -29,7 +29,7 @@ range of the file, the collapsed view shows the complete file instead.
 
 Expanding shows the complete file right away, with no resize or fade animation. Collapsing
 goes back to the short view. Every file stays available in both views, including
-JavaScript, TypeScript, CSS, and CSS Modules.
+JavaScript, TypeScript, CSS, and CSS Modules.
 
 Set `resetOnExpand: true` to discard all edits when the demo expands. This resets every
 variant and file but keeps the selected variant, file, and transform. It applies however
@@ -37,7 +37,7 @@ the demo was expanded: a toolbar button, keyboard navigation, or a link to the s
 
 ### Editor interaction
 
-The editor is a single tab stop. Press <kbd>Enter</kbd> to start editing, <kbd>Escape</kbd>
+The editor is a single tab stop. Press <kbd>Enter</kbd> to start editing, <kbd>Esc</kbd>
 to leave the editor, and <kbd>Tab</kbd> to indent. Clicking or tapping starts editing
 directly. Read-only blocks never load the editor.
 
@@ -104,7 +104,7 @@ The hook is built using a modular architecture with seven specialized sub-hooks:
 - **useSourceEditing**: Manages source code editing capabilities
 - **useSourceEnhancing**: Applies enhancer functions to parsed HAST sources
 
-## Basic Usage
+## Basic usage
 
 ```tsx
 import { useCode } from '@mui/internal-docs-infra/useCode';
@@ -161,10 +161,10 @@ When the code is rendered through a controller that supplies a `setSource` handl
 
 The live editor and asynchronous highlighting support are loaded **on demand**, so read-only code blocks never ship the editor. An editable block loads it once editing activates: an eager [`CodeProvider`](../../components/code-provider/page.mdx) can bundle it for zero-latency editing, while [`CodeProviderLazy`](../../components/code-provider/page.mdx) fetches it once per page. Until the editor resolves, the block stays selectable, read-only text.
 
-Use the `editActivation` prop — set on [`CodeHighlighter`](../../components/code-highlighter/page.mdx) or, more commonly, on a demo created with the [demo factory](../../components/code-highlighter/page.mdx#demo-factory-pattern) — to defer the load until the reader actually engages the code:
+Use the `editActivation` prop, set on [`CodeHighlighter`](../../components/code-highlighter/page.mdx) or, more commonly, on a demo created with the [demo factory](../../components/code-highlighter/page.mdx#demo-factory-pattern), to defer the load until the reader actually engages the code:
 
-- `'eager'` (default) — load the editor as soon as the block is editable, and let `CodeHighlighter` speculatively preload it on first render.
-- `'interaction'` — warm the editor on hover (`pointerenter`) and commit on focus or pointer down. The speculative preload is suppressed, so a block the reader never engages stays plain text and fetches nothing.
+- `'eager'` (default): load the editor as soon as the block is editable, and let `CodeHighlighter` speculatively preload it on first render.
+- `'interaction'`: warm the editor on hover (`pointerenter`) and commit on focus or pointer down. The speculative preload is suppressed, so a block the reader never engages stays plain text and fetches nothing.
 
 ```tsx
 // Editing activates only once the reader hovers, focuses, or clicks the code.
@@ -179,7 +179,7 @@ caret in hidden lines.
 
 ### Turning editing on and off
 
-An editable block — one rendered through a controller that supplies `setCode` — is editable
+An editable block, one rendered through a controller that supplies `setCode`, is editable
 from the start by default. To start it **read-only** and let the reader opt in, use the
 `editable` / `setEditable` pair `useCode` returns to wire up a button:
 
@@ -200,24 +200,24 @@ function CodeBlock(props) {
 }
 ```
 
-- **`editable`** — whether edit mode is on right now. While it's `false` the block stays
+- **`editable`**: whether edit mode is on right now. While it's `false` the block stays
   read-only and the live-editing engine isn't even warmed.
-- **`setEditable(next)`** — flips edit mode. It is `undefined` when the block can't be
+- **`setEditable(next)`**: flips edit mode. It is `undefined` when the block can't be
   edited at all (no controller, or a hard `disabled`), so the button only renders where a
   toggle is meaningful.
 - Turning editing **on** hands off to [`editActivation`](#live-editing-is-loaded-on-demand)
   (the engine loads eagerly or on the next interaction); turning it **off** keeps the
-  reader's edits — use `reset()` to discard them.
+  reader's edits: use `reset()` to discard them.
 
 Start a block read-only with **`initialDisabled`** (a truthy value starts it read-only),
 resolved exactly like `initialExpanded` — instance prop → demo `meta` → factory default:
 
-- **All demos** — in the [`createDemoFactory`](../../components/code-highlighter/page.mdx#demo-factory-pattern)
+- **All demos**: in the [`createDemoFactory`](../../components/code-highlighter/page.mdx#demo-factory-pattern)
   call, to start every demo from that factory read-only:
   ```ts
   const createDemo = createDemoFactory({ initialDisabled: true /* …other options */ });
   ```
-- **Per demo** — in the `createDemo` call's `meta` (overrides the factory default; pass
+- **Per demo**: in the `createDemo` call's `meta` (overrides the factory default; pass
   `false` to opt a demo back in):
   ```ts
   export const meta = { initialDisabled: true };
@@ -236,7 +236,7 @@ import { TypesUseCode } from './types';
 
 [See Types](./types.md)
 
-## Advanced Usage
+## Advanced usage
 
 ### Refreshing loaded data
 
@@ -261,15 +261,15 @@ gate used for the first load), so there is no flash of unhighlighted or empty
 content. The per-file pre-parsed HAST cache is invalidated so the refreshed source
 re-highlights rather than reusing stale spans.
 
-It is a no-op when there is nothing to re-fetch — a block with no `url`, or one
+It is a no-op when there is nothing to re-fetch: a block with no `url`, or one
 rendered without a [`CodeProvider`](../../components/code-provider/page.mdx). On
 the server `refresh` is `undefined`; it only does work on the client.
 
-### Copying Code — Plain Text and Markdown
+### Copying code: plain text and Markdown
 
 `useCode` returns two clipboard callbacks:
 
-- **`copy`** — copies the **selected file's** plain text.
+- **`copy`**: copies the **selected file's** plain text.
 - **`copyMarkdown`** — copies the **entire variant** as a Markdown snippet: the
   block's name as a heading, then one fenced code block per file with the
   filename rendered as a comment in each language's syntax. Ready to paste into
@@ -301,7 +301,7 @@ forces an early decompression of the block.
 > plus an opt-in `revalidateOnIdle` that automatically revalidates once the
 > browser goes idle after the initial load.
 
-### URL Management and File Navigation
+### URL management and file navigation
 
 The `useCode` hook automatically manages URL hashes to reflect the currently selected file. This provides deep-linking capabilities and preserves navigation state across page reloads.
 
@@ -337,7 +337,7 @@ function CodeViewer(props) {
 }
 ```
 
-### Controlling URL Hash Behavior
+### Controlling URL hash behavior
 
 The hook provides fine-grained control over URL hash management through two complementary options:
 
@@ -368,7 +368,7 @@ Controls when a hash-specified variant gets saved to localStorage for future vis
 
 - **`'on-load'`**: Save immediately when page loads with hash
   - Hash variant is saved to localStorage as soon as the page loads
-  - Future visits will default to this variant even without the hash
+  - Future visits default to this variant even without the hash
   - **Use case**: Persistent variant preference - once a user visits a specific variant, they keep seeing it
 
 - **`'on-interaction'` (default)**: Save only when user interacts
@@ -446,7 +446,7 @@ function StickyVariantCodeViewer(props) {
 }
 ```
 
-### Automatic Name and Slug Generation
+### Automatic name and slug generation
 
 When `name` or `slug` properties are not provided, the hook automatically generates them from the `url` property (or context URL). This is particularly useful when working with file-based demos or dynamic content.
 
@@ -483,7 +483,7 @@ function MyCodeContent(props) {
 }
 ```
 
-### Accessing Transform Functionality
+### Accessing transform functionality
 
 ```tsx
 function TransformSelector(props) {
@@ -512,7 +512,7 @@ function TransformSelector(props) {
 }
 ```
 
-### Context Integration
+### Context integration
 
 The hook automatically integrates with `CodeHighlighterContext` when used as a Content component:
 
@@ -551,7 +551,7 @@ function CodeContent(props: ContentProps<{}>) {
 </Code>;
 ```
 
-## File Navigation
+## File navigation
 
 When your code has multiple files, you should provide navigation between them. The recommended approach is to use conditional display - only show tabs when multiple files exist, otherwise show just the filename:
 
@@ -559,9 +559,9 @@ When your code has multiple files, you should provide navigation between them. T
 > If you're creating demos that combine component previews with multi-file code examples, consider using [`useDemo`](../use-demo/page.mdx) instead, which handles both component rendering and file navigation.
 
 > [!TIP]
-> **Progressive Enhancement**: Use `<a>` tags with `href` attributes for file tabs to enable navigation before JavaScript loads. The `selectFileName` function will prevent default navigation after hydration, while CSS `:target` and `:has()` selectors can show/hide content based on the URL hash.
+> **Progressive Enhancement**: Use `<a>` tags with `href` attributes for file tabs to enable navigation before JavaScript loads. The `selectFileName` function prevents default navigation after hydration, while CSS `:target` and `:has()` selectors can show/hide content based on the URL hash.
 >
-> If a user clicks a tab before JavaScript loads, the browser navigates to the hash URL. When the page hydrates, the hook reads this hash and updates the React state accordingly - **no clicks are lost** during the transition from CSS-only to JavaScript-controlled navigation.
+> If a user clicks a tab before JavaScript loads, the browser navigates to the hash URL. When the page hydrates, the hook reads this hash and updates the React state accordingly: **no clicks are lost** during the transition from CSS-only to JavaScript-controlled navigation.
 
 ```tsx
 function CodeWithTabs(props) {
@@ -641,11 +641,11 @@ function CodeWithTabs(props) {
 
 This pattern ensures a clean user experience by avoiding unnecessary tab UI when only one file exists.
 
-## URL Hash Patterns
+## URL hash patterns
 
 The hook generates URL hashes for file navigation following these patterns:
 
-### Default Variant
+### Default variant
 
 When the variant name is "Default", it's omitted from the hash:
 
@@ -657,7 +657,7 @@ When the variant name is "Default", it's omitted from the hash:
 #advanced-form:styles.css
 ```
 
-### Non-Default Variants
+### Non-default variants
 
 All other variants include the variant name in the hash:
 
@@ -669,7 +669,7 @@ All other variants include the variant name in the hash:
 #advanced-form:styled-components:styles.css
 ```
 
-### Variant-Only Hashes
+### Variant-only hashes
 
 Variants (except "Default") can also be referenced without a filename:
 
@@ -683,14 +683,14 @@ Variants (except "Default") can also be referenced without a filename:
 
 These variant-only hashes select the main file of that variant.
 
-### File Naming Conventions
+### File naming conventions
 
 - File names are converted to kebab-case while preserving extensions
 - Complex names like `ButtonWithTooltip.tsx` become `button-with-tooltip.tsx`
 - Special characters are replaced with dashes
 - Multiple consecutive dashes are collapsed to single dashes
 
-### URL Management Behavior
+### URL management behavior
 
 **Initial Load:**
 
@@ -718,7 +718,7 @@ These variant-only hashes select the main file of that variant.
 - Code demos automatically expand when a relevant hash is present
 - Ensures hash-linked content is visible to users
 
-## Sub-hooks Architecture
+## Sub-hooks architecture
 
 The `useCode` hook is composed of several specialized sub-hooks that can be used independently:
 
@@ -766,16 +766,16 @@ Manages source code editing capabilities when available.
 
 Applies enhancer functions to parsed HAST sources asynchronously. Enhancers run in order after parsing and can modify the syntax tree (for example, adding annotations, highlighting specific lines, injecting comments).
 
-## Source Enhancers
+## Source enhancers
 
-Source enhancers allow you to modify the parsed HAST (Hypertext Abstract Syntax Tree) before rendering. This is useful for adding custom annotations, highlighting specific code patterns, or injecting metadata into the code display.
+Source enhancers let you modify the parsed HAST (Hypertext Abstract Syntax Tree) before rendering. This is useful for adding custom annotations, highlighting specific code patterns, or injecting metadata into the code display.
 
 Enhancers can be passed to either:
 
 - **`CodeHighlighter`** component via the `sourceEnhancers` prop (runs on server or during hydration)
 - **`useCode`** hook via the `sourceEnhancers` option (runs on client after hydration)
 
-### Enhancer Basic Usage
+### Enhancer basic usage
 
 ```tsx
 import type { SourceEnhancer, HastRoot } from '@mui/internal-docs-infra/CodeHighlighter/types';
@@ -799,7 +799,7 @@ function MyCodeContent(props) {
 }
 ```
 
-### Passing State to Enhancers
+### Passing state to enhancers
 
 Enhancers can capture state through closures, allowing dynamic behavior based on user interactions or application state:
 
@@ -830,7 +830,7 @@ function CodeWithDynamicHighlighting(props) {
 > [!TIP]
 > When passing state to enhancers, include the state values in the `useMemo` dependency array. This ensures the enhancer is re-created when state changes, triggering re-enhancement of the code.
 
-### Async Enhancers
+### Async enhancers
 
 Enhancers can be asynchronous, useful for fetching additional metadata or performing complex transformations:
 
@@ -844,7 +844,7 @@ const asyncEnhancer: SourceEnhancer = async (root, comments, fileName) => {
 };
 ```
 
-### Chaining Enhancers
+### Chaining enhancers
 
 Multiple enhancers run in sequence, each receiving the output of the previous:
 
@@ -857,7 +857,7 @@ const enhancers = React.useMemo(
 const code = useCode(props, { sourceEnhancers: enhancers });
 ```
 
-### Using Comments
+### Using comments
 
 Enhancers receive parsed comments from the source code, enabling comment-driven enhancements:
 
@@ -872,7 +872,7 @@ const commentHighlighter: SourceEnhancer = (root, comments, fileName) => {
 };
 ```
 
-### Build-Time, Server-Time, and Client-Time Enhancement
+### Build-time, server-time, and client-time enhancement
 
 For optimal performance, enhancers should run during build or server rendering whenever possible. This allows results to be cached and eliminates client-side processing overhead.
 
@@ -929,9 +929,9 @@ function MyCodeContent(props) {
 - **Dynamic context**: Enhancements that depend on runtime state
 
 > [!NOTE]
-> The [Precompute Loader](../../pipeline/load-precomputed-code-highlighter/page.mdx) only supports **configurable** built-in enhancers—you cannot pass custom enhancer functions directly. For custom enhancer logic at build/server time, pass `sourceEnhancers` to the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component in a Server Component. Client-time enhancers are passed through `useCode` options.
+> The [Precompute Loader](../../pipeline/load-precomputed-code-highlighter/page.mdx) only supports **configurable** built-in enhancers: you cannot pass custom enhancer functions directly. For custom enhancer logic at build/server time, pass `sourceEnhancers` to the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component in a Server Component. Client-time enhancers are passed through `useCode` options.
 
-### Enhancers vs Transformers
+### Enhancers vs transformers
 
 Enhancers and transformers serve different purposes and operate at different stages:
 
@@ -962,21 +962,21 @@ This constraint is why comments extracted with `notableCommentsPrefix` are remov
 - Generating optional variants users can switch between
 
 > [!NOTE]
-> **Transformers are for alternatives, not modifications.** Transformers create additional views of the code that users can toggle between—they should not be used to alter the default version. If you need to modify the source itself (for example, fixing formatting, removing debug code), do that in a linter or build step _before_ the code reaches `CodeHighlighter`.
+> **Transformers are for alternatives, not modifications.** Transformers create additional views of the code that users can toggle between: they should not be used to alter the default version. If you need to modify the source itself (for example, fixing formatting, removing debug code), do that in a linter or build step _before_ the code reaches `CodeHighlighter`.
 
 See the [Code Highlighter transforms documentation](../../components/code-highlighter/page.mdx#code-transformed) for details on using transformers.
 
-### Important Considerations
+### Important considerations
 
 > [!WARNING]
-> **Stable References Required**: Always use `React.useMemo` or define enhancer arrays outside your component to prevent infinite re-render loops. Creating new arrays on each render will cause the hook to continuously re-run enhancement.
+> **Stable References Required**: Always use `React.useMemo` or define enhancer arrays outside your component to prevent infinite re-render loops. Creating new arrays on each render causes the hook to continuously re-run enhancement.
 
 > [!NOTE]
-> **HAST Sources Only**: Enhancers only run on parsed HAST content (pre-computed at build time or parsed at runtime). String sources that haven't been parsed will not trigger enhancement.
+> **HAST Sources Only**: Enhancers only run on parsed HAST content (pre-computed at build time or parsed at runtime). String sources that haven't been parsed do not trigger enhancement.
 
-## Best Practices
+## Best practices
 
-### 1. Leverage Automatic URL Generation
+### 1. Leverage automatic URL generation
 
 ```tsx
 // Recommended: Let the hook generate name/slug from URL
@@ -997,7 +997,7 @@ See the [Code Highlighter transforms documentation](../../components/code-highli
 </CodeHighlighter>
 ```
 
-### 2. Handle Deep-Linking and URL States
+### 2. Handle deep-linking and URL states
 
 ```tsx
 function CodeViewer(props) {
@@ -1025,7 +1025,7 @@ function CodeViewer(props) {
 }
 ```
 
-### 3. Focus on Code Management
+### 3. Focus on code management
 
 ```tsx
 // Recommended: Use for code-specific functionality
@@ -1045,7 +1045,7 @@ function CodeSelector(props) {
 }
 ```
 
-### 4. Handle Loading States
+### 4. Handle loading states
 
 ```tsx
 function SafeCodeInterface(props) {
@@ -1059,7 +1059,7 @@ function SafeCodeInterface(props) {
 }
 ```
 
-### 5. Leverage Options for Initial State
+### 5. Leverage options for initial state
 
 ```tsx
 const code = useCode(props, {
@@ -1068,19 +1068,19 @@ const code = useCode(props, {
 });
 ```
 
-Whether the block starts expanded is **not** a `useCode` option — it's
+Whether the block starts expanded is **not** a `useCode` option: it's
 `initialExpanded`, set on `contentProps` (via `<CodeHighlighter initialExpanded />`,
 `createDemo(..., { initialExpanded: true })`, or `<Demo initialExpanded />`). It
 lives there rather than in `useCode` opts so the loading fallback honors it too.
 
-## Performance Considerations
+## Performance considerations
 
 - The hook uses extensive memoization to prevent unnecessary re-renders
 - Transform computations are cached and only recalculated when necessary
 - File navigation state is optimized for quick switching between files
 - Copy functionality includes debouncing to prevent excessive clipboard operations
 
-## Error Handling
+## Error handling
 
 The hook includes built-in error handling for:
 
@@ -1110,34 +1110,34 @@ export const metadata =
 
 ## Troubleshooting
 
-### Transforms Not Available
+### Transforms not available
 
 Transforms are only shown when they have meaningful changes. Empty transforms are automatically filtered out.
 
-### Context Not Working
+### Context not working
 
 Ensure your component is used within a `CodeHighlighter` component that provides the necessary context.
 
-### URL Hash Not Working
+### URL hash not working
 
 - Ensure your component is running in a browser environment (not SSR)
 - Check that file names in your code match the expected slug patterns
 - Verify that the URL hash matches the generated file slugs exactly
 - Use browser dev tools to inspect `code.files[].slug` values for debugging
 
-### Name/Slug Not Generated
+### Name/slug not generated
 
 - Ensure a valid `url` property is provided to `CodeHighlighter` or available in context
 - Check that the URL follows a recognizable pattern (file paths or simple strings)
 - If URL parsing fails, provide explicit `name` and `slug` properties as fallbacks
 
-### File Navigation Issues
+### File navigation issues
 
 - Ensure file names are unique within each variant
 - Check that `extraFiles` and main files don't have conflicting names
 - Verify transforms don't create duplicate file names
 
-### Hash Behavior Not Working as Expected
+### Hash behavior not working as expected
 
 - **Hash not being removed on interaction**: Verify `fileHashMode` is set to `'remove-hash'` (default) or `'remove-filename'`
 - **Hash removed when you want to keep variant**: Use `fileHashMode: 'remove-filename'` to preserve variant in hash

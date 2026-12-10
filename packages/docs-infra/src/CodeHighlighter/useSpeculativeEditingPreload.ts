@@ -7,9 +7,9 @@ import { ensureGrammars } from '../pipeline/parseSource/grammarCache';
 import { preloadCodeEditor } from '../useCode/codeEditorCache';
 
 /**
- * Warms ALL the live-editing dependencies a block needs — the textarea editor,
+ * Warms ALL the live-editing dependencies a block needs (the textarea editor,
  * per-language grammars, the emphasis
- * enhancer, and the off-main-thread worker — so they are in flight before the
+ * enhancer, and the off-main-thread worker) so they are in flight before the
  * user edits. Mirrors {@link useSpeculativeCodePreload}: detection is cheap and
  * synchronous, the work runs in a mount/activation effect (never blocking first
  * paint), and each fetch is deduped page-wide with the eventual consumer.

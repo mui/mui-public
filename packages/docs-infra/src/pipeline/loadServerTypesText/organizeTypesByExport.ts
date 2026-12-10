@@ -31,7 +31,7 @@ export interface OrganizeTypesResult<T extends BaseTypeMeta> {
   variantOnlyAdditionalTypes: Record<string, T[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
    * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
@@ -50,7 +50,7 @@ export interface OrganizeTypesResult<T extends BaseTypeMeta> {
  * - Types ending in .Props, .State, .DataAttributes, etc. become `additionalTypes` for their export
  * - Non-namespaced types (no dot in the name) go to top-level `additionalTypes`
  *
- * Each type is also assigned a `slug` for anchor linking (e.g., "trigger" or "trigger.props").
+ * Each type is also assigned a `slug` for anchor linking (for example, "trigger" or "trigger.props").
  *
  * @param variantData - The variant data containing types per variant
  * @param typeNameMap - Optional map from flat names to dotted names

@@ -14,7 +14,7 @@ import { flushLiteralCandidate, flushPendingExpression } from './processTextNode
 export interface EnhanceCodeTypesOptions {
   /**
    * Platform-scoped anchor maps. Each code element resolves its anchor map based
-   * on its language class: JS-family languages use `js`, CSS-family use `css`.
+   * on its language class: JavaScript-family languages use `js`, CSS-family use `css`.
    *
    * Each map maps export names (both flat and dotted) to their anchor hrefs.
    * Examples (within `js`):
@@ -22,7 +22,7 @@ export interface EnhanceCodeTypesOptions {
    * - `"Accordion.Trigger"` → `"#trigger"`
    */
   linkMap: {
-    /** Anchors for JS-family languages (js, jsx, ts, tsx). */
+    /** Anchors for JavaScript-family languages (js, jsx, ts, tsx). */
     js?: Record<string, string>;
     /** Anchors for CSS-family languages (css, scss, less, sass). */
     css?: Record<string, string>;
@@ -55,7 +55,7 @@ export interface EnhanceCodeTypesOptions {
   /**
    * Opt-in property linking mode.
    * - `'shallow'`: Link only top-level properties of known owners.
-   * - `'deep'`: Link nested properties with dotted paths (e.g., `address.street-name`).
+   * - `'deep'`: Link nested properties with dotted paths (for example, `address.street-name`).
    * - `undefined` (default): No property linking (backward compatible).
    */
   linkProps?: 'shallow' | 'deep';
@@ -65,8 +65,8 @@ export interface EnhanceCodeTypesOptions {
    * to documentation anchors.
    *
    * At definition sites (type definitions), params produce positional `id` anchors
-   * (e.g., `id="callback[0]"`). Named anchors can be provided via `linkMap`
-   * (e.g., `linkMap["Callback[0]"]`) to override the positional id.
+   * (for example, `id="callback[0]"`). Named anchors can be provided via `linkMap`
+   * (for example, `linkMap["Callback[0]"]`) to override the positional id.
    * At reference sites (annotations, function calls), params produce positional
    * `href` anchors resolved through `linkMap["Owner[N]"]` named anchors.
    */
@@ -88,7 +88,7 @@ export interface EnhanceCodeTypesOptions {
    * Variable references (`pl-smi` spans) are resolved against a scope stack and linked
    * to the appropriate type, property, or parameter anchor depending on how the variable
    * was declared. `let`/`const` are block-scoped; `var` and function params are
-   * function-scoped (no hoisting — linked only after their declaration).
+   * function-scoped (no hoisting: linked only after their declaration).
    */
   linkScope?: boolean;
   /**
@@ -145,7 +145,7 @@ export interface EnhanceCodeTypesOptions {
    * ```
    */
   moduleLinkMap?: {
-    /** Module links for JS-family languages (js, jsx, ts, tsx). */
+    /** Module links for JavaScript-family languages (js, jsx, ts, tsx). */
     js?: Record<string, ModuleLinkMapEntry>;
     /** Module links for CSS-family languages (css, scss, less, sass). */
     css?: Record<string, ModuleLinkMapEntry>;

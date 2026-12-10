@@ -12,7 +12,7 @@ The loader processes `types.ts` files that use the `createTypes` factory pattern
 > [!NOTE]
 > The loader works with any `create*` function that follows the types factory pattern, not just `createTypes`. You can create custom factory functions using [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) like `createApiReference()` or `createTypeDocs()` that return documentation components.
 
-### Key Features
+### Key features
 
 - **webpack/Turbopack integration**: Works as a standard loader in your build pipeline
 - **Automatic precomputation**: Type analysis happens during compilation for zero runtime overhead
@@ -23,7 +23,7 @@ The loader processes `types.ts` files that use the `createTypes` factory pattern
 
 ## Usage
 
-### Basic Types File
+### Basic types file
 
 Create a `types.ts` file with the factory pattern using a descriptive named export:
 
@@ -34,7 +34,7 @@ import Component from './Component';
 export const TypesComponent = createTypes(import.meta.url, Component);
 ```
 
-### Using Types in Pages
+### Using types in pages
 
 Your `page.tsx` or `page.mdx` files can then import and render the component returned by `createTypes`:
 
@@ -47,7 +47,7 @@ export default function ComponentPage() {
 }
 ```
 
-### Multiple Components
+### Multiple components
 
 When a component has multiple parts (like `Checkbox.Root` and `Checkbox.Indicator`), use `createMultipleTypes` and export the `types` object directly:
 
@@ -64,7 +64,7 @@ export const TypesCheckboxAdditional = AdditionalTypes;
 
 See [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx#multiple-components) for the recommended usage patterns, including dot notation in MDX and handling additional types.
 
-### Skipping Precomputation
+### Skipping precomputation
 
 For debugging or development, you can skip the build-time processing:
 
@@ -76,7 +76,7 @@ export const TypesComponent = createTypes(import.meta.url, Component, {
 
 ## Configuration
 
-### Recommended: withDocsInfra Plugin
+### Recommended: withDocsInfra plugin
 
 The easiest way to configure this loader is with the [`withDocsInfra`](../with-docs-infra/page.mdx) Next.js plugin:
 
@@ -89,7 +89,7 @@ export default withDocsInfra({
 });
 ```
 
-### Manual Next.js Setup
+### Manual Next.js setup
 
 If you need manual control, add the loader directly to your `next.config.mjs`:
 
@@ -117,7 +117,7 @@ const nextConfig = {
 };
 ```
 
-### File Structure
+### File structure
 
 The loader processes `types.ts` files that contain `createTypes` factory functions:
 
@@ -141,9 +141,9 @@ app/
 │               └── index.ts
 ```
 
-## Options Reference
+## Options reference
 
-### Loader Options
+### Loader options
 
 Configure the webpack/Turbopack loader with these options. See the [Types](#types) for the full `LoaderOptions` definition.
 
@@ -179,11 +179,11 @@ import { TypesLoadPrecomputedTypes } from './types';
 
 [See Types](./types.md)
 
-## Processing Pipeline
+## Processing pipeline
 
 The loader follows these steps to precompute your type documentation:
 
-### 1. Parse Factory Call
+### 1. Parse factory call
 
 Finds your `createTypes` function call and extracts the component references and options.
 
@@ -191,7 +191,7 @@ Finds your `createTypes` function call and extracts the component references and
 
 Calls [`loadServerTypes`](../load-server-types/page.mdx) with `sync: true`, which coordinates the full pipeline: extracting types from TypeScript source, writing `types.md`, and converting type data to syntax-highlighted HAST. See [loadServerTypes](../load-server-types/page.mdx) for details on what happens in this step.
 
-### 3. Insert Precompute Value
+### 3. Insert precompute value
 
 Injects the `precompute` object into your source code with the processed type data.
 
@@ -217,11 +217,11 @@ export const TypesButton = createTypes(import.meta.url, Button, {
 });
 ```
 
-### 4. Rewrite Component Imports
+### 4. Rewrite component imports
 
 Rewrites the component import(s) to null modules to prevent loading React component code on the server. The precomputed data replaces the need for the actual component reference.
 
-### 5. Track Dependencies
+### 5. Track dependencies
 
 Adds all discovered TypeScript source files to webpack's watch list for hot reloading.
 
@@ -229,7 +229,7 @@ Adds all discovered TypeScript source files to webpack's watch list for hot relo
 
 ## Related
 
-- [`loadServerTypes`](../load-server-types/page.mdx) - Server-side function that coordinates the pipeline
-- [`syncTypes`](../sync-types/page.mdx) - Core type synchronization logic
-- [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) - Create custom type factories
-- [`withDocsInfra`](../with-docs-infra/page.mdx) - Next.js plugin with auto-configuration
+- [`loadServerTypes`](../load-server-types/page.mdx): Server-side function that coordinates the pipeline
+- [`syncTypes`](../sync-types/page.mdx): Core type synchronization logic
+- [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx): Create custom type factories
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Next.js plugin with auto-configuration

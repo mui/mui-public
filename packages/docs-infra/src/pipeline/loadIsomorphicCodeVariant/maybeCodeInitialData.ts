@@ -30,7 +30,7 @@ import type { Code, VariantExtraFiles, VariantSource } from '../../CodeHighlight
  *
  * **Synchronous vs Asynchronous Behavior**
  *
- * This function operates **synchronously** and only validates existing data - it never triggers
+ * This function operates **synchronously** and only validates existing data: it never triggers
  * any loading operations. This design is crucial for performance and rendering strategies:
  *
  * - **Synchronous validation** allows immediate decisions about rendering paths without async overhead

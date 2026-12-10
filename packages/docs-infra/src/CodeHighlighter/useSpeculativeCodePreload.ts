@@ -11,7 +11,7 @@ import { useCodeContext } from '../CodeProvider/CodeContext';
  *
  * Calling an accessor is instant under an eager `CodeProvider` and starts a
  * deduped fetch under `CodeProviderLazy` (the same promise the eventual consumer
- * resolves), so this is purely a head start - no extra work and no duplicate
+ * resolves), so this is purely a head start: no extra work and no duplicate
  * fetch. The signals are deliberately accurate (a fully-precomputed block sets
  * neither) so a code-free or precomputed page never prefetches a chunk it won't
  * use.
@@ -21,12 +21,12 @@ export function useSpeculativeCodePreload({
   hasTransforms,
 }: {
   /**
-   * The block will fetch code (no complete precomputed/controlled code). Also
-   * covers the multi-variant case where switching will load a not-yet-present
-   * variant - so a fully-precomputed multi-variant block correctly sets `false`.
+   * The block fetches code (no complete precomputed/controlled code). Also
+   * covers the multi-variant case where switching loads a not-yet-present
+   * variant, so a fully-precomputed multi-variant block correctly sets `false`.
    */
   needsData: boolean;
-  /** Transforms will be computed client-side (manifest declares them, not yet highlighted). */
+  /** Transforms are computed client-side (manifest declares them, not yet highlighted). */
   hasTransforms: boolean;
 }): void {
   const { loadCodeFallbackLoader, loadIsomorphicCodeVariantLoader, computeHastDeltasLoader } =

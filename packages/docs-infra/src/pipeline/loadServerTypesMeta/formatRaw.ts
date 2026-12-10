@@ -20,9 +20,9 @@ import type { HastRoot } from '../../CodeHighlighter/types';
  * Information about a re-exported type.
  */
 export interface ReExportInfo {
-  /** Display name of the component (e.g., "Trigger" from "Accordion.Trigger") */
+  /** Display name of the component (for example, "Trigger" from "Accordion.Trigger") */
   name: string;
-  /** Anchor slug for linking (e.g., "#trigger") */
+  /** Anchor slug for linking (for example, "#trigger") */
   slug: string;
   /** What kind of type this re-exports */
   suffix: 'props';
@@ -45,7 +45,7 @@ export type RawTypeMeta = {
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
   /**
-   * The formatted type declaration as plain text (e.g., "type ButtonProps = { ... }").
+   * The formatted type declaration as plain text (for example, "type ButtonProps = { ... }").
    * Will be highlighted to HAST in loadServerTypes.
    */
   formattedCode: string;
@@ -85,7 +85,7 @@ export interface EnumMemberMeta {
 }
 
 export interface FormatRawOptions {
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;
@@ -101,7 +101,7 @@ export interface FormatRawOptions {
  * Formats a raw type export into a structured metadata object with formatted code.
  *
  * @param exportNode - The export node from typescript-api-extractor
- * @param displayName - The display name (e.g., "Component.Root.State")
+ * @param displayName - The display name (for example, "Component.Root.State")
  * @param typeNameMap - Map for transforming type names
  * @param rewriteContext - Context for type string rewriting
  * @param options - Formatting options
@@ -316,7 +316,7 @@ async function generateFormattedCode(
 
 /**
  * Type guard to check if an export node represents a "raw" type that should be
- * formatted as a code block (i.e., not a component, hook, or function).
+ * formatted as a code block (that is, not a component, hook, or function).
  *
  * @param exportNode - The export node to check
  * @param isComponent - Whether the node has been identified as a component

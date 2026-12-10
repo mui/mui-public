@@ -1,7 +1,7 @@
 export interface CssModuleOptions {
   /**
    * Seed for the generated class-name hash. Defaults to the source itself, so
-   * identical sources hash identically — keeping scoped names stable across
+   * identical sources hash identically, keeping scoped names stable across
    * server render, client hydration, and live-edit recompiles.
    */
   hashSeed?: string;
@@ -16,7 +16,7 @@ export interface CompiledCssModule {
   /** The transformed CSS: class/id/keyframe names scoped, declarations autoprefixed. */
   css: string;
   /**
-   * Map of original local name to its scoped name — the module's exports. A
+   * Map of original local name to its scoped name: the module's exports. A
    * `composes` target is merged in (space-separated). Register it in a runner
    * scope's `import` map so demo code can resolve
    * `import styles from './styles.module.css'` to `styles.button` etc.
@@ -50,9 +50,9 @@ export interface CompiledCssModule {
  * vendor prefixes the Baseline Widely Available range still needs.
  *
  * The whole PostCSS toolchain is loaded behind a SINGLE dynamic import, so it
- * ships as one lazy `compileCss` chunk (never in the main bundle) — paid for only
+ * ships as one lazy `compileCss` chunk (never in the main bundle), paid for only
  * when a demo first compiles CSS. Rejects with a PostCSS `CssSyntaxError` on
- * malformed input — callers that recompile on every keystroke should catch it and
+ * malformed input: callers that recompile on every keystroke should catch it and
  * keep the last good output.
  */
 export async function compileCssModule(
@@ -67,9 +67,9 @@ export async function compileCssModule(
 
 /**
  * Autoprefixes a plain (non-module) stylesheet for the visitor's browser, without
- * scoping any selectors — the global-CSS counterpart to {@link compileCssModule}.
+ * scoping any selectors: the global-CSS counterpart to {@link compileCssModule}.
  * Class names pass through verbatim; only the vendor prefixes that browser needs are
- * added. Shares the same lazy `compileCss` chunk. Rejects on malformed CSS, labelling
+ * added. Shares the same lazy `compileCss` chunk. Rejects on malformed CSS, labeling
  * the error with `fileName` when given.
  */
 export async function prefixCss(source: string, fileName?: string): Promise<string> {

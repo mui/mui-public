@@ -86,8 +86,8 @@ function quote(value: string): string {
 }
 
 /**
- * Serializes a CSS module's class-name exports into ESM source text — the
- * optional companion to `compileCssModule` for when a literal JS string is
+ * Serializes a CSS module's class-name exports into ESM source text: the
+ * optional companion to `compileCssModule` for when a literal JavaScript string is
  * needed (to display in a source viewer, or to run a `.module.css` file through
  * the same `importCode` path as `.ts`/`.js` files).
  *

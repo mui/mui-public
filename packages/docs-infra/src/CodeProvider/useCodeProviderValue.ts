@@ -60,7 +60,7 @@ export interface CodeProviderHeavyAccessors {
  * Builds the {@link CodeContext} value shared by `CodeProvider` and
  * `CodeProviderLazy`: the (browser-only, lazily-initialized) source parser, the
  * worker-backed async parser for live editing, the eager synchronous parsers,
- * and the host loaders - plus whichever heavy-function accessors the provider
+ * and the host loaders, plus whichever heavy-function accessors the provider
  * supplied. This hook never statically imports the heavy loaders.
  */
 export function useCodeProviderValue(

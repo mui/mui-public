@@ -45,7 +45,7 @@ type LoaderOptions = {
   formatting?: FormatInlineTypeOptions;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, will call syncPageIndex to update the parent directory's page.mdx
+   * When provided, calls syncPageIndex to update the parent directory's page.mdx
    * with props, dataAttributes, and cssVariables extracted from the component types.
    */
   updateParentIndex?: {
@@ -61,10 +61,10 @@ type LoaderOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
+   * When not provided, ALL qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    * @example '^(Orientation|Side|Align)$'
    */
   externalTypesPattern?: string;

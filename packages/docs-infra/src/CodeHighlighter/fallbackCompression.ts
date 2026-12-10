@@ -12,7 +12,7 @@ import type { Code, Fallbacks, VariantExtraFiles } from './types';
 export type ResidualFallbacks = Record<string, Fallbacks>;
 
 /**
- * Residual blobs whose JSON is below this many bytes are left uncompressed —
+ * Residual blobs whose JSON is below this many bytes are left uncompressed:
  * the DEFLATE + base64 framing would only grow such a small payload.
  */
 export const FALLBACK_COMPRESSION_MIN_BYTES = 128;
@@ -21,7 +21,7 @@ export const FALLBACK_COMPRESSION_MIN_BYTES = 128;
  * Build the preset-dictionary text for the residual blob from the *rendered*
  * fallbacks (the subset `ContentLoading` paints, already on the client as plain
  * text). Priming the residual with this text lets DEFLATE backreference the
- * rendered file — most valuable for a near-duplicate sibling like a TypeScript
+ * rendered file: most valuable for a near-duplicate sibling like a TypeScript
  * variant of a rendered JavaScript file.
  *
  * Deterministic across server and client: variants and files are visited in
@@ -42,7 +42,7 @@ export function residualDictionaryText(rendered: ResidualFallbacks): string {
 /**
  * Compress the residual fallbacks into a single self-describing blob. A single
  * DEFLATE stream deduplicates text shared across the residual files and
- * variants — and against the rendered subset too when `dictionaryText` is
+ * variants, and against the rendered subset too when `dictionaryText` is
  * supplied (see `residualDictionaryText`).
  *
  * Returns `undefined` when there is nothing worth compressing (no residual, or
@@ -83,7 +83,7 @@ export function decompressResidualFallbacks(
  * Pull every `fallback` off a (post-strip) `Code` into a `ResidualFallbacks`
  * map, returning a `Code` with those fallbacks removed. After
  * `stripFallbackHastsFromCode` has hoisted the rendered subset, every fallback
- * still on `Code` is residual — so this needs no scope flags.
+ * still on `Code` is residual, so this needs no scope flags.
  *
  * Pure: the input is left untouched; only the variants that lose a fallback are
  * shallow-cloned.
@@ -141,16 +141,16 @@ export function extractResidualFallbacks(code: Code): {
 
 /**
  * Scatter a decompressed `ResidualFallbacks` map back onto `Code`, restoring
- * each `fallback` to the variant or extra file it came from — the inverse of
+ * each `fallback` to the variant or extra file it came from: the inverse of
  * {@link extractResidualFallbacks}. Reconstructs exactly the in-memory layout a
  * non-consolidated payload would have had, so downstream consumers are unaware
- * the residual ever travelled compressed.
+ * the residual ever traveled compressed.
  *
  * `preserveExisting` keeps any `fallback` already on the variant/extra file
  * instead of overwriting it. The hoisted-fallback scatter passes `true`: the
  * hoist is an *initial-paint* dictionary that, for an un-highlighted load, is a
  * raw-string fallback whose text keeps a trailing newline that `buildRootFallback`
- * drops — so it's the WRONG DEFLATE dictionary for a fully-loaded `hastCompressed`
+ * drops, so it's the WRONG DEFLATE dictionary for a fully-loaded `hastCompressed`
  * source, which already carries its own source-paired (structured) `fallback`.
  * Overwriting that with the hoist makes `decodeHastSource` throw a dictionary
  * mismatch. The hoist is only the dictionary when the variant's own was stripped,

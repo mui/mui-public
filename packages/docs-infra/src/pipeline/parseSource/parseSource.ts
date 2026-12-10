@@ -44,7 +44,7 @@ export { parsePlainText } from './createPlainTextRoot';
  *
  * @param source - The source code to parse and highlight
  * @param fileName - File name used to detect language via file extension
- * @param language - Optional explicit language override (e.g., 'tsx', 'css', 'typescript')
+ * @param language - Optional explicit language override (for example, 'tsx', 'css', 'typescript')
  * @returns HAST Root node containing highlighted code structure with line gutters
  * @throws Error if `createParseSource()` has not been called first
  */
@@ -207,11 +207,11 @@ export async function registerAllGrammars(): Promise<void> {
  * Only needs to be called once per application; the instance is stored globally
  * for reuse across calls.
  *
- * With no `initialScopes`, loads ALL grammars via the (lazy) `./grammars` barrel
- * — the eager `CodeProvider` / Node / build-time behavior, so the heavy TextMate
+ * With no `initialScopes`, loads ALL grammars via the (lazy) `./grammars` barrel:
+ * the eager `CodeProvider` / Node / build-time behavior, so the heavy TextMate
  * JSON is split into its own chunk but fully available. Pass `initialScopes`
  * (possibly `[]`) to create a lean instance that registers grammars on demand
- * via {@link registerGrammars} — the `CodeProviderLazy` per-language path.
+ * via {@link registerGrammars}: the `CodeProviderLazy` per-language path.
  *
  * @returns A Promise that resolves to the initialized `parseSource` function
  */

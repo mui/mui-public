@@ -12,7 +12,7 @@ A rehype plugin that enhances inline code elements in three ways:
    tag-name span, closing bracket) in a wrapper span. HTML tags (`pl-ent`)
    get `<span class="di-ht">`, JSX component tags (`pl-c1`) get
    `<span class="di-jt">`. The original `pl-*` spans are preserved
-   inside — no semantic information is destroyed.
+   inside: no semantic information is destroyed.
 
 2. **Token reclassification**: Corrects misidentified token classes,
    for example, `function` marked as `pl-en` is changed to `pl-k` (keyword).

@@ -257,12 +257,12 @@ export function codeToFallbackProps(
  * fields (main + extra files), returning a `Fallbacks` map keyed by file name.
  *
  * The fallback crosses the server→client boundary exactly once: either on the
- * `VariantCode` (no `ContentLoading`) or — after `stripFallbackHastsFromCode`
- * moves it — on the `ContentLoading` props. This reads the former location, so
+ * `VariantCode` (no `ContentLoading`) or, after `stripFallbackHastsFromCode`
+ * moves it, on the `ContentLoading` props. This reads the former location, so
  * the client can resolve the DEFLATE dictionary for `hastCompressed` without a
  * hoist when there's no `ContentLoading`. Returns `undefined` when the variant
  * carries no fallback (a string variant, a live-HAST source, or one whose
- * fallbacks were stripped for a `ContentLoading` component) — in which case the
+ * fallbacks were stripped for a `ContentLoading` component), in which case the
  * hoisted copy is used instead.
  */
 export function deriveFallbacksFromCode(

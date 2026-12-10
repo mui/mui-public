@@ -62,7 +62,7 @@ type LoadIsomorphicCodeSourceOptions = {
   /**
    * Resolve relative JavaScript/TypeScript imports to absolute URLs that can
    * be passed back into a `loadSource` recursion. Returning a `Map` keyed by
-   * the import URL lets the caller rewrite identifiers (e.g. `./foo` →
+   * the import URL lets the caller rewrite identifiers (for example `./foo` →
    * `https://.../foo.tsx`).
    *
    * When omitted, JavaScript modules are processed without a resolver: import
@@ -80,20 +80,20 @@ type LoadIsomorphicCodeSourceOptions = {
   includeDependencies?: boolean;
   /**
    * Controls how imports are stored in `extraFiles`:
-   * - 'canonical': Full resolved path (e.g., '../Component/index.js')
-   * - 'import': Import path with file extension (e.g., '../Component.js')
+   * - 'canonical': Full resolved path (for example, '../Component/index.js')
+   * - 'import': Import path with file extension (for example, '../Component.js')
    * - 'flat': Flattened to current directory with rewritten imports
    */
   storeAt?: StoreAtMode;
   /**
    * Prefixes for comments that should be stripped from the source output.
-   * Comments starting with these prefixes will be removed from the returned
+   * Comments starting with these prefixes are removed from the returned
    * source. They can still be collected via `notableCommentsPrefix`.
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in
-   * the result. Comments starting with these prefixes will be returned in the
+   * the result. Comments starting with these prefixes are returned in the
    * `comments` field.
    */
   notableCommentsPrefix?: string[];

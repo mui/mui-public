@@ -2,7 +2,7 @@
 
 The `parseSource` utility parses source code into HAST (Hypertext Abstract Syntax Tree) nodes with syntax highlighting using [Starry Night](https://github.com/wooorm/starry-night). It converts code into highlighted HTML structures for display in documentation and demos.
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { createParseSource } from '@mui/internal-docs-infra/pipeline/parseSource';
@@ -25,9 +25,9 @@ The parser automatically:
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Highlighting Different Languages
+### Highlighting different languages
 
 ```ts
 import { createParseSource } from '@mui/internal-docs-infra/pipeline/parseSource';
@@ -47,7 +47,7 @@ const cssCode = parseSource('.button { color: blue; }', 'styles.css');
 const htmlCode = parseSource('<div>Hello</div>', 'index.html');
 ```
 
-### Processing Multiple Files
+### Processing multiple files
 
 ```ts
 import { createParseSource } from '@mui/internal-docs-infra/pipeline/parseSource';
@@ -66,7 +66,7 @@ const highlighted = files.map((file) => ({
 }));
 ```
 
-### Unsupported File Types
+### Unsupported file types
 
 For unsupported file extensions, the parser returns plain text:
 
@@ -90,9 +90,9 @@ language detection.
 
 ---
 
-## Advanced Usage
+## Advanced usage
 
-### Global Instance Pattern
+### Global instance pattern
 
 After initialization, `parseSource` can be used directly from anywhere:
 
@@ -126,7 +126,7 @@ function HighlightedCode({ code, fileName }: { code: string; fileName: string })
 
 ---
 
-## How It Works
+## How it works
 
 1. **Initialization**: `createParseSource()` creates a Starry Night instance with all grammar definitions (loaded as a code-split chunk). Pass `initialScopes` (possibly `[]`) to create a lean instance that registers grammars on demand via `registerGrammars` — the per-language path used by [`CodeProviderLazy`](../../components/code-provider/page.mdx#per-language-grammar-loading)
 2. **Language Detection**: File extension is extracted and mapped to a grammar
@@ -137,9 +137,9 @@ function HighlightedCode({ code, fileName }: { code: string; fileName: string })
 
 The Starry Night instance is cached globally using `__docs_infra_starry_night_instance__` to avoid re-initialization.
 
-### Syntax Token Classes
+### Syntax token classes
 
-Starry Night maps TextMate scopes to a small set of `pl-*` CSS classes (the GitHub Prettylights theme). Many token types share the same class — `pl-c1` covers numbers, booleans, `null`, component names, and more.
+Starry Night maps TextMate scopes to a small set of `pl-*` CSS classes (the GitHub Prettylights theme). Many token types share the same class: `pl-c1` covers numbers, booleans, `null`, component names, and more.
 
 During parsing, `parseSource` extends the highlighted tree with **additive** `di-*` classes that distinguish these cases, giving CSS full control over each token type:
 
@@ -166,15 +166,15 @@ During parsing, `parseSource` extends the highlighted tree with **additive** `di
 | `di-ht`   | HTML tag wrapper (inline only)          | `<div>`, `</span>` (wraps brackets + tag name)     |
 | `di-jt`   | JSX component tag wrapper (inline only) | `<Box>`, `</Stack>` (wraps brackets + tag name)    |
 
-`di-this` applies to JavaScript/TypeScript family grammars (`.js`, `.ts`, `.tsx`, `.jsx`, `.mdx`). `di-bt` applies to TypeScript family grammars only (`.ts`, `.tsx`, `.jsx`, `.mdx`) — plain JavaScript is excluded because `string`, `number`, etc. are valid variable names. `di-jsx` and `di-jv` only apply to JavaScriptX grammars (`.tsx`, `.jsx`, `.mdx`); `di-jv` is added to identifier spans (`pl-smi`, `pl-v`) appearing inside JavaScriptX expression braces (`{...}`), including spread arguments, arrow-function parameters, and `pl-c1` member-access property names (for example, `name` in `{row.name}`). Object property keys inside JavaScriptX expressions also receive `di-jv` in addition to `di-op`. `di-ak`, `di-ae`, `di-av` only apply to HTML/JSX/MDX grammars. `di-pu` applies to all grammars and tags `pl-k` operator tokens whose text is purely symbolic (it is not added to word keywords like `const` or `if`). `di-op` applies to JavaScript-family grammars and tags both bare-identifier object keys (for example, `height` in `{ height: 400 }`) and string keys (for example, `'aria-label'`); string keys additionally receive `di-ps`. `di-da`, `di-cp`, and `di-cv` only apply to CSS. `di-ht` and `di-jt` are added by `enhanceCodeInline` (not `parseSource`) as wrapper spans around tag brackets and the inner `pl-ent` or `pl-c1` span.
+`di-this` applies to JavaScript/TypeScript family grammars (`.js`, `.ts`, `.tsx`, `.jsx`, `.mdx`). `di-bt` applies to TypeScript family grammars only (`.ts`, `.tsx`, `.jsx`, `.mdx`): plain JavaScript is excluded because `string`, `number`, etc. are valid variable names. `di-jsx` and `di-jv` only apply to JavaScriptX grammars (`.tsx`, `.jsx`, `.mdx`); `di-jv` is added to identifier spans (`pl-smi`, `pl-v`) appearing inside JavaScriptX expression braces (`{...}`), including spread arguments, arrow-function parameters, and `pl-c1` member-access property names (for example, `name` in `{row.name}`). Object property keys inside JavaScriptX expressions also receive `di-jv` in addition to `di-op`. `di-ak`, `di-ae`, `di-av` only apply to HTML/JSX/MDX grammars. `di-pu` applies to all grammars and tags `pl-k` operator tokens whose text is purely symbolic (it is not added to word keywords like `const` or `if`). `di-op` applies to JavaScript-family grammars and tags both bare-identifier object keys (for example, `height` in `{ height: 400 }`) and string keys (for example, `'aria-label'`); string keys additionally receive `di-ps`. `di-da`, `di-cp`, and `di-cv` only apply to CSS. `di-ht` and `di-jt` are added by `enhanceCodeInline` (not `parseSource`) as wrapper spans around tag brackets and the inner `pl-ent` or `pl-c1` span.
 
-`di-te` and `di-td` apply to JavaScript-family grammars and handle template-literal interpolations (`` `...${expr}...` ``). Starry Night tokenizes the whole backtick string as a single `pl-s` span, so without these classes the `${`/`}` delimiters and any bare punctuation inside the expression (for example, `.` in `${a.b}`) inherit the string color. `parseSource` wraps each `${ ... }` slice in a `di-te` span so the interpolated expression resets from the string color, and wraps the `${` and `}` glyphs themselves in `di-td` spans. Inner `pl-*` tokens (and additive `di-*` classes such as `di-num` on `${42}`) still apply on top of the reset. Only backtick template literals are processed — a `${...}` sequence inside a regular `"`/`'` string is inert text and is left untouched. Because a multi-line template literal is tokenized as one `pl-s` span per line, an interpolation that spans several lines is wrapped with a separate `di-te` slice on each line (mirroring how the string itself continues across lines).
+`di-te` and `di-td` apply to JavaScript-family grammars and handle template-literal interpolations (`` `...${expr}...` ``). Starry Night tokenizes the whole backtick string as a single `pl-s` span, so without these classes the `${`/`}` delimiters and any bare punctuation inside the expression (for example, `.` in `${a.b}`) inherit the string color. `parseSource` wraps each `${ ... }` slice in a `di-te` span so the interpolated expression resets from the string color, and wraps the `${` and `}` glyphs themselves in `di-td` spans. Inner `pl-*` tokens (and additive `di-*` classes such as `di-num` on `${42}`) still apply on top of the reset. Only backtick template literals are processed: a `${...}` sequence inside a regular `"`/`'` string is inert text and is left untouched. Because a multi-line template literal is tokenized as one `pl-s` span per line, an interpolation that spans several lines is wrapped with a separate `di-te` slice on each line (mirroring how the string itself continues across lines).
 
-Existing `pl-*` classes are never removed — `<span class="pl-c1">42</span>` becomes `<span class="pl-c1 di-num">42</span>`.
+Existing `pl-*` classes are never removed: `<span class="pl-c1">42</span>` becomes `<span class="pl-c1 di-num">42</span>`.
 
 ---
 
-## Supported Languages
+## Supported languages
 
 The parser supports languages based on file extensions:
 
@@ -193,9 +193,9 @@ The parser supports languages based on file extensions:
 
 ---
 
-## Error Handling
+## Error handling
 
-### Uninitialized Parser
+### Uninitialized parser
 
 ```ts
 import { parseSource } from '@mui/internal-docs-infra/pipeline/parseSource';
@@ -210,7 +210,7 @@ await createParseSource();
 parseSource('code', 'file.js'); // Now works
 ```
 
-### Empty Content
+### Empty content
 
 ```ts
 const parseSource = await createParseSource();
@@ -222,16 +222,16 @@ const result = parseSource('', 'empty.js');
 
 ---
 
-## When to Use
+## When to use
 
-- **Syntax highlighting** - When you need to highlight code for display
-- **Code documentation** - Preparing code examples for docs
-- **Build-time processing** - Pre-highlighting code during build
-- **Custom code viewers** - Building code display components
+- **Syntax highlighting**: When you need to highlight code for display
+- **Code documentation**: Preparing code examples for docs
+- **Build-time processing**: Pre-highlighting code during build
+- **Custom code viewers**: Building code display components
 
 **When NOT to use:**
 
-- **Simple text display** - Use plain `<pre>` tags if highlighting isn't needed
+- **Simple text display**: Use plain `<pre>` tags if highlighting isn't needed
 
 ---
 
@@ -263,7 +263,7 @@ import { TypesParseSource, TypesParseSourceAdditional } from './types';
 
 [See Types](./types.md#registerGrammars)
 
-## Additional Types
+## Additional types
 
 <TypesParseSourceAdditional />
 
@@ -271,9 +271,9 @@ import { TypesParseSource, TypesParseSourceAdditional } from './types';
 
 ## Related
 
-- [`hastUtils`](../hast-utils/page.mdx) - For converting HAST to React JSX
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Uses parseSource for syntax highlighting
-- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx) - Build-time optimization using parseSource
+- [`hastUtils`](../hast-utils/page.mdx): For converting HAST to React JSX
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Uses parseSource for syntax highlighting
+- [`loadPrecomputedCodeHighlighter`](../load-precomputed-code-highlighter/page.mdx): Build-time optimization using parseSource
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

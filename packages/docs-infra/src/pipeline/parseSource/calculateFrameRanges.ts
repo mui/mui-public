@@ -50,8 +50,8 @@ export interface FrameRange {
   regionIndex?: number;
   /**
    * Present on frames created by splitting an oversized region via `focusFramesMaxSize`.
-   * - `'visible'` — the focused window kept visible when collapsed.
-   * - `'hidden'`  — the overflow portion hidden when collapsed.
+   * - `'visible'`: the focused window kept visible when collapsed.
+   * - `'hidden'`: the overflow portion hidden when collapsed.
    */
   truncated?: 'visible' | 'hidden';
   /** Marks the frame an explicit `@focus` selects for the collapsed preview. */
@@ -103,7 +103,7 @@ export interface EnhanceCodeEmphasisOptions {
   /**
    * How to handle a focused region that exceeds `focusFramesMaxSize`.
    *
-   * - `'truncate'` (default) — keep the first `focusFramesMaxSize` lines visible
+   * - `'truncate'` (default): keep the first `focusFramesMaxSize` lines visible
    *   as a window and hide the overflow.
    * - `'hide'` — produce no visible-window frame at all: the block collapses to
    *   nothing (`focusedLines === 0`) while staying `collapsible`, so the collapsed
@@ -120,7 +120,7 @@ export interface EnhanceCodeEmphasisOptions {
    * When `true`, throws an error if a `@highlight-text` match has to be
    * fragmented across element boundaries (producing `data-hl-part` spans).
    * Wrapping multiple complete elements in a single `data-hl` span is still
-   * allowed — only boundary-straddling matches are rejected.
+   * allowed: only boundary-straddling matches are rejected.
    */
   strictHighlightText?: boolean;
   /**
@@ -460,7 +460,7 @@ function calculateAutoFocusFrames({
 /**
  * Calculates frame ranges for the code block based on emphasized lines.
  *
- * This is a pure function that operates on line numbers — no HAST traversal.
+ * This is a pure function that operates on line numbers: no HAST traversal.
  * It groups consecutive highlighted lines into regions, uses an explicit focus
  * region when present, otherwise applies the source-level automatic preview,
  * and returns an ordered array of frame ranges covering all lines 1 through

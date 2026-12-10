@@ -8,7 +8,7 @@ A rehype plugin that applies lightweight syntax highlighting to inline `<code>` 
 
 The `transformHtmlCodeInline` plugin transforms plain inline code into beautifully syntax-highlighted code using [Starry Night](https://github.com/wooorm/starry-night). Unlike [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx), this plugin is optimized for inline code snippets and type expressions.
 
-### Key Features
+### Key features
 
 - **Lightweight highlighting**: Applies syntax highlighting without line numbers, gutters, or frames
 - **Prefix support**: Handles `data-highlighting-prefix` attribute for proper type context
@@ -28,7 +28,7 @@ This plugin is part of `@mui/internal-docs-infra` and doesn't need separate inst
 
 ## Usage
 
-### Basic Usage
+### Basic usage
 
 ```typescript
 import { unified } from 'unified';
@@ -47,7 +47,7 @@ console.log(String(result));
 // Output: <code class="language-ts"><span class="pl-c1">string</span> | <span class="pl-c1">number</span></code>
 ```
 
-### With Highlighting Prefix
+### With highlighting prefix
 
 For type expressions that need context for proper highlighting:
 
@@ -76,7 +76,7 @@ const result = await processor.process(html);
 | :------------------- | :------ | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `includePreElements` | boolean | `false` | Also process `<code>` elements inside `<pre>`. By default block code is skipped (it's handled by `transformHtmlCodeBlock`). Code inside `<pre>` never receives the `data-inline` attribute. |
 
-### Automatic Initialization
+### Automatic initialization
 
 The plugin automatically initializes Starry Night on first use. This means:
 
@@ -85,7 +85,7 @@ The plugin automatically initializes Starry Night on first use. This means:
 - Subsequent processing is fast (reuses singleton instance)
 - Instance stored in `globalThis` for sharing across all processing
 
-### Supported Languages
+### Supported languages
 
 The language comes from the `language-*` class name; aliases are normalized before mapping to the [supported grammars](../parse-source/page.mdx#supported-languages):
 
@@ -100,9 +100,9 @@ The language comes from the `language-*` class name; aliases are normalized befo
 
 ---
 
-## How It Works
+## How it works
 
-### Processing Pipeline
+### Processing pipeline
 
 1. **Initialize**: Lazily creates Starry Night instance on first use
 2. **Find code elements**: Visits all `<code>` elements in the HAST tree, skipping those inside `<pre>` (unless `includePreElements` is set)
@@ -114,7 +114,7 @@ The language comes from the `language-*` class name; aliases are normalized befo
 8. **Replace children**: Updates code element with highlighted nodes
 9. **Clean up**: Adds the `data-inline` marker (inline code only) and removes the `data-highlighting-prefix` attribute
 
-### Prefix Removal Algorithm
+### Prefix removal algorithm
 
 The `removePrefixFromHighlightedNodes` helper removes prefix characters by:
 
@@ -129,7 +129,7 @@ The `removePrefixFromHighlightedNodes` helper removes prefix characters by:
 
 ## Examples
 
-### Simple Type Expression
+### Simple type expression
 
 ```typescript
 // Input
@@ -139,7 +139,7 @@ The `removePrefixFromHighlightedNodes` helper removes prefix characters by:
 <code class="language-ts"><span class="pl-c1">boolean</span></code>
 ```
 
-### Union Type
+### Union type
 
 ```typescript
 // Input
@@ -151,7 +151,7 @@ The `removePrefixFromHighlightedNodes` helper removes prefix characters by:
 </code>
 ```
 
-### Type with Context Prefix
+### Type with context prefix
 
 ```typescript
 // Input
@@ -168,7 +168,7 @@ The `removePrefixFromHighlightedNodes` helper removes prefix characters by:
 </code>
 ```
 
-### Function Type
+### Function type
 
 ```typescript
 // Input
@@ -184,9 +184,9 @@ The `removePrefixFromHighlightedNodes` helper removes prefix characters by:
 
 ---
 
-## Use Cases
+## Use cases
 
-### Type Documentation
+### Type documentation
 
 Highlight type expressions in API documentation:
 
@@ -202,7 +202,7 @@ await processor.process(
 );
 ```
 
-### HTML Tables
+### HTML tables
 
 Apply highlighting to inline code in HTML tables:
 
@@ -227,7 +227,7 @@ Apply highlighting to inline code in HTML tables:
 </table>
 ```
 
-### Generated API Documentation
+### Generated API documentation
 
 Highlight type expressions in programmatically generated documentation:
 
@@ -242,7 +242,7 @@ const typeCell = `<code class="language-ts" data-highlighting-prefix="type _ = "
 
 ## Architecture
 
-### Lazy Singleton Pattern
+### Lazy singleton pattern
 
 The plugin uses a lazy singleton Starry Night instance stored in `globalThis`:
 
@@ -259,12 +259,12 @@ async function getStarryNight(): Promise<StarryNight> {
 
 **Benefits:**
 
-1. **No manual initialization**: Just use the plugin directly
+1. **No manual initialization**: Use the plugin directly
 2. **Performance**: Starry Night creation is expensive (~500-1200ms), but only happens once
 3. **Memory**: Single instance shared across all processing
 4. **Consistency**: Same highlighting rules everywhere
 
-### Prefix Handling
+### Prefix handling
 
 The `data-highlighting-prefix` attribute solves a key challenge: TypeScript types need context for proper syntax highlighting.
 
@@ -291,14 +291,14 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
 
 ---
 
-## Performance Considerations
+## Performance considerations
 
-### Initialization Cost
+### Initialization cost
 
 - **First call**: ~500-1200ms to create Starry Night instance (lazy, automatic)
 - **Subsequent calls**: ~0ms (singleton pattern)
 
-### Processing Cost
+### Processing cost
 
 - **Per code element**: ~1-5ms for typical inline code
 - **With prefix**: ~2-8ms (includes removal step)
@@ -340,9 +340,9 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
 
 ---
 
-## Best Practices
+## Best practices
 
-### 1. Use Appropriate Prefixes
+### 1. Use appropriate prefixes
 
 ```typescript
 // ✓ Good: Minimal prefix for context
@@ -356,7 +356,7 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
 </code>
 ```
 
-### 2. Specify Language
+### 2. Specify language
 
 ```typescript
 // ✓ Good: Explicit language
@@ -366,7 +366,7 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
 <code>string</code>
 ```
 
-### 3. Keep Code Inline
+### 3. Keep code inline
 
 ```typescript
 // ✓ Good: Short inline code
@@ -384,7 +384,7 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
 
 ## Troubleshooting
 
-### Code Not Highlighting
+### Code not highlighting
 
 **Problem**: Code remains plain text without highlighting.
 
@@ -406,7 +406,7 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
    // Unsupported: python, ruby, go, rust
    ```
 
-### Prefix Not Removed
+### Prefix not removed
 
 **Problem**: Prefix appears in output.
 
@@ -428,7 +428,7 @@ The `data-highlighting-prefix` attribute solves a key challenge: TypeScript type
    // "type _ = " is 9 characters (including spaces)
    ```
 
-### Unexpected Highlighting
+### Unexpected highlighting
 
 **Problem**: Highlighting differs from expected.
 
@@ -469,13 +469,13 @@ import { TypesTransformHtmlCodeInline } from './types';
 ## Related
 
 - [`enhanceCodeInline`](../enhance-code-inline/page.mdx) - The next stage: wraps tag brackets and reclassifies tokens in the highlighted output
-- [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx) - For multi-line code blocks with line gutters
-- [`parseSource`](../parse-source/page.mdx) - Underlying syntax highlighting function
-- [`formatProperties`](../load-server-types-meta/page.mdx#5-format-types) - Uses this for type highlighting
+- [`transformHtmlCodeBlock`](../transform-html-code-block/page.mdx): For multi-line code blocks with line gutters
+- [`parseSource`](../parse-source/page.mdx): Underlying syntax highlighting function
+- [`formatProperties`](../load-server-types-meta/page.mdx#5-format-types): Uses this for type highlighting
 
 ---
 
-## See Also
+## See also
 
 - [Starry Night Documentation](https://github.com/wooorm/starry-night)
 - [Unified Documentation](https://unifiedjs.com/)

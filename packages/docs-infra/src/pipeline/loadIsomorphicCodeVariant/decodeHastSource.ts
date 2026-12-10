@@ -44,12 +44,12 @@ function isHastRoot(value: object): value is HastRoot {
  * decompressed using the fallback text as a DEFLATE dictionary (matching the
  * encoder), and each `span.frame` of a freshly decoded tree gets its
  * per-frame `data.fallback` restored via `redistributeRootFallback`. Live
- * HAST trees are returned untouched — they already carry their per-frame
+ * HAST trees are returned untouched: they already carry their per-frame
  * fallback and are shared, read-only inputs.
  *
  * **The returned tree must be treated as read-only.** Multiple consumers
  * share the same object; mutating it would leak across them. Callers that
- * need to mutate the HAST (e.g. the enhancer pipeline in
+ * need to mutate the HAST (for example the enhancer pipeline in
  * `useSourceEnhancing`) must clone before mutating, and should not use
  * this cache.
  */

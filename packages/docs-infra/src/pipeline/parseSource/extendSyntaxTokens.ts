@@ -902,11 +902,11 @@ function enhanceChildren(
 
 /**
  * Extends a syntax-highlighted HAST tree with additional `di-*` CSS classes
- * for fine-grained styling control. All extensions are **additive** — existing
+ * for fine-grained styling control. All extensions are **additive**: existing
  * `pl-*` classes from starry-night are never removed.
  *
  * @param tree - The HAST root node produced by starry-night's `highlight()`
- * @param grammarScope - The grammar scope used for highlighting (e.g., 'source.tsx', 'source.css')
+ * @param grammarScope - The grammar scope used for highlighting (for example, 'source.tsx', 'source.css')
  */
 export function extendSyntaxTokens(tree: Root, grammarScope: string): void {
   const caps = getLanguageCapabilitiesFromScope(grammarScope);
