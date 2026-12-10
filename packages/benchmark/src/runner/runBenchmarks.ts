@@ -13,7 +13,8 @@ import { summarizeRun } from '../runReport';
 import type { BenchmarkRunReport } from '../runReport';
 import { getSampling } from '../sampling';
 import type { SamplingOptions } from '../sampling';
-import { refLabel, resolveBaselineRef, WORKTREE_REF } from './refs';
+import { withGpuBackend } from '../launchArgs';
+import { refLabel, resolveRunRefs } from './refs';
 import type { ResolvedRef } from './refs';
 import { discoverBenchFiles } from './benchFiles';
 import { runInterleaved } from './runInterleaved';
@@ -44,7 +45,8 @@ export interface RunBenchmarksOptions {
   filters?: string[];
   /**
    * The build the working tree is compared against: a revision, on its own or as `git:<rev>`.
-   * Defaults to `HEAD~1`, the parent commit.
+   * Defaults to `HEAD~1`, the parent commit. `none` builds no baseline, for a run whose benchmarks
+   * are all in a `compare()`.
    */
   baseline?: string;
   /**
@@ -78,19 +80,20 @@ export interface RunBenchmarksOptions {
    */
   profile?: boolean;
   /**
-   * More Chromium flags, after the ones every run uses: a GPU backend for a local run, such as
-   * `--use-angle=metal`, or a software one for WebGL in CI. Both builds share the browser, so a
-   * comparison stays fair, and the report records them, since they change what the numbers mean.
+   * More Chromium flags, after the ones every run uses, such as a GPU backend: `--use-angle=metal`
+   * is added on macOS unless one is given. Both builds share the browser, so a comparison stays
+   * fair, and the report records them, since they change what the numbers mean.
    */
   launchArgs?: string[];
 }
 
 /**
- * Benchmarks a harness's `*.bench.tsx` files across two builds of the workspace — the working tree
- * and a baseline — and writes, prints, and returns the run report, failed benchmarks included.
+ * Benchmarks a harness's `*.bench.tsx` files across the builds of the workspace — the working tree
+ * and a baseline, unless the run has none — and writes, prints, and returns the run report, failed
+ * benchmarks included.
  *
- * Both builds are packed from their own commit and installed into the harness the same way, so
- * neither resolves the library through a workspace link.
+ * Every build is packed from its own commit and installed into the harness the same way, so none
+ * resolves the library through a workspace link.
  */
 export async function runBenchmarks(options: RunBenchmarksOptions): Promise<BenchmarkRunReport> {
   const startedAt = Date.now();
@@ -132,13 +135,12 @@ export async function runBenchmarks(options: RunBenchmarksOptions): Promise<Benc
         : `No *.bench.tsx file found under ${srcDir}.`,
     );
   }
-  // The working tree first: it is the reference every comparison is judged from.
-  const refs: ResolvedRef[] = [WORKTREE_REF, await resolveBaselineRef(baseline, repoRoot)];
+  const refs = await resolveRunRefs(baseline, repoRoot);
 
   // `getuid` is POSIX-only; on Windows nobody is root. Chrome cannot enter its sandbox as root.
   const launchArgs = [
     ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
-    ...(options.launchArgs ?? []),
+    ...withGpuBackend(options.launchArgs ?? [], process.platform),
   ];
 
   // The commit follows the name, so a revision like `HEAD~1` still says which commit it landed on.
@@ -162,7 +164,7 @@ export async function runBenchmarks(options: RunBenchmarksOptions): Promise<Benc
   }
 
   try {
-    // Pack both sides at once, each in its own checkout, while nothing is measured yet. Only their
+    // Pack every ref at once, each in its own checkout, while nothing is measured yet. Only their
     // builds take turns.
     const packing = await Promise.allSettled(
       refs.map(async (ref) => {
@@ -178,7 +180,7 @@ export async function runBenchmarks(options: RunBenchmarksOptions): Promise<Benc
         return packRef({ repoRoot, ref: ref.sha, outRoot: packedDir, buildCmd, signal });
       }),
     );
-    // Settled both before failing: one side's failure must not cut the other's cleanup short, or a
+    // Settled all before failing: one ref's failure must not cut another's cleanup short, or a
     // checkout outlives the run.
     const packedByRef = packing.map((result) => {
       if (result.status === 'rejected') {

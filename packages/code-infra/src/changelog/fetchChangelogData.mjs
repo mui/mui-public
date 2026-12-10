@@ -76,6 +76,7 @@ async function collectData(options, controller) {
     includeDirectCommits: options.includeDirectCommits ?? false,
     excludeBots: options.excludeBots,
     controller,
+    onProgress: options.onProgress,
   });
 
   const { changes, reverted } = splitReverted(fetched);

@@ -21,11 +21,11 @@
     "typescript": "tsc -noEmit"
   },
   "dependencies": {
-    "@babel/helper-module-imports": "^8.0.0",
+    "@babel/helper-module-imports": "^8.1.5",
     "find-package-json": "^1.2.0"
   },
   "devDependencies": {
-    "@babel/core": "8.1.3",
+    "@babel/core": "8.1.5",
     "@types/find-package-json": "1.2.7",
     "babel-plugin-tester": "12.0.0"
   },

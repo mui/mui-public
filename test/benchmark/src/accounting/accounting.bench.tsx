@@ -31,8 +31,8 @@ import { SMOKE_SAMPLING } from '../_shared/sampling';
  *   toward 1×. The other cases only bound a reading from below, so they wouldn't notice. Such work
  *   shows up in every window, while a stray task of the browser's own, such as a garbage
  *   collection, lands in one now and then: so it fails only when a few windows in a row read high.
- * - **A second window.** It would run its wait for an idle thread inside the first one, so
- *   `mainThreadTime()` must reject it.
+ * - **A second window.** It would run its wait for an idle thread and its CPU warm-up inside the
+ *   first one, so `mainThreadTime()` must reject it.
  *
  * A failure here means comparisons measured with these functions can't be trusted until it's fixed.
  */

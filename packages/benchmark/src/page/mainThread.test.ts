@@ -39,22 +39,31 @@ class FakeChromium {
 let page: typeof PageApi;
 let chromium: FakeChromium;
 
-beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+/**
+ * Loads a fresh page, built with the CPU warm-up on or off. In a built page, the plugin's vite
+ * `define` replaces `process.env.BENCHMARK_CPU_WARMUP`; stubbing it here keeps the tests off the
+ * shell's own value.
+ */
+async function loadPage({ cpuWarmup }: { cpuWarmup: boolean }) {
+  vi.stubEnv('BENCHMARK_CPU_WARMUP', String(cpuWarmup));
+  // The page runtime keeps its cases and its open window per page: a fresh page per test.
+  vi.resetModules();
+  page = await import('./index');
+}
+
+beforeEach(() => {
   vi.stubGlobal('window', globalThis);
   // What `--expose-gc` gives the page, which the sample collects garbage with first.
   vi.stubGlobal('gc', () => {});
   chromium = new FakeChromium();
   window.benchmarkCdp = chromium.send;
-  // The page runtime keeps its cases and its open window per page: a fresh page per test.
-  vi.resetModules();
-  page = await import('./index');
 });
 
 afterEach(() => {
   delete window.benchmarkCdp;
   delete window.benchmarkPage;
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -103,6 +112,11 @@ function measuring(interaction: () => Promise<void> | void): Record<string, Page
 }
 
 describe('mainThreadTime() / mainThreadTimeEnd()', () => {
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    await loadPage({ cpuWarmup: false });
+  });
+
   it('counts the work in the window, and not its own polling for an idle thread', async () => {
     const { task } = await sample(
       measuring(() => {
@@ -200,5 +214,57 @@ describe('mainThreadTime() / mainThreadTimeEnd()', () => {
       'Benchmark "forgets" left a mainThreadTime() window open',
     );
     await expect(settle(window.benchmarkPage!.sample('closes'))).resolves.toEqual({ recorded: 1 });
+  });
+});
+
+describe('CPU warm-up', () => {
+  // The spin reads the real clock, which a faked one would never let finish.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    performance.clearMeasures();
+  });
+
+  const end = (entry: PerformanceEntry) => entry.startTime + entry.duration;
+
+  /** Samples a case that opens and closes a window, noting when each counter reading was taken. */
+  async function sampleWindow() {
+    const reads: number[] = [];
+    chromium.onRead = () => {
+      reads.push(performance.now());
+    };
+    let opened = 0;
+    await sample(
+      measuring(() => {
+        opened = performance.now();
+      }),
+    );
+    return {
+      reads,
+      opened,
+      warmUps: performance.getEntriesByName('warm-up'),
+      run: performance.getEntriesByName('run')[0],
+    };
+  }
+
+  it("spins before a case's run, and inside mainThreadTime() before the window opens", async () => {
+    await loadPage({ cpuWarmup: true });
+    const { reads, opened, warmUps, run } = await sampleWindow();
+
+    expect(warmUps).toHaveLength(2);
+    const [beforeRun, beforeWindow] = warmUps;
+    expect(beforeRun.duration).toBeGreaterThanOrEqual(200);
+    expect(end(beforeRun)).toBeLessThanOrEqual(run.startTime);
+    // After the wait for an idle thread, which read the counters, and before the reading the
+    // window opens on, so that the spinning isn't counted.
+    expect(reads.some((read) => read >= run.startTime && read <= beforeWindow.startTime)).toBe(
+      true,
+    );
+    expect(reads.some((read) => read >= end(beforeWindow) && read <= opened)).toBe(true);
+  });
+
+  it('does not spin when the pages are built with it off', async () => {
+    await loadPage({ cpuWarmup: false });
+    const { warmUps } = await sampleWindow();
+    expect(warmUps).toHaveLength(0);
   });
 });

@@ -61,6 +61,37 @@ function renderCode(
   return jsx;
 }
 
+function caretOffsetAt(textarea: HTMLTextAreaElement, pageX: number, pageY: number) {
+  const mirror = textarea.parentElement?.querySelector('pre');
+
+  if (!mirror) {
+    return null;
+  }
+
+  const x = pageX - window.scrollX;
+  const y = pageY - window.scrollY;
+
+  // The textarea sits on top of the mirror; hit-testing must reach the mirror's text.
+  const pointerEvents = textarea.style.pointerEvents;
+  textarea.style.pointerEvents = 'none';
+  const position = document.caretPositionFromPoint?.(x, y);
+  const range = position ? null : document.caretRangeFromPoint?.(x, y);
+  textarea.style.pointerEvents = pointerEvents;
+
+  const node = position?.offsetNode ?? range?.startContainer;
+  const offset = position?.offset ?? range?.startOffset;
+
+  if (!node || offset === undefined || !mirror.contains(node)) {
+    return null;
+  }
+
+  const prefix = document.createRange();
+  prefix.setStart(mirror, 0);
+  prefix.setEnd(node, offset);
+
+  return Math.min(prefix.toString().length, textarea.value.length);
+}
+
 function renderFallbackChild(child: RootContent) {
   // Same fallback path as `renderCode` but for top-level non-frame children
   // (e.g. text whitespace between frames). Caching is keyed by the parent
@@ -579,6 +610,7 @@ export function Pre({
     [isEditable, editorRequested, hast, children, fallback],
   );
   const focusEditorRef = React.useRef(false);
+  const pointerRef = React.useRef<{ x: number; y: number } | null>(null);
   const activatedRef = React.useRef(false);
 
   // The wrapper is the only page Tab stop. Enter moves focus into the textarea;
@@ -674,6 +706,7 @@ export function Pre({
         return;
       }
       event.preventDefault();
+      pointerRef.current = { x: event.pageX, y: event.pageY };
       requestEditorFocus();
     },
     [requestEditorFocus],
@@ -684,6 +717,15 @@ export function Pre({
       if (focusEditorRef.current) {
         focusEditorRef.current = false;
         textarea.focus();
+
+        const pointer = pointerRef.current;
+        pointerRef.current = null;
+        const offset = pointer ? caretOffsetAt(textarea, pointer.x, pointer.y) : null;
+
+        if (offset !== null) {
+          textarea.setSelectionRange(offset, offset);
+        }
+
         handleEditorActivate();
       }
     },
