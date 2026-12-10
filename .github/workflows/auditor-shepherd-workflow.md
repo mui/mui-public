@@ -125,7 +125,7 @@ jobs:
                       headRefName
                       headRefOid
                       draftChanges: timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT]) {
-                        totalCount
+                        filteredCount
                       }
                       history: commits(last: 20) { nodes { commit {
                         oid
@@ -314,7 +314,7 @@ jobs:
               const ready =
                 (status === 'passing' || status === 'exhausted') &&
                 pullRequest.isDraft &&
-                pullRequest.draftChanges.totalCount === 0;
+                pullRequest.draftChanges.filteredCount === 0;
               core.info(`#${pullRequest.number}: ${messages[status]}${ready ? ', marking it ready' : ''}`);
               if (ready) {
                 try {
