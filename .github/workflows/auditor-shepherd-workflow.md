@@ -93,11 +93,23 @@ jobs:
       number: ${{ steps.scan.outputs.number }}
       sha: ${{ steps.scan.outputs.sha }}
     steps:
+      # Requesting a team's review needs to see the organization's teams, which the workflow token
+      # can't.
+      - name: Create an App token for review requests
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.CODE_INFRA_AUDITOR_CLIENT_ID }}
+          private-key: ${{ secrets.CODE_INFRA_AUDITOR_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-pull-requests: write
+          permission-members: read
       - name: Mark passing pull requests ready, pick a failing one
         id: scan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           REVIEWER_TEAM: ${{ inputs.reviewer_team }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
           MAX_ATTEMPTS: ${{ inputs.max_attempts }}
           CHECK_TIMEOUT_MINUTES: ${{ inputs.check_timeout_minutes }}
         with:
@@ -317,10 +329,10 @@ jobs:
                   core.warning(`Couldn't mark #${pullRequest.number} ready: ${error.message}`);
                   continue;
                 }
-                // Code owners are requested when a pull request becomes ready; the team may not be
-                // requestable with this token, which doesn't fail the run.
+                // Code owners are requested when a pull request becomes ready, so a team that can't
+                // be requested, such as one without access to the repository, only warns.
                 try {
-                  await github.rest.pulls.requestReviewers({
+                  await getOctokit(process.env.APP_TOKEN).rest.pulls.requestReviewers({
                     owner,
                     repo,
                     pull_number: pullRequest.number,
