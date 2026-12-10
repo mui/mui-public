@@ -26,11 +26,6 @@ export interface Interval {
   high: number;
 }
 
-/** Whether both bounds are numbers: a relative interval against a mean of 0 isn't. */
-export function isFiniteInterval({ low, high }: Interval): boolean {
-  return Number.isFinite(low) && Number.isFinite(high);
-}
-
 export interface SampleSummary {
   count: number;
   median: number;
@@ -82,11 +77,30 @@ export interface MetricComparison {
   change: Change;
   severity: Severity;
   /**
+   * The subject as a multiple of `against`, for a `compare()`'s case; absent otherwise, and where a
+   * round measured 0 or less, which no ratio can be taken of.
+   */
+  ratio?: RatioComparison;
+  /**
    * Whether the change is for the better by at least the alarm's `error` band, judged by the interval
    * bound nearest zero, as `severity` is on the worse side; without a band, any confirmed change for
    * the better. Always false where nothing can alarm.
    */
   improved: boolean;
+}
+
+/**
+ * The subject as a multiple of `against`, judged on the per-round log ratios: for variants that
+ * differ by multiples, such as one library against another, where an interval of the difference
+ * spreads past -100% and a percentage stops reading. The interval is multiplicative, so it never
+ * crosses 0, and it treats twice as fast and twice as slow alike.
+ */
+export interface RatioComparison {
+  /** The geometric mean of the per-round ratios. */
+  value: number;
+  /** The factor the interval spans either way, less 1: `[value ÷ (1 + precision), value × (1 + precision)]`. */
+  precision: number;
+  change: Change;
 }
 
 export interface MetricAnalysis {
@@ -96,42 +110,10 @@ export interface MetricAnalysis {
   comparisons: MetricComparison[];
 }
 
-/** A `compare()` case's place in its ranking. */
-export interface RankedCase {
-  variant: string;
-  /** Its median on the ranking metric. */
-  median: number;
-  /**
-   * How many times worse than the best case it is: 1 for the best, more for the rest. Its median
-   * over the best's, or the best's over its own when higher is better. `null` when either measured 0,
-   * which no ratio can be taken of.
-   */
-  ratio: number | null;
-  /**
-   * The case paired with the one ranked just above it, which tells a real gap from a tie; absent for
-   * the best case.
-   */
-  vsNext?: MetricComparison;
-  /**
-   * Whether it isn't confidently worse than the case ranked just above it. That includes the paired
-   * interval contradicting the order, which comes from the medians: skewed samples can pull a case's
-   * mean and median apart.
-   */
-  tie: boolean;
-}
-
-/** A `compare()`'s cases, best first, on its first metric. */
-export interface Ranking {
-  metric: string;
-  cases: RankedCase[];
-}
-
 export interface BenchmarkAnalysis {
   benchmark: RunBenchmark;
   /** Empty for a benchmark that failed. */
   metrics: MetricAnalysis[];
-  /** A `compare()`'s cases ranked on its first metric; absent otherwise, and when it failed. */
-  ranking?: Ranking;
 }
 
 /** The confidence level of every interval. */
@@ -306,13 +288,48 @@ export interface CompareSamplesOptions {
    * such as between the variants of a `compare()`, which differ on purpose.
    */
   alarm?: RunMetricAlarm | null;
+  /** Also judge the subject as a multiple of `against`: see `RatioComparison`. */
+  ratio?: boolean;
+}
+
+/**
+ * Which way an interval of `subject` against `against` went, `worseSign` being the sign of a change
+ * for the worse: `undetected` while it spans zero.
+ */
+function changeOf(interval: Interval, worseSign: number): Change {
+  if (interval.low > 0 || interval.high < 0) {
+    return (interval.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
+  }
+  return 'undetected';
+}
+
+/** `subject` as a multiple of `against`; `undefined` when a round measured 0 or less on either side. */
+function ratioOf(
+  subject: number[],
+  against: number[],
+  worseSign: number,
+): RatioComparison | undefined {
+  const rounds = Math.min(subject.length, against.length);
+  const logs = Array.from({ length: rounds }, (_, round) =>
+    Math.log(subject[round] / against[round]),
+  );
+  if (rounds === 0 || !logs.every(Number.isFinite)) {
+    return undefined;
+  }
+  const mean = calculateMean(logs);
+  const interval = intervalAround(mean, calculateSampleStdDev(logs, mean), rounds);
+  return {
+    value: Math.exp(mean),
+    precision: Math.exp((interval.high - interval.low) / 2) - 1,
+    change: logs.every((log) => log === 0) ? 'unchanged' : changeOf(interval, worseSign),
+  };
 }
 
 export function compareSamples(
   subject: { name: string; values: number[] },
   against: { name: string; values: number[] },
   definition: RunMetricDefinition,
-  { alarm: given = definition.alarm ?? null }: CompareSamplesOptions = {},
+  { alarm: given = definition.alarm ?? null, ratio = false }: CompareSamplesOptions = {},
 ): MetricComparison {
   const alarm =
     given && definition.kind === 'scalar' && given.error === undefined
@@ -340,12 +357,11 @@ export function compareSamples(
   // confirmed change's interval excludes zero, so any of them counts.
   const edge = alarm?.error ?? 0;
 
-  let change: Change = 'undetected';
-  if (rounds > 0 && differences.every((difference) => difference === 0)) {
-    change = 'unchanged';
-  } else if (absolute.low > 0 || absolute.high < 0) {
-    change = (absolute.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
-  }
+  const change =
+    rounds > 0 && differences.every((difference) => difference === 0)
+      ? 'unchanged'
+      : changeOf(absolute, worseSign);
+  const ratioComparison = ratio ? ratioOf(subject.values, against.values, worseSign) : undefined;
 
   return {
     subject: subject.name,
@@ -360,6 +376,7 @@ export function compareSamples(
     change,
     severity: alarm !== null && change === 'worse' && worsening.low >= edge ? 'error' : 'none',
     improved: alarm !== null && change === 'better' && -worsening.high >= edge,
+    ...(ratioComparison && { ratio: ratioComparison }),
   };
 }
 
@@ -378,6 +395,8 @@ interface PairedMetric {
   definition: RunMetricDefinition;
   /** The alarm its changes answer to here, or `null` where none can raise one. */
   alarm: RunMetricAlarm | null;
+  /** Whether its pairs are also judged as ratios: a `compare()`'s cases differ by multiples. */
+  ratio: boolean;
   pairs: Array<{
     subject: { name: string; values: number[] };
     against: { name: string; values: number[] };
@@ -407,6 +426,7 @@ function pairedMetricsOf(
       metric,
       definition,
       alarm,
+      ratio: benchmark.kind === 'compare',
       pairs: pairsOf(benchmark).map(({ subject, against }) => ({
         subject: sideOf(benchmark, subject, metric),
         against: sideOf(benchmark, against, metric),
@@ -424,54 +444,15 @@ export function compareBenchmark(
   benchmark: RunBenchmark,
 ): { metrics: MetricComparisons[] } {
   return {
-    metrics: pairedMetricsOf(metrics, benchmark).map(({ metric, definition, alarm, pairs }) => ({
-      metric,
-      definition,
-      comparisons: pairs.map(({ subject, against }) =>
-        compareSamples(subject, against, definition, { alarm }),
-      ),
-    })),
-  };
-}
-
-/**
- * Ranks a `compare()`'s cases on its first metric, best first: lowest, unless the metric's alarm says
- * higher is better. Cases with the same median keep the order the `compare()` gave them. Each case is
- * paired with the one just above it, as the samples are round-aligned across all of them.
- */
-function rankingOf(benchmark: RunBenchmark, metrics: MetricAnalysis[]): Ranking | undefined {
-  const [first] = metrics;
-  if (benchmark.kind !== 'compare' || !first) {
-    return undefined;
-  }
-  const higherIsBetter = first.definition.alarm?.direction === 'higherIsBetter';
-  const sign = higherIsBetter ? -1 : 1;
-  const medianOf = (variant: string) => first.variants[variant].median;
-  const order = [...benchmark.variants].sort(
-    (left, right) => sign * (medianOf(left) - medianOf(right)),
-  );
-  const best = medianOf(order[0]);
-  const side = (variant: string) => sideOf(benchmark, variant, first.metric);
-  return {
-    metric: first.metric,
-    cases: order.map((variant, index) => {
-      const median = medianOf(variant);
-      let ratio: number | null = null;
-      if (best !== 0 && median !== 0) {
-        ratio = higherIsBetter ? best / median : median / best;
-      }
-      const next = order[index - 1];
-      const vsNext = next
-        ? compareSamples(side(variant), side(next), first.definition, { alarm: null })
-        : undefined;
-      return {
-        variant,
-        median,
-        ratio,
-        vsNext,
-        tie: vsNext !== undefined && vsNext.change !== 'worse',
-      };
-    }),
+    metrics: pairedMetricsOf(metrics, benchmark).map(
+      ({ metric, definition, alarm, ratio, pairs }) => ({
+        metric,
+        definition,
+        comparisons: pairs.map(({ subject, against }) =>
+          compareSamples(subject, against, definition, { alarm, ratio }),
+        ),
+      }),
+    ),
   };
 }
 
@@ -490,7 +471,7 @@ export function analyzeBenchmark(
       ]),
     ),
   }));
-  return { benchmark, metrics: analyses, ranking: rankingOf(benchmark, analyses) };
+  return { benchmark, metrics: analyses };
 }
 
 export function analyzeRun(report: BenchmarkRunReport): BenchmarkAnalysis[] {

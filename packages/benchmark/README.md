@@ -436,11 +436,14 @@ Every page load runs the whole benchmark file, so a static import reaches every 
 only one case needs inside that case, before the part it times: it then loads where that case runs
 only.
 
-A `compare()` reports a ranking on its first metric: the cases best first, each with its medians, how
-many times worse than the best case it is, and how it compares with the case ranked just above it — as
-a paired interval, or `tie` where it isn't confidently worse. The reference is marked, not ranked
-first. Record the metric to rank by first. The metric's alarm says which way is better: lower, unless
-its `direction` is `higherIsBetter`. Without an alarm, lower ranks first.
+A `compare()` reports its cases in the order it lists them, the reference first. For every metric,
+each case has its median and how many times the reference's it is: `2.31× slower ±1.4%`, `1.2× faster
+±3.0%`, or `higher` and `lower` for a metric that isn't a duration. The ratio is the geometric mean of
+the per-round ratios, and the precision the factor its interval spans either way: `±1.4%` means
+between `2.31 ÷ 1.014` and `2.31 × 1.014`. Where the interval spans 1×, the case reads `no difference
+detected`; where a round measured 0, which no ratio can be taken of, `—`. No case is ranked: the
+metric that decides depends on the question, and a noisy one shows a wide precision rather than a
+confident order.
 
 ### How it measures
 
