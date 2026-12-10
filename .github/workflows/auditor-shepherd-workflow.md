@@ -68,12 +68,13 @@ tools:
     mode: gh-proxy
     toolsets: [default]
 mcp-servers:
-  # CircleCI's failure logs. The gateway holds the token, outside the agent's sandbox.
+  # CircleCI's test results and known flaky tests. The gateway holds the token, outside the agent's
+  # sandbox.
   circleci:
     url: https://mcp.circleci.com/v1/mcp
     headers:
       Authorization: Bearer ${{ secrets.CIRCLECI_READ_TOKEN }}
-    allowed: [get_job_logs, list_job_tests, list_flaky_tests]
+    allowed: [list_job_tests, list_flaky_tests]
 network:
   allowed: [defaults, node]
 jobs:
@@ -393,8 +394,8 @@ steps:
       # The agent's sandbox mounts the tool cache but not the home directory, where pnpm goes by
       # default. The PATH entry the action adds carries over into the sandbox.
       dest: ${{ runner.tool_cache }}/pnpm
-  # Failure logs of GitHub Actions checks are fetched here, so the agent doesn't spend turns on
-  # them. The pull request's own diff comes from GitHub: the depth-1 branches don't share history.
+  # Failure logs are fetched here, so the agent doesn't spend turns on them. The pull request's own
+  # diff comes from GitHub: the depth-1 branches don't share history.
   - name: Collect the failing pull request
     env:
       GH_TOKEN: ${{ github.token }}
@@ -411,14 +412,29 @@ steps:
           --jq '.[] | "\(.status)\t\(.filename)"' > "$out/pr-files.txt"
         echo 'GitHub does not serve this diff; pr-files.txt lists the changed files.' > "$out/pr.diff"
       fi
+      # The output of a CircleCI job's failed steps: CircleCI's MCP server returns none. The v2 API
+      # maps the job ID to its number, and only the v1.1 API serves step output. Both serve public
+      # projects without a token, and gh-aw keeps secrets out of requests like these; a private
+      # project's check gets no log.
+      circleci() { curl -fsS "https://circleci.com/api/$1"; }
+      circleci_log() {
+        local number
+        number=$(circleci "v2/workflow/$1/job" | jq -r --arg job "$2" '.items[] | select(.id == $job) | .job_number')
+        circleci "v1.1/project/github/$GITHUB_REPOSITORY/$number" \
+          | jq -r '.steps[].actions[] | select(.failed == true) | .output_url // empty' \
+          | while read -r output; do curl -fsS --compressed "$output" | jq -r '.[].message'; done
+      }
       # A job's log is served once the job completes, while the rest of its run may still be going.
-      jq -r '.failed[] | [.name, .url] | @tsv' "$out/failing-pr.json" | while IFS=$'\t' read -r name url; do
-        if [[ "$url" =~ /actions/runs/[0-9]+/job/([0-9]+) ]]; then
+      jq -r '.failed[] | [.name, .url // "", .circleciJob // ""] | @tsv' "$out/failing-pr.json" \
+        | while IFS=$'\t' read -r name url job; do
           log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/${BASH_REMATCH[1]}/logs" 2>/dev/null \
-            | tail -n 400 > "$log" || true
-        fi
-      done
+          if [[ "$url" =~ /actions/runs/[0-9]+/job/([0-9]+) ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/${BASH_REMATCH[1]}/logs" 2>/dev/null \
+              | tail -n 400 > "$log" || true
+          elif [[ -n "$job" && "$url" =~ /workflow/([0-9a-f-]+)/job/ ]]; then
+            circleci_log "${BASH_REMATCH[1]}" "$job" 2>/dev/null | tail -n 400 > "$log" || true
+          fi
+        done
       # A log that couldn't be fetched leaves an empty file.
       find "$out/logs" -type f -empty -delete
       ls "$out/logs"
@@ -469,11 +485,10 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
   because it's too large, `/tmp/gh-aw/agent/pr-files.txt` lists the changed files and their status
   instead. Don't diff the branch with the default branch: they share no history here, so that also
   shows everything the default branch changed since, as if the pull request had undone it.
-- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing GitHub Actions check's log.
-  A failing CircleCI check has its job ID as `circleciJob`: read its log with the `circleci` tool
-  `get_job_logs` (`tail_lines: 400`), its failing tests with `list_job_tests`; `list_flaky_tests`
-  lists the project's known flaky ones. Reproduce a check that has no log, such as one that never
-  reported.
+- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing check's log, GitHub Actions and
+  CircleCI. A failing CircleCI check has its job ID as `circleciJob`: the `circleci` tool
+  `list_job_tests` lists its failing tests, and `list_flaky_tests` the project's known flaky ones.
+  Reproduce a check that has no log, such as one that never reported.
 
 ## Find the cause
 
@@ -484,7 +499,8 @@ When that fails because the lockfile doesn't match the manifests, that's a failu
 
 For each failing check, find the command it runs (the CI configuration, such as
 `.circleci/config.yml` or `.github/workflows/`, names it), run it, or its part that covers the
-changed files, and read the failure. Browser tests (Playwright, `test:browser`) can't run here: say so in the
+changed files, and read the failure. The log is what CI hit: a different failure you reproduce
+locally isn't the one to explain. Browser tests (Playwright, `test:browser`) can't run here: say so in the
 report instead of trying. Then decide:
 
 - **Caused by the pull request:** the failure is in or because of what it changed (a lint or format
@@ -510,9 +526,15 @@ so push a fix even when other checks failed for reasons the pull request didn't 
 Call `add_comment` only when a person needs to act or to know: a failure the pull request didn't
 cause (when that's the only failure, don't push, so a person can rerun or look into it), one you
 couldn't fix, or a change that departs from what the pull request set out to do, such as a part you
-reverted or a behavior you changed. Per check, say what failed, why, and what you did. A fix that keeps the pull request's
-intent and needed no judgment, such as a lint error, gets no comment: its commit message is the
-record.
+reverted or a behavior you changed. A fix that keeps the pull request's intent and needed no
+judgment, such as a lint error, gets no comment: its commit message is the record.
+
+Keep the comment short: one line per check with what failed and why, quoting the error, then what
+a person should do, if anything. No headings, no account of how you investigated, and no guesses
+about causes you didn't confirm. For example:
+
+> `ci/circleci: test_unit`: not caused by this pull request. `mainThread.test.ts` is flaky
+> (`expected 199.99999999999994 to be greater than or equal to 200`). Rerun the job.
 
 ## Guardrails
 
