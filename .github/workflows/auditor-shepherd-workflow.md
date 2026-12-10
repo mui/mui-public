@@ -368,6 +368,15 @@ jobs:
             for (const entry of index) {
               core.info(`${entry.state} ${entry.name}: ${entry.log ?? entry.error ?? 'no log'}`);
             }
+            // Without its log the agent would guess, so a log that can't be fetched, such as a
+            // private CircleCI project's without a valid CIRCLECI_READ_TOKEN, stops the run before
+            // it spends an attempt; the next run tries again.
+            const unfetched = index.filter((entry) => entry.error);
+            if (unfetched.length > 0) {
+              core.setFailed(
+                `Couldn't fetch the logs of ${unfetched.map((entry) => entry.name).join(', ')}`,
+              );
+            }
       - name: Upload the failing pull request
         if: steps.scan.outputs.failing != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
