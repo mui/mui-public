@@ -84,13 +84,13 @@ describe('summarizeRun', () => {
         subject: 'slow',
         against: 'ours',
         change: 'worse',
-        ratio: { value: 2, precision: 0 },
+        ratio: { value: 2, precision: 0, change: 'worse' },
       }),
       expect.objectContaining({
         subject: 'fast',
         against: 'ours',
         change: 'better',
-        ratio: { value: 0.5, precision: 0 },
+        ratio: { value: 0.5, precision: 0, change: 'better' },
       }),
     ]);
     expect(summary.benchmarks[0]).not.toHaveProperty('ranking');

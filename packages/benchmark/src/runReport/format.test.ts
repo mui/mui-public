@@ -107,8 +107,13 @@ describe('benchmarkTable', () => {
     );
     const [comparison] = analysis.metrics[0].comparisons;
 
+    const { rows } = benchmarkTable(analysis);
+
+    // The difference's interval spans 0; the ratio's rules out 1×, and the cell reads and colors as it.
+    expect(comparison.change).toBe('undetected');
     expect(comparison.relative.low).toBeLessThan(-100);
-    expect(benchmarkTable(analysis).rows[1].cells[2]).toMatch(/^3\d(\.\d)?× lower ±\d+\.\d%$/);
+    expect(rows[1].cells[2]).toMatch(/^3\d(\.\d)?× lower ±\d+\.\d%$/);
+    expect(changeTone(rows[1].comparisons[0]!)).toBe('success');
   });
 
   it('says so when the ratio could be 1×', () => {

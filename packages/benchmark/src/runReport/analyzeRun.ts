@@ -64,8 +64,7 @@ export interface MetricComparison {
   noise: number;
   /**
    * The smallest change the run could still have missed: the interval's half-width, in the alarm's
-   * units — a fraction for a scalar metric, a count for a discrete one. Judged as a `ratio`, the
-   * factor the interval spans either way, less 1: `[ratio ÷ (1 + precision), ratio × (1 + precision)]`.
+   * units — a fraction for a scalar metric, a count for a discrete one.
    */
   precision: number;
   /**
@@ -75,21 +74,33 @@ export interface MetricComparison {
    * nothing can alarm.
    */
   settled: boolean;
-  /** Judged as a `ratio`, from its interval rather than the difference's. */
   change: Change;
   severity: Severity;
   /**
-   * How many times `against` the subject measured, for a comparison judged as a ratio: the geometric
-   * mean of the per-round ratios. Absent otherwise, and where a round measured 0 or less, which no
-   * ratio can be taken of.
+   * The subject as a multiple of `against`, for a `compare()`'s case; absent otherwise, and where a
+   * round measured 0 or less, which no ratio can be taken of.
    */
-  ratio?: number;
+  ratio?: RatioComparison;
   /**
    * Whether the change is for the better by at least the alarm's `error` band, judged by the interval
    * bound nearest zero, as `severity` is on the worse side; without a band, any confirmed change for
    * the better. Always false where nothing can alarm.
    */
   improved: boolean;
+}
+
+/**
+ * The subject as a multiple of `against`, judged on the per-round log ratios: for variants that
+ * differ by multiples, such as one library against another, where an interval of the difference
+ * spreads past -100% and a percentage stops reading. The interval is multiplicative, so it never
+ * crosses 0, and it treats twice as fast and twice as slow alike.
+ */
+export interface RatioComparison {
+  /** The geometric mean of the per-round ratios. */
+  value: number;
+  /** The factor the interval spans either way, less 1: `[value ÷ (1 + precision), value × (1 + precision)]`. */
+  precision: number;
+  change: Change;
 }
 
 export interface MetricAnalysis {
@@ -277,26 +288,41 @@ export interface CompareSamplesOptions {
    * such as between the variants of a `compare()`, which differ on purpose.
    */
   alarm?: RunMetricAlarm | null;
-  /**
-   * Judge the difference as a ratio, on the per-round log ratios: for variants that differ by
-   * multiples, such as one library against another, where an interval of the difference spreads
-   * past -100% and a percentage stops reading. The interval is multiplicative, so it never crosses
-   * 0, and it treats twice as fast and twice as slow alike.
-   */
+  /** Also judge the subject as a multiple of `against`: see `RatioComparison`. */
   ratio?: boolean;
 }
 
-/** Per round, `ln(subject ÷ against)`; `null` when a round measured 0 or less on either side. */
-function logRatiosOf(subject: number[], against: number[]): number[] | null {
-  const rounds = Math.min(subject.length, against.length);
-  const logs: number[] = [];
-  for (let round = 0; round < rounds; round += 1) {
-    if (!(subject[round] > 0 && against[round] > 0)) {
-      return null;
-    }
-    logs.push(Math.log(subject[round] / against[round]));
+/**
+ * Which way an interval of `subject` against `against` went, `worseSign` being the sign of a change
+ * for the worse: `undetected` while it spans zero.
+ */
+function changeOf(interval: Interval, worseSign: number): Change {
+  if (interval.low > 0 || interval.high < 0) {
+    return (interval.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
   }
-  return logs.length > 0 ? logs : null;
+  return 'undetected';
+}
+
+/** `subject` as a multiple of `against`; `undefined` when a round measured 0 or less on either side. */
+function ratioOf(
+  subject: number[],
+  against: number[],
+  worseSign: number,
+): RatioComparison | undefined {
+  const rounds = Math.min(subject.length, against.length);
+  const logs = Array.from({ length: rounds }, (_, round) =>
+    Math.log(subject[round] / against[round]),
+  );
+  if (rounds === 0 || !logs.every(Number.isFinite)) {
+    return undefined;
+  }
+  const mean = calculateMean(logs);
+  const interval = intervalAround(mean, calculateSampleStdDev(logs, mean), rounds);
+  return {
+    value: Math.exp(mean),
+    precision: Math.exp((interval.high - interval.low) / 2) - 1,
+    change: logs.every((log) => log === 0) ? 'unchanged' : changeOf(interval, worseSign),
+  };
 }
 
 export function compareSamples(
@@ -331,35 +357,11 @@ export function compareSamples(
   // confirmed change's interval excludes zero, so any of them counts.
   const edge = alarm?.error ?? 0;
 
-  let change: Change = 'undetected';
-  if (rounds > 0 && differences.every((difference) => difference === 0)) {
-    change = 'unchanged';
-  } else if (absolute.low > 0 || absolute.high < 0) {
-    change = (absolute.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
-  }
-
-  const logRatios = ratio ? logRatiosOf(subject.values, against.values) : null;
-  let ratioJudged: Pick<MetricComparison, 'ratio' | 'precision' | 'change'> | null = null;
-  if (logRatios) {
-    const logMean = calculateMean(logRatios);
-    const logInterval = intervalAround(
-      logMean,
-      calculateSampleStdDev(logRatios, logMean),
-      logRatios.length,
-    );
-    let ratioChange: Change = 'undetected';
-    if (change === 'unchanged') {
-      ratioChange = 'unchanged';
-    } else if (logInterval.low > 0 || logInterval.high < 0) {
-      ratioChange = (logInterval.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
-    }
-    ratioJudged = {
-      ratio: Math.exp(logMean),
-      precision: Math.exp((logInterval.high - logInterval.low) / 2) - 1,
-      change: ratioChange,
-    };
-  }
-  const judged = ratioJudged ?? { precision, change };
+  const change =
+    rounds > 0 && differences.every((difference) => difference === 0)
+      ? 'unchanged'
+      : changeOf(absolute, worseSign);
+  const ratioComparison = ratio ? ratioOf(subject.values, against.values, worseSign) : undefined;
 
   return {
     subject: subject.name,
@@ -368,12 +370,13 @@ export function compareSamples(
     absolute,
     relative,
     noise,
+    precision,
     // An improvement can't alarm, so only the worse side's edge keeps a run sampling.
     settled: alarm === null || !(worsening.low < edge && edge < worsening.high),
-    ...judged,
-    severity:
-      alarm !== null && judged.change === 'worse' && worsening.low >= edge ? 'error' : 'none',
-    improved: alarm !== null && judged.change === 'better' && -worsening.high >= edge,
+    change,
+    severity: alarm !== null && change === 'worse' && worsening.low >= edge ? 'error' : 'none',
+    improved: alarm !== null && change === 'better' && -worsening.high >= edge,
+    ...(ratioComparison && { ratio: ratioComparison }),
   };
 }
 
@@ -392,6 +395,8 @@ interface PairedMetric {
   definition: RunMetricDefinition;
   /** The alarm its changes answer to here, or `null` where none can raise one. */
   alarm: RunMetricAlarm | null;
+  /** Whether its pairs are also judged as ratios: a `compare()`'s cases differ by multiples. */
+  ratio: boolean;
   pairs: Array<{
     subject: { name: string; values: number[] };
     against: { name: string; values: number[] };
@@ -421,6 +426,7 @@ function pairedMetricsOf(
       metric,
       definition,
       alarm,
+      ratio: benchmark.kind === 'compare',
       pairs: pairsOf(benchmark).map(({ subject, against }) => ({
         subject: sideOf(benchmark, subject, metric),
         against: sideOf(benchmark, against, metric),
@@ -438,17 +444,15 @@ export function compareBenchmark(
   benchmark: RunBenchmark,
 ): { metrics: MetricComparisons[] } {
   return {
-    metrics: pairedMetricsOf(metrics, benchmark).map(({ metric, definition, alarm, pairs }) => ({
-      metric,
-      definition,
-      comparisons: pairs.map(({ subject, against }) =>
-        // A `compare()`'s cases differ by multiples, which a ratio reads and a percentage doesn't.
-        compareSamples(subject, against, definition, {
-          alarm,
-          ratio: benchmark.kind === 'compare',
-        }),
-      ),
-    })),
+    metrics: pairedMetricsOf(metrics, benchmark).map(
+      ({ metric, definition, alarm, ratio, pairs }) => ({
+        metric,
+        definition,
+        comparisons: pairs.map(({ subject, against }) =>
+          compareSamples(subject, against, definition, { alarm, ratio }),
+        ),
+      }),
+    ),
   };
 }
 

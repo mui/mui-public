@@ -32,7 +32,7 @@ import type {
   BenchmarkAnalysis,
   BenchmarkRunReport,
   BenchmarkTableColumn,
-  BenchmarkTableRow,
+  MetricComparison,
   Tone,
 } from '@mui/internal-benchmark/runReport';
 import Heading from '../components/Heading';
@@ -63,13 +63,13 @@ const COLUMN_WIDTHS: Record<BenchmarkTableColumn['kind'], number> = {
 };
 
 /** A table cell's color: a comparison by its change, a precision by whether a regression could hide. */
-function cellSx(row: BenchmarkTableRow, column: BenchmarkTableColumn): SxProps<Theme> | undefined {
-  const comparison =
-    column.comparison === undefined ? undefined : row.comparisons[column.comparison];
-  if (!comparison) {
-    return undefined;
-  }
-  return toneSx(column.kind === 'comparison' ? changeTone(comparison) : precisionTone(comparison));
+function cellSx(
+  kind: BenchmarkTableColumn['kind'],
+  comparison: MetricComparison | undefined,
+): SxProps<Theme> | undefined {
+  return (
+    comparison && toneSx(kind === 'comparison' ? changeTone(comparison) : precisionTone(comparison))
+  );
 }
 
 function BenchmarkTable({ analysis }: { analysis: BenchmarkAnalysis }) {
@@ -138,11 +138,7 @@ function BenchmarkTable({ analysis }: { analysis: BenchmarkAnalysis }) {
                   const { kind, comparison } = columns[column];
                   const pinned = comparison === undefined ? undefined : row.comparisons[comparison];
                   return (
-                    <TableCell
-                      key={column}
-                      align={alignOf(column)}
-                      sx={cellSx(row, columns[column])}
-                    >
+                    <TableCell key={column} align={alignOf(column)} sx={cellSx(kind, pinned)}>
                       {kind === 'precision' && pinned ? (
                         <Tooltip title={formatPrecisionDetail(pinned, row.definition)}>
                           <span>{cell}</span>

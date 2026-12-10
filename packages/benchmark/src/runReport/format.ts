@@ -5,6 +5,7 @@ import type {
   Interval,
   AlarmedChange,
   MetricComparison,
+  RatioComparison,
 } from './analyzeRun';
 import type { RunBenchmark, RunMetricDefinition } from './schema';
 
@@ -56,7 +57,9 @@ export type Tone = 'error' | 'warning' | 'success' | 'faintSuccess' | 'none';
  * for the better, and `none` otherwise. A `compare()`'s variants have no band, so any of them
  * confirmed better is an improvement.
  */
-export function changeTone({ alarm, change, severity, improved }: MetricComparison): Tone {
+export function changeTone({ alarm, severity, improved, ...comparison }: MetricComparison): Tone {
+  // A `compare()`'s case reads as its ratio, so it is colored by the ratio's verdict.
+  const change = comparison.ratio?.change ?? comparison.change;
   if (severity === 'error') {
     return 'error';
   }
@@ -180,11 +183,10 @@ const DURATION_UNITS = new Set(['nanosecond', 'microsecond', 'millisecond', 'sec
  * `no difference detected ±75.0%` when the interval spans 1×, `unchanged` when every round measured
  * the same, and `—` when a round measured 0.
  */
-function formatRatio(comparison: MetricComparison, definition: RunMetricDefinition): string {
-  const { ratio, change, precision } = comparison;
-  if (ratio === undefined) {
-    return '—';
-  }
+function formatRatio(
+  { value, change, precision }: RatioComparison,
+  definition: RunMetricDefinition,
+): string {
   if (change === 'unchanged') {
     return 'unchanged';
   }
@@ -195,14 +197,13 @@ function formatRatio(comparison: MetricComparison, definition: RunMetricDefiniti
   const [up, down] = DURATION_UNITS.has(definition.format?.unit ?? '')
     ? ['slower', 'faster']
     : ['higher', 'lower'];
-  const times = formatterFor(RATIO_FORMAT).format(ratio >= 1 ? ratio : 1 / ratio);
-  return `${times}× ${ratio >= 1 ? up : down} ${spread}`;
+  const times = formatterFor(RATIO_FORMAT).format(value >= 1 ? value : 1 / value);
+  return `${times}× ${value >= 1 ? up : down} ${spread}`;
 }
 
 /**
  * A `compare()`'s results: per case, in the order the `compare()` gave them, each metric's median and
- * how many times the reference's it is — and with `precision`, how precisely. No case is ranked:
- * which metric decides depends on the question, so each is shown.
+ * how many times the reference's it is — and with `precision`, how precisely.
  */
 function compareTable(
   { benchmark, metrics }: BenchmarkAnalysis,
@@ -218,9 +219,12 @@ function compareTable(
     ]),
   ];
   const rows = benchmark.variants.map((variant) => {
+    // Only a ratio is shown, so a case without one has nothing to color its cells by either.
     const comparisons = metrics.map((analysis) =>
-      analysis.comparisons.find((comparison) => comparison.subject === variant),
+      analysis.comparisons.find((comparison) => comparison.subject === variant && comparison.ratio),
     );
+    // The reference's comparison cells stay empty; a case's without a ratio read `—`.
+    const missing = variant === reference ? '' : '—';
     return {
       key: variant,
       definition: metrics[0].definition,
@@ -228,14 +232,9 @@ function compareTable(
       cells: [
         variant === reference ? `${variant} (reference)` : variant,
         ...metrics.flatMap(({ definition, variants }, index) => {
-          const comparison = comparisons[index];
-          let versus = '';
-          let pinned = '';
-          if (comparison) {
-            versus = formatRatio(comparison, definition);
-            pinned =
-              comparison.ratio === undefined ? '—' : formatScalarPrecision(comparison.precision);
-          }
+          const ratio = comparisons[index]?.ratio;
+          const versus = ratio ? formatRatio(ratio, definition) : missing;
+          const pinned = ratio ? formatScalarPrecision(ratio.precision) : missing;
           return [
             formatValue(variants[variant].median, definition),
             versus,
