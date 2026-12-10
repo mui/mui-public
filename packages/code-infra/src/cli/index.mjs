@@ -9,6 +9,7 @@ import cmdBuild from './cmdBuild.mjs';
 import cmdBuildNew from './cmdBuildNew.mjs';
 import cmdCopyFiles from './cmdCopyFiles.mjs';
 import cmdExtractErrorCodes from './cmdExtractErrorCodes.mjs';
+import cmdGenerateErrorDocs from './cmdGenerateErrorDocs.mjs';
 import cmdGithubAuth from './cmdGithubAuth.mjs';
 import cmdListWorkspaces from './cmdListWorkspaces.mjs';
 import cmdNetlifyIgnore from './cmdNetlifyIgnore.mjs';
@@ -44,6 +45,7 @@ await yargs(hideBin(process.argv))
   .command(cmdBuildNew)
   .command(cmdCopyFiles)
   .command(cmdExtractErrorCodes)
+  .command(cmdGenerateErrorDocs)
   .command(cmdGithubAuth)
   .command(cmdListWorkspaces)
   .command(cmdNetlifyIgnore)
