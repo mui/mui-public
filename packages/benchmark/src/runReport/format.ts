@@ -1,4 +1,4 @@
-import { CONFIDENCE, isFiniteInterval, runPrecision, tCritical } from './analyzeRun';
+import { CONFIDENCE, runPrecision, tCritical } from './analyzeRun';
 import type {
   BenchmarkAnalysis,
   Change,
@@ -169,10 +169,40 @@ export interface BenchmarkTableRow {
   comparisons: Array<MetricComparison | undefined>;
 }
 
+const RATIO_FORMAT: Intl.NumberFormatOptions = { maximumSignificantDigits: 3 };
+
+/** Units a metric's format can measure time in, whose ratios read as faster and slower. */
+const DURATION_UNITS = new Set(['nanosecond', 'microsecond', 'millisecond', 'second', 'minute']);
+
+/**
+ * A `compare()` case against its reference, as a ratio and the factor its interval spans either way:
+ * `2.31× slower ±1.4%`, `1.2× faster ±3.0%` for a duration, `higher` and `lower` for anything else;
+ * `no difference detected ±75.0%` when the interval spans 1×, `unchanged` when every round measured
+ * the same, and `—` when a round measured 0.
+ */
+function formatRatio(comparison: MetricComparison, definition: RunMetricDefinition): string {
+  const { ratio, change, precision } = comparison;
+  if (ratio === undefined) {
+    return '—';
+  }
+  if (change === 'unchanged') {
+    return 'unchanged';
+  }
+  const spread = formatScalarPrecision(precision);
+  if (change === 'undetected') {
+    return `no difference detected ${spread}`;
+  }
+  const [up, down] = DURATION_UNITS.has(definition.format?.unit ?? '')
+    ? ['slower', 'faster']
+    : ['higher', 'lower'];
+  const times = formatterFor(RATIO_FORMAT).format(ratio >= 1 ? ratio : 1 / ratio);
+  return `${times}× ${ratio >= 1 ? up : down} ${spread}`;
+}
+
 /**
  * A `compare()`'s results: per case, in the order the `compare()` gave them, each metric's median and
- * how the case compares with the reference, the first case, on it — and with `precision`, how
- * precisely. No case is ranked: which metric decides depends on the question, so each is shown.
+ * how many times the reference's it is — and with `precision`, how precisely. No case is ranked:
+ * which metric decides depends on the question, so each is shown.
  */
 function compareTable(
   { benchmark, metrics }: BenchmarkAnalysis,
@@ -199,15 +229,12 @@ function compareTable(
         variant === reference ? `${variant} (reference)` : variant,
         ...metrics.flatMap(({ definition, variants }, index) => {
           const comparison = comparisons[index];
-          // The reference measured 0, which no percentage can be taken of.
-          const finite = comparison !== undefined && isFiniteInterval(comparison.relative);
           let versus = '';
-          if (comparison) {
-            versus = finite ? formatComparison(comparison) : '—';
-          }
           let pinned = '';
           if (comparison) {
-            pinned = finite ? formatPrecision(comparison, definition) : '—';
+            versus = formatRatio(comparison, definition);
+            pinned =
+              comparison.ratio === undefined ? '—' : formatScalarPrecision(comparison.precision);
           }
           return [
             formatValue(variants[variant].median, definition),

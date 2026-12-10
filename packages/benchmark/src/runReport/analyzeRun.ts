@@ -26,11 +26,6 @@ export interface Interval {
   high: number;
 }
 
-/** Whether both bounds are numbers: a relative interval against a mean of 0 isn't. */
-export function isFiniteInterval({ low, high }: Interval): boolean {
-  return Number.isFinite(low) && Number.isFinite(high);
-}
-
 export interface SampleSummary {
   count: number;
   median: number;
@@ -69,7 +64,8 @@ export interface MetricComparison {
   noise: number;
   /**
    * The smallest change the run could still have missed: the interval's half-width, in the alarm's
-   * units — a fraction for a scalar metric, a count for a discrete one.
+   * units — a fraction for a scalar metric, a count for a discrete one. Judged as a `ratio`, the
+   * factor the interval spans either way, less 1: `[ratio ÷ (1 + precision), ratio × (1 + precision)]`.
    */
   precision: number;
   /**
@@ -79,8 +75,15 @@ export interface MetricComparison {
    * nothing can alarm.
    */
   settled: boolean;
+  /** Judged as a `ratio`, from its interval rather than the difference's. */
   change: Change;
   severity: Severity;
+  /**
+   * How many times `against` the subject measured, for a comparison judged as a ratio: the geometric
+   * mean of the per-round ratios. Absent otherwise, and where a round measured 0 or less, which no
+   * ratio can be taken of.
+   */
+  ratio?: number;
   /**
    * Whether the change is for the better by at least the alarm's `error` band, judged by the interval
    * bound nearest zero, as `severity` is on the worse side; without a band, any confirmed change for
@@ -274,13 +277,33 @@ export interface CompareSamplesOptions {
    * such as between the variants of a `compare()`, which differ on purpose.
    */
   alarm?: RunMetricAlarm | null;
+  /**
+   * Judge the difference as a ratio, on the per-round log ratios: for variants that differ by
+   * multiples, such as one library against another, where an interval of the difference spreads
+   * past -100% and a percentage stops reading. The interval is multiplicative, so it never crosses
+   * 0, and it treats twice as fast and twice as slow alike.
+   */
+  ratio?: boolean;
+}
+
+/** Per round, `ln(subject ÷ against)`; `null` when a round measured 0 or less on either side. */
+function logRatiosOf(subject: number[], against: number[]): number[] | null {
+  const rounds = Math.min(subject.length, against.length);
+  const logs: number[] = [];
+  for (let round = 0; round < rounds; round += 1) {
+    if (!(subject[round] > 0 && against[round] > 0)) {
+      return null;
+    }
+    logs.push(Math.log(subject[round] / against[round]));
+  }
+  return logs.length > 0 ? logs : null;
 }
 
 export function compareSamples(
   subject: { name: string; values: number[] },
   against: { name: string; values: number[] },
   definition: RunMetricDefinition,
-  { alarm: given = definition.alarm ?? null }: CompareSamplesOptions = {},
+  { alarm: given = definition.alarm ?? null, ratio = false }: CompareSamplesOptions = {},
 ): MetricComparison {
   const alarm =
     given && definition.kind === 'scalar' && given.error === undefined
@@ -315,6 +338,29 @@ export function compareSamples(
     change = (absolute.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
   }
 
+  const logRatios = ratio ? logRatiosOf(subject.values, against.values) : null;
+  let ratioJudged: Pick<MetricComparison, 'ratio' | 'precision' | 'change'> | null = null;
+  if (logRatios) {
+    const logMean = calculateMean(logRatios);
+    const logInterval = intervalAround(
+      logMean,
+      calculateSampleStdDev(logRatios, logMean),
+      logRatios.length,
+    );
+    let ratioChange: Change = 'undetected';
+    if (change === 'unchanged') {
+      ratioChange = 'unchanged';
+    } else if (logInterval.low > 0 || logInterval.high < 0) {
+      ratioChange = (logInterval.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
+    }
+    ratioJudged = {
+      ratio: Math.exp(logMean),
+      precision: Math.exp((logInterval.high - logInterval.low) / 2) - 1,
+      change: ratioChange,
+    };
+  }
+  const judged = ratioJudged ?? { precision, change };
+
   return {
     subject: subject.name,
     against: against.name,
@@ -322,12 +368,12 @@ export function compareSamples(
     absolute,
     relative,
     noise,
-    precision,
     // An improvement can't alarm, so only the worse side's edge keeps a run sampling.
     settled: alarm === null || !(worsening.low < edge && edge < worsening.high),
-    change,
-    severity: alarm !== null && change === 'worse' && worsening.low >= edge ? 'error' : 'none',
-    improved: alarm !== null && change === 'better' && -worsening.high >= edge,
+    ...judged,
+    severity:
+      alarm !== null && judged.change === 'worse' && worsening.low >= edge ? 'error' : 'none',
+    improved: alarm !== null && judged.change === 'better' && -worsening.high >= edge,
   };
 }
 
@@ -396,7 +442,11 @@ export function compareBenchmark(
       metric,
       definition,
       comparisons: pairs.map(({ subject, against }) =>
-        compareSamples(subject, against, definition, { alarm }),
+        // A `compare()`'s cases differ by multiples, which a ratio reads and a percentage doesn't.
+        compareSamples(subject, against, definition, {
+          alarm,
+          ratio: benchmark.kind === 'compare',
+        }),
       ),
     })),
   };

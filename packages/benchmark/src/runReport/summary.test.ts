@@ -80,8 +80,18 @@ describe('summarizeRun', () => {
     });
 
     expect(summary.benchmarks[0].metrics[0].comparisons).toEqual([
-      expect.objectContaining({ subject: 'slow', against: 'ours', change: 'worse' }),
-      expect.objectContaining({ subject: 'fast', against: 'ours', change: 'better' }),
+      expect.objectContaining({
+        subject: 'slow',
+        against: 'ours',
+        change: 'worse',
+        ratio: { value: 2, precision: 0 },
+      }),
+      expect.objectContaining({
+        subject: 'fast',
+        against: 'ours',
+        change: 'better',
+        ratio: { value: 0.5, precision: 0 },
+      }),
     ]);
     expect(summary.benchmarks[0]).not.toHaveProperty('ranking');
   });
