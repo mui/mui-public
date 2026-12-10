@@ -80,6 +80,10 @@ Everything else in the guides needs a choice, such as who the subject is, which 
 what to cut. Report it instead of editing, and only when a reader would trip over the text, not to
 suggest a preference.
 
+[Say it literally](https://github.com/mui/mui-public/blob/master/.github/writing-style.md#say-it-literally)
+is one of these: replacing "load-bearing", "costs", "worth", "surfaces", "lands", or "seam" takes
+knowing what the writer meant. Report each with the literal wording you'd suggest.
+
 ## Check your edits
 
 1. Re-read each edited line. If it now breaks another rule, or you would change it again on a
