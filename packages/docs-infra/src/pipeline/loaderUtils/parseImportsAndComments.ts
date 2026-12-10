@@ -1564,6 +1564,15 @@ function detectJavaScriptImport(
     const len = sourceText.length;
     let j = pos + 6;
 
+    // Only `export {`, `export *` and `export type {`/`*` can re-export. Without this
+    // gate, the look-ahead below matches a `from` inside a later string or template
+    // and swallows the declaration, comments included.
+    const clause = /^\s*(?:type\s+)?([{*])/.exec(sourceText.slice(j, j + 64));
+
+    if (!clause) {
+      return { found: false, nextPos: pos };
+    }
+
     // Skip whitespace and look ahead for 'from' keyword
     let hasFrom = false;
     let tempPos = j;

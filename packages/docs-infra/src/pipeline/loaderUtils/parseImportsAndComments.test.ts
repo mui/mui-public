@@ -2443,6 +2443,23 @@ console.log('codeB');`);
     });
   });
 
+  it('strips comments in an export whose body has `from` inside a template literal', () => {
+    const code = `export default function Demo() {
+  // @focus-start
+  return \`import x from 'b';\`;
+}`;
+
+    const result = parseImportsAndComments(code, '/src/Demo.tsx', {
+      removeCommentsWithPrefix: ['@focus'],
+    });
+
+    expect(result.code).toBe(`export default function Demo() {
+  return \`import x from 'b';\`;
+}`);
+    expect(result.comments).toEqual({ 2: ['@focus-start'] });
+    expect(result.externals).toEqual({});
+  });
+
   it('should strip multi-line comments with matching prefix on their own lines', async () => {
     const code = `console.log('codeA');
 /*

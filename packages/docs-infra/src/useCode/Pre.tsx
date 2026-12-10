@@ -682,7 +682,7 @@ export function Pre({
     setPromptVisible(false);
     const textarea = wrapperRef.current?.querySelector('textarea');
     if (textarea) {
-      textarea.focus();
+      textarea.focus({ preventScroll: true });
       handleEditorActivate();
       return;
     }
@@ -716,7 +716,7 @@ export function Pre({
     (textarea: HTMLTextAreaElement) => {
       if (focusEditorRef.current) {
         focusEditorRef.current = false;
-        textarea.focus();
+        textarea.focus({ preventScroll: true });
 
         const pointer = pointerRef.current;
         pointerRef.current = null;
