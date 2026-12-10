@@ -96,42 +96,10 @@ export interface MetricAnalysis {
   comparisons: MetricComparison[];
 }
 
-/** A `compare()` case's place in its ranking. */
-export interface RankedCase {
-  variant: string;
-  /** Its median on the ranking metric. */
-  median: number;
-  /**
-   * How many times worse than the best case it is: 1 for the best, more for the rest. Its median
-   * over the best's, or the best's over its own when higher is better. `null` when either measured 0,
-   * which no ratio can be taken of.
-   */
-  ratio: number | null;
-  /**
-   * The case paired with the one ranked just above it, which tells a real gap from a tie; absent for
-   * the best case.
-   */
-  vsNext?: MetricComparison;
-  /**
-   * Whether it isn't confidently worse than the case ranked just above it. That includes the paired
-   * interval contradicting the order, which comes from the medians: skewed samples can pull a case's
-   * mean and median apart.
-   */
-  tie: boolean;
-}
-
-/** A `compare()`'s cases, best first, on its first metric. */
-export interface Ranking {
-  metric: string;
-  cases: RankedCase[];
-}
-
 export interface BenchmarkAnalysis {
   benchmark: RunBenchmark;
   /** Empty for a benchmark that failed. */
   metrics: MetricAnalysis[];
-  /** A `compare()`'s cases ranked on its first metric; absent otherwise, and when it failed. */
-  ranking?: Ranking;
 }
 
 /** The confidence level of every interval. */
@@ -434,47 +402,6 @@ export function compareBenchmark(
   };
 }
 
-/**
- * Ranks a `compare()`'s cases on its first metric, best first: lowest, unless the metric's alarm says
- * higher is better. Cases with the same median keep the order the `compare()` gave them. Each case is
- * paired with the one just above it, as the samples are round-aligned across all of them.
- */
-function rankingOf(benchmark: RunBenchmark, metrics: MetricAnalysis[]): Ranking | undefined {
-  const [first] = metrics;
-  if (benchmark.kind !== 'compare' || !first) {
-    return undefined;
-  }
-  const higherIsBetter = first.definition.alarm?.direction === 'higherIsBetter';
-  const sign = higherIsBetter ? -1 : 1;
-  const medianOf = (variant: string) => first.variants[variant].median;
-  const order = [...benchmark.variants].sort(
-    (left, right) => sign * (medianOf(left) - medianOf(right)),
-  );
-  const best = medianOf(order[0]);
-  const side = (variant: string) => sideOf(benchmark, variant, first.metric);
-  return {
-    metric: first.metric,
-    cases: order.map((variant, index) => {
-      const median = medianOf(variant);
-      let ratio: number | null = null;
-      if (best !== 0 && median !== 0) {
-        ratio = higherIsBetter ? best / median : median / best;
-      }
-      const next = order[index - 1];
-      const vsNext = next
-        ? compareSamples(side(variant), side(next), first.definition, { alarm: null })
-        : undefined;
-      return {
-        variant,
-        median,
-        ratio,
-        vsNext,
-        tie: vsNext !== undefined && vsNext.change !== 'worse',
-      };
-    }),
-  };
-}
-
 /** Analyses one benchmark: its comparisons, and a summary of each variant's samples. */
 export function analyzeBenchmark(
   metrics: Record<string, RunMetricDefinition>,
@@ -490,7 +417,7 @@ export function analyzeBenchmark(
       ]),
     ),
   }));
-  return { benchmark, metrics: analyses, ranking: rankingOf(benchmark, analyses) };
+  return { benchmark, metrics: analyses };
 }
 
 export function analyzeRun(report: BenchmarkRunReport): BenchmarkAnalysis[] {

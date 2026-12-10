@@ -436,11 +436,12 @@ Every page load runs the whole benchmark file, so a static import reaches every 
 only one case needs inside that case, before the part it times: it then loads where that case runs
 only.
 
-A `compare()` reports a ranking on its first metric: the cases best first, each with its medians, how
-many times worse than the best case it is, and how it compares with the case ranked just above it — as
-a paired interval, or `tie` where it isn't confidently worse. The reference is marked, not ranked
-first. Record the metric to rank by first. The metric's alarm says which way is better: lower, unless
-its `direction` is `higherIsBetter`. Without an alarm, lower ranks first.
+A `compare()` reports its cases in the order it lists them, the reference first. For every metric,
+each case has its median and how it compares with the reference: a paired interval, as a percentage
+of the reference, with `better` or `worse` where the interval rules out no difference, or `no change
+detected`. The metric's alarm says which way is better: lower, unless its `direction` is
+`higherIsBetter`. No case is ranked: the metric that decides depends on the question, and a noisy one
+shows a wide interval rather than a confident order.
 
 ### How it measures
 

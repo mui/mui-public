@@ -64,10 +64,11 @@ const COLUMN_WIDTHS: Record<BenchmarkTableColumn['kind'], number> = {
 
 /** A table cell's color: a comparison by its change, a precision by whether a regression could hide. */
 function cellSx(row: BenchmarkTableRow, column: BenchmarkTableColumn): SxProps<Theme> | undefined {
-  if (column.comparison === undefined) {
+  const comparison =
+    column.comparison === undefined ? undefined : row.comparisons[column.comparison];
+  if (!comparison) {
     return undefined;
   }
-  const comparison = row.comparisons[column.comparison];
   return toneSx(column.kind === 'comparison' ? changeTone(comparison) : precisionTone(comparison));
 }
 
@@ -135,16 +136,15 @@ function BenchmarkTable({ analysis }: { analysis: BenchmarkAnalysis }) {
               <TableRow key={row.key}>
                 {row.cells.map((cell, column) => {
                   const { kind, comparison } = columns[column];
+                  const pinned = comparison === undefined ? undefined : row.comparisons[comparison];
                   return (
                     <TableCell
                       key={column}
                       align={alignOf(column)}
                       sx={cellSx(row, columns[column])}
                     >
-                      {kind === 'precision' && comparison !== undefined ? (
-                        <Tooltip
-                          title={formatPrecisionDetail(row.comparisons[comparison], row.definition)}
-                        >
+                      {kind === 'precision' && pinned ? (
+                        <Tooltip title={formatPrecisionDetail(pinned, row.definition)}>
                           <span>{cell}</span>
                         </Tooltip>
                       ) : (
