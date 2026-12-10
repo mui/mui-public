@@ -262,6 +262,26 @@ describe('CPU warm-up', () => {
     expect(reads.some((read) => read >= end(beforeWindow) && read <= opened)).toBe(true);
   });
 
+  it('spins for the full 200ms where float rounding puts `start + 200` under it', async () => {
+    // A 1ms-step clock from 1848.7ms: every reading plus 200 crosses 2048, where doubles lose a bit
+    // of precision, so for each one `(start + 200) - start` is 199.99999999999977.
+    let now = 1848.7;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      const reading = now;
+      now += 1;
+      return reading;
+    });
+    try {
+      await loadPage({ cpuWarmup: true });
+      const ran = new page.DiscreteMetric({ name: 'ran' });
+      await sample({ run: () => ran.record(1) });
+    } finally {
+      clock.mockRestore();
+    }
+    const [warmUp] = performance.getEntriesByName('warm-up');
+    expect(warmUp.duration).toBeGreaterThanOrEqual(200);
+  });
+
   it('does not spin when the pages are built with it off', async () => {
     await loadPage({ cpuWarmup: false });
     const { warmUps } = await sampleWindow();
