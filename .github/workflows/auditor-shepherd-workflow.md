@@ -49,7 +49,8 @@ timeout-minutes: 60
 # Compile the prompt into the lock file: when another repository calls this workflow, its checkout
 # doesn't contain it.
 inlined-imports: true
-# The Code Infra - Auditor App's credentials are secrets of a `code-infra-auditor` environment in the repository the workflow runs against, restricted to the
+# The Code Infra - Auditor App's credentials and the CircleCI token are secrets of a
+# `code-infra-auditor` environment in the repository the workflow runs against, restricted to the
 # default branch, so a workflow pushed to any other branch can't read them.
 environment:
   name: code-infra-auditor
@@ -75,9 +76,15 @@ jobs:
     needs: [pre_activation]
     if: needs.pre_activation.outputs.activated == 'true'
     runs-on: ubuntu-slim
+    # For the CircleCI token.
+    environment:
+      name: code-infra-auditor
+      deployment: false
     permissions:
       checks: read
       statuses: read
+      # GitHub Actions failure logs.
+      actions: read
       # Marking pull requests ready, which GitHub also gates on contents: write, and requesting
       # reviews.
       contents: write
@@ -264,8 +271,6 @@ jobs:
                   workflow,
                   bucket,
                   url,
-                  // The job ID, to fetch a CircleCI check's log.
-                  circleciJob: url?.match(/^https:\/\/app\.circleci\.com\/workflow\/[\w-]+\/job\/([\w-]+)/)?.[1],
                 }));
               if (Date.now() - Date.parse(commit.committedDate) > timeoutMs) {
                 failed.push(...missing.map((name) => ({ name, bucket: 'missing' })));
@@ -349,6 +354,51 @@ jobs:
               core.setOutput('sha', failing.sha);
             }
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
+      # The mui-ci-logs skill's script, from the commit this workflow runs at, so a change to the
+      # script is tested together with the workflow.
+      - name: Check out the CI logs script
+        if: steps.scan.outputs.failing != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mui/mui-public
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout: skills/mui-ci-logs
+          path: mui-public
+          persist-credentials: false
+      # Fetched here rather than in the agent job, which has no CircleCI token.
+      - name: Collect the failure logs
+        if: steps.scan.outputs.failing != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          FAILING: ${{ steps.scan.outputs.failing }}
+          CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_READ_TOKEN }}
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/skills/mui-ci-logs/scripts/ci-logs.mjs');
+            const { collectCiLogs } = await import(pathToFileURL(script).href);
+            const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
+            const failing = JSON.parse(process.env.FAILING);
+            const index = await collectCiLogs({
+              repository: `${context.repo.owner}/${context.repo.repo}`,
+              pullRequest: failing.number,
+              out,
+              githubToken: core.getInput('github-token'),
+              circleciToken: process.env.CIRCLECI_TOKEN || undefined,
+            });
+            await fs.writeFile(path.join(out, 'failing-pr.json'), `${JSON.stringify(failing)}\n`);
+            for (const entry of index) {
+              core.info(`${entry.state} ${entry.name}: ${entry.log ?? entry.error ?? 'no log'}`);
+            }
+      - name: Upload the failing pull request
+        if: steps.scan.outputs.failing != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failing-pr
+          path: ${{ runner.temp }}/failing-pr
+          retention-days: 1
   # The rest of the workflow, the agent's included, only runs for a failing pull request.
   activation:
     needs: [shepherd]
@@ -385,55 +435,26 @@ steps:
       # The agent's sandbox mounts the tool cache but not the home directory, where pnpm goes by
       # default. The PATH entry the action adds carries over into the sandbox.
       dest: ${{ runner.tool_cache }}/pnpm
-  # Failure logs are fetched here, so the agent doesn't spend turns on them. The pull request's own
-  # diff comes from GitHub: the depth-1 branches don't share history.
-  - name: Collect the failing pull request
+  # failing-pr.json, index.json and the failure logs, from the shepherd job.
+  - name: Download the failing pull request
+    uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+    with:
+      name: failing-pr
+      path: /tmp/gh-aw/agent
+  # The pull request's own diff comes from GitHub: the depth-1 branches don't share history.
+  - name: Collect the pull request's diff
     env:
       GH_TOKEN: ${{ github.token }}
-      FAILING: ${{ needs.shepherd.outputs.failing }}
       NUMBER: ${{ needs.shepherd.outputs.number }}
     run: |
       set -euo pipefail
       out=/tmp/gh-aw/agent
-      mkdir -p "$out/logs"
-      printf '%s\n' "$FAILING" > "$out/failing-pr.json"
       # GitHub serves no diff past 300 files or 20,000 lines; the list of changed files stands in.
       if ! gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" > "$out/pr.diff"; then
         gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --paginate \
           --jq '.[] | "\(.status)\t\(.filename)"' > "$out/pr-files.txt"
         echo 'GitHub does not serve this diff; pr-files.txt lists the changed files.' > "$out/pr.diff"
       fi
-      # The output of a CircleCI job's failed steps. The v2 API maps the job ID to its number, and
-      # only the v1.1 API serves step output. Both serve public projects without a token, and gh-aw
-      # keeps secrets out of requests like these; a private project's check gets no log.
-      circleci() { curl -fsS "https://circleci.com/api/$1"; }
-      circleci_log() {
-        local job number
-        job=$(circleci "v2/workflow/$1/job" | jq -c --arg job "$2" '.items[] | select(.id == $job)')
-        # A cancelled job has no failed step to show.
-        if [[ $(jq -r .status <<<"$job") == canceled ]]; then
-          echo 'CircleCI cancelled this job before it finished.'
-          return
-        fi
-        number=$(jq -r .job_number <<<"$job")
-        circleci "v1.1/project/github/$GITHUB_REPOSITORY/$number" \
-          | jq -r '.steps[].actions[] | select(.failed == true) | .output_url // empty' \
-          | while read -r output; do curl -fsS --compressed "$output" | jq -r '.[].message'; done
-      }
-      # A job's log is served once the job completes, while the rest of its run may still be going.
-      jq -r '.failed[] | [.name, .url // "", .circleciJob // ""] | @tsv' "$out/failing-pr.json" \
-        | while IFS=$'\t' read -r name url job; do
-          log="$out/logs/${name//[^A-Za-z0-9._-]/_}.log"
-          if [[ "$url" =~ /actions/runs/[0-9]+/job/([0-9]+) ]]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/${BASH_REMATCH[1]}/logs" 2>/dev/null \
-              | tail -n 400 > "$log" || true
-          elif [[ -n "$job" && "$url" =~ /workflow/([0-9a-f-]+)/job/ ]]; then
-            circleci_log "${BASH_REMATCH[1]}" "$job" 2>/dev/null | tail -n 400 > "$log" || true
-          fi
-        done
-      # A log that couldn't be fetched leaves an empty file.
-      find "$out/logs" -type f -empty -delete
-      ls "$out/logs"
 safe-outputs:
   # No run-status comments, such as one per pushed commit: the agent only comments when a person
   # needs to act.
@@ -481,9 +502,12 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
   because it's too large, `/tmp/gh-aw/agent/pr-files.txt` lists the changed files and their status
   instead. Don't diff the branch with the default branch: they share no history here, so that also
   shows everything the default branch changed since, as if the pull request had undone it.
-- `/tmp/gh-aw/agent/logs/`: the last 400 lines of each failing check's log, GitHub Actions and
-  CircleCI. Reproduce a check that has no log, such as one that never reported, but not a cancelled
-  one.
+- `/tmp/gh-aw/agent/index.json`: every failing, cancelled and pending check, with its provider,
+  state, link, description, and the path of its log under `/tmp/gh-aw/agent/logs/`: the last 400
+  lines of a GitHub Actions job's log, a CircleCI job's failed steps, or a Netlify build. A check
+  without a log has its state in the description: Argos reports changed screenshots waiting for a
+  person's review. Reproduce a failing check that has no log, such as one that never reported, but
+  not a cancelled one.
 
 ## Find the cause
 

@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
-import { fetchNetlifyLogs } from './netlify-logs.mjs';
+import { fetchNetlifyLogs } from '../../mui-ci-logs/scripts/netlify-logs.mjs';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
