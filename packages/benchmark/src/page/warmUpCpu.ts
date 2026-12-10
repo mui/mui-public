@@ -18,9 +18,11 @@ export function warmUpCpu(): void {
     return;
   }
   const start = performance.now();
-  const end = start + WARMUP_MS;
-  while (performance.now() < end) {
-    // Spin.
+  let end = start;
+  // Compares the elapsed time, not `end` against `start + WARMUP_MS`: the measure's duration is
+  // `end - start`, which float rounding can put just under `WARMUP_MS` for the latter.
+  while (end - start < WARMUP_MS) {
+    end = performance.now();
   }
   performance.measure('warm-up', { start, end, detail: benchmarkTrackDetail('tertiary') });
 }
