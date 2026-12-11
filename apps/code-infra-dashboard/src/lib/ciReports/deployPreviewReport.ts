@@ -2,6 +2,7 @@ import { getOctokit } from '@/lib/github';
 import { repositories } from '@/constants';
 import { signQrCodeUrl } from '@/lib/qrCode';
 import { escapeHtml } from '@/utils/dom';
+import { getPreviewRouteFormatter } from './previewRoutes';
 import type { ReportOptions, ReportResult } from './types';
 
 export const DEPLOY_PREVIEW_SECTION_TITLE = 'Deploy preview';
@@ -36,9 +37,15 @@ export async function generateDeployPreviewReport(
 
   const repoName = repo.split('/')[1];
   const siteId = (typeof rawConfig === 'object' && rawConfig.siteId) || repoName;
-  const formatDocPath = typeof rawConfig === 'object' ? rawConfig.formatDocPath : undefined;
-
   const previewUrl = `https://deploy-preview-${prNumber}--${siteId}.netlify.app/`;
+  const config = typeof rawConfig === 'object' ? rawConfig : undefined;
+  const formatDocPath = config?.routeManifest
+    ? await getPreviewRouteFormatter(
+        new URL(config.routeManifest, previewUrl),
+        options.commitSha,
+        config.formatDocPath,
+      )
+    : config?.formatDocPath;
 
   if (!formatDocPath) {
     return {
@@ -49,33 +56,39 @@ export async function generateDeployPreviewReport(
   const [owner, repoSegment] = repo.split('/');
   const octokit = getOctokit();
 
-  const { data: files } = await octokit.pulls.listFiles({
+  // Page URL without the fragment -> full URL -> first matching filename.
+  const linksByPage = new Map<string, Map<string, string>>();
+  const filePages = octokit.paginate.iterator(octokit.rest.pulls.listFiles, {
     owner,
     repo: repoSegment,
     pull_number: prNumber,
     per_page: 100,
   });
-
-  // Several changed files (e.g. a page's markdown plus its demos) can map to the same
-  // page, so dedupe by URL and count unique pages against MAX_DOC_LINKS.
-  const docLinksByUrl = new Map<string, string>(); // url -> first matching filePath (link label)
-  for (const file of files) {
-    if (file.status === 'removed') {
-      continue;
-    }
-    const docPath = formatDocPath(file.filename);
-    if (!docPath) {
-      continue;
-    }
-    const url = new URL(docPath, previewUrl).toString();
-    if (!docLinksByUrl.has(url)) {
-      docLinksByUrl.set(url, file.filename);
-      if (docLinksByUrl.size >= MAX_DOC_LINKS) {
-        break;
+  for await (const { data: files } of filePages) {
+    for (const file of files) {
+      const docPath = file.status === 'removed' ? null : formatDocPath(file.filename);
+      if (docPath) {
+        const url = new URL(docPath, previewUrl).href;
+        const pageUrl = url.split('#')[0];
+        const pageLinks = linksByPage.get(pageUrl) ?? new Map<string, string>();
+        if (!pageLinks.has(url)) {
+          pageLinks.set(url, file.filename);
+        }
+        linksByPage.set(pageUrl, pageLinks);
       }
     }
+    if (linksByPage.size >= MAX_DOC_LINKS) {
+      break;
+    }
   }
-  const docLinks = [...docLinksByUrl].map(([url, filePath]) => ({ filePath, url }));
+  // Link each page once before a second fragment of the same page.
+  const linksPerPage = [...linksByPage.values()].map((pageLinks) => [...pageLinks]);
+  const docLinks = [
+    ...linksPerPage.map(([firstLink]) => firstLink),
+    ...linksPerPage.flatMap(([, ...otherLinks]) => otherLinks),
+  ]
+    .slice(0, MAX_DOC_LINKS)
+    .map(([url, filePath]) => ({ filePath, url }));
 
   let markdown = `## ${DEPLOY_PREVIEW_SECTION_TITLE}\n\n`;
 
