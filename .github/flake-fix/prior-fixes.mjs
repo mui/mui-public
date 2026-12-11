@@ -3,7 +3,7 @@
 // triage agent, so it can see what's already in hand and not re-propose the same fix.
 //
 // Kept: open PRs (a fix in flight) and PRs merged in the last 24h — a just-merged fix keeps showing
-// in the failure data until CI next runs, and that gap is exactly when the agent would waste its one
+// in the failure data until CI next runs, and that gap is exactly when the agent would waste a
 // slot re-fixing it. A closed-but-unmerged PR (rejected fix) and older merges are dropped: the
 // former covers nothing, the latter have had time for CI to catch up. The agent judges overlap from
 // each PR's own title and body — no fingerprint matching, which the agent doesn't regenerate
