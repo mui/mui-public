@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { onTestFinished, test } from 'vitest';
+
+/** @param {Record<string, {token?: string, body?: object | string, status?: number, contentType?: string, redirectTo?: string}>} responses
+ * @param {string} [token]
+ * @param {string[]} [args]
+ */
+function runLogs(responses, token = '', args = ['circleci', 'example/project', '123']) {
+  const directory = mkdtempSync(join(import.meta.dirname, '.ci-logs-'));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  const output = join(directory, 'job.log');
+  const boundary = `
+    const responses = ${JSON.stringify(responses)};
+    globalThis.fetch = async (url, options) => {
+      const response = responses[url];
+      const headers = new Headers(options.headers);
+      if (!response || (headers.get('Circle-Token') ?? headers.get('Authorization') ?? '') !== (response.token ?? '')) {
+        throw new Error('Unexpected provider request');
+      }
+      if (response.redirectTo) {
+        if (options.redirect === 'manual') {
+          return Response.redirect(response.redirectTo);
+        }
+        if (options.redirect === 'error') {
+          throw new TypeError('fetch failed');
+        }
+        return fetch(response.redirectTo, options);
+      }
+      if (response.contentType) {
+        return new Response(response.body, { headers: { 'Content-Type': response.contentType } });
+      }
+      return Response.json(response.body ?? null, { status: response.status ?? 200 });
+    };
+  `;
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      `data:text/javascript,${encodeURIComponent(boundary)}`,
+      fileURLToPath(new URL('../../bin/code-infra.mjs', import.meta.url)),
+      'ci-logs',
+      ...args,
+      output,
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        CIRCLECI_TOKEN: token,
+        GITHUB_ACTIONS: 'true',
+        GITHUB_ACTION: 'test',
+        GITHUB_TOKEN: 'test-github-token',
+      },
+    },
+  );
+  return { ...result, output };
+}
+
+const jobUrl = 'https://circleci.com/api/v1.1/project/github/example/project/123';
+const outputUrl = 'https://logs.example.com/123';
+
+test('authenticates the CircleCI job request and saves sanitized failed steps', () => {
+  const result = runLogs(
+    {
+      [jobUrl]: {
+        token: 'test-token',
+        body: {
+          steps: [
+            { name: 'Build', actions: [{ status: 'success', output_url: 'unused' }] },
+            { name: 'Test', actions: [{ status: 'failed', output_url: outputUrl }] },
+            { name: 'Upload', actions: [{ status: 'timedout' }] },
+          ],
+        },
+      },
+      [outputUrl]: { body: [{ message: '\u001b[31mtest failed\u001b[0m\n' }] },
+    },
+    'test-token',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(result.output, 'utf8'), '\nSTEP: Test\ntest failed\n');
+  assert.equal(result.stdout, '\nSTEP: Test\ntest failed\n');
+});
+
+test('rejects a cross-origin redirect for authenticated CircleCI requests', () => {
+  const redirectUrl = 'https://other.example.com/job';
+  const result = runLogs(
+    {
+      [jobUrl]: { token: 'test-token', redirectTo: redirectUrl },
+      [redirectUrl]: {
+        token: 'test-token',
+        body: { steps: [{ name: 'Test', actions: [{ failed: true, output_url: outputUrl }] }] },
+      },
+      [outputUrl]: { body: [{ message: 'test failed\n' }] },
+    },
+    'test-token',
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /CI log request failed: HTTP 302/);
+  assert.equal(existsSync(result.output), false);
+});
+
+test('fails when CircleCI provides no failed-step log content', () => {
+  const result = runLogs({
+    [jobUrl]: {
+      body: {
+        steps: [
+          { name: 'Test', actions: [{ failed: true, output_url: outputUrl }] },
+          { name: 'Upload', actions: [{ status: 'timedout' }] },
+        ],
+      },
+    },
+    [outputUrl]: { body: [{ message: '\u001b[31m \u001b[0m' }] },
+  });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /CI log retrieval returned no log content/);
+  assert.equal(existsSync(result.output), false);
+});
+
+test('explains how to authenticate after CircleCI rejects an anonymous job request', () => {
+  const result = runLogs({ [jobUrl]: { status: 404 } });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /HTTP 404.*CIRCLECI_TOKEN/);
+  assert.equal(existsSync(result.output), false);
+});
+
+test('prints GitHub Actions logs served as an octet stream', () => {
+  const result = runLogs(
+    {
+      'https://api.github.com/repos/example/project/actions/jobs/123/logs': {
+        token: 'token test-github-token',
+        body: 'GitHub job failed\n',
+        contentType: 'application/octet-stream',
+      },
+    },
+    '',
+    ['gh-action', 'example/project', '123'],
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'GitHub job failed\n');
+});
