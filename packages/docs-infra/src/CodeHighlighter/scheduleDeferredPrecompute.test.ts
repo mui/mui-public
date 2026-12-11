@@ -51,7 +51,13 @@ describe('scheduleDeferredPrecompute', () => {
     const load = vi.fn();
     const scheduler = mockBrowserScheduler();
 
-    scheduleDeferredPrecompute({ root, enhanceAfter: 'idle', load, timeout: 10_000 });
+    scheduleDeferredPrecompute({
+      root,
+      enhanceAfter: 'idle',
+      trigger: 'visible',
+      load,
+      timeout: 10_000,
+    });
 
     expect(scheduler.requestIdleCallback).not.toHaveBeenCalled();
     scheduler.intersect();
@@ -67,11 +73,38 @@ describe('scheduleDeferredPrecompute', () => {
     const load = vi.fn();
     const scheduler = mockBrowserScheduler();
 
-    scheduleDeferredPrecompute({ root, enhanceAfter: 'idle', load, timeout: 10_000 });
+    scheduleDeferredPrecompute({
+      root,
+      enhanceAfter: 'idle',
+      trigger: 'visible',
+      load,
+      timeout: 10_000,
+    });
     scheduler.intersect();
     root.dispatchEvent(new Event('pointerdown'));
 
     expect(load).toHaveBeenCalledTimes(1);
     expect(scheduler.cancelIdleCallback).toHaveBeenCalledWith(1);
+  });
+
+  it('waits for the reader under the interaction trigger', () => {
+    const root = document.createElement('div');
+    const load = vi.fn();
+    const scheduler = mockBrowserScheduler();
+
+    scheduleDeferredPrecompute({
+      root,
+      enhanceAfter: 'idle',
+      trigger: 'interaction',
+      load,
+      timeout: 10_000,
+    });
+    scheduler.intersect();
+
+    expect(scheduler.requestIdleCallback).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+
+    root.dispatchEvent(new Event('pointerover'));
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

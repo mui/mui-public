@@ -306,6 +306,17 @@ type UseCodeFallbackResult = {
    * keeps this false until its scheduler starts, so both requests run together.
    */
   canLoadContent?: boolean;
+  /**
+   * Whether the reader expanded the block before its content loaded. Set only
+   * while the deferred load waits for interaction.
+   */
+  expanded?: boolean;
+  /**
+   * Expands or collapses the block before its content loads. Expanding starts the
+   * load, and the content mounts in the chosen state. `undefined` unless the
+   * deferred load waits for interaction.
+   */
+  setExpanded?: (expanded: boolean) => void;
 };
 ```
 
@@ -566,6 +577,15 @@ Used when rendering happens in the browser with lazy loading and interactive fea
 
 ```typescript
 type CodeHighlighterClientProps = {
+  /**
+   * When `loadPrecompute` may start, resolved on the server from the initial
+   * collapsed view: a block that starts collapsed with no visible source
+   * (`collapseToEmpty`, or a collapsed window of zero lines) waits until the reader
+   * hovers, presses, or focuses it, or expands it through the fallback's
+   * `setExpanded`. Its `ContentLoading` should offer that expand control.
+   * @default 'visible'
+   */
+  deferredLoad?: 'visible' | 'interaction';
   /**
    * When to perform syntax highlighting for performance optimization
    * @default 'hydration'
