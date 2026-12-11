@@ -88,6 +88,10 @@ Use [mui-renovate-fix](./skills/mui-renovate-fix/SKILL.md) when you want to impl
 
 For example, ask the agent to "Use mui-renovate-triage to review the open Renovate PRs", then respond with "merge" or "continue" as it presents each passing PR. Visual approval alone, external-service failures, and unrelated flaky tests do not call for a dependency fix.
 
+### CI logs
+
+Use [mui-ci-logs](./skills/mui-ci-logs/SKILL.md) to fetch the logs of a pull request's failing checks (GitHub Actions, CircleCI, Netlify) into a folder, with an index of every failing, cancelled, and pending check. Its script has no dependencies, so the [auditor shepherd](#auditor-shepherd) runs it from a checkout at the workflow's own commit.
+
 ## Agentic workflows
 
 ### Dependabot alerts
@@ -108,6 +112,12 @@ After editing the workflow, recompile it with `gh aw compile dependabot-fix-work
 The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.md) fixes what the Ahrefs Site Audit crawl of a repository's site reports. A step before the agent reads the crawl's issues with the Ahrefs API, keeps the pages the repository builds, and re-checks link targets; the agent then fixes the source, typically a shared template. It opens a pull request per Ahrefs issue category (links, redirects and external pages together), and later runs add their fixes to those while they're open.
 
 Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site Audit `project_id` and the site paths they build (`include_paths`, `exclude_paths`). It needs the same setup as the Dependabot fix workflow, plus an `AHREFS_API_KEY` secret in the `code-infra-auditor` environment, which the caller passes along. Each run costs about 550 Ahrefs API units. After editing it, recompile it with `gh aw compile ahrefs-audit-workflow`.
+
+### Auditor shepherd
+
+The auditors open their pull requests as drafts, as the Code Infra - Auditor App. The reusable [auditor shepherd](./.github/workflows/auditor-shepherd-workflow.md) looks after the App's pull requests: a plain job marks a draft ready, which requests its code owners' review, once every check the branch's rulesets require has reported and all its checks pass, and when one fails or is cancelled, an agent reproduces the failure, and fixes what the pull request's own changes caused. It comments only when a person needs to act, such as on a failure the pull request didn't cause; each attempt is an `auditor-shepherd` commit status linking the run. A required check that hasn't reported two hours after the last commit (`check_timeout_minutes`) counts as failing. The agent only runs when a pull request fails, once per commit and three times per pull request at most (`max_attempts`); once those run out, the draft is marked ready anyway, so it doesn't sit unnoticed. A draft is marked ready only once: never after a person turned it back into a draft. A pull request a person pushed commits to is left to them.
+
+Repositories call its compiled `auditor-shepherd-workflow.lock.yml` hourly, like [mui-public does](./.github/workflows/auditor-shepherd.yml). It needs the same setup as the Dependabot fix workflow, plus a `CIRCLECI_READ_TOKEN` secret in the `code-infra-auditor` environment, which the caller passes along: a read-only CircleCI personal API token, so the [`mui-ci-logs`](./skills/mui-ci-logs/SKILL.md) script can read a private CircleCI project's failure logs: a failing check whose log can't be fetched fails the run instead of reaching the agent. All its jobs, the agent's included, run in that environment, so the Anthropic federation rule must accept the environment's OIDC subject (`repo:<owner>/<repo>:environment:code-infra-auditor`). After editing it, recompile it with `gh aw compile auditor-shepherd-workflow`.
 
 ## Versioning
 
