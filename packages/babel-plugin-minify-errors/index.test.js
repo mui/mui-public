@@ -35,6 +35,16 @@ pluginTester({
       output: readOutputFixtureSync('literal', 'output.js'),
     },
     {
+      title: 'starts development messages with the error prefix and code',
+      pluginOptions: {
+        errorCodesPath: path.join(fixturePath, 'error-prefix', 'error-codes.json'),
+        runtimeModule: '@mui/utils/formatMuiErrorMessage',
+        errorPrefix: 'MUI',
+      },
+      fixture: path.join(fixturePath, 'error-prefix', 'input.js'),
+      output: readOutputFixtureSync('error-prefix', 'output.js'),
+    },
+    {
       title: 'type-error',
       pluginOptions: {
         errorCodesPath: path.join(fixturePath, 'type-error', 'error-codes.json'),
