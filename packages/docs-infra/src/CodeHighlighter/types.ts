@@ -607,7 +607,7 @@ export interface CodeLoadingProps {
    * source (`collapseToEmpty`, or a collapsed window of zero lines):
    *   - `'visible'` (default): at idle once the block nears the viewport.
    *   - `'interaction'`: only when the reader hovers, presses, or focuses the demo,
-   *     or expands it through `useCodeFallback().setExpanded`. Its `ContentLoading`
+   *     or expands it through the fallback's `setExpanded`. Its `ContentLoading`
    *     must offer that expand control, since the content is not loaded yet.
    *
    * Blocks that show source while collapsed always use `'visible'`.
