@@ -31,7 +31,7 @@ export function parseCode(code: Code, parseSource: ParseSource): Code {
                       try {
                         const parsedHastRoot = parseSource(fileContent.source, fileName);
                         return [fileName, { ...fileContent, source: parsedHastRoot }];
-                      } catch (error) {
+                      } catch {
                         return [fileName, fileContent]; // Keep original if parsing fails
                       }
                     }
@@ -46,7 +46,7 @@ export function parseCode(code: Code, parseSource: ParseSource): Code {
             source: hastRoot,
             extraFiles: parsedExtraFiles,
           };
-        } catch (error) {
+        } catch {
           // Keep original if parsing fails
           parsed[variant] = variantCode;
         }
@@ -91,7 +91,7 @@ export function parseCode(code: Code, parseSource: ParseSource): Code {
                       try {
                         const parsedHastRoot = parseSource(fileContent.source, fileName);
                         return [fileName, { ...fileContent, source: parsedHastRoot }];
-                      } catch (error) {
+                      } catch {
                         return [fileName, fileContent]; // Keep original if parsing fails
                       }
                     }
@@ -125,7 +125,7 @@ export function parseCode(code: Code, parseSource: ParseSource): Code {
                     try {
                       const parsedHastRoot = parseSource(fileContent.source, fileName);
                       return [fileName, { ...fileContent, source: parsedHastRoot }];
-                    } catch (error) {
+                    } catch {
                       return [fileName, fileContent]; // Keep original if parsing fails
                     }
                   }

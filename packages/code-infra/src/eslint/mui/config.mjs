@@ -209,6 +209,7 @@ const typescriptOverrides = {
   '@typescript-eslint/no-loop-func': 'error',
   'no-shadow': 'off',
   '@typescript-eslint/no-shadow': 'error',
+  'no-unreachable': 'error',
   'no-unused-expressions': 'off',
   '@typescript-eslint/no-unused-expressions': [
     'error',
@@ -388,7 +389,6 @@ export function createCoreConfig(options = {}) {
             args: 'after-used',
             ignoreRestSiblings: true,
             argsIgnorePattern: '^_',
-            caughtErrors: 'none',
           },
         ],
 
