@@ -133,8 +133,11 @@ The data is serializable: save it to format a release again, or to test the code
 pnpm code-infra extract-error-codes --errorCodesPath docs/data/error-codes.json
 ```
 
-`generate-error-docs` writes the map as markdown, one section per code, so an agent can look up `errors.md#3` for error #3. Run it where the package stages its bundled docs:
+`errorCodesToMarkdown` renders the map as markdown, one section per code, so an agent can look up `errors.md#3` for error #3. Call it from the script that generates the markdown docs, and list `errors.md` in their index:
 
-```bash
-pnpm code-infra generate-error-docs --errorCodesPath docs/data/error-codes.json --out published-docs/errors.md
+```js
+import { errorCodesToMarkdown } from '@mui/internal-code-infra/error-codes';
+
+const errorCodes = JSON.parse(await fs.readFile('docs/data/error-codes.json', 'utf8'));
+await fs.writeFile(path.join(outDir, 'errors.md'), errorCodesToMarkdown(errorCodes));
 ```

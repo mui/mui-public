@@ -1,6 +1,3 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-
 /**
  * Returns a code fence that can't be closed by a backtick run inside `text`.
  * @param {string} text
@@ -11,15 +8,13 @@ function getFence(text) {
 }
 
 /**
- * Renders an error code map (`{ "1": "message", … }`) as markdown, one section per code.
- * The heading of each section is the bare code, so `errors.md#3` links to code 3.
- * @param {unknown} errorCodes
+ * Renders an error code map, as written by `code-infra extract-error-codes`, as markdown for the
+ * bundled docs: one section per code. The heading of each section is the bare code, so
+ * `errors.md#3` links to code 3.
+ * @param {Record<string, string>} errorCodes The map of code to message, e.g. `{ "1": "MUI: …" }`.
  * @returns {string}
  */
-function errorCodesToMarkdown(errorCodes) {
-  if (typeof errorCodes !== 'object' || errorCodes === null || Array.isArray(errorCodes)) {
-    throw new Error('Expected the error codes file to contain an object of code to message.');
-  }
+export function errorCodesToMarkdown(errorCodes) {
   const entries = Object.entries(errorCodes).map(([code, message]) => {
     if (!/^[1-9]\d*$/.test(code) || typeof message !== 'string') {
       throw new Error(
@@ -42,22 +37,4 @@ function errorCodesToMarkdown(errorCodes) {
     'A `%s` in a message stands for a value that is only known at runtime: the error URL passes these values as `args[]` parameters, in order.\n',
     ...sections,
   ].join('\n');
-}
-
-/**
- * @typedef {Object} Args
- * @property {string} errorCodesPath - The error code map written by `extract-error-codes`.
- * @property {string} out - The markdown file to write.
- */
-
-/**
- * Writes the markdown for the error code map at `errorCodesPath` to `out`.
- * @param {Args} args
- */
-export default async function generateErrorDocs({ errorCodesPath, out }) {
-  const errorCodes = JSON.parse(await fs.readFile(errorCodesPath, 'utf8'));
-  const markdown = errorCodesToMarkdown(errorCodes);
-  await fs.mkdir(path.dirname(path.resolve(out)), { recursive: true });
-  await fs.writeFile(out, markdown);
-  return { count: Object.keys(errorCodes).length };
 }
