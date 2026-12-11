@@ -101,7 +101,6 @@ type AbstractCreateDemoOptions<T extends {}> = {
   highlightAfter?: CodeHighlighterProps<{}>['highlightAfter'];
   enhanceAfter?: CodeHighlighterProps<{}>['enhanceAfter'];
   editActivation?: CodeHighlighterProps<{}>['editActivation'];
-  hiddenSourceLoad?: CodeHighlighterProps<{}>['hiddenSourceLoad'];
   fallbackUsesExtraFiles?: boolean;
   fallbackUsesAllVariants?: boolean;
   loadCodeMeta?: LoadCodeMeta;
@@ -272,7 +271,6 @@ export function abstractCreateDemo<T extends {}>(
         highlightAfter={meta?.highlightAfter || options.highlightAfter}
         enhanceAfter={meta?.enhanceAfter || options.enhanceAfter}
         editActivation={meta?.editActivation || options.editActivation}
-        hiddenSourceLoad={options.hiddenSourceLoad}
         controlled={options.controlled}
         fallbackUsesExtraFiles={options.fallbackUsesExtraFiles}
         fallbackUsesAllVariants={options.fallbackUsesAllVariants}

@@ -104,7 +104,6 @@ describe('createClientProps deferredLoad', () => {
   function resolve(options: { focusedLines: number; initialExpanded?: boolean }) {
     return createClientProps({
       Content,
-      hiddenSourceLoad: 'interaction',
       loadPrecompute,
       initialExpanded: options.initialExpanded,
       fallback: <Loading focusedLines={options.focusedLines} />,

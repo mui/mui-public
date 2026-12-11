@@ -602,18 +602,6 @@ export interface CodeLoadingProps {
    * @default 'eager'
    */
   editActivation?: 'eager' | 'interaction';
-  /**
-   * When `loadPrecompute` runs for a block that starts collapsed with no visible
-   * source (`collapseToEmpty`, or a collapsed window of zero lines):
-   *   - `'visible'` (default): at idle once the block nears the viewport.
-   *   - `'interaction'`: only when the reader hovers, presses, or focuses the demo,
-   *     or expands it through the fallback's `setExpanded`. Its `ContentLoading`
-   *     must offer that expand control, since the content is not loaded yet.
-   *
-   * Blocks that show source while collapsed always use `'visible'`.
-   * @default 'visible'
-   */
-  hiddenSourceLoad?: 'visible' | 'interaction';
   /** Raw code string for simple use cases */
   children?: string;
   /**
@@ -733,11 +721,14 @@ export interface CodeHighlighterClientProps
   extends
     CodeIdentityProps,
     CodeContentProps,
-    Omit<CodeLoadingProps, 'children' | 'hiddenSourceLoad'>,
+    Omit<CodeLoadingProps, 'children'>,
     CodeClientRenderingProps {
   /**
-   * When `loadPrecompute` may start, resolved on the server from `hiddenSourceLoad`
-   * and the initial collapsed view.
+   * When `loadPrecompute` may start, resolved on the server from the initial
+   * collapsed view: a block that starts collapsed with no visible source
+   * (`collapseToEmpty`, or a collapsed window of zero lines) waits until the reader
+   * hovers, presses, or focuses it, or expands it through the fallback's
+   * `setExpanded`. Its `ContentLoading` should offer that expand control.
    * @default 'visible'
    */
   deferredLoad?: 'visible' | 'interaction';

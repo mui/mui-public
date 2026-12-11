@@ -39,16 +39,15 @@ export function createContentFrame<T extends {}>(
 }
 
 /**
- * Whether the deferred load waits for the reader: only under
- * `hiddenSourceLoad: 'interaction'`, for a block that starts collapsed with no
- * visible source.
+ * Whether the deferred load waits for the reader: only for a block that starts
+ * collapsed with no visible source.
  */
 function resolveDeferredLoad<T extends {}>(
   props: CreateClientPropsOptions<T>,
   collapseToEmpty: boolean,
   initialExpanded: boolean,
 ): 'visible' | 'interaction' {
-  if (props.hiddenSourceLoad !== 'interaction' || !props.loadPrecompute || initialExpanded) {
+  if (!props.loadPrecompute || initialExpanded) {
     return 'visible';
   }
 

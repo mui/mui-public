@@ -86,7 +86,7 @@ export interface UseCodeFallbackResult {
   canLoadContent?: boolean;
   /**
    * Whether the reader expanded the block before its content loaded. Set only
-   * while the deferred load waits for interaction (`hiddenSourceLoad: 'interaction'`).
+   * while the deferred load waits for interaction.
    */
   expanded?: boolean;
   /**
