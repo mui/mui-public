@@ -22,8 +22,8 @@
       "default": "./src/changelog/index.mjs"
     },
     "./error-codes": {
-      "types": "./build/utils/errorCodesMarkdown.d.mts",
-      "default": "./src/utils/errorCodesMarkdown.mjs"
+      "types": "./build/utils/errorCodes.d.mts",
+      "default": "./src/utils/errorCodes.mjs"
     },
     "./eslint": {
       "types": "./build/eslint/index.d.mts",

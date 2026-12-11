@@ -16,7 +16,7 @@ describe('errorCodesToMarkdown', () => {
         '',
         'Production builds replace error messages with an error code to keep bundles small.',
         'Each section below holds the full message for one code.',
-        'A `%s` in a message stands for a value that is only known at runtime: the error URL passes these values as `args[]` parameters, in order.',
+        'A `%s` in a message stands for a value that is only known at runtime.',
         '',
         '## 1',
         '',
