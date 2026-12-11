@@ -15,6 +15,7 @@ const PLAIN_TS_EXTENSION = /\.[cm]?ts$/;
 
 /**
  * @typedef {Object} Args
+ * @property {string} [sourceGlob] - Restrict extraction to this source glob, relative to the current directory.
  * @property {string} errorCodesPath - The output path to write the extracted error codes.
  * @property {string[]} [skip=[]] - List of package names to skip. By default, all workspace packages are considered.
  * @property {import('@mui/internal-babel-plugin-minify-errors').Options['detection']} [detection='opt-in'] - The detection strategy to use when extracting error codes.
@@ -92,24 +93,28 @@ export default async function extractErrorCodes(args) {
 
   // Find relevant files
 
-  const basePackages = await getWorkspacePackages({
-    publicOnly: true,
-  });
-  const { skip: skipPackages = [], errorCodesPath, detection = 'opt-in' } = args;
-  const packages = basePackages.filter(
-    (pkg) =>
-      // Ignore obvious packages that do not have user-facing errors
-      !pkg.name.startsWith('@mui/internal-') && !skipPackages.includes(pkg.name),
-  );
-  const files = await Promise.all(packages.map((pkg) => getFilesForPackage(pkg)));
-  packages.forEach((pkg, index) => {
-    console.log(
-      `🔍 ${pkg.name}: Found ${files[index].length} file${files[index].length > 1 ? 's' : ''}`,
-    );
-  });
+  const { skip: skipPackages = [], errorCodesPath, detection = 'opt-in', sourceGlob } = args;
+  let filesToProcess;
 
-  // Extract error codes from said files.
-  const filesToProcess = files.flat();
+  if (sourceGlob) {
+    filesToProcess = await globby(sourceGlob, { ignore: BASE_IGNORES });
+  } else {
+    const basePackages = await getWorkspacePackages({ publicOnly: true });
+
+    const packages = basePackages.filter(
+      (pkg) => !pkg.name.startsWith('@mui/internal-') && !skipPackages.includes(pkg.name),
+    );
+
+    const files = await Promise.all(packages.map((pkg) => getFilesForPackage(pkg)));
+    packages.forEach((pkg, index) => {
+      console.log(
+        `🔍 ${pkg.name}: Found ${files[index].length} file${files[index].length > 1 ? 's' : ''}`,
+      );
+    });
+
+    filesToProcess = files.flat();
+  }
+
   console.log(`🔍 Extracting error codes from ${filesToProcess.length} files...`);
   await extractErrorCodesForFiles(filesToProcess, errors, detection);
 

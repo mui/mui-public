@@ -106,3 +106,76 @@ fails when no bundle outputs a module at that path. `--cjsCopy` is deprecated: o
 `@mui/material-nextjs` needs it, until `next` has an `exports` map
 ([vercel/next.js#77200](https://github.com/vercel/next.js/issues/77200)). Continue using
 `code-infra build` for package builds.
+
+## Agent Stop hooks
+
+Run the extractor when an agent finishes with uncommitted source changes:
+
+```bash
+pnpm code-infra agent-hook extract-error-codes --error-codes-path docs/src/error-codes.json --source-glob 'packages/*/src/**/*.{ts,tsx}'
+```
+
+The command reads the agent's Stop payload from stdin. It extracts the configured sources and requests a review only when the error-code file changes. Extraction failures exit silently. Detection defaults to `opt-out`; pass `--detection opt-in` for annotated errors.
+
+Add these files in the consumer repository. No local hook script is needed.
+
+`.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm code-infra agent-hook extract-error-codes --error-codes-path docs/src/error-codes.json --source-glob 'packages/*/src/**/*.{ts,tsx}'",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`.codex/hooks.json` uses the same configuration. Its command entry may also include `"statusMessage": "Extracting error codes"`.
+
+`.agents/hooks.json`:
+
+```json
+{
+  "extract-error-codes": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "pnpm code-infra agent-hook extract-error-codes --error-codes-path docs/src/error-codes.json --source-glob 'packages/*/src/**/*.{ts,tsx}'",
+        "timeout": 60
+      }
+    ]
+  }
+}
+```
+
+Claude Code and Codex receive `decision: "block"`; an active Stop-hook continuation is skipped. Antigravity receives `decision: "continue"` only for `NO_TOOL_CALL` termination. Its unchanged-file check prevents repeat continuations even when `continuationActive` is absent.
+
+## Extending ESLint restrictions
+
+Import the base entries when extending these flat-config rules. An override replaces all options:
+
+```js
+import { baseRestrictedSyntax, baseRestrictedGlobals } from '@mui/internal-code-infra/eslint';
+
+const rules = {
+  'no-restricted-syntax': [
+    'error',
+    ...baseRestrictedSyntax,
+    { selector: 'DebuggerStatement', message: 'Use a breakpoint in the debugger.' },
+  ],
+  'no-restricted-globals': [
+    'error',
+    ...baseRestrictedGlobals,
+    { name: 'event', message: 'Use the event parameter.' },
+  ],
+};
+```
