@@ -407,6 +407,12 @@ export default function plugin(
           return;
         }
 
+        if (errorPrefix !== undefined && extracted.message.startsWith(`${errorPrefix}: `)) {
+          throw messagePath.buildCodeFrameError(
+            `Remove "${errorPrefix}: " from the start of the message: the errorPrefix option adds it.`,
+          );
+        }
+
         if (errorCode === undefined) {
           newExpressionPath.addComment(
             'leading',

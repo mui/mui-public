@@ -18,3 +18,4 @@ throw new Error(
 throw /* FIXME (minify-errors-in-prod): Unminified error message in production build! */ new Error(
   'Not in the error code map.',
 );
+throw new Error('MUI: Not minified, so the prefix is written by hand.');

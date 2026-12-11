@@ -45,6 +45,16 @@ pluginTester({
       output: readOutputFixtureSync('error-prefix', 'output.js'),
     },
     {
+      title: 'throws when a minified message already starts with the error prefix',
+      pluginOptions: {
+        errorCodesPath: path.join(fixturePath, 'error-prefix', 'error-codes.json'),
+        runtimeModule: '@mui/utils/formatMuiErrorMessage',
+        errorPrefix: 'MUI',
+      },
+      code: "throw /* minify-error */ new Error('MUI: Expected valid input target.');",
+      error: 'Remove "MUI: " from the start of the message: the errorPrefix option adds it.',
+    },
+    {
       title: 'type-error',
       pluginOptions: {
         errorCodesPath: path.join(fixturePath, 'type-error', 'error-codes.json'),
