@@ -18,6 +18,7 @@ import * as Errors from './errors';
  * (`skipInitialLoad`, so it routes to the full server loader or the client - never
  * back here). Dynamically imported by `CodeHighlighterChunk`.
  */
+// eslint-disable-next-line docs-infra-conventions/named-exports -- The lazy loader consumes this module through its default export.
 export default async function CodeInitialSourceLoader(
   props: CodeHighlighterChunkContentProps,
 ): Promise<React.ReactElement> {

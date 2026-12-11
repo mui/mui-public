@@ -8,6 +8,7 @@ import {
 } from '@mui/internal-code-infra/eslint';
 import { lintJavascriptDemoFocus } from '@mui/internal-docs-infra/pipeline/lintJavascriptDemoFocus';
 import remarkConfig from './.remarkrc.mjs';
+import docsRules from './scripts/eslint/docsRules.mjs';
 
 const config = defineConfig(
   createBaseConfig({
@@ -18,6 +19,15 @@ const config = defineConfig(
   // it changes. Embedding the imported value in a setting puts its content
   // into the resolved-config hash, forcing cache invalidation on edits.
   { settings: { remarkConfig } },
+  {
+    files: ['packages/docs-infra/src/**/*.{ts,tsx}'],
+    plugins: { 'docs-infra-conventions': docsRules },
+    rules: {
+      'docs-infra-conventions/esm': 'error',
+      'docs-infra-conventions/named-exports': 'error',
+      'docs-infra-conventions/jsdoc-types': 'error',
+    },
+  },
   {
     files: [`**/*${EXTENSION_TS}`],
     rules: {

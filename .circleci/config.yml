@@ -46,8 +46,8 @@ jobs:
       - checkout
       - code-infra/install-deps
       - run:
-          name: Build docs-infra package
-          command: pnpm docs:lib
+          name: Build packages
+          command: pnpm release:build
       - run:
           name: Validate the documentation files
           command: pnpm docs:validate
@@ -87,7 +87,7 @@ jobs:
           command: pnpm release:build
       - run:
           name: 'Run tests'
-          command: pnpm test
+          command: pnpm test --run
   test_utils_react_17:
     <<: *default-job
     steps:
@@ -108,6 +108,7 @@ jobs:
       - run:
           name: Validate built types
           command: pnpm code-infra validate-built-types
+      - run: pnpm code-infra --help
       - code-infra/upload-size-snapshot
 
   test_benchmark:
@@ -198,7 +199,7 @@ jobs:
           command: pnpm release:build
       - run:
           name: Run browser tests
-          command: pnpm test:browser:unconfined
+          command: pnpm test:browser:unconfined --run
 
 workflows:
   version: 2
