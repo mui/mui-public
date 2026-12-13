@@ -92,7 +92,7 @@
     "@octokit/plugin-retry": "^8.1.1",
     "@octokit/plugin-throttling": "^11.0.5",
     "@octokit/rest": "^22.0.1",
-    "@octokit/types": "^18.0.0",
+    "@octokit/types": "^19.0.0",
     "@pnpm/config.version-policy": "^1100.2.12",
     "@pnpm/find-workspace-dir": "^1000.1.5",
     "@pnpm/parse-wanted-dependency": "^1001.0.0",
