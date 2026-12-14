@@ -254,7 +254,8 @@ const noGlobalRealmAccess = {
         (realm !== 'window' && realm !== 'document') ||
         (parent.type === 'UnaryExpression' && parent.operator === 'typeof') ||
         types.isTypeQuery(node) ||
-        !types.isLibrarySymbol(types.getSymbol(node))
+        !types.isLibrarySymbol(types.getSymbol(node)) ||
+        (global === 'self' && !isNativeDomMember(types, node, 'document', 'Window'))
       ) {
         return;
       }

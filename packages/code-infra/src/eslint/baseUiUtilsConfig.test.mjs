@@ -9,12 +9,13 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ baseUiUtils?: boolean, file?: string, baseUiUtilsProject?: string }} [options]
+ * @param {{ baseUiUtils?: boolean, file?: string, baseUiUtilsProject?: string, lib?: string[] }} [options]
  */
 async function lint(code, options = {}) {
   const {
     baseUiUtils,
     baseUiUtilsProject,
+    lib = ['es2022', 'dom'],
     file = 'packages/react/src/component.ts',
   } = {
     baseUiUtils: true,
@@ -24,7 +25,7 @@ async function lint(code, options = {}) {
     '.browserslistrc': '[stable]\nchrome 120\n',
     'package.json': JSON.stringify({ name: 'base-ui-lint-fixture', type: 'module' }),
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { allowJs: true, strict: true, lib: ['es2022', 'dom'], types: [] },
+      compilerOptions: { allowJs: true, strict: true, lib, types: [] },
       include: ['packages/**/*', 'docs/**/*'],
     }),
     ...(baseUiUtilsProject && {
@@ -132,6 +133,18 @@ describe('Base UI utility preset', () => {
     ]);
   });
 
+  it('allows worker self in direct and qualified references', async () => {
+    expect(
+      await lint(
+        `
+        export const base = self.location.href;
+        export const qualified = globalThis.self.location.href;
+      `,
+        { lib: ['es2022', 'webworker'] },
+      ),
+    ).toEqual([]);
+  });
+
   it('uses lint-only deprecations for shadow DOM APIs and preserves contextual exemptions', async () => {
     expect(
       await lint(
@@ -139,9 +152,9 @@ describe('Base UI utility preset', () => {
         export function read(node: Element, doc: Document, owner: Window) {
           const { activeElement: focused } = doc;
           owner.setTimeout(() => {}, 0);
-          const button: HTMLButtonElement | null = node.closest('button');
+          const button = node.closest('button');
           const explicit = node.closest<HTMLButtonElement>('button');
-          return [button, explicit, document.contains(node), focused];
+          return [button satisfies HTMLButtonElement | null, explicit, document.contains(node), focused];
         }
         export const available = typeof globalThis.window !== 'undefined';
         export type Timer = typeof setTimeout;
