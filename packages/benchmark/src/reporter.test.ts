@@ -215,13 +215,35 @@ describe('BenchmarkReporter', () => {
       uploadSpy.mockRestore();
     });
 
-    it('uploads when all test cases pass', async () => {
-      const uploadSpy = vi.spyOn(uploadModule, 'uploadCiReport').mockResolvedValue();
+    it('uploads when all test cases pass', async ({ onTestFinished }) => {
+      const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), 'benchmark-upload-'));
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const fetchDashboard = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+        switch (new URL(String(input)).pathname) {
+          case '/api/ci-reports/upload':
+            return Response.json({ key: 'fixture-report' });
+          case '/api/ci-reports/sync-pr-comment':
+            return Response.json({ success: true });
+          default:
+            throw new Error('Unexpected dashboard request');
+        }
+      });
+      vi.stubEnv('CIRCLECI', 'true');
+      vi.stubEnv('CIRCLE_PROJECT_USERNAME', 'fixture');
+      vi.stubEnv('CIRCLE_PROJECT_REPONAME', 'benchmark');
+      vi.stubEnv('CIRCLE_OIDC_TOKEN_V2', 'test-only');
+      vi.stubEnv('CI_REPORT_API_URL', 'https://dashboard.example');
+      vi.stubGlobal('fetch', fetchDashboard);
+      onTestFinished(async () => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+        consoleSpy.mockRestore();
+        await fs.rm(outputDir, { recursive: true, force: true });
+      });
 
       const reporter = new BenchmarkReporter({
         upload: true,
-        outputPath: path.join(os.tmpdir(), 'benchmark-test-results.json'),
+        outputPath: path.join(outputDir, 'results.json'),
       });
       const iterations = [
         iteration([event('App', 'mount', 0, 10)]),
@@ -238,10 +260,28 @@ describe('BenchmarkReporter', () => {
 
       await reporter.onTestRunEnd();
 
-      expect(uploadSpy).toHaveBeenCalledOnce();
-
-      consoleSpy.mockRestore();
-      uploadSpy.mockRestore();
+      expect(
+        fetchDashboard.mock.calls.map(([url, request]) => ({
+          url: String(url),
+          method: request?.method,
+          body: JSON.parse(String(request?.body)),
+        })),
+      ).toEqual([
+        {
+          url: 'https://dashboard.example/api/ci-reports/upload',
+          method: 'POST',
+          body: expect.objectContaining({
+            reportType: 'benchmark',
+            repo: 'fixture/benchmark',
+            report: { 'my benchmark': expect.objectContaining({ iterations: 2 }) },
+          }),
+        },
+        {
+          url: 'https://dashboard.example/api/ci-reports/sync-pr-comment',
+          method: 'POST',
+          body: { repo: 'fixture/benchmark' },
+        },
+      ]);
     });
 
     it('prints in green for passing benchmarks with iterations', () => {
