@@ -41,6 +41,27 @@ describe('errorCodesToMarkdown', () => {
     );
   });
 
+  it('writes each message as the error formatter prints it when given a product name', () => {
+    const markdown = errorCodesToMarkdown({ 3: 'Unsupported `%s` color.' }, { productName: 'MUI' });
+
+    expect(markdown).toBe(
+      [
+        '# MUI error codes',
+        '',
+        'Production builds replace error messages with an error code to keep bundles small.',
+        'Each section below holds the full message for one code.',
+        'A `%s` in a message stands for a value that is only known at runtime.',
+        '',
+        '## 3',
+        '',
+        '```text',
+        'MUI error #3: Unsupported `%s` color.',
+        '```',
+        '',
+      ].join('\n'),
+    );
+  });
+
   it('rejects a map with a code that is not a positive integer', () => {
     expect(() => errorCodesToMarkdown({ abc: 'MUI: Oops.' })).toThrow(
       'Invalid error code entry "abc"',

@@ -11,13 +11,21 @@ function getFence(text) {
 }
 
 /**
+ * @typedef {Object} ErrorCodesToMarkdownOptions
+ * @property {string} [productName] Product name the error formatter starts development messages
+ * with, e.g. `'MUI'`. Each section then holds the message as printed, `MUI error #3: …`, so a
+ * search for the full error line finds it.
+ */
+
+/**
  * Renders an error code map, as written by `code-infra extract-error-codes`, as markdown for the
  * bundled docs: one section per code. The heading of each section is the bare code, so
  * `errors.md#3` links to code 3.
- * @param {Record<string, string>} errorCodes The map of code to message, e.g. `{ "1": "MUI: …" }`.
+ * @param {Record<string, string>} errorCodes The map of code to message, e.g. `{ "1": "Expected a ref." }`.
+ * @param {ErrorCodesToMarkdownOptions} [options]
  * @returns {string}
  */
-export function errorCodesToMarkdown(errorCodes) {
+export function errorCodesToMarkdown(errorCodes, { productName } = {}) {
   const entries = Object.entries(errorCodes);
   for (const [code, message] of entries) {
     if (!/^[1-9]\d*$/.test(code) || typeof message !== 'string') {
@@ -30,12 +38,14 @@ export function errorCodesToMarkdown(errorCodes) {
   const sections = entries
     .sort(([codeA], [codeB]) => Number(codeA) - Number(codeB))
     .map(([code, message]) => {
-      const fence = getFence(message);
-      return `## ${code}\n\n${fence}text\n${message}\n${fence}\n`;
+      const text =
+        productName === undefined ? message : `${productName} error #${code}: ${message}`;
+      const fence = getFence(text);
+      return `## ${code}\n\n${fence}text\n${text}\n${fence}\n`;
     });
 
   return [
-    '# Error codes',
+    productName === undefined ? '# Error codes' : `# ${productName} error codes`,
     '',
     'Production builds replace error messages with an error code to keep bundles small.',
     'Each section below holds the full message for one code.',
