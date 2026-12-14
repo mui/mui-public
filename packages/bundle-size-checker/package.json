@@ -37,7 +37,7 @@
     "chalk": "^6.0.1",
     "env-ci": "^11.2.0",
     "execa": "^10.2.1",
-    "git-url-parse": "^16.1.1",
+    "git-url-parse": "^17.0.0",
     "micromatch": "^4.0.8",
     "piscina": "^5.4.0",
     "rollup-plugin-visualizer": "^7.3.0",
