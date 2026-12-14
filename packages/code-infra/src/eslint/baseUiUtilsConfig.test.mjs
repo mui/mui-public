@@ -6,10 +6,14 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ baseUiUtils?: boolean, file?: string }} [options]
+ * @param {{ baseUiUtils?: boolean, file?: string, lib?: string[] }} [options]
  */
 async function lint(code, options = {}) {
-  const { baseUiUtils, file = 'packages/react/src/component.ts' } = {
+  const {
+    baseUiUtils,
+    file = 'packages/react/src/component.ts',
+    lib = ['es2022', 'dom'],
+  } = {
     baseUiUtils: true,
     ...options,
   };
@@ -17,7 +21,7 @@ async function lint(code, options = {}) {
     '.browserslistrc': '[stable]\nchrome 120\n',
     'package.json': JSON.stringify({ name: 'base-ui-lint-fixture', type: 'module' }),
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { allowJs: true, strict: true, lib: ['es2022', 'dom'], types: [] },
+      compilerOptions: { allowJs: true, strict: true, lib, types: [] },
       include: ['packages/**/*', 'docs/**/*'],
     }),
     'packages/react/src/scheduler.ts':
@@ -82,6 +86,24 @@ describe('Base UI utility restrictions', () => {
       ['mui/no-global-dom-instanceof', 9, expect.stringContaining('isHTMLElement')],
       ['mui/no-global-dom-instanceof', 10, expect.stringContaining('SVG namespace and tag check')],
     ]);
+  });
+
+  it('allows application globals whose declarations only resemble DOM APIs', async () => {
+    expect(
+      await lint(
+        `
+          declare global {
+            var document: { activeElement: string, title: string };
+            var window: { innerWidth: number };
+            var HTMLWidgetElement: new () => object;
+          }
+          export const title = document.title;
+          export const width = window.innerWidth;
+          export const widget = (value: unknown) => value instanceof globalThis.HTMLWidgetElement;
+        `,
+        { lib: ['es2022'] },
+      ),
+    ).toEqual([]);
   });
 
   it('reports inherited native closest and allows custom methods', async () => {
@@ -162,6 +184,25 @@ describe('Base UI utility restrictions', () => {
     expect(await lint('export const schedule = () => setTimeout(() => {}, 0);')).toEqual([
       ['mui/no-global-timers', 1, expect.stringContaining('@base-ui/utils/useTimeout')],
     ]);
+  });
+
+  it('allows application globals that share names with browser timers', async () => {
+    expect(
+      await lint(
+        `
+          declare global {
+            var window: { setTimeout(callback: () => void): void };
+            function requestAnimationFrame(callback: () => void): void;
+          }
+          export function run(callback: () => void) {
+            window.setTimeout(callback);
+            requestAnimationFrame(callback);
+            globalThis.requestAnimationFrame(callback);
+          }
+        `,
+        { lib: ['es2022'] },
+      ),
+    ).toEqual([]);
   });
 
   it('reports React layout effects and allows a local object with the same API', async () => {

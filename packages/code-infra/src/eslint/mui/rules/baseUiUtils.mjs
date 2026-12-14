@@ -4,6 +4,51 @@ import ts from 'typescript';
 /** @typedef {import('eslint').SourceCode} SourceCode */
 /** @typedef {import('estree').MemberExpression} MemberExpression */
 
+/** @param {import('eslint').Rule.RuleContext} context */
+function getTypeServices(context) {
+  /** @type {import('@typescript-eslint/utils').ParserServices | undefined} */
+  const services = context.sourceCode.parserServices;
+  if (!services?.program) {
+    throw new Error(`The rule ${context.id} requires TypeScript type information.`);
+  }
+
+  const { program } = services;
+  const checker = program.getTypeChecker();
+
+  return {
+    /** @param {import('estree').Node} node */
+    getSymbol(node) {
+      const typedNode = /** @type {import('@typescript-eslint/utils').TSESTree.Node} */ (node);
+      if (node.type === 'MemberExpression') {
+        const name = memberName(node);
+        if (name !== undefined) {
+          const receiver = /** @type {import('@typescript-eslint/utils').TSESTree.Node} */ (
+            node.object
+          );
+          const type = checker.getNonNullableType(services.getTypeAtLocation(receiver));
+          return checker.getPropertyOfType(checker.getApparentType(type), name);
+        }
+      }
+      return services.getSymbolAtLocation(typedNode);
+    },
+    /** @param {import('typescript').Symbol | undefined} symbol */
+    isLibrarySymbol(symbol) {
+      return Boolean(
+        symbol?.declarations?.some((declaration) =>
+          program.isSourceFileDefaultLibrary(declaration.getSourceFile()),
+        ),
+      );
+    },
+    /** @param {import('estree').Node} node */
+    getType(node) {
+      const typedNode = /** @type {import('@typescript-eslint/utils').TSESTree.Node} */ (node);
+      return checker.getNonNullableType(services.getTypeAtLocation(typedNode));
+    },
+    checker,
+    program,
+  };
+}
+
 /** @param {MemberExpression} node */
 function memberName(node) {
   if (!node.computed && node.property.type === 'Identifier') {
@@ -44,13 +89,36 @@ function isGlobalObject(sourceCode, node) {
   );
 }
 
-/** @param {string | undefined} name */
-function timerUtility(name) {
-  if (name === 'setTimeout') {
+/**
+ * @param {SourceCode} sourceCode
+ * @param {import('estree').Identifier | MemberExpression} node
+ * @param {ReturnType<typeof getTypeServices>} types
+ */
+function globalTimerUtility(sourceCode, node, types) {
+  const name = node.type === 'Identifier' ? node.name : memberName(node);
+  if (name !== 'setTimeout' && name !== 'requestAnimationFrame') {
+    return undefined;
+  }
+
+  if (
+    node.type === 'Identifier'
+      ? !sourceCode.isGlobalReference(node)
+      : !isGlobalObject(sourceCode, node.object)
+  ) {
+    return undefined;
+  }
+
+  // Bare and global-object timeouts also exist in Node, outside TypeScript's default libraries.
+  const receiver =
+    node.type === 'MemberExpression' ? globalName(sourceCode, node.object) : undefined;
+  if (
+    name === 'setTimeout' &&
+    (node.type === 'Identifier' || receiver === 'global' || receiver === 'globalThis')
+  ) {
     return 'useTimeout';
   }
-  if (name === 'requestAnimationFrame') {
-    return 'useAnimationFrame';
+  if (types.isLibrarySymbol(types.getSymbol(node))) {
+    return name === 'setTimeout' ? 'useTimeout' : 'useAnimationFrame';
   }
   return undefined;
 }
@@ -96,13 +164,15 @@ function globalConstructorName(sourceCode, node) {
  * @param {import('eslint').Rule.Node} parent
  * @param {MemberExpression} member
  * @param {string} name
+ * @param {ReturnType<typeof getTypeServices>} types
  */
-function isInstanceofConstructor(parent, member, name) {
+function isInstanceofConstructor(parent, member, name, types) {
   return (
     parent.type === 'BinaryExpression' &&
     parent.operator === 'instanceof' &&
     parent.right === member &&
-    (name === 'Window' || Boolean(constructorGuard(name)))
+    (name === 'Window' || Boolean(constructorGuard(name))) &&
+    types.isLibrarySymbol(types.getSymbol(member))
   );
 }
 
@@ -118,12 +188,16 @@ const noGlobalRealmAccess = {
   },
   create(context) {
     const { sourceCode } = context;
+    const types = getTypeServices(context);
     return {
       MemberExpression(node) {
         const object = globalName(sourceCode, node.object);
         const property = memberName(node);
         const realm = object === 'globalThis' ? property : object;
-        if (realm !== 'window' && realm !== 'document') {
+        if (
+          (realm !== 'window' && realm !== 'document') ||
+          !types.isLibrarySymbol(types.getSymbol(object === 'globalThis' ? node : node.object))
+        ) {
           return;
         }
 
@@ -139,7 +213,8 @@ const noGlobalRealmAccess = {
         const api = memberName(access);
         if (
           (realm === 'window' &&
-            (timerUtility(api) || (api && isInstanceofConstructor(access.parent, access, api)))) ||
+            (globalTimerUtility(sourceCode, access, types) ||
+              (api && isInstanceofConstructor(access.parent, access, api, types)))) ||
           (realm === 'document' && api === 'activeElement') ||
           (realm === 'window' &&
             api === 'document' &&
@@ -173,19 +248,21 @@ const noGlobalDomInstanceof = {
     },
   },
   create(context) {
+    const types = getTypeServices(context);
     return {
       BinaryExpression(node) {
         if (node.operator !== 'instanceof') {
           return;
         }
         const name = globalConstructorName(context.sourceCode, node.right);
+        const guard = constructorGuard(name);
+        if ((name !== 'Window' && !guard) || !types.isLibrarySymbol(types.getSymbol(node.right))) {
+          return;
+        }
         if (name === 'Window') {
           context.report({ node, messageId: 'window' });
         } else {
-          const guard = constructorGuard(name);
-          if (guard) {
-            context.report({ node, messageId: 'constructor', data: { guard, name } });
-          }
+          context.report({ node, messageId: 'constructor', data: { guard, name } });
         }
       },
     };
@@ -203,15 +280,7 @@ function restrictNativeDomMember(name, interfaceName, kind, message) {
   return {
     meta: { type: 'problem', schema: [], messages: { native: message } },
     create(context) {
-      /** @type {import('@typescript-eslint/utils').ParserServices | undefined} */
-      const services = context.sourceCode.parserServices;
-      if (!services?.program) {
-        throw new Error(
-          `The rule for native ${interfaceName}.${name} requires TypeScript type information.`,
-        );
-      }
-      const { program, esTreeNodeToTSNodeMap } = services;
-      const checker = program.getTypeChecker();
+      const { checker, program, getType } = getTypeServices(context);
 
       /** @param {MemberExpression} node */
       function check(node) {
@@ -219,10 +288,7 @@ function restrictNativeDomMember(name, interfaceName, kind, message) {
           return;
         }
 
-        const receiver = esTreeNodeToTSNodeMap.get(
-          /** @type {import('@typescript-eslint/utils').TSESTree.Node} */ (node.object),
-        );
-        const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+        const type = getType(node.object);
         const candidates = type.isUnion() ? type.types : [type];
         const isNative = candidates.every((candidate) => {
           const property = checker.getPropertyOfType(checker.getApparentType(candidate), name);
@@ -261,20 +327,17 @@ const noGlobalTimers = {
   },
   create(context) {
     const { sourceCode } = context;
-    return {
-      Identifier(node) {
-        const utility = timerUtility(node.name);
-        if (utility && sourceCode.isGlobalReference(node)) {
-          context.report({ node, messageId: 'timer', data: { utility } });
-        }
-      },
-      MemberExpression(node) {
-        const utility = timerUtility(memberName(node));
-        if (utility && isGlobalObject(sourceCode, node.object)) {
-          context.report({ node, messageId: 'timer', data: { utility } });
-        }
-      },
-    };
+    const types = getTypeServices(context);
+
+    /** @param {import('estree').Identifier | MemberExpression} node */
+    function check(node) {
+      const utility = globalTimerUtility(sourceCode, node, types);
+      if (utility) {
+        context.report({ node, messageId: 'timer', data: { utility } });
+      }
+    }
+
+    return { Identifier: check, MemberExpression: check };
   },
 };
 
