@@ -133,7 +133,7 @@ function isGlobalObject(sourceCode, node) {
     name === 'global' ||
     name === 'self' ||
     (node.type === 'MemberExpression' &&
-      memberName(node) === 'window' &&
+      ['window', 'self'].includes(memberName(node) ?? '') &&
       globalName(sourceCode, node.object) === 'globalThis')
   );
 }
@@ -244,10 +244,11 @@ const noGlobalRealmAccess = {
     const types = getTypeServices(context);
     /** @param {import('eslint').Rule.Node & (import('estree').Identifier | MemberExpression)} node */
     function check(node) {
-      const realm =
+      const global =
         node.type === 'Identifier'
           ? globalName(sourceCode, node)
           : globalName(sourceCode, node.object) === 'globalThis' && memberName(node);
+      const realm = global === 'self' ? 'window' : global;
       const { parent } = node;
       if (
         (realm !== 'window' && realm !== 'document') ||
@@ -430,20 +431,27 @@ function isTypeImport(node) {
 /**
  * @param {SourceCode} sourceCode
  * @param {import('eslint').Rule.Node & MemberExpression} node
+ */
+function isDirectLayoutEffectCall(sourceCode, node) {
+  const call = node.parent;
+  return (
+    call.type === 'CallExpression' &&
+    call.callee === node &&
+    !node.optional &&
+    !call.optional &&
+    sourceCode.getCommentsInside(node).length === 0
+  );
+}
+
+/**
+ * @param {SourceCode} sourceCode
+ * @param {import('eslint').Rule.Node & MemberExpression} node
  * @param {import('eslint').Scope.Variable} reactBinding
  * @param {import('estree').ImportDeclaration} reactImport
  * @returns {import('eslint').Rule.ReportFixer | undefined}
  */
 function fixLayoutEffect(sourceCode, node, reactBinding, reactImport) {
-  const call = node.parent;
-  if (
-    call.type !== 'CallExpression' ||
-    call.callee !== node ||
-    node.optional ||
-    call.optional ||
-    sourceCode.getCommentsInside(node).length > 0 ||
-    isTypeImport(reactImport)
-  ) {
+  if (!isDirectLayoutEffectCall(sourceCode, node) || isTypeImport(reactImport)) {
     return undefined;
   }
 
@@ -454,7 +462,8 @@ function fixLayoutEffect(sourceCode, node, reactBinding, reactImport) {
       return (
         parent?.type !== 'MemberExpression' ||
         parent.object !== identifier ||
-        memberName(parent) !== 'useLayoutEffect'
+        memberName(parent) !== 'useLayoutEffect' ||
+        !isDirectLayoutEffectCall(sourceCode, parent)
       );
     })
   ) {

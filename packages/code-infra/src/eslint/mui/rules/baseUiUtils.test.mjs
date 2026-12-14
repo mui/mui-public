@@ -93,6 +93,16 @@ ruleTester.run(
     ],
     invalid: [
       {
+        name: 'reports browser self access and allows a locally bound self',
+        code: `export const body = self.document.body;
+        export const width = globalThis.self.innerWidth;
+        export const local = (self: Window) => self.document.body;`,
+        errors: [
+          { line: 1, messageId: 'realm', data: { utility: 'ownerWindow' } },
+          { line: 2, messageId: 'realm', data: { utility: 'ownerWindow' } },
+        ],
+      },
+      {
         name: 'reports global realm access and allows SSR checks and local owners',
         code: `export const title = document.title;
         export const width = window.innerWidth;
@@ -441,6 +451,37 @@ ruleTester.run(
           { messageId: 'hook', line: 10 },
         ],
         output: fixCase1.replace('React.useLayoutEffect', 'useIsoEffect'),
+      },
+      {
+        name: 'fixes a direct call when an exported React reference survives',
+        code: [
+          "import * as React from 'react';",
+          'export const effect = React.useLayoutEffect;',
+          'export function useExample() { React.useLayoutEffect(() => {}); }',
+        ].join('\n'),
+        errors: [
+          { line: 2, messageId: 'hook' },
+          { line: 3, messageId: 'hook' },
+        ],
+        output: [
+          "import * as React from 'react';",
+          "import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';",
+          'export const effect = React.useLayoutEffect;',
+          'export function useExample() { useIsoLayoutEffect(() => {}); }',
+        ].join('\n'),
+      },
+      {
+        name: 'leaves a call unfixed when a module binding conflicts with the utility import',
+        code: [
+          "import * as React from 'react';",
+          'export const useIsoLayoutEffect = () => {};',
+          'export function useExample() {',
+          '  React.useRef(null);',
+          '  React.useLayoutEffect(() => {});',
+          '}',
+        ].join('\n'),
+        errors: [{ line: 5, messageId: 'hook' }],
+        output: null,
       },
       {
         name: 'leaves optional calls, reads, and the last React reference intact',

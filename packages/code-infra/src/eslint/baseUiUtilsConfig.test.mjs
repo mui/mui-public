@@ -2,6 +2,7 @@ import { mkdir, symlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
 import { Linter } from 'eslint';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { makeTempFiles } from '../utils/testUtils.mjs';
 import { createBaseConfig } from './index.mjs';
@@ -45,6 +46,21 @@ async function lint(code, options = {}) {
       'junction',
     );
   }
+  if (baseUiUtilsProject) {
+    const configPath = path.join(cwd, baseUiUtilsProject);
+    const config = ts.readConfigFile(configPath, ts.sys.readFile);
+    const { fileNames, options: compilerOptions } = ts.parseJsonConfigFileContent(
+      config.config,
+      ts.sys,
+      cwd,
+    );
+    const program = ts.createProgram(fileNames, compilerOptions);
+    expect(
+      ts
+        .getPreEmitDiagnostics(program)
+        .map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, '\n')),
+    ).toEqual([]);
+  }
   const linter = new Linter({ cwd });
   return linter
     .verify(
@@ -69,11 +85,15 @@ describe('Base UI utility preset', () => {
       export const contains = document.contains(null);
       export const qualified = globalThis.document?.contains(null);
       export const fromWindow = window.document.contains(null);
+      export const fromSelf = self.document.contains(null);
+      export const frame = globalThis.self.requestAnimationFrame(() => {});
     `),
     ).toEqual([
       ['mui/no-native-node-contains', 2, expect.stringContaining('contains(parent, child)')],
       ['mui/no-native-node-contains', 3, expect.stringContaining('contains(parent, child)')],
       ['mui/no-native-node-contains', 4, expect.stringContaining('contains(parent, child)')],
+      ['mui/no-native-node-contains', 5, expect.stringContaining('contains(parent, child)')],
+      ['mui/no-global-timers', 6, expect.stringContaining('useAnimationFrame')],
     ]);
   });
 
@@ -119,7 +139,9 @@ describe('Base UI utility preset', () => {
         export function read(node: Element, doc: Document, owner: Window) {
           const { activeElement: focused } = doc;
           owner.setTimeout(() => {}, 0);
-          return [node.closest('div'), document.contains(node), focused];
+          const button: HTMLButtonElement | null = node.closest('button');
+          const explicit = node.closest<HTMLButtonElement>('button');
+          return [button, explicit, document.contains(node), focused];
         }
         export const available = typeof globalThis.window !== 'undefined';
         export type Timer = typeof setTimeout;
@@ -127,9 +149,26 @@ describe('Base UI utility preset', () => {
         { baseUiUtilsProject: './tsconfig.eslint.json' },
       ),
     ).toEqual([
-      ['@typescript-eslint/no-deprecated', 2, expect.stringContaining('Use activeElement')],
-      ['@typescript-eslint/no-deprecated', 4, expect.stringContaining('Use closest')],
-      ['@typescript-eslint/no-deprecated', 4, expect.stringContaining('Use contains')],
+      [
+        '@typescript-eslint/no-deprecated',
+        2,
+        '`activeElement` is deprecated. Use activeElement(doc) from `@base-ui/utils/shadowDom`.',
+      ],
+      [
+        '@typescript-eslint/no-deprecated',
+        4,
+        '`closest` is deprecated. Use closest(node, selector) from `@base-ui/utils/shadowDom`.',
+      ],
+      [
+        '@typescript-eslint/no-deprecated',
+        5,
+        '`closest` is deprecated. Use closest(node, selector) from `@base-ui/utils/shadowDom`.',
+      ],
+      [
+        '@typescript-eslint/no-deprecated',
+        6,
+        '`contains` is deprecated. Use contains(parent, child) from `@base-ui/utils/shadowDom`.',
+      ],
     ]);
   });
 
