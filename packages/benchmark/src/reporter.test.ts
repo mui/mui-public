@@ -168,18 +168,11 @@ describe('BenchmarkReporter', () => {
     vi.stubEnv('CIRCLE_PROJECT_USERNAME', 'mui');
     vi.stubEnv('CIRCLE_PROJECT_REPONAME', 'mui-public');
     vi.stubEnv('CIRCLE_OIDC_TOKEN_V2', 'test-token');
-    const fetchFake = vi.fn<typeof fetch>(async (input) => {
-      const url = new URL(input instanceof Request ? input.url : input);
-      return Response.json(
-        url.pathname === '/api/ci-reports/upload' ? { key: 'test-key' } : { success: true },
-      );
-    });
+    // The upload needs `key`; the PR comment sync accepts any body.
+    const fetchFake = vi.fn<typeof fetch>(async () => Response.json({ key: 'test-key' }));
     vi.stubGlobal('fetch', fetchFake);
     return {
-      requestedPaths: () =>
-        fetchFake.mock.calls.map(
-          ([input]) => new URL(input instanceof Request ? input.url : input).pathname,
-        ),
+      requestedPaths: () => fetchFake.mock.calls.map(([input]) => new URL(String(input)).pathname),
     };
   }
 
