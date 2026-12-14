@@ -6,11 +6,11 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ domAndTiming?: boolean, file?: string }} [options]
+ * @param {{ baseUiUtils?: boolean, file?: string }} [options]
  */
 async function lint(code, options = {}) {
-  const { domAndTiming, file = 'packages/react/src/component.ts' } = {
-    domAndTiming: true,
+  const { baseUiUtils, file = 'packages/react/src/component.ts' } = {
+    baseUiUtils: true,
     ...options,
   };
   const cwd = await makeTempFiles({
@@ -27,7 +27,7 @@ async function lint(code, options = {}) {
   const eslint = new ESLint({
     cwd,
     overrideConfigFile: true,
-    overrideConfig: createBaseConfig({ baseDirectory: cwd, markdown: false, domAndTiming }),
+    overrideConfig: createBaseConfig({ baseDirectory: cwd, markdown: false, baseUiUtils }),
   });
   const [result] = await eslint.lintFiles([path.join(cwd, file)]);
   return result.messages
@@ -35,7 +35,7 @@ async function lint(code, options = {}) {
     .map(({ ruleId, line, message }) => [ruleId, line, message]);
 }
 
-describe('DOM and timing source restrictions', () => {
+describe('Base UI utility restrictions', () => {
   it('reports global realm access and allows SSR checks and local owners', async () => {
     expect(
       await lint(`
@@ -216,17 +216,17 @@ describe('DOM and timing source restrictions', () => {
     ]);
   });
 
-  it('keeps the shared window timer restriction when DOM and timing rules are disabled', async () => {
+  it('keeps the shared window timer restriction when Base UI utility rules are disabled', async () => {
     expect(
       await lint('export const schedule = () => window.setTimeout(() => {}, 0);', {
-        domAndTiming: false,
+        baseUiUtils: false,
       }),
     ).toEqual([['no-restricted-syntax', 1, 'Use global setTimeout instead of window.setTimeout.']]);
   });
 
   it.each([
-    { domAndTiming: false },
-    { domAndTiming: undefined },
+    { baseUiUtils: false },
+    { baseUiUtils: undefined },
     { file: 'packages/react/src/component.test.ts' },
     { file: 'packages/react/src/component.spec.ts' },
     { file: 'packages/react/test/describeConformance.ts' },

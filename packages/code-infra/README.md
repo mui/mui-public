@@ -10,9 +10,9 @@ This is stored in the `docs` top-level directory.
 
 [Read in Browser](https://mui-internal.netlify.app/code-infra)
 
-## DOM and timing lint rules
+## Base UI utility lint rules
 
-Pass `domAndTiming: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
+Pass `baseUiUtils: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
 enable the `mui` rules for realm-sensitive DOM APIs, shadow DOM traversal, global
 timers, and React layout effects. The preset applies to package source under
 `packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
