@@ -414,6 +414,9 @@ safe-outputs:
     max: 1
     draft: true
     labels: [dependencies]
+    # The base branch can move while the agent works; the publish job's shallow checkout then lacks
+    # the commit the agent's changes start from, and gh-aw fetches the history it needs.
+    allow-full-history-fetch: true
     # MUI repositories only allow new branches under listed prefixes; their "Disallow new branches"
     # rulesets exempt this one.
     branch-prefix: code-infra-auditor/
