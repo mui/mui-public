@@ -421,15 +421,13 @@ jobs:
                delete, or weaken a test to make it pass. For a race, make a test force the failing
                order, so it fails every run without your fix. The one exception is dropped support:
                when a dependency or toolchain no longer supports the environment the job runs (e.g.
-               its peer range now excludes the job's React or TypeScript version) and the affected
-               code doesn't ship to outside users (a private package, or code the repo marks as
-               internal, such as docs, tests or build tooling), gate the test with the mechanism the
-               repo already has for that (a version floor, a skip-if), and cite the evidence (the
-               peer range or changelog) in the PR body. With no such mechanism, stop. If the
-               affected code ships to users whose declared support still includes that environment,
-               dropping it is a breaking change for maintainers to decide: stop, and say so in
-               no-fix.txt. Stay on that one problem — no unrelated cleanups, dependency bumps,
-               or edits to .github/workflows/.
+               its peer range now excludes the job's React or TypeScript version), gate the test
+               with the mechanism the repo already has for that (a version floor, a skip-if), and
+               cite the evidence (the peer range or changelog) in the PR body. With no such
+               mechanism, stop. Also stop when the affected code ships to outside users whose
+               declared support still includes that environment: dropping it is a breaking change
+               for maintainers to decide. Stay on that one problem — no unrelated cleanups,
+               dependency bumps, or edits to .github/workflows/.
 
             If and only if you edited files, produce the fix as a patch and write the PR text:
             - Stage exactly the files that are your fix with `git add <files>` — not pnpm-lock.yaml

@@ -261,26 +261,6 @@ export function Pre({
   const observedFrames = React.useRef<Set<Element>>(new Set());
   const frameIndexMap = React.useRef(new WeakMap<Element, number>());
 
-  // Drop frame spans that have been detached from the DOM. Used as a
-  // defensive sweep in `nudgeFrameObserver` (and the IO effect) so the
-  // tracking sets don't grow unboundedly across re-renders.
-  // `node.isConnected` is the cheapest available signal.
-  const sweepDetachedFrames = React.useCallback(() => {
-    const io = observer.current;
-    // Snapshot before iterating: we mutate `observedFrames` inside the
-    // loop, so iterating the live Set would rely on its (well-defined
-    // but subtle) skip-deleted-entries semantics. An array snapshot makes
-    // the intent explicit and decouples iteration order from insertion
-    // order should the storage ever change.
-    Array.from(observedFrames.current).forEach((frame) => {
-      if (!frame.isConnected) {
-        observedFrames.current.delete(frame);
-        frameIndexMap.current.delete(frame);
-        io?.unobserve(frame);
-      }
-    });
-  }, []);
-
   // Re-observe every tracked frame so the IntersectionObserver re-evaluates
   // visibility without a synchronous `getBoundingClientRect()` call. Used
   // when ancestor layout changes (CSS-driven collapse/expand, <details>
@@ -292,14 +272,7 @@ export function Pre({
     if (!io) {
       return;
     }
-    // Snapshot before iterating — see `sweepDetachedFrames` above.
-    Array.from(observedFrames.current).forEach((frame) => {
-      if (!frame.isConnected) {
-        observedFrames.current.delete(frame);
-        frameIndexMap.current.delete(frame);
-        io.unobserve(frame);
-        return;
-      }
+    observedFrames.current.forEach((frame) => {
       io.unobserve(frame);
       io.observe(frame);
     });
@@ -439,10 +412,7 @@ export function Pre({
     const io = new IntersectionObserver(handleIntersection, { rootMargin: hydrateMargin });
     observer.current = io;
 
-    // Sweep any spans that detached between the previous IO's teardown
-    // and this one, then start observing every frame whose ref callback
-    // has registered it.
-    sweepDetachedFrames();
+    // Start observing every frame whose ref callback has registered it.
     observedFrames.current.forEach((frame) => io.observe(frame));
 
     // Watch the `<pre>` itself for size changes (CSS-driven collapse
@@ -470,44 +440,34 @@ export function Pre({
       ro?.disconnect();
       unsubscribeToggle();
     };
-  }, [preNode, hydrateMargin, handleIntersection, nudgeFrameObserver, sweepDetachedFrames]);
+  }, [preNode, hydrateMargin, handleIntersection, nudgeFrameObserver]);
 
-  const observeFrame = React.useCallback(
-    (node: HTMLSpanElement | null) => {
-      if (!node) {
-        // React only passes `null` when a ref callback returns no cleanup,
-        // and a single shared callback can't tell which span detached.
-        // Prune any tracked frame that's no longer in the DOM so detached
-        // nodes don't accumulate strongly-referenced inside
-        // `observedFrames` for the lifetime of the `<Pre>` instance.
-        sweepDetachedFrames();
-        return undefined;
+  const observeFrame = React.useCallback((node: HTMLSpanElement | null) => {
+    // React calls the returned cleanup on detach instead of passing `null`.
+    if (!node) {
+      return undefined;
+    }
+    // Derive frame index from DOM position among .frame siblings.
+    // This avoids putting data-frame in server-rendered HTML.
+    let index = 0;
+    let sibling = node.previousElementSibling;
+    while (sibling) {
+      if (sibling.classList.contains('frame')) {
+        index += 1;
       }
-      // Derive frame index from DOM position among .frame siblings.
-      // This avoids putting data-frame in server-rendered HTML.
-      let index = 0;
-      let sibling = node.previousElementSibling;
-      while (sibling) {
-        if (sibling.classList.contains('frame')) {
-          index += 1;
-        }
-        sibling = sibling.previousElementSibling;
-      }
-      frameIndexMap.current.set(node, index);
-      observedFrames.current.add(node);
-      if (observer.current) {
-        observer.current.observe(node);
-      }
-      // Ref-callback cleanup, which needs React 19: React 18.3 warns when a
-      // callback ref returns a function, so this component requires React 19.
-      return () => {
-        observedFrames.current.delete(node);
-        frameIndexMap.current.delete(node);
-        observer.current?.unobserve(node);
-      };
-    },
-    [sweepDetachedFrames],
-  );
+      sibling = sibling.previousElementSibling;
+    }
+    frameIndexMap.current.set(node, index);
+    observedFrames.current.add(node);
+    if (observer.current) {
+      observer.current.observe(node);
+    }
+    return () => {
+      observedFrames.current.delete(node);
+      frameIndexMap.current.delete(node);
+      observer.current?.unobserve(node);
+    };
+  }, []);
 
   const frames = React.useMemo(() => {
     let frameIndex = 0;
