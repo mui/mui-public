@@ -374,6 +374,7 @@ const noReactUseLayoutEffect = {
   },
 };
 
+// TODO: Review these rules when Base UI adds utilities so the lint guidance stays in sync.
 export const baseUiUtilsRules = {
   'no-global-realm-access': noGlobalRealmAccess,
   'no-global-dom-instanceof': noGlobalDomInstanceof,
