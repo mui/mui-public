@@ -394,10 +394,12 @@ jobs:
             1. Pick the target. Work through the targets the subagent named, in order. If it named
                none, stop: change nothing and write no patch and no no-fix.txt (the report already
                shows why). Each target starts from a clean checkout: when you finish one, with or
-               without a patch, run `git reset --hard && git clean -fd` before the next, so every
-               fix stands on its own. That keeps the ignored node_modules: reinstall only when the
-               next target's job needs a different install or version overrides than the last one
-               (the reset reverts overrides written to package.json or the lockfile). Stop after
+               without a patch, run `git reset --hard && git clean -ffdx -e node_modules` before the
+               next, so every fix stands on its own: it also removes ignored build output, which
+               would let the next target pass against the last one's changes. That keeps
+               node_modules: reinstall only when the next target's job needs a different install
+               or version overrides than the last one (the reset reverts overrides written to
+               package.json or the lockfile). Stop after
                ${{ inputs.max-fixes }} patches or when the targets run out.
             2. Find the root cause. Grep only that target's log (jobs/NNNN.txt) for the exact error,
                then trace it into the checkout until you can say which code is at fault and why. Find
@@ -629,20 +631,35 @@ jobs:
             printf 'The proposed fix "%s" was not opened: %s.\n' "$(cat "$1/pr-title.txt")" "$2" >> "$PWD/publish-input/no-fix.txt"
             failed=1
           }
-          stamp=$(date -u +%Y%m%d-%H%M%S)
+          # The PR already opened from a fix branch, if any.
+          existing_pr() {
+            gh pr list -R "$GITHUB_REPOSITORY" --head "$1" --state all --json url -q '.[0].url // empty' || true
+          }
           for out in "$RUNNER_TEMP"/fixes/*/; do
             n=$(basename "$out")
-            branch="ci-flake-fix/$stamp-$n"
-            # The token appears only here, on the push, and is never stored in the checkout.
-            if ! git -C repo push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-              "$(cat "$out/commit"):refs/heads/$branch"; then
-              not_opened "$out" "its branch could not be pushed"
-              continue
-            fi
-            if ! url=$(gh pr create --draft --label ci-flake-fix -R "$GITHUB_REPOSITORY" --head "$branch" --base "$DEFAULT_BRANCH" \
-              --title "$(cat "$out/pr-title.txt")" --body-file "$out/pr-body.md"); then
-              not_opened "$out" "the pull request could not be created"
-              continue
+            # Named by run and fix, not by time, so a re-run of this job finds the PRs an earlier
+            # attempt opened instead of opening them again.
+            branch="ci-flake-fix/$GITHUB_RUN_ID-$n"
+            url=$(existing_pr "$branch")
+            if [ -z "$url" ]; then
+              # The token appears only here, on the push, and is never stored in the checkout.
+              # --force: a re-run rebuilds the commit with a new SHA, and a branch of this run with
+              # no PR yet holds nothing anyone depends on.
+              if ! git -C repo push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+                "$(cat "$out/commit"):refs/heads/$branch"; then
+                not_opened "$out" "its branch could not be pushed"
+                continue
+              fi
+              # gh can fail after GitHub created the PR (e.g. a dropped connection), so look again
+              # before calling it not opened.
+              if ! url=$(gh pr create --draft --label ci-flake-fix -R "$GITHUB_REPOSITORY" --head "$branch" --base "$DEFAULT_BRANCH" \
+                --title "$(cat "$out/pr-title.txt")" --body-file "$out/pr-body.md"); then
+                url=$(existing_pr "$branch")
+                if [ -z "$url" ]; then
+                  not_opened "$out" "the pull request could not be created"
+                  continue
+                fi
+              fi
             fi
             # The report step links each fix by the url file next to its commit.
             printf '%s\n' "$url" > "$out/url"
