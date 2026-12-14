@@ -263,9 +263,8 @@ export function Pre({
 
   // Drop frame spans that have been detached from the DOM. Used as a
   // defensive sweep in `nudgeFrameObserver` (and the IO effect) so the
-  // tracking sets don't grow unboundedly across re-renders, even on
-  // React 17/18 where the cleanup return value of `observeFrame` is
-  // ignored. `node.isConnected` is the cheapest available signal.
+  // tracking sets don't grow unboundedly across re-renders.
+  // `node.isConnected` is the cheapest available signal.
   const sweepDetachedFrames = React.useCallback(() => {
     const io = observer.current;
     // Snapshot before iterating: we mutate `observedFrames` inside the
@@ -317,7 +316,7 @@ export function Pre({
   // Mirror the latest forwarded `ref` so `bindPre` can read it without
   // depending on `ref` in its deps (which would re-create `bindPre` on
   // every parent re-render and tear down the IO/RO/toggle setup effect
-  // below). Using `useLayoutEffect` (React 17 safe) keeps this in sync
+  // below). Using `useLayoutEffect` keeps this in sync
   // before any consumer's layout effect or imperative-handle read.
   const forwardedRef = React.useRef(ref);
   React.useLayoutEffect(() => {
@@ -476,12 +475,11 @@ export function Pre({
   const observeFrame = React.useCallback(
     (node: HTMLSpanElement | null) => {
       if (!node) {
-        // React 17/18 invoke ref callbacks with `null` on detach but
-        // ignore the cleanup return value below, and a single shared
-        // callback can't tell which span detached. Prune any tracked
-        // frame that's no longer in the DOM so detached nodes don't
-        // accumulate strongly-referenced inside `observedFrames` for
-        // the lifetime of the `<Pre>` instance.
+        // React only passes `null` when a ref callback returns no cleanup,
+        // and a single shared callback can't tell which span detached.
+        // Prune any tracked frame that's no longer in the DOM so detached
+        // nodes don't accumulate strongly-referenced inside
+        // `observedFrames` for the lifetime of the `<Pre>` instance.
         sweepDetachedFrames();
         return undefined;
       }
@@ -500,11 +498,8 @@ export function Pre({
       if (observer.current) {
         observer.current.observe(node);
       }
-      // React 19 ref-callback cleanup. On React 17/18 the return value is
-      // ignored; the `if (!node)` branch above + `sweepDetachedFrames`
-      // (also called from `nudgeFrameObserver` and the IO setup effect)
-      // drop entries whose `node.isConnected` is false, so the tracking
-      // sets stay bounded on those versions too.
+      // Ref-callback cleanup, which needs React 19: React 18.3 warns when a
+      // callback ref returns a function, so this component requires React 19.
       return () => {
         observedFrames.current.delete(node);
         frameIndexMap.current.delete(node);
