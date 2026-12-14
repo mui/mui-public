@@ -326,6 +326,14 @@ function splitStar(pattern) {
 }
 
 /**
+ * @param {string} filePath
+ * @returns {string}
+ */
+function withoutDotSlash(filePath) {
+  return filePath.startsWith('./') ? filePath.slice(2) : filePath;
+}
+
+/**
  * Finds the source glob to expand inside an entry value: the plain string, else
  * the `default` condition, else the first leaf that carries a `*`. The captured
  * stem is applied to every sibling leaf so all conditions expand consistently.
@@ -524,11 +532,16 @@ async function expandExportGlobs(originalExports, cwd) {
 
   for (let i = 0; i < globEntries.length; i += 1) {
     const { key, value, srcPattern } = globEntries[i];
-    const { prefix: srcPrefix, suffix: srcSuffix } = splitStar(srcPattern);
+    const { prefix, suffix: srcSuffix } = splitStar(srcPattern);
+    const srcPrefix = withoutDotSlash(prefix);
     const { prefix: keyPrefix, suffix: keySuffix } = splitStar(key);
 
     const stems = [];
-    for (const match of globResults[i]) {
+
+    // globby 17 returns `src/a.ts` for `./src/*.ts`, globby 16 `./src/a.ts`: compare without `./`.
+    for (const rawMatch of globResults[i]) {
+      const match = withoutDotSlash(rawMatch);
+
       if (match.startsWith(srcPrefix) && match.endsWith(srcSuffix)) {
         const stem = match.slice(srcPrefix.length, match.length - srcSuffix.length);
         if (stem) {
