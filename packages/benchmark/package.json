@@ -32,10 +32,10 @@
     "env-ci": "^11.2.0",
     "es-toolkit": "^1.53.2",
     "execa": "^10.2.1",
-    "globby": "^16.2.4",
+    "globby": "^17.0.0",
     "sirv": "^3.0.2",
     "yaml": "^2.9.1",
-    "yargs": "^18.2.0",
+    "yargs": "^18.2.1",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -49,12 +49,12 @@
     "vitest": ">=4.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@types/env-ci": "3.1.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/yargs": "17.0.35",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   },
   "publishConfig": {
