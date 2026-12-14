@@ -10,7 +10,7 @@ This is stored in the `docs` top-level directory.
 
 [Read in Browser](https://mui-internal.netlify.app/code-infra)
 
-## Base UI utility lint rules
+## Base UI utility lint rules
 
 Pass `baseUiUtils: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
 enable the `mui` rules for realm-sensitive DOM APIs, shadow DOM traversal, global
