@@ -302,6 +302,106 @@ describe('Base UI utility restrictions', () => {
     ).toEqual([3, 5, 6]);
   });
 
+  it('reports global realm values in aliases, destructuring and default arguments', async () => {
+    expect(
+      await lint(`
+      export const doc = document;
+      export const { body } = document;
+      export const install = (root = window) => root.addEventListener('click', () => {});
+      export const qualified = globalThis.window;
+      export const local = (window: Window, document: Document) => [window, document];
+      export const available = typeof window !== 'undefined';
+    `),
+    ).toEqual([
+      ['mui/no-global-realm-access', 1, expect.stringContaining('ownerDocument')],
+      ['mui/no-global-realm-access', 2, expect.stringContaining('ownerDocument')],
+      ['mui/no-global-realm-access', 3, expect.stringContaining('ownerWindow')],
+      ['mui/no-global-realm-access', 4, expect.stringContaining('ownerWindow')],
+    ]);
+  });
+
+  it('reports destructured native focus properties and allows custom objects', async () => {
+    expect(
+      await lint(`
+      export function read(doc: Document, root: ShadowRoot, custom: { activeElement: string }) {
+        const { activeElement } = doc;
+        const { ['activeElement']: focused } = root;
+        let assigned;
+        ({ activeElement: assigned } = root);
+        const { activeElement: label } = custom;
+        return [activeElement, focused, assigned, label];
+      }
+    `),
+    ).toEqual([
+      ['mui/no-native-active-element', 2, expect.stringContaining('activeElement(doc)')],
+      ['mui/no-native-active-element', 3, expect.stringContaining('activeElement(doc)')],
+      ['mui/no-native-active-element', 5, expect.stringContaining('activeElement(doc)')],
+    ]);
+  });
+
+  it('reports destructured React layout effects and allows local objects', async () => {
+    expect(
+      await lint(`
+      import * as React from 'react';
+      export const { useLayoutEffect: useEffect } = React;
+      export function local(React: { useLayoutEffect(): void }) {
+        const { useLayoutEffect } = React;
+        return useLayoutEffect;
+      }
+    `),
+    ).toEqual([
+      ['mui/no-react-use-layout-effect', 2, expect.stringContaining('useIsoLayoutEffect')],
+    ]);
+  });
+
+  it('reports global Text and DocumentFragment checks and allows owner-window constructors', async () => {
+    expect(
+      await lint(`
+      export const check = (value: unknown, realm: typeof window) => [
+        value instanceof Text,
+        value instanceof DocumentFragment,
+        value instanceof window.Text,
+        value instanceof realm.Text,
+        value instanceof realm.DocumentFragment,
+      ];
+    `),
+    ).toEqual([
+      ['mui/no-global-dom-instanceof', 2, expect.stringContaining('isNode(value)')],
+      ['mui/no-global-dom-instanceof', 3, expect.stringContaining('isNode(value)')],
+      ['mui/no-global-dom-instanceof', 4, expect.stringContaining('isNode(value)')],
+    ]);
+  });
+
+  it('allows erased timer queries and reports runtime references', async () => {
+    expect(
+      await lint(`
+      export type Callback = typeof setTimeout;
+      export type Animation = typeof globalThis.requestAnimationFrame;
+      export type BrowserTimeout = typeof window.setTimeout;
+      export const schedule = setTimeout;
+      export const animate = globalThis.requestAnimationFrame;
+    `),
+    ).toEqual([
+      ['mui/no-global-timers', 4, expect.stringContaining('useTimeout')],
+      ['mui/no-global-timers', 5, expect.stringContaining('useAnimationFrame')],
+    ]);
+  });
+
+  it('allows qualified SSR checks and reports global native contains calls once', async () => {
+    expect(
+      await lint(`
+      export const available = typeof globalThis.window !== 'undefined';
+      export const contains = document.contains(null);
+      export const qualified = globalThis.document?.contains(null);
+      export const fromWindow = window.document.contains(null);
+    `),
+    ).toEqual([
+      ['mui/no-native-node-contains', 2, expect.stringContaining('contains(parent, child)')],
+      ['mui/no-native-node-contains', 3, expect.stringContaining('contains(parent, child)')],
+      ['mui/no-native-node-contains', 4, expect.stringContaining('contains(parent, child)')],
+    ]);
+  });
+
   it('preserves the shared restrictions and allows targeted source exemptions', async () => {
     expect(
       await lint(`

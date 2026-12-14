@@ -44,6 +44,15 @@ function getTypeServices(context) {
       const typedNode = /** @type {import('@typescript-eslint/utils').TSESTree.Node} */ (node);
       return checker.getNonNullableType(services.getTypeAtLocation(typedNode));
     },
+    /** @param {import('estree').Node} node */
+    isTypeQuery(node) {
+      const typedNode = /** @type {import('@typescript-eslint/utils').TSESTree.Node} */ (node);
+      let parent = services.esTreeNodeToTSNodeMap.get(typedNode)?.parent;
+      while (parent && ts.isQualifiedName(parent)) {
+        parent = parent.parent;
+      }
+      return Boolean(parent && ts.isTypeQueryNode(parent));
+    },
     checker,
     program,
   };
@@ -51,17 +60,57 @@ function getTypeServices(context) {
 
 /** @param {MemberExpression} node */
 function memberName(node) {
-  if (!node.computed && node.property.type === 'Identifier') {
-    return node.property.name;
+  return staticKey(node.property, node.computed);
+}
+
+/**
+ * @param {import('estree').Node} key
+ * @param {boolean} computed
+ */
+function staticKey(key, computed) {
+  if (!computed && key.type === 'Identifier') {
+    return key.name;
   }
-  if (
-    node.computed &&
-    node.property.type === 'Literal' &&
-    typeof node.property.value === 'string'
-  ) {
-    return node.property.value;
+  if (key.type === 'Literal' && typeof key.value === 'string') {
+    return key.value;
   }
   return undefined;
+}
+
+/** @param {import('eslint').Rule.Node & import('estree').ObjectPattern} pattern */
+function destructuredSource(pattern) {
+  const { parent } = pattern;
+  if (parent.type === 'VariableDeclarator' && parent.id === pattern) {
+    return parent.init;
+  }
+  if (
+    (parent.type === 'AssignmentExpression' || parent.type === 'AssignmentPattern') &&
+    parent.left === pattern
+  ) {
+    return parent.right;
+  }
+  return undefined;
+}
+
+/**
+ * @param {ReturnType<typeof getTypeServices>} types
+ * @param {import('estree').Node} receiver
+ * @param {string} name
+ * @param {string} interfaceName
+ */
+function isNativeDomMember(types, receiver, name, interfaceName) {
+  const { checker, program } = types;
+  const type = types.getType(receiver);
+  const candidates = type.isUnion() ? type.types : [type];
+  return candidates.every((candidate) => {
+    const property = checker.getPropertyOfType(checker.getApparentType(candidate), name);
+    return property?.declarations?.some(
+      (declaration) =>
+        ts.isInterfaceDeclaration(declaration.parent) &&
+        declaration.parent.name.text === interfaceName &&
+        program.isSourceFileDefaultLibrary(declaration.getSourceFile()),
+    );
+  });
 }
 
 /**
@@ -96,7 +145,7 @@ function isGlobalObject(sourceCode, node) {
  */
 function globalTimerUtility(sourceCode, node, types) {
   const name = node.type === 'Identifier' ? node.name : memberName(node);
-  if (name !== 'setTimeout' && name !== 'requestAnimationFrame') {
+  if ((name !== 'setTimeout' && name !== 'requestAnimationFrame') || types.isTypeQuery(node)) {
     return undefined;
   }
 
@@ -134,6 +183,10 @@ function constructorGuard(name) {
       return '`isShadowRoot(value)`';
     case 'HTMLElement':
       return '`isHTMLElement(value)`';
+    case 'Text':
+      return '`isNode(value)` with a text node type check';
+    case 'DocumentFragment':
+      return '`isNode(value)` with a document fragment node type check';
     case 'Document':
       return '`isNode(value)` with a document node type check';
     case 'SVGElement':
@@ -189,49 +242,56 @@ const noGlobalRealmAccess = {
   create(context) {
     const { sourceCode } = context;
     const types = getTypeServices(context);
-    return {
-      MemberExpression(node) {
-        const object = globalName(sourceCode, node.object);
-        const property = memberName(node);
-        const realm = object === 'globalThis' ? property : object;
+    /** @param {import('eslint').Rule.Node & (import('estree').Identifier | MemberExpression)} node */
+    function check(node) {
+      const realm =
+        node.type === 'Identifier'
+          ? globalName(sourceCode, node)
+          : globalName(sourceCode, node.object) === 'globalThis' && memberName(node);
+      const { parent } = node;
+      if (
+        (realm !== 'window' && realm !== 'document') ||
+        (parent.type === 'UnaryExpression' && parent.operator === 'typeof') ||
+        types.isTypeQuery(node) ||
+        !types.isLibrarySymbol(types.getSymbol(node))
+      ) {
+        return;
+      }
+
+      // The narrower rules own these accesses so one native API produces one diagnostic.
+      if (parent.type === 'MemberExpression' && parent.object === node) {
+        const name = memberName(parent);
         if (
-          (realm !== 'window' && realm !== 'document') ||
-          !types.isLibrarySymbol(types.getSymbol(object === 'globalThis' ? node : node.object))
+          realm === 'window' &&
+          (globalTimerUtility(sourceCode, parent, types) ||
+            (name && isInstanceofConstructor(parent.parent, parent, name, types)))
         ) {
           return;
         }
-
-        // The narrower rules own these accesses so one native API produces one diagnostic.
-        let access = node;
+        const documentAccess = realm === 'window' && name === 'document' ? parent.parent : parent;
+        const receiver = documentAccess === parent ? node : parent;
         if (
-          object === 'globalThis' &&
-          node.parent.type === 'MemberExpression' &&
-          node.parent.object === node
-        ) {
-          access = node.parent;
-        }
-        const api = memberName(access);
-        if (
-          (realm === 'window' &&
-            (globalTimerUtility(sourceCode, access, types) ||
-              (api && isInstanceofConstructor(access.parent, access, api, types)))) ||
-          (realm === 'document' && api === 'activeElement') ||
-          (realm === 'window' &&
-            api === 'document' &&
-            access.parent.type === 'MemberExpression' &&
-            access.parent.object === access &&
-            memberName(access.parent) === 'activeElement')
+          documentAccess.type === 'MemberExpression' &&
+          documentAccess.object === receiver &&
+          ((memberName(documentAccess) === 'activeElement' &&
+            isNativeDomMember(types, receiver, 'activeElement', 'DocumentOrShadowRoot')) ||
+            (memberName(documentAccess) === 'contains' &&
+              documentAccess.parent.type === 'CallExpression' &&
+              documentAccess.parent.callee === documentAccess &&
+              isNativeDomMember(types, receiver, 'contains', 'Node')))
         ) {
           return;
         }
+      }
 
-        context.report({
-          node,
-          messageId: 'realm',
-          data: { utility: realm === 'document' ? 'ownerDocument' : 'ownerWindow' },
-        });
-      },
-    };
+      context.report({
+        node,
+        messageId: 'realm',
+        data: { utility: realm === 'document' ? 'ownerDocument' : 'ownerWindow' },
+      });
+    }
+
+    return { Identifier: check, MemberExpression: check };
   },
 };
 
@@ -280,32 +340,33 @@ function restrictNativeDomMember(name, interfaceName, kind, message) {
   return {
     meta: { type: 'problem', schema: [], messages: { native: message } },
     create(context) {
-      const { checker, program, getType } = getTypeServices(context);
+      const types = getTypeServices(context);
 
       /** @param {MemberExpression} node */
       function check(node) {
-        if (memberName(node) !== name) {
-          return;
-        }
-
-        const type = getType(node.object);
-        const candidates = type.isUnion() ? type.types : [type];
-        const isNative = candidates.every((candidate) => {
-          const property = checker.getPropertyOfType(checker.getApparentType(candidate), name);
-          return property?.declarations?.some(
-            (declaration) =>
-              ts.isInterfaceDeclaration(declaration.parent) &&
-              declaration.parent.name.text === interfaceName &&
-              program.isSourceFileDefaultLibrary(declaration.getSourceFile()),
-          );
-        });
-        if (isNative) {
+        if (
+          memberName(node) === name &&
+          isNativeDomMember(types, node.object, name, interfaceName)
+        ) {
           context.report({ node, messageId: 'native' });
         }
       }
 
       if (kind === 'property') {
-        return { MemberExpression: check };
+        return {
+          MemberExpression: check,
+          ObjectPattern(node) {
+            for (const property of node.properties) {
+              if (
+                property.type === 'Property' &&
+                staticKey(property.key, property.computed) === name &&
+                isNativeDomMember(types, destructuredSource(node) ?? node, name, interfaceName)
+              ) {
+                context.report({ node: property, messageId: 'native' });
+              }
+            }
+          },
+        };
       }
       return {
         CallExpression(node) {
@@ -465,30 +526,59 @@ const noReactUseLayoutEffect = {
     },
   },
   create(context) {
+    const { sourceCode } = context;
+
+    /** @param {import('estree').Identifier} object */
+    function reactImport(object) {
+      const reference = sourceCode
+        .getScope(object)
+        .references.find(({ identifier }) => identifier === object);
+      const binding = reference?.resolved;
+      const definition = binding?.defs[0];
+      if (
+        binding &&
+        definition?.type === 'ImportBinding' &&
+        definition.parent.source.value === 'react' &&
+        definition.node.type !== 'ImportSpecifier'
+      ) {
+        return { binding, declaration: definition.parent };
+      }
+      return undefined;
+    }
+
+    /** @param {import('estree').Identifier} object */
+    function isGlobalReact(object) {
+      return object.name === 'React' && sourceCode.isGlobalReference(object);
+    }
+
     return {
       MemberExpression(node) {
         const { object } = node;
         if (object.type !== 'Identifier' || memberName(node) !== 'useLayoutEffect') {
           return;
         }
-        const reference = context.sourceCode
-          .getScope(object)
-          .references.find(({ identifier }) => identifier === object);
-        const binding = reference?.resolved;
-        const definition = binding?.defs[0];
-        if (
-          binding &&
-          definition?.type === 'ImportBinding' &&
-          definition.parent.source.value === 'react' &&
-          definition.node.type !== 'ImportSpecifier'
-        ) {
+        const imported = reactImport(object);
+        if (imported || isGlobalReact(object)) {
           context.report({
             node,
             messageId: 'hook',
-            fix: fixLayoutEffect(context.sourceCode, node, binding, definition.parent),
+            fix:
+              imported && fixLayoutEffect(sourceCode, node, imported.binding, imported.declaration),
           });
-        } else if (object.name === 'React' && context.sourceCode.isGlobalReference(object)) {
-          context.report({ node, messageId: 'hook' });
+        }
+      },
+      ObjectPattern(node) {
+        const source = destructuredSource(node);
+        if (source?.type !== 'Identifier' || (!reactImport(source) && !isGlobalReact(source))) {
+          return;
+        }
+        for (const property of node.properties) {
+          if (
+            property.type === 'Property' &&
+            staticKey(property.key, property.computed) === 'useLayoutEffect'
+          ) {
+            context.report({ node: property, messageId: 'hook' });
+          }
         }
       },
     };
