@@ -6,9 +6,9 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ baseUiUtils?: boolean, file?: string, lib?: string[] }} [options]
+ * @param {{ baseUiUtils?: boolean, file?: string, lib?: string[], fix?: boolean }} [options]
  */
-async function lint(code, options = {}) {
+async function lintResult(code, options = {}) {
   const {
     baseUiUtils,
     file = 'packages/react/src/component.ts',
@@ -30,10 +30,20 @@ async function lint(code, options = {}) {
   });
   const eslint = new ESLint({
     cwd,
+    fix: options.fix ? ({ ruleId }) => ruleId === 'mui/no-react-use-layout-effect' : false,
     overrideConfigFile: true,
     overrideConfig: createBaseConfig({ baseDirectory: cwd, markdown: false, baseUiUtils }),
   });
   const [result] = await eslint.lintFiles([path.join(cwd, file)]);
+  return result;
+}
+
+/**
+ * @param {string} code
+ * @param {Parameters<typeof lintResult>[1]} [options]
+ */
+async function lint(code, options) {
+  const result = await lintResult(code, options);
   return result.messages
     .filter(({ ruleId }) => !ruleId || /^(mui\/|no-restricted-)/.test(ruleId))
     .map(({ ruleId, line, message }) => [ruleId, line, message]);
@@ -220,6 +230,76 @@ describe('Base UI utility restrictions', () => {
       ['mui/no-react-use-layout-effect', 4, expect.stringContaining('useIsoLayoutEffect')],
       ['mui/no-react-use-layout-effect', 5, expect.stringContaining('useIsoLayoutEffect')],
     ]);
+  });
+
+  it('fixes direct layout effect calls and adds one import after the React import', async () => {
+    const code = [
+      "'use client';",
+      "import * as React from 'react'; // Keep this comment with React.",
+      'export function useExample() {',
+      '  React.useRef(null);',
+      '  React.useLayoutEffect(() => {});',
+      "  React['useLayoutEffect'](() => {});",
+      '}',
+    ].join('\n');
+    const expected = [
+      "'use client';",
+      "import * as React from 'react'; // Keep this comment with React.",
+      "import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';",
+      'export function useExample() {',
+      '  React.useRef(null);',
+      '  useIsoLayoutEffect(() => {});',
+      '  useIsoLayoutEffect(() => {});',
+      '}',
+    ].join('\n');
+    const result = await lintResult(code, { fix: true });
+    expect(result.output).toBe(expected);
+    expect(
+      result.messages.filter(({ ruleId }) => ruleId === 'mui/no-react-use-layout-effect'),
+    ).toEqual([]);
+    expect((await lintResult(expected, { fix: true })).output).toBeUndefined();
+  });
+
+  it('reuses a visible utility import and skips calls where the alias is shadowed', async () => {
+    const code = [
+      "import * as React from 'react';",
+      "import { useIsoLayoutEffect as useIsoEffect } from '@base-ui/utils/useIsoLayoutEffect';",
+      'export function useExample() {',
+      '  React.useLayoutEffect(() => {});',
+      '}',
+      'export function useOther(useIsoEffect: () => void, useIsoLayoutEffect: () => void) {',
+      '  useIsoEffect();',
+      '  useIsoLayoutEffect();',
+      '  React.useRef(null);',
+      '  React.useLayoutEffect(() => {});',
+      '}',
+    ].join('\n');
+    const result = await lintResult(code, { fix: true });
+    expect(result.output).toBe(code.replace('React.useLayoutEffect', 'useIsoEffect'));
+    expect(
+      result.messages
+        .filter(({ ruleId }) => ruleId === 'mui/no-react-use-layout-effect')
+        .map(({ line }) => line),
+    ).toEqual([10]);
+  });
+
+  it('keeps optional calls, property reads and the last React reference intact', async () => {
+    const code = [
+      "import * as React from 'react';",
+      "import * as OtherReact from 'react';",
+      'export const effect = React.useLayoutEffect;',
+      'export function useExample() {',
+      '  React.useLayoutEffect?.(() => {});',
+      '  OtherReact.useLayoutEffect(() => {});',
+      '}',
+    ].join('\n');
+    const result = await lintResult(code, { fix: true });
+    expect(result.output).toBeUndefined();
+    expect(
+      result.messages
+        .filter(({ ruleId }) => ruleId === 'mui/no-react-use-layout-effect')
+        .map(({ line }) => line),
+    ).toEqual([3, 5, 6]);
   });
 
   it('preserves the shared restrictions and allows targeted source exemptions', async () => {

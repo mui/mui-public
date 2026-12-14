@@ -18,6 +18,9 @@ timers, and React layout effects. The preset applies to package source under
 `packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
 service needs a tsconfig that includes the linted source files.
 
+ESLint can fix direct React layout-effect calls when the React import has
+another use and the utility import can be added or reused safely.
+
 When a utility implements one of the recommended APIs, an inline prehydration
 script runs before imports are available, or a shared scheduler intentionally
 outlives a component, disable only the applicable rule at the call site and

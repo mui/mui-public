@@ -341,10 +341,124 @@ const noGlobalTimers = {
   },
 };
 
+const isoLayoutEffectModule = '@base-ui/utils/useIsoLayoutEffect';
+const isoLayoutEffectName = 'useIsoLayoutEffect';
+
+/**
+ * @param {SourceCode} sourceCode
+ * @param {import('eslint').Rule.Node} node
+ * @param {string} name
+ */
+function findBinding(sourceCode, node, name) {
+  /** @type {import('eslint').Scope.Scope | null} */
+  let scope = sourceCode.getScope(node);
+  for (; scope; scope = scope.upper) {
+    const binding = scope.set.get(name);
+    if (binding) {
+      return binding;
+    }
+  }
+  return undefined;
+}
+
+/** @param {import('estree').ImportDeclaration | import('estree').ImportSpecifier} node */
+function isTypeImport(node) {
+  return 'importKind' in node && node.importKind === 'type';
+}
+
+/**
+ * @param {SourceCode} sourceCode
+ * @param {import('eslint').Rule.Node & MemberExpression} node
+ * @param {import('eslint').Scope.Variable} reactBinding
+ * @param {import('estree').ImportDeclaration} reactImport
+ * @returns {import('eslint').Rule.ReportFixer | undefined}
+ */
+function fixLayoutEffect(sourceCode, node, reactBinding, reactImport) {
+  const call = node.parent;
+  if (
+    call.type !== 'CallExpression' ||
+    call.callee !== node ||
+    node.optional ||
+    call.optional ||
+    sourceCode.getCommentsInside(node).length > 0 ||
+    isTypeImport(reactImport)
+  ) {
+    return undefined;
+  }
+
+  // Leave the namespace import in place only when it has a use that survives fixing layout effects.
+  if (
+    !reactBinding.references.some(({ identifier }) => {
+      const { parent } = /** @type {import('eslint').Rule.Node} */ (identifier);
+      return (
+        parent?.type !== 'MemberExpression' ||
+        parent.object !== identifier ||
+        memberName(parent) !== 'useLayoutEffect'
+      );
+    })
+  ) {
+    return undefined;
+  }
+
+  const utilityImports = sourceCode.ast.body
+    .filter((statement) => statement.type === 'ImportDeclaration')
+    .filter((statement) => statement.source.value === isoLayoutEffectModule);
+  for (const declaration of utilityImports) {
+    for (const specifier of declaration.specifiers) {
+      if (
+        specifier.type === 'ImportSpecifier' &&
+        specifier.imported.type === 'Identifier' &&
+        specifier.imported.name === isoLayoutEffectName &&
+        !isTypeImport(declaration) &&
+        !isTypeImport(specifier) &&
+        findBinding(sourceCode, node, specifier.local.name)?.defs.some(
+          ({ node: binding }) => binding === specifier,
+        )
+      ) {
+        return (fixer) => fixer.replaceText(node, specifier.local.name);
+      }
+    }
+  }
+
+  // An existing import may be type-only or shadowed. Adding another import could create a duplicate.
+  if (
+    utilityImports.length > 0 ||
+    sourceCode.scopeManager.scopes.some(
+      (scope) =>
+        scope.set.has(isoLayoutEffectName) ||
+        scope.through.some(({ identifier }) => identifier.name === isoLayoutEffectName),
+    )
+  ) {
+    return undefined;
+  }
+
+  const lastToken = sourceCode.getLastToken(reactImport);
+  if (!lastToken) {
+    return undefined;
+  }
+  const trailingComments = sourceCode
+    .getCommentsAfter(reactImport)
+    .filter((comment) => comment.loc?.start.line === lastToken.loc.end.line);
+  if (trailingComments.some((comment) => /eslint-disable-next-line/.test(comment.value))) {
+    return undefined;
+  }
+  const anchor = trailingComments.at(-1) ?? lastToken;
+  const newline = sourceCode.text.includes('\r\n') ? '\r\n' : '\n';
+
+  return (fixer) => [
+    fixer.insertTextAfter(
+      anchor,
+      `${newline}import { ${isoLayoutEffectName} } from '${isoLayoutEffectModule}';`,
+    ),
+    fixer.replaceText(node, isoLayoutEffectName),
+  ];
+}
+
 /** @type {RuleModule} */
 const noReactUseLayoutEffect = {
   meta: {
     type: 'problem',
+    fixable: 'code',
     schema: [],
     messages: {
       hook: 'Use `useIsoLayoutEffect` from `@base-ui/utils/useIsoLayoutEffect`.',
@@ -360,13 +474,20 @@ const noReactUseLayoutEffect = {
         const reference = context.sourceCode
           .getScope(object)
           .references.find(({ identifier }) => identifier === object);
-        const definition = reference?.resolved?.defs[0];
+        const binding = reference?.resolved;
+        const definition = binding?.defs[0];
         if (
-          (definition?.type === 'ImportBinding' &&
-            definition.parent.source.value === 'react' &&
-            definition.node.type !== 'ImportSpecifier') ||
-          (object.name === 'React' && context.sourceCode.isGlobalReference(object))
+          binding &&
+          definition?.type === 'ImportBinding' &&
+          definition.parent.source.value === 'react' &&
+          definition.node.type !== 'ImportSpecifier'
         ) {
+          context.report({
+            node,
+            messageId: 'hook',
+            fix: fixLayoutEffect(context.sourceCode, node, binding, definition.parent),
+          });
+        } else if (object.name === 'React' && context.sourceCode.isGlobalReference(object)) {
           context.report({ node, messageId: 'hook' });
         }
       },
