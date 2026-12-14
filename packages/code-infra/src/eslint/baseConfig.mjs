@@ -36,6 +36,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {Object} [params]
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
+ * @param {boolean} [params.baseUi] - Whether to enable Base UI source restrictions.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
  * @param {boolean} [params.markdown] - @deprecated Markdown/MDX linting is enabled by default; this option no longer needs to be passed. To skip markdown linting, use eslint ignore patterns for the relevant files.
@@ -45,6 +46,7 @@ export function createBaseConfig({
   enableReactCompiler = false,
   consistentTypeImports = true,
   materialUi = false,
+  baseUi = false,
   markdown = true,
   baseDirectory = process.cwd(),
 } = {}) {
@@ -113,7 +115,13 @@ export function createBaseConfig({
         compatPlugin.configs['flat/recommended'],
         {
           name: 'core',
-          extends: createCoreConfig({ enableReactCompiler, consistentTypeImports, materialUi }),
+          extends: createCoreConfig({
+            enableReactCompiler,
+            consistentTypeImports,
+            materialUi,
+            baseUi,
+            baseDirectory,
+          }),
         },
         // Lint rule to disallow usage of typescript namespaces.We've seen at least two problems with them:
         //   * Creates non-portable types in base ui. [1]

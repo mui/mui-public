@@ -10,6 +10,24 @@ This is stored in the `docs` top-level directory.
 
 [Read in Browser](https://mui-internal.netlify.app/code-infra)
 
+## Base UI source lint rules
+
+Pass `baseUi: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
+enable the `mui` rules for realm-sensitive DOM APIs, shadow DOM traversal, global
+timers, and React layout effects. The preset applies to package source under
+`packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
+service needs a tsconfig that includes the linted source files.
+
+When a utility implements one of the recommended APIs, an inline prehydration
+script runs before imports are available, or a shared scheduler intentionally
+outlives a component, disable only the applicable rule at the call site and
+explain why the native behavior is needed.
+
+```ts
+// eslint-disable-next-line mui/no-global-timers -- This shared scheduler outlives individual components.
+setTimeout(flushQueue, 0);
+```
+
 ## Publishing packages
 
 1. Go to the publish action -
