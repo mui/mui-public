@@ -111,6 +111,7 @@ jobs:
                       baseRefName
                       headRefName
                       headRefOid
+                      labels(first: 20) { nodes { name } }
                       history: commits(last: 20) { nodes { commit {
                         oid
                         parents { totalCount }
@@ -217,6 +218,10 @@ jobs:
             function decide(pullRequest) {
               if (pullRequest.baseRefName !== repository.default_branch) {
                 return { status: 'not on the default branch' };
+              }
+              // A person put the update on hold.
+              if (pullRequest.labels.nodes.some((label) => label.name === 'on hold')) {
+                return { status: 'on hold' };
               }
               const checks = checksOf(pullRequest.commits.nodes[0].commit);
               // A failing matrix job cancels its siblings: those cancelled jobs aren't failures.
