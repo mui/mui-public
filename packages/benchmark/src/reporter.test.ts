@@ -1,11 +1,10 @@
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { TestCase } from 'vitest/node';
 import type { RenderEvent, IterationData } from './types';
 import { generateReportFromIterations, BenchmarkReporter } from './reporter';
-import * as uploadModule from './upload';
 
 function event(
   id: string,
@@ -154,6 +153,36 @@ function mockTestCase(options: {
 }
 
 describe('BenchmarkReporter', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  /**
+   * Runs the reporter as if in the CircleCI job that uploads benchmarks, with the dashboard API
+   * faked: the upload path posts the report and then syncs the PR comment, both over the network.
+   * The CI variables are set even on CI, so every environment takes the same path.
+   */
+  function stubCircleCiJob() {
+    vi.stubEnv('CIRCLECI', 'true');
+    vi.stubEnv('CIRCLE_PROJECT_USERNAME', 'mui');
+    vi.stubEnv('CIRCLE_PROJECT_REPONAME', 'mui-public');
+    vi.stubEnv('CIRCLE_OIDC_TOKEN_V2', 'test-token');
+    const fetchFake = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      return Response.json(
+        url.pathname === '/api/ci-reports/upload' ? { key: 'test-key' } : { success: true },
+      );
+    });
+    vi.stubGlobal('fetch', fetchFake);
+    return {
+      requestedPaths: () =>
+        fetchFake.mock.calls.map(
+          ([input]) => new URL(input instanceof Request ? input.url : input).pathname,
+        ),
+    };
+  }
+
   describe('onTestCaseResult', () => {
     it('surfaces failure even when iterations exist', () => {
       const reporter = new BenchmarkReporter({
@@ -184,7 +213,7 @@ describe('BenchmarkReporter', () => {
     });
 
     it('sets hasFailures when a test case fails', async () => {
-      const uploadSpy = vi.spyOn(uploadModule, 'uploadCiReport').mockResolvedValue();
+      const dashboard = stubCircleCiJob();
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
       const reporter = new BenchmarkReporter({
@@ -207,16 +236,15 @@ describe('BenchmarkReporter', () => {
 
       await reporter.onTestRunEnd();
 
-      expect(uploadSpy).not.toHaveBeenCalled();
+      expect(dashboard.requestedPaths()).toEqual([]);
       const output = consoleSpy.mock.calls.map((call) => call[0]).join('\n');
       expect(output).toContain('Skipping upload');
 
       consoleSpy.mockRestore();
-      uploadSpy.mockRestore();
     });
 
     it('uploads when all test cases pass', async () => {
-      const uploadSpy = vi.spyOn(uploadModule, 'uploadCiReport').mockResolvedValue();
+      const dashboard = stubCircleCiJob();
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
       const reporter = new BenchmarkReporter({
@@ -238,10 +266,12 @@ describe('BenchmarkReporter', () => {
 
       await reporter.onTestRunEnd();
 
-      expect(uploadSpy).toHaveBeenCalledOnce();
+      expect(dashboard.requestedPaths()).toEqual([
+        '/api/ci-reports/upload',
+        '/api/ci-reports/sync-pr-comment',
+      ]);
 
       consoleSpy.mockRestore();
-      uploadSpy.mockRestore();
     });
 
     it('prints in green for passing benchmarks with iterations', () => {
