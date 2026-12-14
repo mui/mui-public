@@ -1,3 +1,5 @@
+import { mkdir, symlink } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
@@ -6,10 +8,14 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ baseUiUtils?: boolean, file?: string }} [options]
+ * @param {{ baseUiUtils?: boolean, file?: string, baseUiUtilsProject?: string }} [options]
  */
 async function lint(code, options = {}) {
-  const { baseUiUtils, file = 'packages/react/src/component.ts' } = {
+  const {
+    baseUiUtils,
+    baseUiUtilsProject,
+    file = 'packages/react/src/component.ts',
+  } = {
     baseUiUtils: true,
     ...options,
   };
@@ -20,14 +26,38 @@ async function lint(code, options = {}) {
       compilerOptions: { allowJs: true, strict: true, lib: ['es2022', 'dom'], types: [] },
       include: ['packages/**/*', 'docs/**/*'],
     }),
+    ...(baseUiUtilsProject && {
+      'tsconfig.eslint.json': JSON.stringify({
+        extends: './tsconfig.json',
+        compilerOptions: { module: 'esnext', moduleResolution: 'bundler', noEmit: true },
+        include: ['packages/**/*', 'dom-deprecations.d.ts'],
+      }),
+      'dom-deprecations.d.ts': "import '@mui/internal-code-infra/eslint/base-ui-dom-deprecations';",
+    }),
     [file]: code.trim(),
   });
+  if (baseUiUtilsProject) {
+    const scope = path.join(cwd, 'node_modules/@mui');
+    await mkdir(scope, { recursive: true });
+    await symlink(
+      fileURLToPath(new URL('../../', import.meta.url)),
+      path.join(scope, 'internal-code-infra'),
+      'junction',
+    );
+  }
   const linter = new Linter({ cwd });
   return linter
-    .verify(code.trim(), createBaseConfig({ baseDirectory: cwd, markdown: false, baseUiUtils }), {
-      filename: path.join(cwd, file),
-    })
-    .filter(({ ruleId }) => !ruleId || /^(mui\/|no-restricted-)/.test(ruleId))
+    .verify(
+      code.trim(),
+      createBaseConfig({ baseDirectory: cwd, markdown: false, baseUiUtils, baseUiUtilsProject }),
+      {
+        filename: path.join(cwd, file),
+      },
+    )
+    .filter(
+      ({ ruleId }) =>
+        !ruleId || /^(mui\/|no-restricted-|@typescript-eslint\/no-deprecated$)/.test(ruleId),
+    )
     .map(({ ruleId, line, message }) => [ruleId, line, message]);
 }
 
@@ -79,6 +109,27 @@ describe('Base UI utility preset', () => {
       ),
     ).toEqual([
       ['mui/no-native-element-closest', 4, expect.stringContaining('closest(node, selector)')],
+    ]);
+  });
+
+  it('uses lint-only deprecations for shadow DOM APIs and preserves contextual exemptions', async () => {
+    expect(
+      await lint(
+        `
+        export function read(node: Element, doc: Document, owner: Window) {
+          const { activeElement: focused } = doc;
+          owner.setTimeout(() => {}, 0);
+          return [node.closest('div'), document.contains(node), focused];
+        }
+        export const available = typeof globalThis.window !== 'undefined';
+        export type Timer = typeof setTimeout;
+      `,
+        { baseUiUtilsProject: './tsconfig.eslint.json' },
+      ),
+    ).toEqual([
+      ['@typescript-eslint/no-deprecated', 2, expect.stringContaining('Use activeElement')],
+      ['@typescript-eslint/no-deprecated', 4, expect.stringContaining('Use closest')],
+      ['@typescript-eslint/no-deprecated', 4, expect.stringContaining('Use contains')],
     ]);
   });
 

@@ -37,6 +37,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
  * @param {boolean} [params.baseUiUtils] - Whether to enable Base UI utility rules for package source.
+ * @param {string} [params.baseUiUtilsProject] - Lint-only tsconfig path for Base UI DOM deprecation annotations.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
  * @param {boolean} [params.markdown] - @deprecated Markdown/MDX linting is enabled by default; this option no longer needs to be passed. To skip markdown linting, use eslint ignore patterns for the relevant files.
@@ -47,6 +48,7 @@ export function createBaseConfig({
   consistentTypeImports = true,
   materialUi = false,
   baseUiUtils = false,
+  baseUiUtilsProject,
   markdown = true,
   baseDirectory = process.cwd(),
 } = {}) {
@@ -120,6 +122,7 @@ export function createBaseConfig({
             consistentTypeImports,
             materialUi,
             baseUiUtils,
+            baseUiUtilsProject,
             baseDirectory,
           }),
         },

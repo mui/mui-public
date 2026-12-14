@@ -31,6 +31,50 @@ explain why the native behavior is needed.
 setTimeout(flushQueue, 0);
 ```
 
+### Use a lint-only DOM deprecation overlay
+
+To use `@typescript-eslint/no-deprecated` for `closest`, `contains`, and
+`activeElement`, add an `eslint-env.d.ts` file at the repository root with the
+following import. Include this file only in the ESLint TypeScript project.
+
+```ts
+import '@mui/internal-code-infra/eslint/base-ui-dom-deprecations';
+```
+
+Create a lint-only `tsconfig.eslint.json` that extends the compiler options used
+by your package source. Include the overlay import and every source file the
+preset lints. Adjust the source patterns and inherited exclusions for your
+repository. Enable `allowJs` if the preset lints JavaScript sources.
+
+```json
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "allowJs": true },
+  "include": ["eslint-env.d.ts", "packages/*/src/**/*"],
+  "exclude": ["**/*.test.*", "**/*.spec.*"]
+}
+```
+
+Point the preset at that config. The project path is relative to
+`baseDirectory`.
+
+```js
+import { createBaseConfig } from '@mui/internal-code-infra/eslint';
+
+export default createBaseConfig({
+  baseDirectory: import.meta.dirname,
+  baseUiUtils: true,
+  baseUiUtilsProject: './tsconfig.eslint.json',
+});
+```
+
+In this mode, `no-deprecated` replaces the three native member rules. It also
+reports other deprecated APIs and can flag method references as well as calls.
+Update targeted exemptions for intentional uses of these members to
+`@typescript-eslint/no-deprecated`. The realm, timer, constructor, and React
+rules continue to use their own checks. Keep the overlay out of build and
+editor tsconfigs to scope the deprecation annotations to linting.
+
 ## Publishing packages
 
 1. Go to the publish action -
