@@ -3,6 +3,10 @@ name: Agentic workflows
 # GitHub Actions only runs the compiled `*.lock.yml` of a GitHub Agentic Workflows (gh-aw) `*.md`
 # workflow. Recompile them and fail when the committed lock files are out of date, so a forgotten
 # `gh aw compile` shows up in review instead of on the next run.
+#
+# Other repositories call it on their pull requests, with their own `paths` filter, from a job
+# that grants `contents: read`. It checks the calling repository, with the gh-aw version its lock
+# files record.
 
 on:
   pull_request:
@@ -10,6 +14,7 @@ on:
       - '.github/workflows/*.md'
       - '.github/workflows/*.lock.yml'
       - '.github/aw/**'
+  workflow_call:
 
 permissions: {}
 

@@ -29,3 +29,22 @@ export function withLaunchArgs(
 
 /** The viewport every runner measures at. */
 export const BENCHMARK_VIEWPORT = { width: 1920, height: 1080 };
+
+const USE_ANGLE = '--use-angle=';
+
+/**
+ * A caller's launch flags, with the GPU backend Chromium renders with on `platform` when they name
+ * none. Headless Chromium otherwise draws WebGL and rasterizes in software, which measures a
+ * different renderer than users have: a 10k-bar WebGL highlight sweep took 5.4s of main-thread
+ * time against 77ms on Metal. Metal is the default on macOS, where every machine has it. Other
+ * platforms keep software rendering, as CI machines have no GPU to select.
+ */
+export function withGpuBackend(
+  launchArgs: readonly string[],
+  platform: NodeJS.Platform,
+): readonly string[] {
+  if (platform !== 'darwin' || launchArgs.some((arg) => arg.startsWith(USE_ANGLE))) {
+    return launchArgs;
+  }
+  return [`${USE_ANGLE}metal`, ...launchArgs];
+}

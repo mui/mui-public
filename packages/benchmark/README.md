@@ -436,6 +436,15 @@ Every page load runs the whole benchmark file, so a static import reaches every 
 only one case needs inside that case, before the part it times: it then loads where that case runs
 only.
 
+A `compare()` reports its cases in the order it lists them, the reference first. For every metric,
+each case has its median and how many times the reference's it is: `2.31× slower ±1.4%`, `1.2× faster
+±3.0%`, or `higher` and `lower` for a metric that isn't a duration. The ratio is the geometric mean of
+the per-round ratios, and the precision the factor its interval spans either way: `±1.4%` means
+between `2.31 ÷ 1.014` and `2.31 × 1.014`. Where the interval spans 1×, the case reads `no difference
+detected`; where a round measured 0, which no ratio can be taken of, `—`. No case is ranked: the
+metric that decides depends on the question, and a noisy one shows a wide precision rather than a
+confident order.
+
 ### How it measures
 
 The plugin generates a page per benchmark file under `src/__bench__/`. A benchmark file that imports
@@ -469,6 +478,24 @@ numbers got.
 Run it with at least 3 logical CPUs (vCPUs in CI); it warns with fewer. On 2, V8's background
 compilers are starved, so how fast the same code runs depends on how its compilation happened to go,
 which costs the results precision.
+
+#### Warming the CPU up
+
+Apple Silicon runs its cores about half as fast after they have idled for ~200ms, and a sample starts
+after a pause: the garbage collection before it, or a wait for an idle main thread. Short work that
+starts right away, such as a mount, would then run on a slow core, and how much that costs depends on
+the shape of the work rather than on its amount. So on macOS on Apple Silicon, the harness spins the
+CPU for 200ms right before what it times, as Speedometer 3 does (`warmupBeforeSync`); 50ms was measured
+not to be enough. It spins only where the harness's timing starts: before a case's `run`, and inside
+[`mainThreadTime()`](#measuring-the-main-thread) after its wait. That keeps it out of what is timed,
+which is also why it is not for a benchmark to call. It doesn't cover timing that starts later in a
+sample: a `reactRecordingPaused` case's renders and paint, timed from `resumeReactRecording()`, or a
+case's own clock read after an `await`.
+
+Set `cpuWarmup` on `benchmarkPlugin()`, or `BENCHMARK_CPU_WARMUP`, to force it on or off:
+`BENCHMARK_CPU_WARMUP=1` to find out whether another machine needs it, or on Apple Silicon under an
+x64 Node (Rosetta), which reads as another architecture; `0` to measure without it. Compare results
+only with results run the same way. The Vitest harness never warms up.
 
 #### Measuring the main thread
 
@@ -599,6 +626,11 @@ feature branch the fork point, on the base branch the previous commit. On master
 is measured against its parent, and the history the dashboard draws is each commit's own paired
 change — which commit moved a number reads off the chart rather than out of a noisy trend.
 
+`--baseline none` builds no baseline, for a harness of `compare()`s: those only measure the working
+tree, so a second build would go unused. The working tree is still packed and installed like a
+consumer's, so the compared cases run against the built library. A case outside a `compare()` fails
+in such a run, as it has nothing to be measured against. `git:none` names a revision called `none`.
+
 ### Building and installing each side
 
 Both sides are built the same way: packed to tarballs and installed the way a consumer gets them, so
@@ -643,10 +675,13 @@ Performance panel. A "Benchmark" track there marks the garbage collection that p
 run (`collect`) and the run itself (`run`). Tracing slows the code it records, so the report it
 writes is only indicative.
 
-Chromium runs headless with a fixed set of flags. `--launch-args` adds one, and can be repeated:
-`--launch-args=--use-angle=metal` measures a local run on the GPU, which CI machines don't have, so
-its numbers only compare with runs on the same machine and flags. Both builds share the browser, so
-a comparison stays fair either way, and the report records the flags. A `--js-flags` value joins the
+Chromium runs headless with a fixed set of flags. On macOS it renders on the GPU, through
+`--use-angle=metal`; elsewhere it draws WebGL and rasterizes in software, as CI machines have no GPU.
+The two can differ by an order of magnitude or more for WebGL and paint, so numbers only compare
+with runs on the same machine and flags. `--launch-args` adds a flag, and can be repeated: a
+`--use-angle` of your own, such as `--launch-args=--use-angle=swiftshader`, replaces the macOS
+default. Both builds share the browser, so a comparison stays fair either way, and the report
+records the flags. A `--js-flags` value joins the
 built-in one rather than replacing it, which would drop the `--expose-gc` the forced GC needs.
 
 `benchmark --help` lists the remaining options.

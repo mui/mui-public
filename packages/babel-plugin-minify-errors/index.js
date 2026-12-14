@@ -24,8 +24,8 @@ function pathToNodeImportSpecifier(importPath) {
   return normalized.startsWith('/') || normalized.startsWith('.') ? normalized : `./${normalized}`;
 }
 
-const COMMENT_OPT_IN_MARKER = 'minify-error';
-const COMMENT_OPT_OUT_MARKER = 'minify-error-disabled';
+const OPT_IN_MARKER = /(?:^|[^\w-])minify-error(?=$|[^\w-])/;
+const OPT_OUT_MARKER = /(?:^|[^\w-])minify-error-disabled(?=$|[^\w-])/;
 const SUPPORTED_ERROR_CONSTRUCTORS = new Set(['Error', 'TypeError']);
 
 /**
@@ -171,35 +171,34 @@ function findMessageNode(t, newExpressionPath, detection) {
     return null;
   }
 
-  if (isInsideDevOnlyBranch(t, newExpressionPath)) {
-    return null;
+  const comments = newExpressionPath.node.leadingComments ?? [];
+  switch (detection) {
+    case 'opt-in':
+      if (comments.some((comment) => OPT_OUT_MARKER.test(comment.value))) {
+        throw newExpressionPath.buildCodeFrameError(
+          '"minify-error-disabled" is only supported in "opt-out" mode.',
+        );
+      }
+      if (!comments.some((comment) => OPT_IN_MARKER.test(comment.value))) {
+        return null;
+      }
+      break;
+    case 'opt-out':
+      if (comments.some((comment) => OPT_IN_MARKER.test(comment.value))) {
+        throw newExpressionPath.buildCodeFrameError(
+          '"minify-error" is only supported in "opt-in" mode.',
+        );
+      }
+      if (comments.some((comment) => OPT_OUT_MARKER.test(comment.value))) {
+        return null;
+      }
+      break;
+    default:
+      throw new Error(`Unknown detection option: ${detection}`);
   }
 
-  switch (detection) {
-    case 'opt-in': {
-      if (
-        !newExpressionPath.node.leadingComments?.some((comment) =>
-          comment.value.includes(COMMENT_OPT_IN_MARKER),
-        )
-      ) {
-        return null;
-      }
-      break;
-    }
-    case 'opt-out': {
-      if (
-        newExpressionPath.node.leadingComments?.some((comment) =>
-          comment.value.includes(COMMENT_OPT_OUT_MARKER),
-        )
-      ) {
-        return null;
-      }
-
-      break;
-    }
-    default: {
-      throw new Error(`Unknown detection option: ${detection}`);
-    }
+  if (isInsideDevOnlyBranch(t, newExpressionPath)) {
+    return null;
   }
 
   const messagePath = newExpressionPath.get('arguments')[0];
@@ -359,9 +358,7 @@ export default function plugin(
 
         if (!collectErrors && newExpressionPath.node.leadingComments) {
           newExpressionPath.node.leadingComments = newExpressionPath.node.leadingComments.filter(
-            (comment) =>
-              !comment.value.includes(COMMENT_OPT_IN_MARKER) &&
-              !comment.value.includes(COMMENT_OPT_OUT_MARKER),
+            (comment) => !OPT_IN_MARKER.test(comment.value) && !OPT_OUT_MARKER.test(comment.value),
           );
         }
 
