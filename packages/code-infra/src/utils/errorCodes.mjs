@@ -12,9 +12,9 @@ function getFence(text) {
 
 /**
  * @typedef {Object} ErrorCodesToMarkdownOptions
- * @property {string} [productName] Product name the error formatter starts development messages
- * with, e.g. `'MUI'`. Each section then holds the message as printed, `MUI error #3: …`, so a
- * search for the full error line finds it.
+ * @property {(code: number, message: string) => string} [formatError] Formats each message the way
+ * the error formatter prints it in development, e.g. `MUI error #3: …`, so a search for the full
+ * error line finds its section. Defaults to the bare message.
  */
 
 /**
@@ -25,7 +25,10 @@ function getFence(text) {
  * @param {ErrorCodesToMarkdownOptions} [options]
  * @returns {string}
  */
-export function errorCodesToMarkdown(errorCodes, { productName } = {}) {
+export function errorCodesToMarkdown(
+  errorCodes,
+  { formatError = (code, message) => message } = {},
+) {
   const entries = Object.entries(errorCodes);
   for (const [code, message] of entries) {
     if (!/^[1-9]\d*$/.test(code) || typeof message !== 'string') {
@@ -38,14 +41,13 @@ export function errorCodesToMarkdown(errorCodes, { productName } = {}) {
   const sections = entries
     .sort(([codeA], [codeB]) => Number(codeA) - Number(codeB))
     .map(([code, message]) => {
-      const text =
-        productName === undefined ? message : `${productName} error #${code}: ${message}`;
+      const text = formatError(Number(code), message);
       const fence = getFence(text);
       return `## ${code}\n\n${fence}text\n${text}\n${fence}\n`;
     });
 
   return [
-    productName === undefined ? '# Error codes' : `# ${productName} error codes`,
+    '# Error codes',
     '',
     'Production builds replace error messages with an error code to keep bundles small.',
     'Each section below holds the full message for one code.',

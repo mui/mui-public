@@ -141,8 +141,10 @@ import { errorCodesToMarkdown } from '@mui/internal-code-infra/error-codes';
 const errorCodes = JSON.parse(await fs.readFile('docs/data/error-codes.json', 'utf8'));
 await fs.writeFile(
   path.join(outDir, 'errors.md'),
-  errorCodesToMarkdown(errorCodes, { productName: 'MUI' }),
+  errorCodesToMarkdown(errorCodes, {
+    formatError: (code, message) => `MUI error #${code}: ${message}`,
+  }),
 );
 ```
 
-`productName` writes each message the way the error formatter prints it in development, `MUI error #3: …`, so searching for the full error line finds its section.
+`formatError` writes each message the way the error formatter prints it in development, so searching for the full error line finds its section.

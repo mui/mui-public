@@ -41,12 +41,15 @@ describe('errorCodesToMarkdown', () => {
     );
   });
 
-  it('writes each message as the error formatter prints it when given a product name', () => {
-    const markdown = errorCodesToMarkdown({ 3: 'Unsupported `%s` color.' }, { productName: 'MUI' });
+  it('formats each message with formatError', () => {
+    const markdown = errorCodesToMarkdown(
+      { 3: 'Unsupported `%s` color.' },
+      { formatError: (code, message) => `MUI error #${code}: ${message}` },
+    );
 
     expect(markdown).toBe(
       [
-        '# MUI error codes',
+        '# Error codes',
         '',
         'Production builds replace error messages with an error code to keep bundles small.',
         'Each section below holds the full message for one code.',
