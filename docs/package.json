@@ -18,10 +18,10 @@
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@mui/internal-docs-infra": "workspace:^",
-    "@next/mdx": "16.5.0",
+    "@next/mdx": "16.5.1",
     "@types/mdx": "^2.0.14",
-    "lucide-react": "^1.87.0",
-    "next": "16.5.0",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rehype-slug": "^6.0.0",
@@ -31,12 +31,12 @@
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
-    "@next/bundle-analyzer": "16.5.0",
-    "@playwright/test": "1.65.2",
+    "@next/bundle-analyzer": "16.5.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@wooorm/starry-night": "3.11.0",
+    "@wooorm/starry-night": "3.12.0",
     "serve": "14.2.8",
     "typescript": "7.0.2"
   }
