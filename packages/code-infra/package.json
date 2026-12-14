@@ -128,7 +128,7 @@
     "execa": "^10.2.1",
     "git-url-parse": "^17.0.0",
     "globals": "^17.15.0",
-    "globby": "^16.2.4",
+    "globby": "^17.0.0",
     "html-validate": "^11.28.0",
     "minimatch": "^11.0.12",
     "node-html-parser": "^9.0.17",
