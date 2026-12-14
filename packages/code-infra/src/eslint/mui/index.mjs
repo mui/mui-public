@@ -1,4 +1,4 @@
-import { baseUiRules } from './rules/baseUi.mjs';
+import { domAndTimingRules } from './rules/domAndTiming.mjs';
 import consistentProductionGuard from './rules/consistent-production-guard.mjs';
 import disallowActiveElementAsKeyEventTarget from './rules/disallow-active-element-as-key-event-target.mjs';
 import disallowReactApiInServerComponents from './rules/disallow-react-api-in-server-components.mjs';
@@ -24,7 +24,7 @@ const muiPlugin = {
     version: '0.1.0',
   },
   rules: {
-    ...baseUiRules,
+    ...domAndTimingRules,
     'consistent-production-guard': consistentProductionGuard,
     'disallow-active-element-as-key-event-target': disallowActiveElementAsKeyEventTarget,
     'docgen-ignore-before-comment': docgenIgnoreBeforeComment,

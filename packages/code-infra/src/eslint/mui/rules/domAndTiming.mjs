@@ -311,7 +311,7 @@ const noReactUseLayoutEffect = {
   },
 };
 
-export const baseUiRules = {
+export const domAndTimingRules = {
   'no-global-realm-access': noGlobalRealmAccess,
   'no-global-dom-instanceof': noGlobalDomInstanceof,
   'no-native-element-closest': restrictNativeDomMember(

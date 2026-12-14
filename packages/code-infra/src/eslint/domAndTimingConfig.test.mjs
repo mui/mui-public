@@ -6,9 +6,13 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ baseUi?: boolean, file?: string }} [options]
+ * @param {{ domAndTiming?: boolean, file?: string }} [options]
  */
-async function lint(code, { baseUi = true, file = 'packages/react/src/component.ts' } = {}) {
+async function lint(code, options = {}) {
+  const { domAndTiming, file = 'packages/react/src/component.ts' } = {
+    domAndTiming: true,
+    ...options,
+  };
   const cwd = await makeTempFiles({
     '.browserslistrc': '[stable]\nchrome 120\n',
     'package.json': JSON.stringify({ name: 'base-ui-lint-fixture', type: 'module' }),
@@ -23,7 +27,7 @@ async function lint(code, { baseUi = true, file = 'packages/react/src/component.
   const eslint = new ESLint({
     cwd,
     overrideConfigFile: true,
-    overrideConfig: createBaseConfig({ baseDirectory: cwd, markdown: false, baseUi }),
+    overrideConfig: createBaseConfig({ baseDirectory: cwd, markdown: false, domAndTiming }),
   });
   const [result] = await eslint.lintFiles([path.join(cwd, file)]);
   return result.messages
@@ -31,7 +35,7 @@ async function lint(code, { baseUi = true, file = 'packages/react/src/component.
     .map(({ ruleId, line, message }) => [ruleId, line, message]);
 }
 
-describe('Base UI source restrictions', () => {
+describe('DOM and timing source restrictions', () => {
   it('reports global realm access and allows SSR checks and local owners', async () => {
     expect(
       await lint(`
@@ -212,16 +216,17 @@ describe('Base UI source restrictions', () => {
     ]);
   });
 
-  it('keeps the shared window timer restriction when Base UI rules are disabled', async () => {
+  it('keeps the shared window timer restriction when DOM and timing rules are disabled', async () => {
     expect(
       await lint('export const schedule = () => window.setTimeout(() => {}, 0);', {
-        baseUi: false,
+        domAndTiming: false,
       }),
     ).toEqual([['no-restricted-syntax', 1, 'Use global setTimeout instead of window.setTimeout.']]);
   });
 
   it.each([
-    { baseUi: false },
+    { domAndTiming: false },
+    { domAndTiming: undefined },
     { file: 'packages/react/src/component.test.ts' },
     { file: 'packages/react/src/component.spec.ts' },
     { file: 'packages/react/test/describeConformance.ts' },

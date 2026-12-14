@@ -363,7 +363,7 @@ const airbnbJsxA11y = {
  * @param {Object} [options]
  * @param {boolean} [options.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [options.consistentTypeImports] - Whether to enforce consistent type imports.
- * @param {boolean} [options.baseUi] - Whether to enable Base UI source restrictions.
+ * @param {boolean} [options.domAndTiming] - Whether to enable DOM and timing source restrictions.
  * @param {string} [options.baseDirectory] - The root directory of the TypeScript projects.
  * @param {boolean} [options.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
  * @returns {import('eslint').Linter.Config[]}
@@ -567,9 +567,9 @@ export function createCoreConfig(options = {}) {
         '@typescript-eslint/consistent-type-imports': 'off',
       },
     },
-    options.baseUi
+    options.domAndTiming
       ? {
-          name: 'mui-base/base-ui-source',
+          name: 'mui-base/dom-and-timing',
           files: [`packages/*/src/**/*${EXTENSION_TS}`],
           ignores: [
             `**/*${EXTENSION_TEST_FILE}`,
