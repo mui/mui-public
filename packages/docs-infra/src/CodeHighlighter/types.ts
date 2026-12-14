@@ -724,6 +724,15 @@ export interface CodeHighlighterClientProps
     Omit<CodeLoadingProps, 'children'>,
     CodeClientRenderingProps {
   /**
+   * When `loadPrecompute` may start, resolved on the server from the initial
+   * collapsed view: a block that starts collapsed with no visible source
+   * (`collapseToEmpty`, or a collapsed window of zero lines) waits until the reader
+   * hovers, presses, or focuses it, or expands it through the fallback's
+   * `setExpanded`. Its `ContentLoading` should offer that expand control.
+   * @default 'visible'
+   */
+  deferredLoad?: 'visible' | 'interaction';
+  /**
    * When to perform syntax highlighting for performance optimization
    * @default 'hydration'
    */
