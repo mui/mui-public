@@ -225,6 +225,15 @@ function transformMessage(t, extracted, errorCode, state, runtimeModule, outExte
     );
   }
 
+  const productionCall = t.callExpression(t.cloneNode(state.formatErrorMessageIdentifier, true), [
+    t.numericLiteral(errorCode),
+    ...extracted.expressions,
+  ]);
+  // The same call as in production, plus the message template, so a formatter that ignores
+  // the template still returns a valid production message.
+  const developmentCall = t.cloneNode(productionCall, true);
+  developmentCall.arguments.push(t.stringLiteral(extracted.message));
+
   return t.conditionalExpression(
     t.binaryExpression(
       '!==',
@@ -234,17 +243,8 @@ function transformMessage(t, extracted, errorCode, state, runtimeModule, outExte
       ),
       t.stringLiteral('production'),
     ),
-    // The same call as in production, plus the message template, so a formatter that ignores
-    // the template still returns a valid production message.
-    t.callExpression(t.cloneNode(state.formatErrorMessageIdentifier, true), [
-      t.numericLiteral(errorCode),
-      ...extracted.expressions.map((expression) => t.cloneNode(expression, true)),
-      t.stringLiteral(extracted.message),
-    ]),
-    t.callExpression(t.cloneNode(state.formatErrorMessageIdentifier, true), [
-      t.numericLiteral(errorCode),
-      ...extracted.expressions,
-    ]),
+    developmentCall,
+    productionCall,
   );
 }
 
