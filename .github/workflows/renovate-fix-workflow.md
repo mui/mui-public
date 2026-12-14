@@ -470,9 +470,15 @@ rules under "Running here" take precedence over the skill where they differ.
   the Renovate pull request with what happens to it once the fix merges.
 - Where the skill says to stop without a pull request, or to stop and ask a person (a failure the
   update didn't cause, a test that captures a real behavior change, a user-visible behavior change),
-  call `add_comment` on the Renovate pull request instead. Keep it short: one line per point with
-  the evidence, quoting the error, then what a person should decide. When you open a pull request,
-  don't comment: its description links the Renovate pull request.
+  call `add_comment` on the Renovate pull request instead. When you open a pull request, don't
+  comment: its description links the Renovate pull request.
+- Keep the comment short: one line per finding with what failed and why, quoting the error, then
+  what a person should do. No headings, no account of how you investigated, and no guesses about
+  causes you didn't confirm. For example:
+
+  > `ci/circleci: test_unit` and 4 other jobs: not caused by the update's code. CircleCI has no
+  > `cimg/node:22.24.0` image yet (`manifest unknown`). Rerun once it's published.
+
 - Browser tests (Playwright, `test:browser`) can't run here: say so in the pull request or comment
   instead of trying. You can't see CI on the pull request you open; don't claim its checks will
   pass. The auditor shepherd follows up on them.
