@@ -214,18 +214,9 @@ function findMessageNode(t, newExpressionPath, detection) {
  * @param {PluginState} state
  * @param {string} runtimeModule
  * @param {string} outExtension
- * @param {string | undefined} errorPrefix
  * @returns {import('@babel/core').types.Expression}
  */
-function transformMessage(
-  t,
-  extracted,
-  errorCode,
-  state,
-  runtimeModule,
-  outExtension,
-  errorPrefix,
-) {
+function transformMessage(t, extracted, errorCode, state, runtimeModule, outExtension) {
   if (!state.formatErrorMessageIdentifier) {
     state.formatErrorMessageIdentifier = helperModuleImports.addDefault(
       extracted.path,
@@ -243,14 +234,11 @@ function transformMessage(
       ),
       t.stringLiteral('production'),
     ),
-    // The code in the development message matches the production message and `errors.md#N`.
-    errorPrefix === undefined
-      ? extracted.path.node
-      : t.binaryExpression(
-          '+',
-          t.stringLiteral(`${errorPrefix} error #${errorCode}: `),
-          extracted.path.node,
-        ),
+    // A string first argument tells the formatter it gets the full message and the code.
+    t.callExpression(t.cloneNode(state.formatErrorMessageIdentifier, true), [
+      extracted.path.node,
+      t.numericLiteral(errorCode),
+    ]),
     t.callExpression(t.cloneNode(state.formatErrorMessageIdentifier, true), [
       t.numericLiteral(errorCode),
       ...extracted.expressions,
@@ -323,7 +311,6 @@ export default function plugin(
     runtimeModule = '#formatErrorMessage',
     detection = 'opt-in',
     outExtension = '.js',
-    errorPrefix,
     collectErrors,
   },
 ) {
@@ -407,12 +394,6 @@ export default function plugin(
           return;
         }
 
-        if (errorPrefix !== undefined && extracted.message.startsWith(`${errorPrefix}: `)) {
-          throw messagePath.buildCodeFrameError(
-            `Remove "${errorPrefix}: " from the start of the message: the errorPrefix option adds it.`,
-          );
-        }
-
         if (errorCode === undefined) {
           newExpressionPath.addComment(
             'leading',
@@ -428,7 +409,6 @@ export default function plugin(
           state,
           runtimeModule,
           outExtension,
-          errorPrefix,
         );
 
         messagePath.replaceWith(transformedMessage);

@@ -2,15 +2,13 @@ import type { PluginObject, PluginPass, types as BabelTypes } from '@babel/core'
 
 export interface Options {
   errorCodesPath?: string;
+  /**
+   * Module whose default export formats minified errors. Production code calls it with
+   * `(code, ...runtimeValues)`, development code with `(message, code)`.
+   */
   runtimeModule?: string;
   detection?: 'opt-in' | 'opt-out';
   outExtension?: string;
-  /**
-   * Product name to start the development messages of minified errors with, e.g. `'MUI'` turns
-   * `'Expected a ref.'` into `'MUI error #3: Expected a ref.'`. A minified message that starts
-   * with `'MUI: '` fails the build. Errors that aren't minified are left as they are.
-   */
-  errorPrefix?: string;
   collectErrors?: Set<string | Error>;
 }
 
