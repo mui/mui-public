@@ -137,10 +137,18 @@ describe('Base UI utility preset', () => {
     'reports DOM event targets with lint project %s',
     async (baseUiUtilsProject) => {
       expect(
-        await lint('export const read = (click: MouseEvent) => click.target;', {
-          baseUiUtilsProject,
-        }),
-      ).toEqual([['mui/no-event-target', 1, expect.stringContaining('getTarget(event)')]]);
+        await lint(
+          `
+          export const read = (click: MouseEvent) => click.target;
+          export const progress = (event: ProgressEvent<HTMLDivElement>) => event.target;
+          export const intersection = (entry: IntersectionObserverEntry) => entry.target;
+          `,
+          { baseUiUtilsProject },
+        ),
+      ).toEqual([
+        ['mui/no-event-target', 1, expect.stringContaining('getTarget(event)')],
+        ['mui/no-event-target', 2, expect.stringContaining('getTarget(event)')],
+      ]);
     },
   );
 

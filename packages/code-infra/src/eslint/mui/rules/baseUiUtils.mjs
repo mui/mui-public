@@ -93,6 +93,18 @@ function destructuredSource(pattern) {
 }
 
 /**
+ * @param {import('typescript').Type} type
+ * @param {string} name
+ * @returns {boolean}
+ */
+function extendsInterface(type, name) {
+  return (
+    type.getSymbol()?.getName() === name ||
+    (type.getBaseTypes()?.some((base) => extendsInterface(base, name)) ?? false)
+  );
+}
+
+/**
  * @param {ReturnType<typeof getTypeServices>} types
  * @param {import('estree').Node} receiver
  * @param {string} name
@@ -107,9 +119,9 @@ function isNativeDomMember(types, receiver, name, interfaceName) {
     return property?.declarations?.some(
       (declaration) =>
         ts.isInterfaceDeclaration(declaration.parent) &&
-        declaration.parent.name.text === interfaceName &&
         declaration.getSourceFile().fileName.endsWith('/lib.dom.d.ts') &&
-        program.isSourceFileDefaultLibrary(declaration.getSourceFile()),
+        program.isSourceFileDefaultLibrary(declaration.getSourceFile()) &&
+        extendsInterface(checker.getTypeAtLocation(declaration.parent), interfaceName),
     );
   });
 }
