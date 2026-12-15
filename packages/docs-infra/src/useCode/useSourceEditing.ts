@@ -56,6 +56,8 @@ interface UseSourceEditingProps {
   selectedVariantKey: string;
   effectiveCode: Code;
   selectedVariant: VariantCode | null;
+  /** The language view the reader edits in; `null` for the original source. */
+  selectedTransform?: string | null;
   disabled?: boolean;
 }
 
@@ -86,6 +88,7 @@ export function useSourceEditing({
   selectedVariantKey,
   effectiveCode,
   selectedVariant,
+  selectedTransform,
   disabled,
 }: UseSourceEditingProps): UseSourceEditingResult {
   const contextSetCode = context?.setCode;
@@ -239,26 +242,37 @@ export function useSourceEditing({
               : {};
           };
 
+          const toEditedLanguage = <Entry extends Parameters<typeof engine.toTransformedEntry>[0]>(
+            entry: Entry,
+          ) =>
+            selectedTransform
+              ? engine.toTransformedEntry(entry, selectedTransform, transformRuntimeDeps)
+              : entry;
+
           if (isMainFile) {
-            if (source === variant.source) {
+            const mainEntry = toEditedLanguage(variant);
+
+            if (source === mainEntry.source) {
               return currentCode ?? newCode;
             }
+
             const { totalLines, emptyLines, comments, collapseMap } = deriveFileState(
-              variant,
+              mainEntry,
               source,
             );
             newCode[selectedVariantKey] = {
-              ...variant,
+              ...mainEntry,
               source,
               totalLines,
-              ...deriveProjectionState(variant, totalLines),
+              ...deriveProjectionState(mainEntry, totalLines),
               emptyLines,
               comments,
               collapseMap,
               sourceProjection,
             };
           } else if (effectiveFileName) {
-            const extraEntry = variant.extraFiles?.[effectiveFileName];
+            const rawExtraEntry = variant.extraFiles?.[effectiveFileName];
+            const extraEntry = rawExtraEntry && toEditedLanguage(rawExtraEntry);
             if (source === extraEntry?.source) {
               return currentCode ?? newCode;
             }
@@ -337,6 +351,7 @@ export function useSourceEditing({
       selectedVariantKey,
       effectiveCode,
       selectedVariant,
+      selectedTransform,
       context?.preParsedCache,
       context?.fallbacks,
     ],
