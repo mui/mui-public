@@ -41,8 +41,7 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
     [
       '--import',
       `data:text/javascript,${encodeURIComponent(boundary)}`,
-      fileURLToPath(new URL('../../bin/code-infra.mjs', import.meta.url)),
-      'ci-logs',
+      fileURLToPath(new URL('./scripts/ci-logs.mjs', import.meta.url)),
       ...args,
       output,
     ],
@@ -50,9 +49,7 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
       encoding: 'utf8',
       env: {
         CIRCLECI_TOKEN: token,
-        GITHUB_ACTIONS: 'true',
-        GITHUB_ACTION: 'test',
-        GITHUB_TOKEN: 'test-github-token',
+        GH_TOKEN: 'test-github-token',
       },
     },
   );
@@ -82,7 +79,11 @@ test('authenticates the CircleCI job request and saves sanitized failed steps', 
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(result.output, 'utf8'), '\nSTEP: Test\ntest failed\n');
-  assert.equal(result.stdout, '\nSTEP: Test\ntest failed\n');
+  assert.deepEqual(JSON.parse(result.stdout), {
+    log: result.output,
+    empty: false,
+    candidates: [{ line: 3, text: 'test failed' }],
+  });
 });
 
 test('rejects a cross-origin redirect for authenticated CircleCI requests', () => {
@@ -130,19 +131,19 @@ test('explains how to authenticate after CircleCI rejects an anonymous job reque
   assert.equal(existsSync(result.output), false);
 });
 
-test('prints GitHub Actions logs served as an octet stream', () => {
+test('saves GitHub Actions logs served as an octet stream', () => {
   const result = runLogs(
     {
       'https://api.github.com/repos/example/project/actions/jobs/123/logs': {
-        token: 'token test-github-token',
+        token: 'Bearer test-github-token',
         body: 'GitHub job failed\n',
         contentType: 'application/octet-stream',
       },
     },
     '',
-    ['gh-action', 'example/project', '123'],
+    ['github', 'example/project', '123'],
   );
 
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'GitHub job failed\n');
+  assert.equal(readFileSync(result.output, 'utf8'), 'GitHub job failed\n');
 });
