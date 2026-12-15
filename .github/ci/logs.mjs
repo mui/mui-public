@@ -10,8 +10,8 @@ const TIMEOUT_MS = 30_000;
 // The agents' prompts say how many lines they get.
 const TAIL_LINES = 400;
 
-/** @typedef {import('./checks.mjs').FailedCheck} FailedCheck */
-/** @typedef {import('./checks.mjs').JobRef} JobRef */
+/** @typedef {import('./pull-requests.mjs').FailedCheck} FailedCheck */
+/** @typedef {import('./pull-requests.mjs').JobRef} JobRef */
 
 /**
  * @param {string | URL} url

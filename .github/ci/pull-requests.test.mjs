@@ -4,17 +4,30 @@ import { listPullRequests } from './pull-requests.mjs';
 
 const HOUR = 60 * 60_000;
 
-const checkRun = (name, conclusion) => ({
+const checkRun = (
   name,
   conclusion,
-  startedAt: '2026-12-15T11:00:00Z',
-  databaseId: 11,
-  detailsUrl: null,
-  title: null,
+  { run = 1, workflow = 'CI', startedAt = '2026-12-15T11:00:00Z', app = 'github-actions' } = {},
+) => ({
+  name,
+  conclusion,
+  startedAt,
+  databaseId: 100 + run,
+  detailsUrl: `https://example.com/${name}`,
+  title: 'A title',
+  summary: 'A summary',
+  text: null,
   checkSuite: {
-    app: { slug: 'github-actions' },
-    workflowRun: { databaseId: 1, workflow: { name: 'CI' } },
+    app: { slug: app },
+    workflowRun: { databaseId: run, workflow: { name: workflow } },
   },
+});
+const status = (context, state, targetUrl = null) => ({
+  context,
+  state,
+  createdAt: '2026-12-15T11:00:00Z',
+  targetUrl,
+  description: 'A description',
 });
 // A commit, with the time the workflow recorded an attempt at it, if it did.
 const commit = (oid, attemptedAt = null) => ({
@@ -171,5 +184,114 @@ describe('listPullRequests', () => {
     expect(
       (await list(node({ history, resumedAt: '2026-12-15T10:00:00Z' }))).pullRequest.attempts,
     ).toBe('available');
+  });
+});
+
+describe('listPullRequests, reading checks', () => {
+  // The pull request with these checks, on a branch that requires none.
+  const withChecks = async (...checks) =>
+    (await list(node({ checks }), { required: [] })).pullRequest;
+  const failedNames = (pullRequest) => pullRequest.failed.map((check) => check.name);
+
+  it('lists failing check runs and commit statuses alike', async () => {
+    const pullRequest = await withChecks(
+      checkRun('test', 'FAILURE'),
+      status('ci/circleci: lint', 'ERROR'),
+      checkRun('build', 'SUCCESS'),
+    );
+    expect(failedNames(pullRequest)).toEqual(['test', 'ci/circleci: lint']);
+    expect(pullRequest.pending).toEqual([]);
+  });
+
+  it('passes skipped and neutral checks', async () => {
+    expect(await withChecks(checkRun('a', 'SKIPPED'), checkRun('b', 'NEUTRAL'))).toMatchObject({
+      checks: 'passing',
+      failed: [],
+    });
+  });
+
+  it('treats a check run without a conclusion and a pending status as running', async () => {
+    expect(
+      await withChecks(checkRun('test', null), status('ci/circleci: lint', 'PENDING')),
+    ).toMatchObject({ checks: 'pending', pending: ['test', 'ci/circleci: lint'] });
+  });
+
+  it('ignores a job cancelled because a job of its run failed', async () => {
+    const pullRequest = await withChecks(
+      checkRun('test (1)', 'FAILURE', { run: 7 }),
+      checkRun('test (2)', 'CANCELLED', { run: 7 }),
+    );
+    expect(failedNames(pullRequest)).toEqual(['test (1)']);
+  });
+
+  it('counts a cancelled job as blocking when nothing in its run failed', async () => {
+    expect((await withChecks(checkRun('test', 'CANCELLED'))).failed).toMatchObject([
+      { name: 'test', state: 'cancelled' },
+    ]);
+  });
+
+  it('reads only the latest run of a check, a run not started yet included', async () => {
+    const pullRequest = await withChecks(
+      checkRun('test', 'SUCCESS', { startedAt: '2026-12-15T11:00:00Z' }),
+      checkRun('test', 'FAILURE', { startedAt: '2026-12-15T10:00:00Z' }),
+      { ...checkRun('lint', null), startedAt: null },
+      checkRun('lint', 'SUCCESS', { startedAt: '2026-12-15T10:00:00Z' }),
+    );
+    expect(pullRequest).toMatchObject({ checks: 'pending', failed: [], pending: ['lint'] });
+  });
+
+  it('keeps a failing job apart from a passing job of the same name in another workflow', async () => {
+    const pullRequest = await withChecks(
+      checkRun('test', 'SUCCESS', { workflow: 'Stand-in' }),
+      checkRun('test', 'FAILURE', { run: 2 }),
+    );
+    expect(pullRequest.failed).toMatchObject([{ name: 'test', job: { jobId: 102 } }]);
+  });
+
+  it("finds each failing check's log", async () => {
+    const pullRequest = await withChecks(
+      checkRun('test', 'FAILURE'),
+      status('ci/circleci: lint', 'FAILURE', 'https://app.circleci.com/workflow/w-1/job/j-2'),
+      status(
+        'netlify/deploy-preview',
+        'FAILURE',
+        'https://app.netlify.com/projects/mui/deploys/0123456789abcdef01234567',
+      ),
+      checkRun('vercel', 'FAILURE', { app: 'vercel' }),
+    );
+    expect(pullRequest.failed).toEqual([
+      {
+        name: 'test',
+        state: 'failed',
+        provider: 'github-actions',
+        url: 'https://example.com/test',
+        description: 'A title',
+        job: { provider: 'github-actions', jobId: 101 },
+      },
+      {
+        name: 'ci/circleci: lint',
+        state: 'failed',
+        provider: 'circleci',
+        url: 'https://app.circleci.com/workflow/w-1/job/j-2',
+        description: 'A description',
+        job: { provider: 'circleci', workflowId: 'w-1', jobId: 'j-2' },
+      },
+      {
+        name: 'netlify/deploy-preview',
+        state: 'failed',
+        provider: 'netlify',
+        url: 'https://app.netlify.com/projects/mui/deploys/0123456789abcdef01234567',
+        description: 'A description',
+        job: { provider: 'netlify', deployId: '0123456789abcdef01234567' },
+      },
+      {
+        name: 'vercel',
+        state: 'failed',
+        provider: 'other',
+        url: 'https://example.com/vercel',
+        description: 'A title\n\nA summary',
+        job: null,
+      },
+    ]);
   });
 });
