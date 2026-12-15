@@ -19,7 +19,9 @@ const checkRun = (
   text: null,
   checkSuite: {
     app: { slug: app },
-    workflowRun: { databaseId: run, workflow: { name: workflow } },
+    // Only GitHub Actions check runs belong to a workflow run.
+    workflowRun:
+      app === 'github-actions' ? { databaseId: run, workflow: { name: workflow } } : null,
   },
 });
 const status = (context, state, targetUrl = null) => ({
@@ -42,6 +44,7 @@ function node({
   rebased = [],
   resumedAt = null,
   committedDate = '2026-12-15T11:30:00Z',
+  totalCount = checks.length,
 } = {}) {
   return {
     id: 'PR_1',
@@ -57,7 +60,11 @@ function node({
     history: { nodes: history.map((item) => ({ commit: item })) },
     rebases: { nodes: rebased.map((beforeCommit) => ({ beforeCommit })) },
     commits: {
-      nodes: [{ commit: { committedDate, statusCheckRollup: { contexts: { nodes: checks } } } }],
+      nodes: [
+        {
+          commit: { committedDate, statusCheckRollup: { contexts: { totalCount, nodes: checks } } },
+        },
+      ],
     },
   };
 }
@@ -236,6 +243,22 @@ describe('listPullRequests, reading checks', () => {
       checkRun('test', 'FAILURE', { run: 2 }),
     );
     expect(pullRequest.failed).toMatchObject([{ name: 'test', job: { jobId: 102 } }]);
+  });
+
+  it('keeps a commit status apart from a check run of the same name', async () => {
+    const pullRequest = await withChecks(
+      checkRun('test', 'FAILURE', { app: 'vercel', startedAt: '2026-12-15T10:00:00Z' }),
+      status('test', 'SUCCESS'),
+    );
+    expect(failedNames(pullRequest)).toEqual(['test']);
+  });
+
+  it("doesn't pass a commit with more checks than it reads", async () => {
+    const { pullRequest } = await list(
+      node({ checks: [checkRun('test', 'SUCCESS')], totalCount: 101 }),
+      { required: [] },
+    );
+    expect(pullRequest).toMatchObject({ checks: 'pending', failed: [] });
   });
 
   it("finds each failing check's log", async () => {

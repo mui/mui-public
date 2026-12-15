@@ -64,7 +64,7 @@ function jobOf(context, isCheckRun) {
 }
 
 /**
- * @param {{ contexts: { nodes: any[] } } | null | undefined} rollup A commit's `statusCheckRollup`,
+ * @param {{ contexts: { totalCount?: number, nodes: any[] } } | null | undefined} rollup A commit's `statusCheckRollup`,
  *   as the query selects it.
  * @returns {{ reported: string[], pending: string[], failed: FailedCheck[] }} The names of the
  *   checks that reported and of those still running, and the checks that block the commit and a
@@ -88,7 +88,9 @@ function summarizeChecks(rollup) {
       workflow: run?.workflow.name,
       run: run?.databaseId,
     };
-    const key = JSON.stringify([check.workflow, check.name]);
+    // A commit status and another app's check run can share a name without being the same check.
+    const source = isCheckRun ? context.checkSuite?.app?.slug : 'status';
+    const key = JSON.stringify([source, check.workflow, check.name]);
     if (!latest.has(key) || check.at > latest.get(key).at) {
       latest.set(key, check);
     }
@@ -105,9 +107,16 @@ function summarizeChecks(rollup) {
       !isArgos(check.url),
   );
   const namesOf = (list) => [...new Set(list.map((check) => check.name))];
+  const pending = namesOf(checks.filter((check) => check.bucket === 'pending'));
+  // Checks beyond the first page are unread, so the commit can't count as passing. Real pull
+  // requests have about 20.
+  const nodes = rollup?.contexts.nodes ?? [];
+  if ((rollup?.contexts.totalCount ?? 0) > nodes.length) {
+    pending.push(`${rollup?.contexts.totalCount} checks, more than are read`);
+  }
   return {
     reported: namesOf(checks),
-    pending: namesOf(checks.filter((check) => check.bucket === 'pending')),
+    pending,
     failed: blocking.map(({ context, isCheckRun, name, url, bucket }) => {
       const job = jobOf(context, isCheckRun);
       return {
@@ -153,7 +162,7 @@ const QUERY = `query ($owner: String!, $repo: String!, $search: String!, $attemp
         commits(last: 1) { nodes { commit {
           committedDate
           # A commit has about 20 checks; only the first 100 are read.
-          statusCheckRollup { contexts(first: 100) { nodes {
+          statusCheckRollup { contexts(first: 100) { totalCount nodes {
             ... on CheckRun {
               name
               conclusion
