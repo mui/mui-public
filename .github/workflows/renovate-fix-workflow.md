@@ -8,6 +8,10 @@ on:
         description: Fix attempts per Renovate pull request, across its rebases, before it's left to a person.
         type: number
         default: 2
+      check_timeout_minutes:
+        description: Minutes after its last commit before a required check that never reported counts as failing.
+        type: number
+        default: 120
   # Hours without a failing Renovate pull request stop at this search.
   skip-if-no-match: 'is:pr is:open author:app/code-infra-renovate status:failure'
 # One run at a time per repository, so two runs never work on the same pull request.
@@ -96,6 +100,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           MAX_ATTEMPTS: ${{ inputs.max_attempts }}
+          CHECK_TIMEOUT_MINUTES: ${{ inputs.check_timeout_minutes }}
         with:
           script: |
             const { scan } = await import(
@@ -105,6 +110,7 @@ jobs:
               github,
               ...context.repo,
               maxAttempts: Number(process.env.MAX_ATTEMPTS),
+              timeoutMs: Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000,
               log: core.info,
             });
             core.setOutput('number', failing?.number ?? '');
@@ -298,8 +304,9 @@ rules under "Running here" take precedence over the skill where they differ.
 ## Input
 
 - `/tmp/gh-aw/agent/failing-pr.json`: the Renovate pull request's `number`, `branch` (fetched
-  locally, without history), head commit `sha`, and the names of its failing or cancelled checks
-  (`failed`).
+  locally, without history), head commit `sha`, the names of its failing or cancelled checks
+  (`failed`), and the required checks that never reported (`missing`): their CI didn't run, so
+  reproduce them.
 - `/tmp/gh-aw/agent/pr-body.md`: its description, with the version table (`` `from` → `to` ``) and
   the release notes.
 

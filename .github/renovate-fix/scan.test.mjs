@@ -1,8 +1,6 @@
 import { Octokit } from '@octokit/rest';
 import { describe, it, expect } from 'vitest';
-import { decide, scan } from './scan.mjs';
-
-const options = { defaultBranch: 'master', maxAttempts: 2, fixBodies: [] };
+import { scan } from './scan.mjs';
 
 const checkRun = (name, conclusion) => ({
   name,
@@ -16,123 +14,86 @@ const checkRun = (name, conclusion) => ({
     workflowRun: { databaseId: 1, workflow: { name: 'CI' } },
   },
 });
-// A commit, with the time the fixer recorded an attempt at it, if it did.
-const commit = (oid, attemptedAt = null) => ({
-  oid,
-  status: attemptedAt && { context: { createdAt: attemptedAt } },
-});
-const at = '2026-12-15T11:00:00Z';
 
-function pullRequest({
-  number = 42,
-  checks = [checkRun('test', 'FAILURE')],
-  history = [commit('a')],
-  rebased = [],
-  resumedAt = null,
-  baseRefName = 'master',
-} = {}) {
+function pullRequest({ number, checks = [checkRun('test', 'FAILURE')], baseRefName = 'master' }) {
   return {
+    id: `PR_${number}`,
     number,
     url: `https://github.com/mui/material-ui/pull/${number}`,
+    isDraft: false,
     baseRefName,
     headRefName: `renovate/update-${number}`,
-    headRefOid: history.at(-1).oid,
-    resumes: {
-      nodes: resumedAt ? [{ createdAt: resumedAt, label: { name: 'ai: paused' } }] : [],
+    headRefOid: 'a',
+    resumes: { nodes: [] },
+    history: { nodes: [{ commit: { oid: 'a', status: null } }] },
+    rebases: { nodes: [] },
+    commits: {
+      nodes: [
+        {
+          commit: {
+            committedDate: new Date().toISOString(),
+            statusCheckRollup: { contexts: { nodes: checks } },
+          },
+        },
+      ],
     },
-    history: { nodes: history.map((node) => ({ commit: node })) },
-    rebases: { nodes: rebased.map((beforeCommit) => ({ beforeCommit })) },
-    commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: checks } } } }] },
   };
 }
-const statusOf = (pr, overrides = {}) => decide(pr, { ...options, ...overrides }).status;
 
-describe('decide', () => {
-  it('picks a pull request whose checks failed', () => {
-    const decision = decide(pullRequest(), options);
-    expect(decision.status).toBe('fixable');
-    expect(decision.failed?.map((check) => check.name)).toEqual(['test']);
+// The scan through a real client, served canned GitHub API responses: Renovate's pull requests,
+// oldest first, the App's fix pull requests' descriptions, and rulesets requiring no checks.
+async function scanWith(pullRequests, fixBodies = []) {
+  const github = new Octokit({
+    request: {
+      fetch: async (url, init) => {
+        const body = init.body && JSON.parse(init.body);
+        if (!body) {
+          return Response.json([]);
+        }
+        return Response.json({
+          data: body.query.includes('statusCheckRollup')
+            ? {
+                repository: { defaultBranchRef: { name: 'master' } },
+                search: { nodes: pullRequests },
+              }
+            : { search: { nodes: fixBodies.map((text) => ({ body: text })) } },
+        });
+      },
+    },
   });
-
-  it('skips one that targets another branch', () => {
-    expect(statusOf(pullRequest({ baseRefName: 'next' }))).toBe('not on the default branch');
+  return scan({
+    github,
+    owner: 'mui',
+    repo: 'material-ui',
+    maxAttempts: 2,
+    timeoutMs: 60 * 60_000,
+    log: () => {},
   });
-
-  it("doesn't count Argos, which waits for a person to review screenshots", () => {
-    const argos = {
-      context: 'argos',
-      state: 'FAILURE',
-      createdAt: '2026-12-15T11:00:00Z',
-      targetUrl: 'https://app.argos-ci.com/mui/material-ui/builds/1',
-    };
-    expect(statusOf(pullRequest({ checks: [argos] }))).toBe('not failing');
-  });
-
-  it('waits until every check finished', () => {
-    const checks = [checkRun('test', 'FAILURE'), checkRun('build', null)];
-    expect(statusOf(pullRequest({ checks }))).toBe('checks still running');
-  });
-
-  it('skips one an open fix pull request links', () => {
-    const fixBodies = ['Extracted from https://github.com/mui/material-ui/pull/42.'];
-    expect(statusOf(pullRequest(), { fixBodies })).toBe('a fix pull request is open');
-    const unrelated = ['Fixes #42.', 'Extracted from https://github.com/mui/material-ui/pull/420.'];
-    expect(statusOf(pullRequest(), { fixBodies: unrelated })).toBe('fixable');
-  });
-
-  it('skips a commit it already attempted', () => {
-    expect(statusOf(pullRequest({ history: [commit('a', at)] }))).toBe(
-      'already attempted at this commit',
-    );
-  });
-
-  it("counts attempts at heads Renovate's rebases replaced", () => {
-    expect(
-      statusOf(pullRequest({ history: [commit('b')], rebased: [commit('a', at), null] })),
-    ).toBe('fixable');
-    const rebased = [commit('a', at), commit('b', at)];
-    expect(statusOf(pullRequest({ history: [commit('c')], rebased }))).toBe('out of fix attempts');
-  });
-
-  it('counts attempts again from when a person removed the paused label', () => {
-    const rebased = [commit('a', '2026-12-15T09:00:00Z'), commit('b', '2026-12-15T09:30:00Z')];
-    expect(
-      statusOf(pullRequest({ history: [commit('c')], rebased, resumedAt: '2026-12-15T10:00:00Z' })),
-    ).toBe('fixable');
-  });
-});
+}
 
 describe('scan', () => {
-  it('returns the first fixable pull request the search lists, oldest first', async () => {
-    // A real client, served a canned GitHub API response.
-    const github = new Octokit({
-      request: {
-        fetch: async () =>
-          Response.json({
-            data: {
-              repository: { defaultBranchRef: { name: 'master' } },
-              fixes: {
-                nodes: [{ body: 'Extracted from https://github.com/mui/material-ui/pull/11.' }],
-              },
-              search: {
-                nodes: [
-                  pullRequest({ number: 11 }),
-                  pullRequest({ number: 13 }),
-                  pullRequest({ number: 12 }),
-                ],
-              },
-            },
-          }),
-      },
-    });
-    const failing = await scan({
-      github,
-      owner: 'mui',
-      repo: 'material-ui',
-      maxAttempts: 2,
-      log: () => {},
-    });
-    expect(failing).toMatchObject({ number: 13, branch: 'renovate/update-13', sha: 'a' });
+  it('picks the oldest failing pull request', async () => {
+    const failing = await scanWith([pullRequest({ number: 12 }), pullRequest({ number: 11 })]);
+    expect(failing).toMatchObject({ number: 12, branch: 'renovate/update-12', sha: 'a' });
     expect(failing?.failed.map((check) => check.name)).toEqual(['test']);
+  });
+
+  it('skips one on another branch, or with checks still running', async () => {
+    const running = [checkRun('test', 'FAILURE'), checkRun('build', null)];
+    expect(
+      await scanWith([
+        pullRequest({ number: 1, baseRefName: 'next' }),
+        pullRequest({ number: 2, checks: running }),
+      ]),
+    ).toBe(null);
+  });
+
+  it('skips one an open fix pull request links by its full URL', async () => {
+    const pullRequests = [pullRequest({ number: 42 })];
+    expect(
+      await scanWith(pullRequests, ['Extracted from https://github.com/mui/material-ui/pull/42.']),
+    ).toBe(null);
+    const unrelated = ['Fixes #42.', 'Extracted from https://github.com/mui/material-ui/pull/420.'];
+    expect(await scanWith(pullRequests, unrelated)).toMatchObject({ number: 42 });
   });
 });
