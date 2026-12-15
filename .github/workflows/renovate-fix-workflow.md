@@ -207,7 +207,7 @@ jobs:
   # outcome, so the same commit isn't attempted twice. A commit status rather than a comment: it
   # links the run from the pull request's checks without notifying anyone. Renovate rebases by
   # force-pushing, and the scan still finds the statuses of the commits it replaced, so the attempts
-  # add up across rebases. The context matches the scan's ATTEMPT_STATUS.
+  # add up across rebases. The context matches `attemptStatus` in scan.mjs.
   record_attempt:
     needs: [scan, agent, detection]
     detection-gate: status-only
