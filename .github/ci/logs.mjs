@@ -53,7 +53,7 @@ function logFetcher({ repository, sha, githubToken, circleciToken }) {
   /**
    * The job's log; for a CircleCI job, the output of its failed steps.
    * @param {JobRef} job
-   * @returns {Promise<{ state?: 'cancelled', text: string }>}
+   * @returns {Promise<string>}
    */
   return async function fetchJobLog(job) {
     if (job.provider === 'github-actions') {
@@ -62,10 +62,10 @@ function logFetcher({ repository, sha, githubToken, circleciToken }) {
         `https://api.github.com/repos/${repository}/actions/jobs/${job.jobId}/logs`,
         { headers: githubHeaders },
       );
-      return { text: await response.text() };
+      return response.text();
     }
     if (job.provider === 'netlify') {
-      return { text: await fetchNetlifyLog(job.deployId, sha) };
+      return fetchNetlifyLog(job.deployId, sha);
     }
     if (!workflowJobs.has(job.workflowId)) {
       workflowJobs.set(job.workflowId, circleci(`v2/workflow/${job.workflowId}/job`));
@@ -82,7 +82,7 @@ function logFetcher({ repository, sha, githubToken, circleciToken }) {
       `v1.1/project/${listed.project_slug.replace(/^gh\//, 'github/')}/${listed.job_number}`,
     );
     if (details.status === 'canceled') {
-      return { state: 'cancelled', text: 'CircleCI cancelled this job before it finished.' };
+      return 'CircleCI cancelled this job before it finished.';
     }
     const chunks = await Promise.all(
       details.steps.flatMap((step) =>
@@ -101,7 +101,7 @@ function logFetcher({ repository, sha, githubToken, circleciToken }) {
           }),
       ),
     );
-    return { text: chunks.join('\n') };
+    return chunks.join('\n');
   };
 }
 
@@ -117,29 +117,35 @@ function tail(text) {
 }
 
 /**
- * Writes `failing-pr.json`, the failing checks' logs under `logs/`, and an `index.json` of the
- * checks, to `out`. Throws once everything is written when a log couldn't be fetched: without it
- * the agent would guess.
+ * Writes the logs of a commit's failing checks under `logs/`, and an `index.json` of the checks, to
+ * `out`. Throws once everything is written when a log couldn't be fetched: without it the agent
+ * would guess.
  * @param {object} options
  * @param {string} options.repository `owner/name`.
- * @param {{ number: number, branch: string, sha: string, failed: FailedCheck[] }} options.failing
- *   The pull request a scan picked, with its failing checks as `summarizeChecks` returns them, and
- *   any other details for the agent.
+ * @param {string} options.sha The commit the checks ran on.
+ * @param {FailedCheck[]} options.checks As `summarizeChecks` returns them.
  * @param {string} options.out
  * @param {string} options.githubToken
  * @param {string} [options.circleciToken] Only needed for a private CircleCI project.
  * @param {(message: string) => void} options.log
  */
-export async function collectCiLogs({ repository, failing, out, githubToken, circleciToken, log }) {
-  const fetchJobLog = logFetcher({ repository, sha: failing.sha, githubToken, circleciToken });
+export async function collectCiLogs({
+  repository,
+  sha,
+  checks,
+  out,
+  githubToken,
+  circleciToken,
+  log,
+}) {
+  const fetchJobLog = logFetcher({ repository, sha, githubToken, circleciToken });
   await mkdir(path.join(out, 'logs'), { recursive: true });
   const index = await Promise.all(
-    failing.failed.map(async ({ job, output, ...check }, position) => {
-      /** @type {Omit<FailedCheck, 'job' | 'output'> & { log: string | null, error?: string }} */
+    checks.map(async ({ job, ...check }, position) => {
+      /** @type {Omit<FailedCheck, 'job'> & { log: string | null, error?: string }} */
       const entry = { ...check, log: null };
       try {
-        const { state, text } = job ? await fetchJobLog(job) : { text: output };
-        entry.state = state ?? entry.state;
+        const text = job ? await fetchJobLog(job) : '';
         if (text.trim()) {
           // Prefixed with its position: two checks can share a name, or one once sanitized.
           entry.log = path.join(
@@ -153,10 +159,6 @@ export async function collectCiLogs({ repository, failing, out, githubToken, cir
       }
       return entry;
     }),
-  );
-  await writeFile(
-    path.join(out, 'failing-pr.json'),
-    `${JSON.stringify({ ...failing, failed: failing.failed.map((check) => check.name) })}\n`,
   );
   await writeFile(path.join(out, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   for (const entry of index) {

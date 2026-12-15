@@ -48,7 +48,6 @@ describe('summarizeChecks', () => {
       reported: ['a', 'b'],
       pending: [],
       failed: [],
-      awaitingReview: [],
     });
   });
 
@@ -97,20 +96,15 @@ describe('summarizeChecks', () => {
     expect(summary.failed).toMatchObject([{ name: 'test', job: { jobId: 102 } }]);
   });
 
-  it('leaves out excluded commit statuses', () => {
-    expect(
-      summarizeChecks(rollup(status('auditor-shepherd', 'FAILURE'), checkRun('test', 'SUCCESS')), {
-        exclude: ['auditor-shepherd'],
-      }),
-    ).toMatchObject({ reported: ['test'], failed: [] });
-  });
-
-  it("sets Argos's failure apart: only a person can resolve it", () => {
+  it("leaves out Argos's check, which waits for a person to review screenshots", () => {
     const summary = summarizeChecks(
-      rollup(checkRun('test', 'FAILURE'), status('argos', 'FAILURE')),
+      rollup(
+        checkRun('test', 'FAILURE'),
+        status('argos', 'FAILURE', 'https://app.argos-ci.com/mui/material-ui/builds/1'),
+      ),
     );
+    expect(summary).toMatchObject({ reported: ['test', 'argos'], pending: [] });
     expect(failedNames(summary)).toEqual(['test']);
-    expect(summary.awaitingReview).toEqual(['argos']);
   });
 
   it("finds each failing check's log", () => {
@@ -134,7 +128,6 @@ describe('summarizeChecks', () => {
         url: 'https://example.com/test',
         description: 'A title',
         job: { provider: 'github-actions', jobId: 101 },
-        output: '',
       },
       {
         name: 'ci/circleci: lint',
@@ -143,7 +136,6 @@ describe('summarizeChecks', () => {
         url: 'https://app.circleci.com/workflow/w-1/job/j-2',
         description: 'A description',
         job: { provider: 'circleci', workflowId: 'w-1', jobId: 'j-2' },
-        output: '',
       },
       {
         name: 'netlify/deploy-preview',
@@ -152,16 +144,14 @@ describe('summarizeChecks', () => {
         url: 'https://app.netlify.com/projects/mui/deploys/0123456789abcdef01234567',
         description: 'A description',
         job: { provider: 'netlify', deployId: '0123456789abcdef01234567' },
-        output: '',
       },
       {
         name: 'vercel',
         state: 'failed',
         provider: 'other',
         url: 'https://example.com/vercel',
-        description: 'A title',
+        description: 'A title\n\nA summary',
         job: null,
-        output: 'A summary',
       },
     ]);
   });
