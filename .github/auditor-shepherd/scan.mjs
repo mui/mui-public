@@ -3,8 +3,8 @@
 // result.
 import { CHECK_ROLLUP_FRAGMENT, summarizeChecks } from '../ci/checks.mjs';
 
-// The commit status the record job marks each fix attempt with.
-export const ATTEMPT_STATUS = 'auditor-shepherd';
+// The commit status the workflow's record_attempt job marks each fix attempt with.
+const ATTEMPT_STATUS = 'auditor-shepherd';
 
 // Pull requests a person took over, or the shepherd gave up on, carry this label; removing it hands
 // them back.
