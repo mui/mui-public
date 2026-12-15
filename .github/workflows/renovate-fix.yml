@@ -1,17 +1,29 @@
 name: Renovate fix
 
-# Runs the reusable Renovate fixer against this repo hourly, or by hand. The setup it needs is in the
-# README's "Agentic workflows" section.
+# Runs the reusable Renovate fixer against this repo hourly, or by hand, and pauses it on a Renovate
+# pull request a person takes over. The setup it needs is in the README's "Agentic workflows" section.
 
 on:
   schedule:
     - cron: '41 * * * *' # hourly
   workflow_dispatch:
+  # A person pushing to a Renovate branch, or turning a Renovate pull request back into a draft.
+  push:
+    branches: ['renovate/**']
+  pull_request:
+    types: [converted_to_draft]
 
 permissions: {}
 
 jobs:
+  pause:
+    if: github.event_name == 'push' || github.event.pull_request.user.login == 'code-infra-renovate[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/ai-pause-workflow.yml
   renovate-fix:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # Maximum grant required by the reusable workflow; its agent job only gets read access.
     permissions:
       actions: read

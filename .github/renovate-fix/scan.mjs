@@ -1,12 +1,16 @@
 // The Renovate fixer's scan: picks one of Renovate's failing pull requests for the agent.
 import { CHECK_ROLLUP_FIELDS, summarizeChecks } from '../ci/checks.mjs';
-import { attemptStatus, historyFields, takenOver } from '../ci/pull-request.mjs';
 
 // The commit status the record job marks each fix attempt with.
 export const ATTEMPT_STATUS = 'renovate-fix';
+const ATTEMPT_STATUS_FIELD = `status { context(name: "${ATTEMPT_STATUS}") { createdAt } }`;
+
+// Pull requests a person took over carry this label; removing it hands them back.
+const PAUSED_LABEL = 'ai: paused';
 
 // Renovate's open pull requests, the repository's default branch, and the App's open pull
-// requests, whose descriptions link the Renovate pull request they fix.
+// requests, whose descriptions link the Renovate pull request they fix. Each Renovate pull
+// request's recent heads, those its rebases replaced included, carry the attempt statuses.
 const QUERY = `query ($owner: String!, $repo: String!, $renovate: String!, $fixes: String!) {
   repository(owner: $owner, name: $repo) { defaultBranchRef { name } }
   fixes: search(query: $fixes, type: ISSUE, first: 100) {
@@ -20,8 +24,13 @@ const QUERY = `query ($owner: String!, $repo: String!, $renovate: String!, $fixe
         baseRefName
         headRefName
         headRefOid
-        labels(first: 20) { nodes { name } }
-        ${historyFields(ATTEMPT_STATUS)}
+        resumes: timelineItems(itemTypes: [UNLABELED_EVENT], last: 10) { nodes {
+          ... on UnlabeledEvent { createdAt label { name } }
+        } }
+        history: commits(last: 20) { nodes { commit { oid ${ATTEMPT_STATUS_FIELD} } } }
+        rebases: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], last: 50) { nodes {
+          ... on HeadRefForcePushedEvent { beforeCommit { oid ${ATTEMPT_STATUS_FIELD} } }
+        } }
         commits(last: 1) { nodes { commit {
           statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
         } } }
@@ -42,10 +51,6 @@ export function decide(pullRequest, { defaultBranch, maxAttempts, fixBodies }) {
   if (pullRequest.baseRefName !== defaultBranch) {
     return { status: 'not on the default branch' };
   }
-  // A person put the update on hold.
-  if (pullRequest.labels.nodes.some((label) => label.name === 'on hold')) {
-    return { status: 'on hold' };
-  }
   // Argos's check, left out of `failed`, waits for a person to review screenshots.
   const { failed, pending } = summarizeChecks(
     pullRequest.commits.nodes[0].commit.statusCheckRollup,
@@ -56,9 +61,6 @@ export function decide(pullRequest, { defaultBranch, maxAttempts, fixBodies }) {
   if (pending.length > 0) {
     return { status: 'checks still running' };
   }
-  if (takenOver(pullRequest)) {
-    return { status: 'a person pushed to it' };
-  }
   // By its full link: a bare `#123` in a fix's description can come from quoted release notes.
   const linksIt = (body) =>
     body
@@ -68,11 +70,27 @@ export function decide(pullRequest, { defaultBranch, maxAttempts, fixBodies }) {
   if (fixBodies.some(linksIt)) {
     return { status: 'a fix pull request is open' };
   }
-  const attempts = attemptStatus(pullRequest, maxAttempts);
-  if (attempts) {
-    return {
-      status: attempts === 'exhausted' ? 'out of fix attempts' : 'already attempted at this commit',
-    };
+  // Attempts since a person last removed the paused label, across Renovate's rebases.
+  const resumedAt = pullRequest.resumes.nodes
+    .filter((event) => event.label?.name === PAUSED_LABEL)
+    .map((event) => event.createdAt)
+    .sort()
+    .at(-1);
+  const attempted = [
+    ...pullRequest.history.nodes.map((node) => node.commit),
+    ...pullRequest.rebases.nodes.map((node) => node.beforeCommit).filter(Boolean),
+  ]
+    .filter(
+      (node) => node.status?.context && (!resumedAt || node.status.context.createdAt > resumedAt),
+    )
+    .map((node) => node.oid);
+  // Out of attempts wins over attempted at this commit: the last attempt may leave the head
+  // unchanged.
+  if (new Set(attempted).size >= maxAttempts) {
+    return { status: 'out of fix attempts' };
+  }
+  if (attempted.includes(pullRequest.headRefOid)) {
+    return { status: 'already attempted at this commit' };
   }
   return { status: 'fixable', failed };
 }
@@ -91,7 +109,8 @@ export async function scan({ github, owner, repo, maxAttempts, log }) {
   const { repository, fixes, search } = await github.graphql(QUERY, {
     owner,
     repo,
-    renovate: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-renovate sort:created-asc`,
+    // Leaving out updates a person put on hold or took over.
+    renovate: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-renovate -label:"on hold" -label:"${PAUSED_LABEL}" sort:created-asc`,
     fixes: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor`,
   });
   const options = {
