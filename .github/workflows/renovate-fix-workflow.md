@@ -105,90 +105,20 @@ jobs:
           MAX_ATTEMPTS: ${{ inputs.max_attempts }}
         with:
           script: |
-            const path = require('node:path');
-            const { pathToFileURL } = require('node:url');
-            const scripts = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github');
-            const { decide } = await import(pathToFileURL(path.join(scripts, 'renovate-fix/scan.mjs')).href);
-            const { CHECK_ROLLUP_FIELDS } = await import(pathToFileURL(path.join(scripts, 'ci/checks.mjs')).href);
-            const { owner, repo } = context.repo;
-            const { data: repository } = await github.rest.repos.get({ owner, repo });
-
-            // Renovate's open pull requests, each with its latest commit's checks, its recent
-            // commits (their authors and `renovate-fix` statuses), and the heads its force-pushes
-            // replaced: Renovate rebases by force-pushing, and the statuses of the commits it
-            // replaced still count as attempts.
-            const { search } = await github.graphql(
-              `query ($search: String!) {
-                search(query: $search, type: ISSUE, first: 50) {
-                  nodes {
-                    ... on PullRequest {
-                      number
-                      createdAt
-                      baseRefName
-                      headRefName
-                      headRefOid
-                      labels(first: 20) { nodes { name } }
-                      history: commits(last: 20) { nodes { commit {
-                        oid
-                        parents { totalCount }
-                        authors(first: 1) { nodes { user { login } } }
-                        status { context(name: "renovate-fix") { state } }
-                      } } }
-                      pushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], last: 50) { nodes {
-                        ... on HeadRefForcePushedEvent { beforeCommit {
-                          oid
-                          status { context(name: "renovate-fix") { state } }
-                        } }
-                      } }
-                      commits(last: 1) { nodes { commit {
-                        statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
-                      } } }
-                    }
-                  }
-                }
-              }`,
-              { search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-renovate` },
+            const { scan } = await import(
+              `${process.env.GITHUB_WORKSPACE}/mui-public/.github/renovate-fix/scan.mjs`
             );
-
-            // The fix pull requests in flight: the App's open pull requests, which link the Renovate
-            // pull request they were extracted from.
-            const inFlight = await github.paginate(github.rest.pulls.list, {
-              owner,
-              repo,
-              state: 'open',
-              per_page: 100,
+            const failing = await scan({
+              github,
+              ...context.repo,
+              maxAttempts: Number(process.env.MAX_ATTEMPTS),
+              log: core.info,
             });
-            const fixBodies = inFlight
-              .filter((pullRequest) => pullRequest.user?.login === 'code-infra-auditor[bot]')
-              .map((pullRequest) => pullRequest.body ?? '');
-
-            let failing = null;
-            const pullRequests = search.nodes.sort((left, right) =>
-              left.createdAt.localeCompare(right.createdAt),
-            );
-            for (const pullRequest of pullRequests) {
-              const { status, failed } = decide(pullRequest, {
-                defaultBranch: repository.default_branch,
-                maxAttempts: Number(process.env.MAX_ATTEMPTS),
-                fixBodies,
-              });
-              core.info(`#${pullRequest.number}: ${status}`);
-              if (status === 'fixable' && !failing) {
-                failing = {
-                  number: pullRequest.number,
-                  branch: pullRequest.headRefName,
-                  sha: pullRequest.headRefOid,
-                  failed,
-                };
-              }
-            }
-            if (failing) {
-              core.info(`#${failing.number}: handing it to the agent`);
-              core.setOutput('number', failing.number);
-              core.setOutput('sha', failing.sha);
-            }
+            core.setOutput('number', failing?.number ?? '');
+            core.setOutput('sha', failing?.sha ?? '');
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
-      # Fetched here rather than in the agent job, which has no CircleCI token.
+      # Fetched here rather than in the agent job, which has no CircleCI token. A log that can't be
+      # fetched stops the run before it spends an attempt; the next run tries again.
       - name: Collect the failure logs
         if: steps.scan.outputs.failing != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -197,33 +127,17 @@ jobs:
           CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_READ_TOKEN }}
         with:
           script: |
-            const fs = require('node:fs/promises');
-            const path = require('node:path');
-            const { pathToFileURL } = require('node:url');
-            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci/logs.mjs');
-            const { collectCiLogs } = await import(pathToFileURL(script).href);
-            const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
-            const failing = JSON.parse(process.env.FAILING);
-            const index = await collectCiLogs({
+            const { collectCiLogs } = await import(
+              `${process.env.GITHUB_WORKSPACE}/mui-public/.github/ci/logs.mjs`
+            );
+            await collectCiLogs({
               repository: `${context.repo.owner}/${context.repo.repo}`,
-              sha: failing.sha,
-              checks: failing.failed,
-              out,
+              failing: JSON.parse(process.env.FAILING),
+              out: `${process.env.RUNNER_TEMP}/failing-pr`,
               githubToken: core.getInput('github-token'),
               circleciToken: process.env.CIRCLECI_TOKEN || undefined,
+              log: core.info,
             });
-            await fs.writeFile(path.join(out, 'failing-pr.json'), `${JSON.stringify(failing)}\n`);
-            for (const entry of index) {
-              core.info(`${entry.state} ${entry.name}: ${entry.log ?? entry.error ?? 'no log'}`);
-            }
-            // Without its log the agent would guess, so a log that can't be fetched stops the run
-            // before it spends an attempt; the next run tries again.
-            const unfetched = index.filter((entry) => entry.error);
-            if (unfetched.length > 0) {
-              core.setFailed(
-                `Couldn't fetch the logs of ${unfetched.map((entry) => entry.name).join(', ')}`,
-              );
-            }
       - name: Upload the failing pull request
         if: steps.scan.outputs.failing != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
