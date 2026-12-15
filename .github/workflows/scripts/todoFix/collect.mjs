@@ -135,6 +135,16 @@ function findMarker(text) {
   );
 }
 
+const REFERENCE = /^(?:see\s|(?:background|context|reference):)/i;
+
+function withoutReference(text) {
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const index = sentences.findIndex(
+    (sentence, position) => position > 0 && REFERENCE.test(sentence),
+  );
+  return index === -1 ? text : sentences.slice(0, index).join(' ');
+}
+
 function removalBlock(lines, line, text) {
   const marker = findMarker(text);
   const marked = marker && inComment(text.slice(0, marker.index));
@@ -144,7 +154,7 @@ function removalBlock(lines, line, text) {
     return null;
   }
 
-  const parts = [marked ? text.slice(marker.index).trim() : unmarked];
+  const parts = [withoutReference(marked ? text.slice(marker.index).trim() : unmarked)];
   let next = line;
 
   for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
@@ -155,18 +165,21 @@ function removalBlock(lines, line, text) {
     }
 
     const continuationText = lines[next].slice(continuation[0].length).trim();
-    if (/^(?:see\s|(?:background|context|reference):)/i.test(continuationText)) {
+    if (REFERENCE.test(continuationText)) {
       break;
     }
-    parts.push(continuationText);
+    parts.push(withoutReference(continuationText));
   }
 
   const block = parts.join(' ');
 
-  const keys = new Set(lines.slice(line - 1, next).flatMap(linksIn));
+  const keys = new Set(
+    lines.slice(line - 1, next).flatMap((part) => linksIn(withoutReference(part))),
+  );
+  const prerequisite = keys.size > 1 && /\beither\b.*\bor\b/i.test(block) ? 'any' : 'all';
   const condition = unmarked || (marked && MARKED_CONDITION.test(block));
 
-  return condition || keys.size > 0 ? { text: block, lastLine: next, keys } : null;
+  return condition || keys.size > 0 ? { text: block, lastLine: next, keys, prerequisite } : null;
 }
 
 function unmarkedCondition(text) {
@@ -197,9 +210,9 @@ function findItems(grepOutput, readFile) {
 
   const byKey = new Map();
 
-  const add = (key, links, comment) => {
+  const add = (key, links, prerequisite, comment) => {
     if (!byKey.has(key)) {
-      byKey.set(key, { key, links, comments: [] });
+      byKey.set(key, { key, links, prerequisite, comments: [] });
     }
 
     byKey.get(key).comments.push(comment);
@@ -240,16 +253,19 @@ function findItems(grepOutput, readFile) {
           .trim(),
       };
       const links = [...block.keys].sort();
+      const { prerequisite } = block;
       const key = links.length === 1 ? links[0] : `links:${hash(links.join('\n'))}`;
-      add(key, links, linkedComment);
+      const itemKey = prerequisite === 'any' ? `any:${key}` : key;
+      add(itemKey, links, prerequisite, linkedComment);
     } else {
-      add(conditionKey(file, block.text), [], { ...comment, text: block.text });
+      add(conditionKey(file, block.text), [], null, { ...comment, text: block.text });
     }
   }
 
-  return [...byKey.values()].map(({ key, links, comments }) => ({
+  return [...byKey.values()].map(({ key, links, prerequisite, comments }) => ({
     key,
     links,
+    prerequisite,
     comments: comments.map((comment) => {
       const start = Math.max(0, comment.line - 1 - CONTEXT_LINES);
       const context = fileLines(comment.file)
@@ -310,25 +326,31 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
     }
 
     const links = [];
+    let firstBlockedReason;
     for (const key of item.links) {
       const node = linkNodes.get(key) ?? null;
       const result = status(node);
       if (!result.done) {
-        skipped[result.reason] += 1;
-        break;
+        firstBlockedReason ??= result.reason;
+        if (item.prerequisite === 'all') {
+          break;
+        }
+        continue;
       }
 
       const { done, ...when } = result;
       links.push({ key, url: node.url, title: node.title, ...when });
     }
 
-    if (links.length === item.links.length) {
-      const closedAt = links
-        .map((link) => link.closedAt)
-        .sort()
-        .at(-1);
-      candidates.push({ ...item, kind: 'link', links, closedAt });
+    const eligible = item.prerequisite === 'any' ? links.length > 0 : !firstBlockedReason;
+    if (!eligible) {
+      skipped[firstBlockedReason] += 1;
+      continue;
     }
+
+    const dates = links.map((link) => link.closedAt).sort();
+    const closedAt = item.prerequisite === 'any' ? dates[0] : dates.at(-1);
+    candidates.push({ ...item, kind: 'link', links, closedAt });
   }
 
   candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
