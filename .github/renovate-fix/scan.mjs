@@ -1,8 +1,8 @@
 // The Renovate fixer's scan: picks one of Renovate's failing pull requests for the agent.
 import { CHECK_ROLLUP_FRAGMENT, summarizeChecks } from '../ci/checks.mjs';
 
-// The commit status the record job marks each fix attempt with.
-export const ATTEMPT_STATUS = 'renovate-fix';
+// The commit status the workflow's record_attempt job marks each fix attempt with.
+const ATTEMPT_STATUS = 'renovate-fix';
 
 // Pull requests a person took over carry this label; removing it hands them back.
 const PAUSED_LABEL = 'ai: paused';
