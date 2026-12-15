@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attemptedCommits, takenOver } from './pull-request.mjs';
+import { attemptStatus, takenOver } from './pull-request.mjs';
 
 const commit = (
   oid,
@@ -11,6 +11,7 @@ const commit = (
   status: attempted ? { context: { state: 'SUCCESS' } } : null,
 });
 const pullRequest = (history, replaced = []) => ({
+  headRefOid: history.at(-1).oid,
   history: { nodes: history.map((node) => ({ commit: node })) },
   pushes: { nodes: replaced.map((beforeCommit) => ({ beforeCommit })) },
 });
@@ -31,14 +32,26 @@ describe('takenOver', () => {
   });
 });
 
-describe('attemptedCommits', () => {
-  it('lists the commits with the status, heads replaced by a force-push included', () => {
-    const attempted = attemptedCommits(
-      pullRequest(
-        [commit('a', { attempted: true }), commit('b')],
-        [commit('old', { attempted: true }), null],
-      ),
+describe('attemptStatus', () => {
+  it('allows an attempt at a head it never attempted', () => {
+    expect(attemptStatus(pullRequest([commit('a', { attempted: true }), commit('b')]), 2)).toBe(
+      null,
     );
-    expect([...attempted]).toEqual(['a', 'old']);
+  });
+
+  it('skips a head it already attempted', () => {
+    expect(attemptStatus(pullRequest([commit('a', { attempted: true })]), 2)).toBe('tried');
+  });
+
+  it('counts heads a force-push replaced', () => {
+    const replaced = [commit('old', { attempted: true }), null];
+    expect(attemptStatus(pullRequest([commit('a', { attempted: true })], replaced), 2)).toBe(
+      'exhausted',
+    );
+  });
+
+  it('is out of attempts even when the last attempt left the head as is', () => {
+    const history = [commit('a', { attempted: true }), commit('b', { attempted: true })];
+    expect(attemptStatus(pullRequest(history), 2)).toBe('exhausted');
   });
 });

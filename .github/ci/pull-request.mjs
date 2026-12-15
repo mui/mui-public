@@ -35,15 +35,25 @@ export function takenOver(pullRequest) {
 }
 
 /**
- * The commits the workflow marked with its status, one per fix attempt, including heads a
- * force-push replaced, such as Renovate's rebases.
+ * Whether the workflow may still attempt a fix, counting the commits it marked with its status, one
+ * per attempt, including heads a force-push replaced, such as Renovate's rebases.
  * @param {any} pullRequest Selected with `historyFields`.
- * @returns {Set<string>}
+ * @param {number} maxAttempts
+ * @returns {'exhausted' | 'tried' | null} `exhausted` when out of attempts, `tried` when it already
+ *   attempted the current head, or `null` when it may attempt one.
  */
-export function attemptedCommits(pullRequest) {
+export function attemptStatus(pullRequest, maxAttempts) {
   const commits = [
     ...pullRequest.history.nodes.map(({ commit }) => commit),
     ...pullRequest.pushes.nodes.map((push) => push.beforeCommit).filter(Boolean),
   ];
-  return new Set(commits.filter((commit) => commit.status?.context).map((commit) => commit.oid));
+  const attempted = new Set(
+    commits.filter((commit) => commit.status?.context).map((commit) => commit.oid),
+  );
+  // Out of attempts wins over attempted at this commit: the last attempt may leave the head
+  // unchanged.
+  if (attempted.size >= maxAttempts) {
+    return 'exhausted';
+  }
+  return attempted.has(pullRequest.headRefOid) ? 'tried' : null;
 }

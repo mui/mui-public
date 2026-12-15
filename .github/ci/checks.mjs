@@ -16,9 +16,9 @@
  * @property {'failed' | 'cancelled'} state
  * @property {'github-actions' | 'circleci' | 'netlify' | 'other'} provider
  * @property {string | null} url The check's details link.
- * @property {string} description The check run's title or the status's description.
+ * @property {string} description The status's description, or the check run's title and, for an
+ *   app other than GitHub Actions, its output, which stands in for a log.
  * @property {JobRef | null} job Where its log is, when it has one.
- * @property {string} output Another app's check run output, standing in for a log.
  */
 
 /**
@@ -55,60 +55,58 @@ const buckets = {
 };
 const bucketOf = (state) => buckets[state] ?? 'pending';
 
-/** @returns {Pick<FailedCheck, 'provider' | 'url' | 'description' | 'job' | 'output'>} */
-function identityOf(context) {
+// Argos's check fails while screenshot changes wait for a person's review, which no fix resolves.
+const isArgos = (url) => url?.startsWith('https://app.argos-ci.com/') ?? false;
+
+/** @returns {JobRef | null} */
+function jobOf(context) {
   if (context.context === undefined) {
     // A check run. A GitHub Actions check run's ID is its job's.
-    const isActions = context.checkSuite?.app?.slug === 'github-actions';
-    return {
-      provider: isActions ? 'github-actions' : 'other',
-      url: context.detailsUrl ?? null,
-      description: context.title ?? '',
-      job: isActions ? { provider: 'github-actions', jobId: context.databaseId } : null,
-      output: isActions ? '' : [context.summary, context.text].filter(Boolean).join('\n\n'),
-    };
+    return context.checkSuite?.app?.slug === 'github-actions'
+      ? { provider: 'github-actions', jobId: context.databaseId }
+      : null;
   }
-  const url = context.targetUrl ?? null;
-  const circle = url?.match(/^https:\/\/app\.circleci\.com\/workflow\/([\w-]+)\/job\/([\w-]+)/);
-  const netlify = url?.match(
+  const circle = context.targetUrl?.match(
+    /^https:\/\/app\.circleci\.com\/workflow\/([\w-]+)\/job\/([\w-]+)/,
+  );
+  if (circle) {
+    return { provider: 'circleci', workflowId: circle[1], jobId: circle[2] };
+  }
+  const netlify = context.targetUrl?.match(
     /^https:\/\/app\.netlify\.com\/(?:sites|projects)\/[^/]+\/deploys\/([a-f0-9]{24})/,
   );
-  /** @type {JobRef | null} */
-  let job = null;
-  if (circle) {
-    job = { provider: 'circleci', workflowId: circle[1], jobId: circle[2] };
-  } else if (netlify) {
-    job = { provider: 'netlify', deployId: netlify[1] };
-  }
+  return netlify ? { provider: 'netlify', deployId: netlify[1] } : null;
+}
+
+/** @returns {Omit<FailedCheck, 'name' | 'state'>} */
+function identityOf(context) {
+  const job = jobOf(context);
+  const isCheckRun = context.context === undefined;
   return {
     provider: job?.provider ?? 'other',
-    url,
-    description: context.description ?? '',
+    url: (isCheckRun ? context.detailsUrl : context.targetUrl) ?? null,
+    description: isCheckRun
+      ? [context.title, ...(job ? [] : [context.summary, context.text])]
+          .filter(Boolean)
+          .join('\n\n')
+      : (context.description ?? ''),
     job,
-    output: '',
   };
 }
 
 /**
  * @param {{ contexts: { nodes: any[] } } | null | undefined} rollup A commit's `statusCheckRollup`,
  *   selected with `CHECK_ROLLUP_FIELDS`.
- * @param {{ exclude?: string[] }} [options] Commit status contexts to leave out, such as a
- *   workflow's own record of its attempts.
- * @returns {{ reported: string[], pending: string[], failed: FailedCheck[],
- *   awaitingReview: string[] }} The names of the checks that reported and of those still running,
- *   the checks that block the commit, and the failing checks only a person can resolve: Argos's,
- *   while screenshot changes wait for review. Every reported check passed when none is in the other
- *   three.
+ * @returns {{ reported: string[], pending: string[], failed: FailedCheck[] }} The names of the
+ *   checks that reported and of those still running, and the checks that block the commit and a
+ *   fix may resolve. Every reported check passed when none is pending or failed, Argos's aside.
  */
-export function summarizeChecks(rollup, { exclude = [] } = {}) {
+export function summarizeChecks(rollup) {
   // Check runs and commit statuses alike, the latest of each name per workflow: two workflows can
   // run jobs of the same name, such as a real one and a no-op stand-in, and either failing fails
   // the check. A run that hasn't started yet is the latest.
   const latest = new Map();
   for (const context of rollup?.contexts.nodes ?? []) {
-    if (exclude.includes(context.context)) {
-      continue;
-    }
     const isCheckRun = context.context === undefined;
     const run = context.checkSuite?.workflowRun;
     const check = {
@@ -133,18 +131,16 @@ export function summarizeChecks(rollup, { exclude = [] } = {}) {
   const blocking = checks.filter(
     (check) => check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run)),
   );
-  const isArgos = (check) => /^argos\b/i.test(check.name);
   const namesOf = (list) => [...new Set(list.map((check) => check.name))];
   return {
     reported: namesOf(checks),
     pending: namesOf(checks.filter((check) => check.bucket === 'pending')),
     failed: blocking
-      .filter((check) => !isArgos(check))
       .map((check) => ({
         name: check.name,
-        state: check.bucket === 'cancel' ? 'cancelled' : 'failed',
+        state: /** @type {const} */ (check.bucket === 'cancel' ? 'cancelled' : 'failed'),
         ...identityOf(check.context),
-      })),
-    awaitingReview: namesOf(blocking.filter(isArgos)),
+      }))
+      .filter((check) => !isArgos(check.url)),
   };
 }

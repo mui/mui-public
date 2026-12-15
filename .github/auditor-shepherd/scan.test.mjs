@@ -39,7 +39,6 @@ function pullRequest({
     id: `PR_${number}`,
     number,
     isDraft,
-    createdAt: `2026-12-1${number}T00:00:00Z`,
     baseRefName: 'master',
     headRefName: `code-infra-auditor/fix-${number}`,
     headRefOid: history.at(-1).commit.oid,
@@ -61,7 +60,13 @@ describe('decide', () => {
   });
 
   it('marks a draft ready when only Argos waits, for screenshot review', () => {
-    const checks = [checkRun('test', 'SUCCESS'), checkRun('argos', 'FAILURE')];
+    const argos = {
+      context: 'argos',
+      state: 'FAILURE',
+      createdAt: '2026-12-15T11:00:00Z',
+      targetUrl: 'https://app.argos-ci.com/mui/mui-public/builds/1',
+    };
+    const checks = [checkRun('test', 'SUCCESS'), argos];
     expect(decide(pullRequest({ checks }), options)).toEqual({ status: 'passing', ready: true });
   });
 
@@ -94,14 +99,7 @@ describe('decide', () => {
     );
   });
 
-  it('skips a commit it already attempted while attempts remain', () => {
-    const history = [commit('a', { attempted: true })];
-    expect(
-      decide(pullRequest({ checks: [checkRun('test', 'FAILURE')], history }), options),
-    ).toEqual({ status: 'tried', ready: false });
-  });
-
-  it('marks a draft ready once out of attempts, even when the last attempt left the head as is', () => {
+  it('marks a draft ready once out of attempts', () => {
     const history = [commit('a', { attempted: true }), commit('b', { attempted: true })];
     expect(
       decide(pullRequest({ checks: [checkRun('test', 'FAILURE')], history }), options),
@@ -110,58 +108,52 @@ describe('decide', () => {
 });
 
 describe('scan', () => {
-  // A real client, served canned GitHub API responses.
-  function github(pullRequests) {
-    const requests = [];
-    const client = new Octokit({
+  it('marks passing drafts ready and returns the oldest failing pull request', async () => {
+    const marked = [];
+    // A real client, served canned GitHub API responses: the search lists the oldest first.
+    const github = new Octokit({
       request: {
         fetch: async (url, init) => {
-          const body = init.body ? JSON.parse(init.body) : null;
-          requests.push({ url: String(url), body });
-          let data;
-          if (String(url).endsWith('/graphql')) {
-            data = body.query.includes('markPullRequestReadyForReview')
-              ? { data: { markPullRequestReadyForReview: { clientMutationId: null } } }
-              : { data: { search: { nodes: pullRequests } } };
-          } else {
-            data = [
-              {
-                type: 'required_status_checks',
-                parameters: { required_status_checks: [{ context: 'test' }] },
+          const body = init.body && JSON.parse(init.body);
+          let data = [
+            {
+              type: 'required_status_checks',
+              parameters: { required_status_checks: [{ context: 'test' }] },
+            },
+          ];
+          if (body?.query.includes('markPullRequestReadyForReview')) {
+            marked.push(body.variables.id);
+            data = { data: {} };
+          } else if (body) {
+            data = {
+              data: {
+                search: {
+                  nodes: [
+                    pullRequest({ number: 2, checks: [checkRun('test', 'SUCCESS')] }),
+                    pullRequest({ number: 3, checks: [checkRun('test', 'FAILURE')] }),
+                    pullRequest({ number: 1, checks: [checkRun('test', 'FAILURE')] }),
+                  ],
+                },
               },
-            ];
+            };
           }
-          return new Response(JSON.stringify(data), {
-            headers: { 'content-type': 'application/json' },
-          });
+          return Response.json(data);
         },
       },
     });
-    return { client, requests };
-  }
-
-  it('marks passing drafts ready and returns the oldest failing pull request', async () => {
-    const { client, requests } = github([
-      pullRequest({ number: 3, checks: [checkRun('test', 'FAILURE')] }),
-      pullRequest({ number: 2, checks: [checkRun('test', 'SUCCESS')] }),
-      pullRequest({ number: 1, checks: [checkRun('test', 'FAILURE')] }),
-    ]);
     const failing = await scan({
-      github: client,
+      github,
       owner: 'mui',
       repo: 'mui-public',
       maxAttempts: 2,
       timeoutMs: HOUR,
       log: () => {},
     });
-    expect(failing).toMatchObject({ number: 1, branch: 'code-infra-auditor/fix-1', sha: 'a' });
+    expect(failing).toMatchObject({ number: 3, branch: 'code-infra-auditor/fix-3', sha: 'a' });
     expect(failing?.failed[0]).toMatchObject({
       name: 'test',
       job: { provider: 'github-actions', jobId: 11 },
     });
-    const marked = requests
-      .filter((entry) => entry.body?.query?.includes('markPullRequestReadyForReview'))
-      .map((entry) => entry.body.variables.id);
     expect(marked).toEqual(['PR_2']);
   });
 });

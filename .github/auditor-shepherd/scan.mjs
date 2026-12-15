@@ -1,10 +1,10 @@
 // The auditor shepherd's scan: marks the auditors' passing drafts ready for review, and picks one
 // failing pull request for the agent.
 import { CHECK_ROLLUP_FIELDS, summarizeChecks } from '../ci/checks.mjs';
-import { attemptedCommits, historyFields, takenOver } from '../ci/pull-request.mjs';
+import { attemptStatus, historyFields, takenOver } from '../ci/pull-request.mjs';
 
 // The commit status the record job marks each fix attempt with.
-const ATTEMPT_STATUS = 'auditor-shepherd';
+export const ATTEMPT_STATUS = 'auditor-shepherd';
 
 const QUERY = `query ($search: String!) {
   search(query: $search, type: ISSUE, first: 50) {
@@ -13,7 +13,6 @@ const QUERY = `query ($search: String!) {
         id
         number
         isDraft
-        createdAt
         baseRefName
         headRefName
         headRefOid
@@ -35,11 +34,11 @@ function statusOf(pullRequest, { required, maxAttempts, timeoutMs, now }) {
     return { status: 'taken over' };
   }
   const commit = pullRequest.commits.nodes[0].commit;
-  const { reported, pending, failed } = summarizeChecks(commit.statusCheckRollup, {
-    exclude: [ATTEMPT_STATUS],
-  });
+  const { reported: all, pending, failed } = summarizeChecks(commit.statusCheckRollup);
+  // Its own record of attempts is no check of the pull request's.
+  const reported = all.filter((name) => name !== ATTEMPT_STATUS);
   const missing = [...required].filter((name) => !reported.includes(name));
-  // Checks only a person can resolve, such as Argos's, don't hold the draft back: its review does.
+  // Argos's check, left out of `failed`, doesn't hold the draft back: its review does.
   if (reported.length > 0 && missing.length === 0 && failed.length === 0 && pending.length === 0) {
     return { status: 'passing' };
   }
@@ -49,14 +48,9 @@ function statusOf(pullRequest, { required, maxAttempts, timeoutMs, now }) {
   if (failed.length === 0 && overdue.length === 0) {
     return { status: 'pending' };
   }
-  // Out of attempts wins over attempted at this commit: the last attempt may leave the head
-  // unchanged.
-  const attempted = attemptedCommits(pullRequest);
-  if (attempted.size >= maxAttempts) {
-    return { status: 'exhausted' };
-  }
-  if (attempted.has(pullRequest.headRefOid)) {
-    return { status: 'tried' };
+  const attempts = attemptStatus(pullRequest, maxAttempts);
+  if (attempts) {
+    return { status: attempts };
   }
   return { status: 'fixable', failed, missing: overdue };
 }
@@ -106,11 +100,10 @@ const messages = {
 export async function scan({ github, owner, repo, maxAttempts, timeoutMs, log }) {
   /** @type {{ search: { nodes: any[] } }} */
   const { search } = await github.graphql(QUERY, {
-    search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor`,
+    search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor sort:created-asc`,
   });
-  const pullRequests = search.nodes.sort((left, right) =>
-    left.createdAt.localeCompare(right.createdAt),
-  );
+  // Oldest first.
+  const pullRequests = search.nodes;
 
   // The checks each base branch's rulesets require. One not reported yet, such as CircleCI's before
   // its pipeline starts, is missing from the pull request's checks.
