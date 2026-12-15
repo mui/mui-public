@@ -1,5 +1,4 @@
-// Writes a failing pull request and its failing checks' logs to a folder, for workflows that hand
-// them to an agent. Dependency-free, so a workflow runs it from a sparse checkout of this folder
+// Writes a commit's failing checks' logs to a folder, for workflows that hand them to an agent. Dependency-free, so a workflow runs it from a sparse checkout of this folder
 // without installing anything.
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
@@ -123,7 +122,7 @@ function tail(text) {
  * @param {object} options
  * @param {string} options.repository `owner/name`.
  * @param {string} options.sha The commit the checks ran on.
- * @param {FailedCheck[]} options.checks As `summarizeChecks` returns them.
+ * @param {FailedCheck[]} options.checks
  * @param {string} options.out
  * @param {string} options.githubToken
  * @param {string} [options.circleciToken] Only needed for a private CircleCI project.

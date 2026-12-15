@@ -26,9 +26,9 @@ jobs:
             if (context.eventName === 'push') {
               // GitHub's "Update branch" pushes a merge commit as the person who clicked it: no
               // change of theirs to protect.
-              const { data: commit } = await github.rest.repos.getCommit({
+              const { data: commit } = await github.rest.git.getCommit({
                 ...context.repo,
-                ref: context.payload.after,
+                commit_sha: context.payload.after,
               });
               if (commit.parents.length > 1) {
                 core.info('A merge commit: not pausing.');

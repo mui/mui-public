@@ -125,23 +125,13 @@ describe('listPullRequests', () => {
   });
 
   it("doesn't count the workflow's own attempt status as a check", async () => {
-    const attempt = {
-      context: 'auditor-shepherd',
-      state: 'SUCCESS',
-      createdAt: at,
-      targetUrl: null,
-    };
+    const attempt = status('auditor-shepherd', 'SUCCESS');
     const { pullRequest } = await list(node({ checks: [attempt] }), { required: [] });
     expect(pullRequest).toMatchObject({ checks: 'pending', pending: [] });
   });
 
   it("passes when only Argos's screenshot review waits", async () => {
-    const argos = {
-      context: 'argos',
-      state: 'FAILURE',
-      createdAt: at,
-      targetUrl: 'https://app.argos-ci.com/mui/mui-public/builds/1',
-    };
+    const argos = status('argos', 'FAILURE', 'https://app.argos-ci.com/mui/mui-public/builds/1');
     const { pullRequest } = await list(node({ checks: [checkRun('test', 'SUCCESS'), argos] }));
     expect(pullRequest.checks).toBe('passing');
   });
@@ -234,7 +224,7 @@ describe('listPullRequests, reading checks', () => {
     const pullRequest = await withChecks(
       checkRun('test', 'SUCCESS', { startedAt: '2026-12-15T11:00:00Z' }),
       checkRun('test', 'FAILURE', { startedAt: '2026-12-15T10:00:00Z' }),
-      { ...checkRun('lint', null), startedAt: null },
+      checkRun('lint', null, { startedAt: null }),
       checkRun('lint', 'SUCCESS', { startedAt: '2026-12-15T10:00:00Z' }),
     );
     expect(pullRequest).toMatchObject({ checks: 'pending', failed: [], pending: ['lint'] });
