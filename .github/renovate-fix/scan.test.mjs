@@ -32,7 +32,7 @@ function pullRequest({
 } = {}) {
   return {
     number,
-    createdAt: `2026-12-${number}T00:00:00Z`,
+    url: `https://github.com/mui/material-ui/pull/${number}`,
     baseRefName,
     headRefName: `renovate/update-${number}`,
     headRefOid: history.at(-1).oid,
@@ -57,7 +57,13 @@ describe('decide', () => {
   });
 
   it("doesn't count Argos, which waits for a person to review screenshots", () => {
-    expect(statusOf(pullRequest({ checks: [checkRun('argos', 'FAILURE')] }))).toBe('not failing');
+    const argos = {
+      context: 'argos',
+      state: 'FAILURE',
+      createdAt: '2026-12-15T11:00:00Z',
+      targetUrl: 'https://app.argos-ci.com/mui/material-ui/builds/1',
+    };
+    expect(statusOf(pullRequest({ checks: [argos] }))).toBe('not failing');
   });
 
   it('waits until every check finished', () => {
@@ -73,39 +79,38 @@ describe('decide', () => {
   it('skips one an open fix pull request links', () => {
     const fixBodies = ['Extracted from https://github.com/mui/material-ui/pull/42.'];
     expect(statusOf(pullRequest(), { fixBodies })).toBe('a fix pull request is open');
-    expect(statusOf(pullRequest(), { fixBodies: ['Fixes #420'] })).toBe('fixable');
+    const unrelated = ['Fixes #42.', 'Extracted from https://github.com/mui/material-ui/pull/420.'];
+    expect(statusOf(pullRequest(), { fixBodies: unrelated })).toBe('fixable');
   });
 
-  it('skips a commit it already attempted, and stops after the attempts allowed', () => {
+  it('skips a commit it already attempted', () => {
     expect(statusOf(pullRequest({ history: [commit('a', { attempted: true })] }))).toBe(
       'already attempted at this commit',
     );
-    const history = [commit('a', { attempted: true }), commit('b', { attempted: true })];
-    expect(statusOf(pullRequest({ history }))).toBe('out of fix attempts');
   });
 });
 
 describe('scan', () => {
-  it('returns the oldest fixable pull request, skipping one a fix is open for', async () => {
+  it('returns the first fixable pull request the search lists, oldest first', async () => {
+    // A real client, served a canned GitHub API response.
     const github = new Octokit({
       request: {
         fetch: async () =>
-          new Response(
-            JSON.stringify({
-              data: {
-                repository: { defaultBranchRef: { name: 'master' } },
-                fixes: { nodes: [{ body: 'Extracted from #11.' }] },
-                search: {
-                  nodes: [
-                    pullRequest({ number: 13 }),
-                    pullRequest({ number: 11 }),
-                    pullRequest({ number: 12 }),
-                  ],
-                },
+          Response.json({
+            data: {
+              repository: { defaultBranchRef: { name: 'master' } },
+              fixes: {
+                nodes: [{ body: 'Extracted from https://github.com/mui/material-ui/pull/11.' }],
               },
-            }),
-            { headers: { 'content-type': 'application/json' } },
-          ),
+              search: {
+                nodes: [
+                  pullRequest({ number: 11 }),
+                  pullRequest({ number: 13 }),
+                  pullRequest({ number: 12 }),
+                ],
+              },
+            },
+          }),
       },
     });
     const failing = await scan({
@@ -115,7 +120,7 @@ describe('scan', () => {
       maxAttempts: 2,
       log: () => {},
     });
-    expect(failing).toMatchObject({ number: 12, branch: 'renovate/update-12', sha: 'a' });
+    expect(failing).toMatchObject({ number: 13, branch: 'renovate/update-13', sha: 'a' });
     expect(failing?.failed.map((check) => check.name)).toEqual(['test']);
   });
 });

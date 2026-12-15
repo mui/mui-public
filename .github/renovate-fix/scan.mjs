@@ -1,9 +1,9 @@
 // The Renovate fixer's scan: picks one of Renovate's failing pull requests for the agent.
 import { CHECK_ROLLUP_FIELDS, summarizeChecks } from '../ci/checks.mjs';
-import { attemptedCommits, historyFields, takenOver } from '../ci/pull-request.mjs';
+import { attemptStatus, historyFields, takenOver } from '../ci/pull-request.mjs';
 
 // The commit status the record job marks each fix attempt with.
-const ATTEMPT_STATUS = 'renovate-fix';
+export const ATTEMPT_STATUS = 'renovate-fix';
 
 // Renovate's open pull requests, the repository's default branch, and the App's open pull
 // requests, whose descriptions link the Renovate pull request they fix.
@@ -16,7 +16,7 @@ const QUERY = `query ($owner: String!, $repo: String!, $renovate: String!, $fixe
     nodes {
       ... on PullRequest {
         number
-        createdAt
+        url
         baseRefName
         headRefName
         headRefOid
@@ -46,9 +46,9 @@ export function decide(pullRequest, { defaultBranch, maxAttempts, fixBodies }) {
   if (pullRequest.labels.nodes.some((label) => label.name === 'on hold')) {
     return { status: 'on hold' };
   }
+  // Argos's check, left out of `failed`, waits for a person to review screenshots.
   const { failed, pending } = summarizeChecks(
     pullRequest.commits.nodes[0].commit.statusCheckRollup,
-    { exclude: [ATTEMPT_STATUS] },
   );
   if (failed.length === 0) {
     return { status: 'not failing' };
@@ -59,15 +59,20 @@ export function decide(pullRequest, { defaultBranch, maxAttempts, fixBodies }) {
   if (takenOver(pullRequest)) {
     return { status: 'a person pushed to it' };
   }
-  if (fixBodies.some((body) => new RegExp(`(/pull/|#)${pullRequest.number}\\b`).test(body))) {
+  // By its full link: a bare `#123` in a fix's description can come from quoted release notes.
+  const linksIt = (body) =>
+    body
+      .split(pullRequest.url)
+      .slice(1)
+      .some((after) => !/^\d/.test(after));
+  if (fixBodies.some(linksIt)) {
     return { status: 'a fix pull request is open' };
   }
-  const attempted = attemptedCommits(pullRequest);
-  if (attempted.size >= maxAttempts) {
-    return { status: 'out of fix attempts' };
-  }
-  if (attempted.has(pullRequest.headRefOid)) {
-    return { status: 'already attempted at this commit' };
+  const attempts = attemptStatus(pullRequest, maxAttempts);
+  if (attempts) {
+    return {
+      status: attempts === 'exhausted' ? 'out of fix attempts' : 'already attempted at this commit',
+    };
   }
   return { status: 'fixable', failed };
 }
@@ -86,7 +91,7 @@ export async function scan({ github, owner, repo, maxAttempts, log }) {
   const { repository, fixes, search } = await github.graphql(QUERY, {
     owner,
     repo,
-    renovate: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-renovate`,
+    renovate: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-renovate sort:created-asc`,
     fixes: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor`,
   });
   const options = {
@@ -94,10 +99,8 @@ export async function scan({ github, owner, repo, maxAttempts, log }) {
     maxAttempts,
     fixBodies: fixes.nodes.map((pullRequest) => pullRequest.body ?? ''),
   };
-  const pullRequests = search.nodes.sort((left, right) =>
-    left.createdAt.localeCompare(right.createdAt),
-  );
-  for (const pullRequest of pullRequests) {
+  // Oldest first.
+  for (const pullRequest of search.nodes) {
     const { status, failed } = decide(pullRequest, options);
     log(`#${pullRequest.number}: ${status}`);
     if (status === 'fixable') {
