@@ -86,6 +86,18 @@ jobs:
       number: ${{ steps.scan.outputs.number }}
       sha: ${{ steps.scan.outputs.sha }}
     steps:
+      # The scan's and the log collector's scripts, from the commit this workflow runs at, so a
+      # change to them is tested together with the workflow.
+      - name: Check out the fixer's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mui/mui-public
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout: |
+            .github/renovate-fix
+            .github/ci
+          path: mui-public
+          persist-credentials: false
       - name: Pick a failing Renovate pull request
         id: scan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -93,8 +105,12 @@ jobs:
           MAX_ATTEMPTS: ${{ inputs.max_attempts }}
         with:
           script: |
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const scripts = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github');
+            const { decide } = await import(pathToFileURL(path.join(scripts, 'renovate-fix/scan.mjs')).href);
+            const { CHECK_ROLLUP_FIELDS } = await import(pathToFileURL(path.join(scripts, 'ci/checks.mjs')).href);
             const { owner, repo } = context.repo;
-            const maxAttempts = Number(process.env.MAX_ATTEMPTS);
             const { data: repository } = await github.rest.repos.get({ owner, repo });
 
             // Renovate's open pull requests, each with its latest commit's checks, its recent
@@ -125,16 +141,7 @@ jobs:
                         } }
                       } }
                       commits(last: 1) { nodes { commit {
-                        statusCheckRollup { contexts(first: 100) { nodes {
-                          __typename
-                          ... on CheckRun {
-                            name
-                            conclusion
-                            startedAt
-                            checkSuite { workflowRun { databaseId workflow { name } } }
-                          }
-                          ... on StatusContext { context state createdAt }
-                        } } }
+                        statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
                       } } }
                     }
                   }
@@ -154,117 +161,17 @@ jobs:
             const fixBodies = inFlight
               .filter((pullRequest) => pullRequest.user?.login === 'code-infra-auditor[bot]')
               .map((pullRequest) => pullRequest.body ?? '');
-            const hasFixInFlight = (number) =>
-              fixBodies.some((body) => new RegExp(`(/pull/|#)${number}\\b`).test(body));
-
-            // A check's conclusion or state; any other, such as a check run without a conclusion yet,
-            // is pending. A skipped check passes.
-            const buckets = {
-              SUCCESS: 'pass',
-              SKIPPED: 'pass',
-              NEUTRAL: 'pass',
-              CANCELLED: 'cancel',
-              FAILURE: 'fail',
-              ERROR: 'fail',
-              TIMED_OUT: 'fail',
-              ACTION_REQUIRED: 'fail',
-              STARTUP_FAILURE: 'fail',
-            };
-            const bucketOf = (state) => buckets[state] ?? 'pending';
-
-            // Check runs and commit statuses alike, the latest of each name per workflow.
-            function checksOf(commit) {
-              const latest = new Map();
-              for (const context of commit.statusCheckRollup?.contexts.nodes ?? []) {
-                if (context.context === 'renovate-fix') {
-                  continue;
-                }
-                const run = context.checkSuite?.workflowRun;
-                const check =
-                  context.__typename === 'CheckRun'
-                    ? {
-                        name: context.name,
-                        bucket: bucketOf(context.conclusion),
-                        at: context.startedAt ?? '9999',
-                        workflow: run?.workflow.name,
-                        run: run?.databaseId,
-                      }
-                    : { name: context.context, bucket: bucketOf(context.state), at: context.createdAt };
-                const key = JSON.stringify([check.workflow, check.name]);
-                if (!latest.has(key) || check.at > latest.get(key).at) {
-                  latest.set(key, check);
-                }
-              }
-              return [...latest.values()];
-            }
-
-            // A person who pushed to the Renovate branch took it over. Renovate's own commits have
-            // no GitHub user, or a `[bot]` one; merge commits don't count.
-            function takenOver(pullRequest) {
-              return pullRequest.history.nodes.some(({ commit }) => {
-                const login = commit.authors.nodes[0]?.user?.login;
-                return commit.parents.totalCount === 1 && login && !login.endsWith('[bot]');
-              });
-            }
-
-            function attemptedCommitsOf(pullRequest) {
-              const commits = [
-                ...pullRequest.history.nodes.map(({ commit }) => commit),
-                ...pullRequest.pushes.nodes.map((push) => push.beforeCommit).filter(Boolean),
-              ];
-              return new Set(commits.filter((commit) => commit.status?.context).map((commit) => commit.oid));
-            }
-
-            function decide(pullRequest) {
-              if (pullRequest.baseRefName !== repository.default_branch) {
-                return { status: 'not on the default branch' };
-              }
-              // A person put the update on hold.
-              if (pullRequest.labels.nodes.some((label) => label.name === 'on hold')) {
-                return { status: 'on hold' };
-              }
-              const checks = checksOf(pullRequest.commits.nodes[0].commit);
-              // A failing matrix job cancels its siblings: those cancelled jobs aren't failures.
-              const failedRuns = new Set(
-                checks.filter((check) => check.bucket === 'fail' && check.run).map((check) => check.run),
-              );
-              // Argos fails while screenshot changes wait for a person's review, which the agent can't
-              // do.
-              const failed = checks
-                .filter(
-                  (check) =>
-                    check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run)),
-                )
-                .map((check) => check.name)
-                .filter((name) => !/^argos\b/i.test(name));
-              if (failed.length === 0) {
-                return { status: 'not failing' };
-              }
-              if (checks.some((check) => check.bucket === 'pending')) {
-                return { status: 'checks still running' };
-              }
-              if (takenOver(pullRequest)) {
-                return { status: 'a person pushed to it' };
-              }
-              if (hasFixInFlight(pullRequest.number)) {
-                return { status: 'a fix pull request is open' };
-              }
-              const attempted = attemptedCommitsOf(pullRequest);
-              if (attempted.has(pullRequest.headRefOid)) {
-                return { status: 'already attempted at this commit' };
-              }
-              if (attempted.size >= maxAttempts) {
-                return { status: 'out of fix attempts' };
-              }
-              return { status: 'fixable', failed };
-            }
 
             let failing = null;
             const pullRequests = search.nodes.sort((left, right) =>
               left.createdAt.localeCompare(right.createdAt),
             );
             for (const pullRequest of pullRequests) {
-              const { status, failed } = decide(pullRequest);
+              const { status, failed } = decide(pullRequest, {
+                defaultBranch: repository.default_branch,
+                maxAttempts: Number(process.env.MAX_ATTEMPTS),
+                fixBodies,
+              });
               core.info(`#${pullRequest.number}: ${status}`);
               if (status === 'fixable' && !failing) {
                 failing = {
@@ -281,19 +188,6 @@ jobs:
               core.setOutput('sha', failing.sha);
             }
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
-      # The log collector, from the commit this workflow runs at, so a change to it is tested
-      # together with the workflow. It shares the Renovate triage skill's Netlify fetcher.
-      - name: Check out the CI logs script
-        if: steps.scan.outputs.failing != ''
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: mui/mui-public
-          ref: ${{ job.workflow_sha }}
-          sparse-checkout: |
-            .github/ci-logs
-            skills/mui-renovate-triage/scripts
-          path: mui-public
-          persist-credentials: false
       # Fetched here rather than in the agent job, which has no CircleCI token.
       - name: Collect the failure logs
         if: steps.scan.outputs.failing != ''
@@ -306,13 +200,12 @@ jobs:
             const fs = require('node:fs/promises');
             const path = require('node:path');
             const { pathToFileURL } = require('node:url');
-            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci-logs/ci-logs.mjs');
+            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci/logs.mjs');
             const { collectCiLogs } = await import(pathToFileURL(script).href);
             const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
             const failing = JSON.parse(process.env.FAILING);
             const index = await collectCiLogs({
               repository: `${context.repo.owner}/${context.repo.repo}`,
-              pullRequest: failing.number,
               sha: failing.sha,
               checks: failing.failed,
               out,
