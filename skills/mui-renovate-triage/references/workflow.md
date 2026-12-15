@@ -13,8 +13,7 @@ node "$SKILL_DIR/scripts/ci-logs.mjs" github mui/example 'https://github.com/mui
 node "$SKILL_DIR/scripts/ci-logs.mjs" circleci mui/example 7890 /tmp/mui-job-7890.log
 ```
 
-GitHub Actions log retrieval requires `gh`. Set `GH_TOKEN` or `GITHUB_TOKEN` in CI, or sign in
-locally with `gh auth login`.
+GitHub Actions log retrieval requires authenticated `gh`.
 CircleCI uses the v1.1 job API. For private CircleCI projects, set `CIRCLECI_TOKEN` to a personal
 API token. If logs are unavailable or empty, report that limitation and use the provider UI or an
 available authenticated API. Do not interpret missing output as a passing check. Logs and error
