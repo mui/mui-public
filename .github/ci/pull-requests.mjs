@@ -39,10 +39,14 @@ const bucketOf = (state) => buckets[state] ?? 'pending';
 // Argos's check fails while screenshot changes wait for a person's review, which no fix resolves.
 const isArgos = (url) => url?.startsWith('https://app.argos-ci.com/') ?? false;
 
-/** @returns {JobRef | null} */
-function jobOf(context) {
-  if (context.context === undefined) {
-    // A check run. A GitHub Actions check run's ID is its job's.
+/**
+ * @param {any} context A check run or a commit status.
+ * @param {boolean} isCheckRun
+ * @returns {JobRef | null}
+ */
+function jobOf(context, isCheckRun) {
+  if (isCheckRun) {
+    // A GitHub Actions check run's ID is its job's.
     return context.checkSuite?.app?.slug === 'github-actions'
       ? { provider: 'github-actions', jobId: context.databaseId }
       : null;
@@ -57,22 +61,6 @@ function jobOf(context) {
     /^https:\/\/app\.netlify\.com\/(?:sites|projects)\/[^/]+\/deploys\/([a-f0-9]{24})/,
   );
   return netlify ? { provider: 'netlify', deployId: netlify[1] } : null;
-}
-
-/** @returns {Omit<FailedCheck, 'name' | 'state'>} */
-function identityOf(context) {
-  const job = jobOf(context);
-  const isCheckRun = context.context === undefined;
-  return {
-    provider: job?.provider ?? 'other',
-    url: (isCheckRun ? context.detailsUrl : context.targetUrl) ?? null,
-    description: isCheckRun
-      ? [context.title, ...(job ? [] : [context.summary, context.text])]
-          .filter(Boolean)
-          .join('\n\n')
-      : (context.description ?? ''),
-    job,
-  };
 }
 
 /**
@@ -92,7 +80,9 @@ function summarizeChecks(rollup) {
     const run = context.checkSuite?.workflowRun;
     const check = {
       context,
+      isCheckRun,
       name: isCheckRun ? context.name : context.context,
+      url: (isCheckRun ? context.detailsUrl : context.targetUrl) ?? null,
       bucket: bucketOf(isCheckRun ? context.conclusion : context.state),
       at: isCheckRun ? (context.startedAt ?? '9999') : context.createdAt,
       workflow: run?.workflow.name,
@@ -110,19 +100,30 @@ function summarizeChecks(rollup) {
     checks.filter((check) => check.bucket === 'fail' && check.run).map((check) => check.run),
   );
   const blocking = checks.filter(
-    (check) => check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run)),
+    (check) =>
+      (check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run))) &&
+      !isArgos(check.url),
   );
   const namesOf = (list) => [...new Set(list.map((check) => check.name))];
   return {
     reported: namesOf(checks),
     pending: namesOf(checks.filter((check) => check.bucket === 'pending')),
-    failed: blocking
-      .map((check) => ({
-        name: check.name,
-        state: /** @type {const} */ (check.bucket === 'cancel' ? 'cancelled' : 'failed'),
-        ...identityOf(check.context),
-      }))
-      .filter((check) => !isArgos(check.url)),
+    failed: blocking.map(({ context, isCheckRun, name, url, bucket }) => {
+      const job = jobOf(context, isCheckRun);
+      return {
+        name,
+        state: /** @type {const} */ (bucket === 'cancel' ? 'cancelled' : 'failed'),
+        provider: job?.provider ?? 'other',
+        url,
+        // Another app's check run output stands in for a log.
+        description: isCheckRun
+          ? [context.title, ...(job ? [] : [context.summary, context.text])]
+              .filter(Boolean)
+              .join('\n\n')
+          : (context.description ?? ''),
+        job,
+      };
+    }),
   };
 }
 
@@ -270,11 +271,10 @@ export async function listPullRequests({
         checks = 'passing';
       }
 
-      const resumedAt = pullRequest.resumes.nodes
-        .filter((event) => event.label?.name === PAUSED_LABEL)
-        .map((event) => event.createdAt)
-        .sort()
-        .at(-1);
+      // Oldest first, as GitHub lists timeline events.
+      const resumedAt = pullRequest.resumes.nodes.findLast(
+        (event) => event.label?.name === PAUSED_LABEL,
+      )?.createdAt;
       const attempted = new Set(
         [
           ...pullRequest.history.nodes.map((node) => node.commit),

@@ -252,7 +252,7 @@ jobs:
   # the daily AI credit limit, for one) leaves the commit to a later run. A failure in its setup
   # steps counts too: an agent that fails without output would otherwise be retried every hour. A
   # commit status rather than a comment: it links the run from the pull request's checks without
-  # notifying anyone. The context matches the scan's ATTEMPT_STATUS.
+  # notifying anyone. The context matches `attemptStatus` in scan.mjs.
   record_attempt:
     needs: [scan, agent, detection]
     detection-gate: status-only
