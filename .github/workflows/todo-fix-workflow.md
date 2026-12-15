@@ -141,8 +141,8 @@ Read the repository's own instructions (`AGENTS.md`/`CLAUDE.md`) before making c
 Read `/tmp/gh-aw/agent/todo-fix.json`.
 
 - `candidates` contains items with a stable `key`, qualifying comments, and surrounding code.
-  Link items refer to completed or duplicate issues or merged pull requests. Condition items
-  state their own criterion, which you need to verify.
+  Link items list all prerequisites. Each must be a completed or duplicate issue or a merged
+  pull request. Verify the stated criterion for each condition item.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists the matching open drafts and ready pull requests. Their items are
   already excluded from the candidates.
@@ -155,9 +155,9 @@ pull requests. Record eligible items deferred by the cap separately from blocked
 Skip a comment if it only documents a reference or the workaround cannot be identified.
 
 - **Done:** what the comment waits for is available to this repository.
-  - An upstream fix counts once the pull request's resolved dependency contains it. Verify the
-    affected workspace and resolved version against the lockfile and confirm the fix in release notes
-    or installed code. If needed, update the dependency within the repository's current major and
+  - Verify every linked prerequisite. An upstream fix counts once the pull request's resolved
+    dependency contains it. Check the affected workspace and resolved version against the lockfile.
+    Confirm the fix in release notes or installed code. If needed, update the dependency within the repository's current major and
     commit the resulting manifest or lockfile changes with the workaround removal. A compatible
     version range or publish date alone is insufficient. Keep the item blocked if the pull request
     cannot install a resolution that contains the fix.

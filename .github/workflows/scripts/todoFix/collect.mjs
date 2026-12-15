@@ -97,7 +97,11 @@ function inComment(textBefore) {
 
 function conditionKey(file, text) {
   const identity = `${file}\n${text.trim().replace(/\s+/g, ' ')}`;
-  return `condition:${createHash('sha256').update(identity).digest('hex').slice(0, HASH_LENGTH)}`;
+  return `condition:${hash(identity)}`;
+}
+
+function hash(identity) {
+  return createHash('sha256').update(identity).digest('hex').slice(0, HASH_LENGTH);
 }
 
 /** Links on the line that sit inside a comment, as `owner/repo#number` keys. */
@@ -150,7 +154,11 @@ function removalBlock(lines, line, text) {
       break;
     }
 
-    parts.push(lines[next].slice(continuation[0].length).trim());
+    const continuationText = lines[next].slice(continuation[0].length).trim();
+    if (/^(?:see\s|(?:background|context|reference):)/i.test(continuationText)) {
+      break;
+    }
+    parts.push(continuationText);
   }
 
   const block = parts.join(' ');
@@ -189,12 +197,12 @@ function findItems(grepOutput, readFile) {
 
   const byKey = new Map();
 
-  const add = (key, comment) => {
+  const add = (key, links, comment) => {
     if (!byKey.has(key)) {
-      byKey.set(key, []);
+      byKey.set(key, { key, links, comments: [] });
     }
 
-    byKey.get(key).push(comment);
+    byKey.get(key).comments.push(comment);
   };
 
   /** The last line of each file's latest removal block, whose lines are part of its item. */
@@ -231,14 +239,17 @@ function findItems(grepOutput, readFile) {
           .join('\n')
           .trim(),
       };
-      block.keys.forEach((key) => add(key, linkedComment));
+      const links = [...block.keys].sort();
+      const key = links.length === 1 ? links[0] : `links:${hash(links.join('\n'))}`;
+      add(key, links, linkedComment);
     } else {
-      add(conditionKey(file, block.text), { ...comment, text: block.text });
+      add(conditionKey(file, block.text), [], { ...comment, text: block.text });
     }
   }
 
-  return [...byKey].map(([key, comments]) => ({
+  return [...byKey.values()].map(({ key, links, comments }) => ({
     key,
+    links,
     comments: comments.map((comment) => {
       const start = Math.max(0, comment.line - 1 - CONTEXT_LINES);
       const context = fileLines(comment.file)
@@ -293,21 +304,31 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
       continue;
     }
 
-    if (item.key.startsWith('condition:')) {
+    if (item.links.length === 0) {
       candidates.push({ kind: 'condition', ...item });
       continue;
     }
 
-    const node = linkNodes.get(item.key) ?? null;
-    const result = status(node);
+    const links = [];
+    for (const key of item.links) {
+      const node = linkNodes.get(key) ?? null;
+      const result = status(node);
+      if (!result.done) {
+        skipped[result.reason] += 1;
+        break;
+      }
 
-    if (!result.done) {
-      skipped[result.reason] += 1;
-      continue;
+      const { done, ...when } = result;
+      links.push({ key, url: node.url, title: node.title, ...when });
     }
 
-    const { done, ...when } = result;
-    candidates.push({ kind: 'link', ...item, url: node.url, title: node.title, ...when });
+    if (links.length === item.links.length) {
+      const closedAt = links
+        .map((link) => link.closedAt)
+        .sort()
+        .at(-1);
+      candidates.push({ ...item, kind: 'link', links, closedAt });
+    }
   }
 
   candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
@@ -455,7 +476,7 @@ async function main() {
   ]);
   const trackingIssue = issues.find((issue) => issue.title === issueTitle) ?? null;
   const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
-  const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
+  const linkKeys = [...new Set(items.flatMap((item) => item.links))];
 
   const output = selectCandidates({
     items,
