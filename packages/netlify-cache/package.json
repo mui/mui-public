@@ -22,7 +22,7 @@
     "manifest.yml"
   ],
   "devDependencies": {
-    "@types/node": "22.20.7"
+    "@types/node": "22.20.8"
   },
   "scripts": {
     "typescript": "tsc -noEmit"

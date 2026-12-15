@@ -358,7 +358,7 @@ export async function getPackageVersionInfo(packageName, baseVersion) {
       currentVersionExists,
       latestCanaryVersion,
     };
-  } catch (error) {
+  } catch {
     return {
       currentVersionExists: false,
       latestCanaryVersion: null,

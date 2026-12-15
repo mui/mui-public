@@ -61,7 +61,7 @@ function setupFileWatcher(filePath: string): void {
           cache.clear();
         }
       }
-    } catch (error) {
+    } catch {
       // Watcher was closed or file was deleted
       watchers.delete(filePath);
     }

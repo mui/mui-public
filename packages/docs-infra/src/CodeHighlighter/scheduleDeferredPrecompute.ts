@@ -3,24 +3,34 @@ import { requestIdle } from '../useCoordinated/scheduleTasks';
 interface ScheduleDeferredPrecomputeOptions {
   root: HTMLElement | null | undefined;
   enhanceAfter: 'init' | 'stream' | 'hydration' | 'idle' | undefined;
+  trigger: 'visible' | 'interaction';
   load: () => void;
   timeout: number;
 }
 
-/** Schedules deferred precompute off the critical path, unless the user engages first. */
+const ENGAGE_EVENTS = ['pointerdown', 'focusin'];
+const INTENT_EVENTS = ['pointerover', ...ENGAGE_EVENTS];
+
+/**
+ * Schedules deferred precompute off the critical path, unless the user engages first.
+ * Under `trigger: 'interaction'` only hover, press or focus starts it.
+ */
 export function scheduleDeferredPrecompute({
   root,
   enhanceAfter,
+  trigger,
   load,
   timeout,
 }: ScheduleDeferredPrecomputeOptions) {
   let started = false;
   let cancelScheduledLoad: (() => void) | undefined;
   let observer: IntersectionObserver | undefined;
+  const events = trigger === 'interaction' ? INTENT_EVENTS : ENGAGE_EVENTS;
 
   function removeInteractionListeners() {
-    root?.removeEventListener('pointerdown', startLoad);
-    root?.removeEventListener('focusin', startLoad);
+    for (const type of events) {
+      root?.removeEventListener(type, startLoad);
+    }
   }
 
   function startLoad() {
@@ -42,27 +52,40 @@ export function scheduleDeferredPrecompute({
     }
   }
 
-  root?.addEventListener('pointerdown', startLoad, { passive: true });
-  root?.addEventListener('focusin', startLoad);
+  const controls = {
+    start: startLoad,
+    cancel() {
+      cancelScheduledLoad?.();
+      observer?.disconnect();
+      removeInteractionListeners();
+    },
+  };
+
+  for (const type of events) {
+    root?.addEventListener(type, startLoad, { passive: true });
+  }
+
+  if (root && trigger === 'interaction') {
+    return controls;
+  }
 
   if (!root || typeof IntersectionObserver === 'undefined') {
     scheduleLoad();
-  } else {
-    observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer?.disconnect();
-          scheduleLoad();
-        }
-      },
-      { rootMargin: '400px 0px' },
-    );
-    observer.observe(root);
+
+    return controls;
   }
 
-  return () => {
-    cancelScheduledLoad?.();
-    observer?.disconnect();
-    removeInteractionListeners();
-  };
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer?.disconnect();
+
+        scheduleLoad();
+      }
+    },
+    { rootMargin: '400px 0px' },
+  );
+  observer.observe(root);
+
+  return controls;
 }

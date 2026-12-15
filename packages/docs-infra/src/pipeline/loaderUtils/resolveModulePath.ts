@@ -532,7 +532,7 @@ export async function resolveImportResult(
         // Type-aware result - for now, just use the import path
         // TODO: We might want to store both paths in the future
         return { url, resolved: resolved.import };
-      } catch (error) {
+      } catch {
         return null; // Mark as failed
       }
     });

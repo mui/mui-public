@@ -637,7 +637,7 @@ export async function loadCodeFallback(
     const result = await getFileSource(finalInitial, initialFilename, loadSource);
     finalFileSource = result.source;
     finalFilename = result.filename;
-  } catch (error) {
+  } catch {
     // If we can't get the specific file, fall back to main file
     if (!finalInitial.fileName && !finalInitial.source) {
       throw new Error(

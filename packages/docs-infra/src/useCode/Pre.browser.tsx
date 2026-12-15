@@ -179,6 +179,40 @@ describe('Pre editor - browser', () => {
     expect(textarea.selectionStart).toBe(source.indexOf('const c'));
   });
 
+  it('keeps the scroll position and clicked line of a scrolled source panel', async () => {
+    const source = Array.from({ length: 60 }, (_, index) => `const line${index} = ${index};`).join(
+      '\n',
+    );
+
+    const { container } = render(
+      <div className="scroll-panel">
+        <style>{`
+          .scroll-panel {
+            height: ${LINE_HEIGHT * 10}px;
+            overflow: auto;
+            font: 13px/${LINE_HEIGHT}px monospace;
+          }
+          .scroll-panel pre { margin: 0; }
+        `}</style>
+        <Pre fileName="App.tsx" setSource={() => {}} editActivation="interaction">
+          {source}
+        </Pre>
+      </div>,
+    );
+
+    const panel = container.querySelector<HTMLElement>('.scroll-panel')!;
+    panel.scrollTop = LINE_HEIGHT * 30;
+
+    await userEvent.click(container.querySelector('pre')!, {
+      position: { x: 2, y: LINE_HEIGHT * 35.5 },
+    });
+
+    const textarea = await screen.findByRole<HTMLTextAreaElement>('textbox');
+    await waitFor(() => expect(document.activeElement).toBe(textarea));
+    expect(panel.scrollTop).toBe(LINE_HEIGHT * 30);
+    expect(textarea.selectionStart).toBe(source.indexOf('const line35 '));
+  });
+
   it('focuses the editor as soon as it replaces the loading source', async () => {
     const { container } = render(
       <CodeProviderLazy>
