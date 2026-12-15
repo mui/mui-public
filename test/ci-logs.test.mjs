@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'nod
 import { join } from 'node:path';
 import { onTestFinished, test } from 'vitest';
 
-/** @param {Record<string, {token?: string, body?: object | string, status?: number, contentType?: string, redirectTo?: string}>} responses
+/** @param {Record<string, {token?: string, body?: object | string, status?: number, redirectTo?: string}>} responses
  * @param {string} [token]
  * @param {string[]} [args]
  */
@@ -18,6 +18,23 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
   );
   const output = join(directory, 'job.log');
   const boundary = `
+    import childProcess from 'node:child_process';
+    import { syncBuiltinESMExports } from 'node:module';
+    import { promisify } from 'node:util';
+    childProcess.execFile = Object.assign(() => {}, {
+      [promisify.custom]: async (command, args) => {
+        if (command === 'gh' && args.includes('456')) {
+          throw Object.assign(new Error('Failed to download job log'), { code: 1 });
+        }
+        if (command !== 'gh' || JSON.stringify(args) !== JSON.stringify([
+          'run', 'view', '--repo', 'example/project', '--job', '123', '--log',
+        ])) {
+          throw new Error('Unexpected gh invocation');
+        }
+        return { stdout: 'GitHub job failed\\n' };
+      },
+    });
+    syncBuiltinESMExports();
     const responses = ${JSON.stringify(responses)};
     globalThis.fetch = async (url, options) => {
       const response = responses[url];
@@ -34,9 +51,6 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
         }
         return fetch(response.redirectTo, options);
       }
-      if (response.contentType) {
-        return new Response(response.body, { headers: { 'Content-Type': response.contentType } });
-      }
       return Response.json(response.body ?? null, { status: response.status ?? 200 });
     };
   `;
@@ -47,7 +61,6 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
       encoding: 'utf8',
       env: {
         CIRCLECI_TOKEN: token,
-        GH_TOKEN: 'test-github-token',
       },
     },
   );
@@ -130,24 +143,22 @@ test('explains how to authenticate after CircleCI rejects an anonymous job reque
 });
 
 test.each(['123', 'https://github.com/example/project/actions/runs/42/job/123#step:2:1'])(
-  'saves GitHub Actions logs served as an octet stream for %s',
+  'saves GitHub Actions job logs from gh for %s',
   (job) => {
-    const result = runLogs(
-      {
-        'https://api.github.com/repos/example/project/actions/jobs/123/logs': {
-          token: 'Bearer test-github-token',
-          body: 'GitHub job failed\n',
-          contentType: 'application/octet-stream',
-        },
-      },
-      '',
-      ['github', 'example/project', job],
-    );
+    const result = runLogs({}, '', ['github', 'example/project', job]);
 
     assert.equal(result.status, 0, result.stderr);
     assert.equal(readFileSync(result.output, 'utf8'), 'GitHub job failed\n');
   },
 );
+
+test('fails without writing a log when gh cannot download it', () => {
+  const result = runLogs({}, '', ['github', 'example/project', '456']);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /GitHub Actions log request failed \(gh: 1\)/);
+  assert.equal(existsSync(result.output), false);
+});
 
 test('rejects a GitHub Actions job URL for a different repository', () => {
   const result = runLogs({}, '', [

@@ -4,24 +4,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
 
-const { positionals, values } = parseArgs({
-  allowPositionals: true,
-  options: { head: { type: 'string' } },
-});
-const [provider, repository, job, output] = positionals;
-if (
-  positionals.length !== 4 ||
-  !['github', 'circleci', 'netlify'].includes(provider) ||
-  !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
-  (provider === 'netlify' && !/^[a-f0-9]{24}$/i.test(job)) ||
-  (provider === 'netlify' ? !/^[a-f0-9]{40}$/i.test(values.head ?? '') : values.head !== undefined)
-) {
-  throw new Error(
-    'Usage: node ci-logs.mjs github|circleci OWNER/REPO JOB_ID_OR_URL OUTPUT\n' +
-      '       node ci-logs.mjs netlify OWNER/REPO DEPLOY_ID OUTPUT --head SHA',
-  );
-}
-
 /** Fetch provider JSON with a bounded network timeout. */
 async function readJson(url, { circleToken, circleJob = false } = {}) {
   const response = await fetch(url, {
@@ -106,20 +88,20 @@ async function resolveCircleJobNumber(repository, job, circleToken) {
   }
 }
 
-async function readGitHubToken() {
-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
-  if (token) {
-    return token;
-  }
+async function fetchGitHubLogs(repository, job) {
+  const jobNumber = resolveGitHubJobNumber(repository, job);
   try {
-    const { stdout } = await promisify(execFile)('gh', ['auth', 'token']);
-    if (stdout.trim()) {
-      return stdout.trim();
-    }
-  } catch {
-    throw new Error('Set GH_TOKEN or GITHUB_TOKEN, or sign in with gh auth login.');
+    const { stdout } = await promisify(execFile)(
+      'gh',
+      ['run', 'view', '--repo', repository, '--job', jobNumber, '--log'],
+      { maxBuffer: 100 * 1024 * 1024, timeout: 30_000 },
+    );
+    return stdout;
+  } catch (error) {
+    throw new Error(
+      `GitHub Actions log request failed (gh: ${error.code ?? 'unknown'}). Check gh authentication and job access.`,
+    );
   }
-  throw new Error('gh auth token returned no token. Sign in with gh auth login.');
 }
 
 /** Fetch Netlify JSON without exposing credentials or response bodies in errors. */
@@ -249,62 +231,78 @@ function readDeploySocket(payload) {
   });
 }
 
-let log;
-let evidence;
-if (provider === 'github') {
-  const jobNumber = resolveGitHubJobNumber(repository, job);
-  const response = await fetch(
-    `https://api.github.com/repos/${repository}/actions/jobs/${jobNumber}/logs`,
-    {
-      headers: { Authorization: `Bearer ${await readGitHubToken()}` },
-      signal: AbortSignal.timeout(30_000),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(`GitHub Actions log request failed: HTTP ${response.status}.`);
+async function main(args) {
+  const { positionals, values } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { head: { type: 'string' } },
+  });
+  const [provider, repository, job, output] = positionals;
+  if (
+    positionals.length !== 4 ||
+    !['github', 'circleci', 'netlify'].includes(provider) ||
+    !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
+    (provider === 'netlify' && !/^[a-f0-9]{24}$/i.test(job)) ||
+    (provider === 'netlify'
+      ? !/^[a-f0-9]{40}$/i.test(values.head ?? '')
+      : values.head !== undefined)
+  ) {
+    throw new Error(
+      'Usage: node ci-logs.mjs github|circleci OWNER/REPO JOB_ID_OR_URL OUTPUT\n' +
+        '       node ci-logs.mjs netlify OWNER/REPO DEPLOY_ID OUTPUT --head SHA',
+    );
   }
-  log = await response.text();
-} else if (provider === 'netlify') {
-  const result = await fetchNetlifyLogs(job, values.head);
-  log = result.log;
-  evidence = result.evidence;
-} else {
-  const circleToken = process.env.CIRCLECI_TOKEN;
-  const jobNumber = await resolveCircleJobNumber(repository, job, circleToken);
-  const data = await readJson(
-    `https://circleci.com/api/v1.1/project/github/${repository}/${jobNumber}`,
-    {
-      circleToken,
-      circleJob: true,
-    },
+
+  let log;
+  let evidence;
+  if (provider === 'github') {
+    log = await fetchGitHubLogs(repository, job);
+  } else if (provider === 'netlify') {
+    const result = await fetchNetlifyLogs(job, values.head);
+    log = result.log;
+    evidence = result.evidence;
+  } else {
+    const circleToken = process.env.CIRCLECI_TOKEN;
+    const jobNumber = await resolveCircleJobNumber(repository, job, circleToken);
+    const data = await readJson(
+      `https://circleci.com/api/v1.1/project/github/${repository}/${jobNumber}`,
+      {
+        circleToken,
+        circleJob: true,
+      },
+    );
+    const actions = (data.steps ?? []).flatMap((step) =>
+      (step.actions ?? [])
+        .filter((action) => action.failed || ['failed', 'timedout'].includes(action.status))
+        .map((action) => ({ name: step.name ?? 'unnamed', outputUrl: action.output_url })),
+    );
+    const chunks = await Promise.all(
+      actions.map(async (action) => {
+        const messages = action.outputUrl ? await readJson(action.outputUrl) : [];
+        const content = stripVTControlCharacters(
+          messages.map((item) => item.message ?? '').join(''),
+        );
+        return content.trim() ? `\nSTEP: ${action.name}\n${content}` : '';
+      }),
+    );
+    log = chunks.join('');
+  }
+  log = stripVTControlCharacters(log);
+  if (!log.trim()) {
+    throw new Error('CI log retrieval returned no log content');
+  }
+  await mkdir(dirname(output), { recursive: true });
+  await writeFile(output, log);
+  // Candidates are search pointers; read context in the saved full log before diagnosing.
+  const candidates = log
+    .split('\n')
+    .map((text, index) => ({ line: index + 1, text }))
+    .filter((item) => /error|failed|exception|assertion|timed? ?out/i.test(item.text))
+    .slice(0, 20)
+    .map((item) => ({ ...item, text: item.text.slice(0, 500) }));
+  process.stdout.write(
+    `${JSON.stringify({ log: output, empty: false, ...evidence, candidates }, null, 2)}\n`,
   );
-  const actions = (data.steps ?? []).flatMap((step) =>
-    (step.actions ?? [])
-      .filter((action) => action.failed || ['failed', 'timedout'].includes(action.status))
-      .map((action) => ({ name: step.name ?? 'unnamed', outputUrl: action.output_url })),
-  );
-  const chunks = await Promise.all(
-    actions.map(async (action) => {
-      const messages = action.outputUrl ? await readJson(action.outputUrl) : [];
-      const content = stripVTControlCharacters(messages.map((item) => item.message ?? '').join(''));
-      return content.trim() ? `\nSTEP: ${action.name}\n${content}` : '';
-    }),
-  );
-  log = chunks.join('');
 }
-log = stripVTControlCharacters(log);
-if (!log.trim()) {
-  throw new Error('CI log retrieval returned no log content');
-}
-await mkdir(dirname(output), { recursive: true });
-await writeFile(output, log);
-// Candidates are search pointers; read context in the saved full log before diagnosing.
-const candidates = log
-  .split('\n')
-  .map((text, index) => ({ line: index + 1, text }))
-  .filter((item) => /error|failed|exception|assertion|timed? ?out/i.test(item.text))
-  .slice(0, 20)
-  .map((item) => ({ ...item, text: item.text.slice(0, 500) }));
-process.stdout.write(
-  `${JSON.stringify({ log: output, empty: false, ...evidence, candidates }, null, 2)}\n`,
-);
+
+await main(process.argv.slice(2));
