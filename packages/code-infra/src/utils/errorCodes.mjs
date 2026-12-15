@@ -11,13 +11,24 @@ function getFence(text) {
 }
 
 /**
+ * @typedef {Object} ErrorCodesToMarkdownOptions
+ * @property {(code: number, message: string) => string} [formatError] Formats each message the way
+ * the error formatter prints it in development, e.g. `MUI error #3: …`, so a search for the error
+ * line, up to its first runtime value, finds its section. Defaults to the bare message.
+ */
+
+/**
  * Renders an error code map, as written by `code-infra extract-error-codes`, as markdown for the
  * bundled docs: one section per code. The heading of each section is the bare code, so
  * `errors.md#3` links to code 3.
- * @param {Record<string, string>} errorCodes The map of code to message, e.g. `{ "1": "MUI: …" }`.
+ * @param {Record<string, string>} errorCodes The map of code to message, e.g. `{ "1": "Expected a ref." }`.
+ * @param {ErrorCodesToMarkdownOptions} [options]
  * @returns {string}
  */
-export function errorCodesToMarkdown(errorCodes) {
+export function errorCodesToMarkdown(
+  errorCodes,
+  { formatError = (code, message) => message } = {},
+) {
   const entries = Object.entries(errorCodes);
   for (const [code, message] of entries) {
     if (!/^[1-9]\d*$/.test(code) || typeof message !== 'string') {
@@ -30,8 +41,9 @@ export function errorCodesToMarkdown(errorCodes) {
   const sections = entries
     .sort(([codeA], [codeB]) => Number(codeA) - Number(codeB))
     .map(([code, message]) => {
-      const fence = getFence(message);
-      return `## ${code}\n\n${fence}text\n${message}\n${fence}\n`;
+      const text = formatError(Number(code), message);
+      const fence = getFence(text);
+      return `## ${code}\n\n${fence}text\n${text}\n${fence}\n`;
     });
 
   return [
