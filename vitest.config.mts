@@ -7,7 +7,7 @@ export default defineConfig({
       'apps/*',
       '.github/workflows/scripts',
       '.github/flake-fix',
-      { test: { name: 'renovate-triage', include: ['skills/mui-renovate-triage/*.test.mjs'] } },
+      { test: { name: 'renovate-triage', include: ['test/ci-logs.test.mjs'] } },
     ],
   },
 });

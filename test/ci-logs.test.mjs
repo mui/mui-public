@@ -12,7 +12,10 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
   const directory = mkdtempSync(join(import.meta.dirname, '.ci-logs-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   const script = join(directory, 'ci-logs.mjs');
-  copyFileSync(new URL('./scripts/ci-logs.mjs', import.meta.url), script);
+  copyFileSync(
+    new URL('../skills/mui-renovate-triage/scripts/ci-logs.mjs', import.meta.url),
+    script,
+  );
   const output = join(directory, 'job.log');
   const boundary = `
     const responses = ${JSON.stringify(responses)};
