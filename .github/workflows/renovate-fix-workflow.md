@@ -281,15 +281,17 @@ jobs:
               core.setOutput('sha', failing.sha);
             }
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
-      # The mui-ci-logs skill's script, from the commit this workflow runs at, so a change to the
-      # script is tested together with the workflow.
+      # The log collector, from the commit this workflow runs at, so a change to it is tested
+      # together with the workflow. It shares the Renovate triage skill's Netlify fetcher.
       - name: Check out the CI logs script
         if: steps.scan.outputs.failing != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mui/mui-public
           ref: ${{ job.workflow_sha }}
-          sparse-checkout: skills/mui-ci-logs
+          sparse-checkout: |
+            .github/ci-logs
+            skills/mui-renovate-triage/scripts
           path: mui-public
           persist-credentials: false
       # Fetched here rather than in the agent job, which has no CircleCI token.
@@ -304,7 +306,7 @@ jobs:
             const fs = require('node:fs/promises');
             const path = require('node:path');
             const { pathToFileURL } = require('node:url');
-            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/skills/mui-ci-logs/scripts/ci-logs.mjs');
+            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci-logs/ci-logs.mjs');
             const { collectCiLogs } = await import(pathToFileURL(script).href);
             const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
             const failing = JSON.parse(process.env.FAILING);
