@@ -99,8 +99,7 @@ jobs:
           ref: ${{ job.workflow_sha }}
           sparse-checkout: |
             .github/auditor-shepherd
-            .github/ci-logs
-            skills/mui-renovate-triage/scripts
+            .github/ci
           path: mui-public
           persist-credentials: false
       - name: Mark passing pull requests ready, pick a failing one
@@ -113,9 +112,9 @@ jobs:
           script: |
             const path = require('node:path');
             const { pathToFileURL } = require('node:url');
-            const { decide } = await import(
-              pathToFileURL(path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/auditor-shepherd/scan.mjs')).href
-            );
+            const scripts = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github');
+            const { decide } = await import(pathToFileURL(path.join(scripts, 'auditor-shepherd/scan.mjs')).href);
+            const { CHECK_ROLLUP_FIELDS } = await import(pathToFileURL(path.join(scripts, 'ci/checks.mjs')).href);
             const { owner, repo } = context.repo;
             const maxAttempts = Number(process.env.MAX_ATTEMPTS);
             const timeoutMs = Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000;
@@ -147,16 +146,7 @@ jobs:
                       } } }
                       commits(last: 1) { nodes { commit {
                         committedDate
-                        statusCheckRollup { contexts(first: 100) { nodes {
-                          ... on CheckRun {
-                            name
-                            conclusion
-                            startedAt
-                            detailsUrl
-                            checkSuite { workflowRun { databaseId workflow { name } } }
-                          }
-                          ... on StatusContext { context state createdAt targetUrl }
-                        } } }
+                        statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
                       } } }
                     }
                   }
@@ -242,13 +232,12 @@ jobs:
             const fs = require('node:fs/promises');
             const path = require('node:path');
             const { pathToFileURL } = require('node:url');
-            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci-logs/ci-logs.mjs');
+            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci/logs.mjs');
             const { collectCiLogs } = await import(pathToFileURL(script).href);
             const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
             const failing = JSON.parse(process.env.FAILING);
             const index = await collectCiLogs({
               repository: `${context.repo.owner}/${context.repo.repo}`,
-              pullRequest: failing.number,
               sha: failing.sha,
               checks: failing.failed,
               out,
