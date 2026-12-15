@@ -147,4 +147,4 @@ await fs.writeFile(
 );
 ```
 
-`formatError` writes each message the way the error formatter prints it in development, so searching for the full error line finds its section.
+`formatError` writes each message the way the error formatter prints it in development, so searching for the error line, up to its first runtime value, finds its section. Runtime values stay `%s` in `errors.md`.

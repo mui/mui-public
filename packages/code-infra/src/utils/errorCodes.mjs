@@ -13,8 +13,8 @@ function getFence(text) {
 /**
  * @typedef {Object} ErrorCodesToMarkdownOptions
  * @property {(code: number, message: string) => string} [formatError] Formats each message the way
- * the error formatter prints it in development, e.g. `MUI error #3: …`, so a search for the full
- * error line finds its section. Defaults to the bare message.
+ * the error formatter prints it in development, e.g. `MUI error #3: …`, so a search for the error
+ * line, up to its first runtime value, finds its section. Defaults to the bare message.
  */
 
 /**
