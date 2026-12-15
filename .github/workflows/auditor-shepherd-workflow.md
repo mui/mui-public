@@ -110,117 +110,22 @@ jobs:
           CHECK_TIMEOUT_MINUTES: ${{ inputs.check_timeout_minutes }}
         with:
           script: |
-            const path = require('node:path');
-            const { pathToFileURL } = require('node:url');
-            const scripts = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github');
-            const { decide } = await import(pathToFileURL(path.join(scripts, 'auditor-shepherd/scan.mjs')).href);
-            const { CHECK_ROLLUP_FIELDS } = await import(pathToFileURL(path.join(scripts, 'ci/checks.mjs')).href);
-            const { owner, repo } = context.repo;
-            const maxAttempts = Number(process.env.MAX_ATTEMPTS);
-            const timeoutMs = Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000;
-
-            // The auditors' open pull requests, each with its latest commit's checks, whether it was
-            // ever marked ready or turned back into a draft, and its recent commits: their authors and
-            // the `auditor-shepherd` statuses that record fix attempts. An auditor's pull request has a
-            // few commits of its own plus at most one per attempt, well within 20.
-            const { search } = await github.graphql(
-              `query ($search: String!) {
-                search(query: $search, type: ISSUE, first: 50) {
-                  nodes {
-                    ... on PullRequest {
-                      id
-                      number
-                      isDraft
-                      createdAt
-                      baseRefName
-                      headRefName
-                      headRefOid
-                      draftChanges: timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT]) {
-                        filteredCount
-                      }
-                      history: commits(last: 20) { nodes { commit {
-                        oid
-                        parents { totalCount }
-                        authors(first: 1) { nodes { user { login } } }
-                        status { context(name: "auditor-shepherd") { state } }
-                      } } }
-                      commits(last: 1) { nodes { commit {
-                        committedDate
-                        statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
-                      } } }
-                    }
-                  }
-                }
-              }`,
-              { search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor` },
+            const { scan } = await import(
+              `${process.env.GITHUB_WORKSPACE}/mui-public/.github/auditor-shepherd/scan.mjs`
             );
-
-            // The checks the base branch's rulesets require. One not reported yet, such as CircleCI's
-            // before its pipeline starts, is missing from the pull request's checks.
-            const requiredByBase = new Map();
-            async function requiredChecksOf(base) {
-              if (!requiredByBase.has(base)) {
-                const rules = await github.paginate('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
-                  owner,
-                  repo,
-                  branch: base,
-                });
-                const required = rules
-                  .filter((rule) => rule.type === 'required_status_checks')
-                  .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context));
-                requiredByBase.set(base, new Set(required));
-              }
-              return requiredByBase.get(base);
-            }
-
-            const messages = {
-              passing: 'checks pass',
-              'taken over': 'a person pushed to it',
-              tried: 'checks fail, already attempted at this commit',
-              exhausted: 'checks fail, out of fix attempts',
-              fixable: 'checks fail',
-              pending: 'checks pending',
-            };
-            let failing = null;
-            const pullRequests = search.nodes.sort((left, right) =>
-              left.createdAt.localeCompare(right.createdAt),
-            );
-            for (const pullRequest of pullRequests) {
-              const { status, ready, failed, missing } = decide(pullRequest, {
-                required: await requiredChecksOf(pullRequest.baseRefName),
-                maxAttempts,
-                timeoutMs,
-                now: Date.now(),
-              });
-              core.info(`#${pullRequest.number}: ${messages[status]}${ready ? ', marking it ready' : ''}`);
-              if (ready) {
-                try {
-                  await github.graphql(
-                    `mutation ($id: ID!) {
-                      markPullRequestReadyForReview(input: { pullRequestId: $id }) { clientMutationId }
-                    }`,
-                    { id: pullRequest.id },
-                  );
-                } catch (error) {
-                  core.warning(`Couldn't mark #${pullRequest.number} ready: ${error.message}`);
-                }
-              } else if (status === 'fixable' && !failing) {
-                failing = {
-                  number: pullRequest.number,
-                  branch: pullRequest.headRefName,
-                  sha: pullRequest.headRefOid,
-                  failed,
-                  missing,
-                };
-              }
-            }
-            if (failing) {
-              core.info(`#${failing.number}: handing it to the agent`);
-              core.setOutput('number', failing.number);
-              core.setOutput('sha', failing.sha);
-            }
+            const failing = await scan({
+              github,
+              ...context.repo,
+              maxAttempts: Number(process.env.MAX_ATTEMPTS),
+              timeoutMs: Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000,
+              log: core.info,
+            });
+            core.setOutput('number', failing?.number ?? '');
+            core.setOutput('sha', failing?.sha ?? '');
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
-      # Fetched here rather than in the agent job, which has no CircleCI token.
+      # Fetched here rather than in the agent job, which has no CircleCI token. A log that can't be
+      # fetched, such as a private CircleCI project's without a valid CIRCLECI_READ_TOKEN, stops the
+      # run before it spends an attempt; the next run tries again.
       - name: Collect the failure logs
         if: steps.scan.outputs.failing != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -229,34 +134,17 @@ jobs:
           CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_READ_TOKEN }}
         with:
           script: |
-            const fs = require('node:fs/promises');
-            const path = require('node:path');
-            const { pathToFileURL } = require('node:url');
-            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci/logs.mjs');
-            const { collectCiLogs } = await import(pathToFileURL(script).href);
-            const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
-            const failing = JSON.parse(process.env.FAILING);
-            const index = await collectCiLogs({
+            const { collectCiLogs } = await import(
+              `${process.env.GITHUB_WORKSPACE}/mui-public/.github/ci/logs.mjs`
+            );
+            await collectCiLogs({
               repository: `${context.repo.owner}/${context.repo.repo}`,
-              sha: failing.sha,
-              checks: failing.failed,
-              out,
+              failing: JSON.parse(process.env.FAILING),
+              out: `${process.env.RUNNER_TEMP}/failing-pr`,
               githubToken: core.getInput('github-token'),
               circleciToken: process.env.CIRCLECI_TOKEN || undefined,
+              log: core.info,
             });
-            await fs.writeFile(path.join(out, 'failing-pr.json'), `${JSON.stringify(failing)}\n`);
-            for (const entry of index) {
-              core.info(`${entry.state} ${entry.name}: ${entry.log ?? entry.error ?? 'no log'}`);
-            }
-            // Without its log the agent would guess, so a log that can't be fetched, such as a
-            // private CircleCI project's without a valid CIRCLECI_READ_TOKEN, stops the run before
-            // it spends an attempt; the next run tries again.
-            const unfetched = index.filter((entry) => entry.error);
-            if (unfetched.length > 0) {
-              core.setFailed(
-                `Couldn't fetch the logs of ${unfetched.map((entry) => entry.name).join(', ')}`,
-              );
-            }
       - name: Upload the failing pull request
         if: steps.scan.outputs.failing != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -369,8 +257,7 @@ repository's own instructions (`AGENTS.md`/`CLAUDE.md`) first; they override any
 - `/tmp/gh-aw/agent/index.json`: each check in `failed`, with its provider,
   state, link, description, and the path of its log under `/tmp/gh-aw/agent/logs/`: the last 400
   lines of a GitHub Actions job's log, a CircleCI job's failed steps, or a Netlify build. A check
-  without a log has its state in the description: Argos reports changed screenshots waiting for a
-  person's review. Reproduce a failing check that has no log, such as one that never reported, but
+  without a log has its state in the description. Reproduce a failing check that has no log, such as one that never reported, but
   not a cancelled one.
 
 ## Find the cause
