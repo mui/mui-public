@@ -145,6 +145,35 @@ function withoutReference(text) {
   return index === -1 ? text : sentences.slice(0, index).join(' ');
 }
 
+function prerequisiteMode(text, keys) {
+  if (keys.size <= 1) {
+    return 'all';
+  }
+
+  const matches = [...text.matchAll(LINK)];
+  if (matches.length < 2) {
+    return 'assess';
+  }
+
+  const connectors = matches.slice(1).map((match, index) => {
+    const previous = matches[index];
+    return text
+      .slice(previous.index + previous[0].length, match.index)
+      .trim()
+      .toLowerCase();
+  });
+
+  if (connectors.every((connector) => /^(?:,\s*)?and$/.test(connector))) {
+    return 'all';
+  }
+
+  if (connectors.every((connector) => /^(?:,\s*)?or$/.test(connector))) {
+    return 'any';
+  }
+
+  return 'assess';
+}
+
 function removalBlock(lines, line, text) {
   const marker = findMarker(text);
   const marked = marker && inComment(text.slice(0, marker.index));
@@ -176,7 +205,7 @@ function removalBlock(lines, line, text) {
   const keys = new Set(
     lines.slice(line - 1, next).flatMap((part) => linksIn(withoutReference(part))),
   );
-  const prerequisite = keys.size > 1 && /\beither\b.*\bor\b/i.test(block) ? 'any' : 'all';
+  const prerequisite = prerequisiteMode(block, keys);
   const condition = unmarked || (marked && MARKED_CONDITION.test(block));
 
   return condition || keys.size > 0 ? { text: block, lastLine: next, keys, prerequisite } : null;
@@ -255,7 +284,7 @@ function findItems(grepOutput, readFile) {
       const links = [...block.keys].sort();
       const { prerequisite } = block;
       const key = links.length === 1 ? links[0] : `links:${hash(links.join('\n'))}`;
-      const itemKey = prerequisite === 'any' ? `any:${key}` : key;
+      const itemKey = prerequisite === 'all' ? key : `${prerequisite}:${key}`;
       add(itemKey, links, prerequisite, linkedComment);
     } else {
       add(conditionKey(file, block.text), [], null, { ...comment, text: block.text });
@@ -332,6 +361,9 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
       const result = status(node);
       if (!result.done) {
         firstBlockedReason ??= result.reason;
+        if (item.prerequisite === 'assess') {
+          links.push({ key, state: result.reason, url: node?.url, title: node?.title });
+        }
         if (item.prerequisite === 'all') {
           break;
         }
@@ -339,16 +371,18 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
       }
 
       const { done, ...when } = result;
-      links.push({ key, url: node.url, title: node.title, ...when });
+      links.push({ key, state: 'finished', url: node.url, title: node.title, ...when });
     }
 
-    const eligible = item.prerequisite === 'any' ? links.length > 0 : !firstBlockedReason;
+    const eligible =
+      item.prerequisite === 'assess' ||
+      (item.prerequisite === 'any' ? links.length > 0 : !firstBlockedReason);
     if (!eligible) {
       skipped[firstBlockedReason] += 1;
       continue;
     }
 
-    const dates = links.map((link) => link.closedAt).sort();
+    const dates = links.flatMap((link) => (link.closedAt ? [link.closedAt] : [])).sort();
     const closedAt = item.prerequisite === 'any' ? dates[0] : dates.at(-1);
     candidates.push({ ...item, kind: 'link', links, closedAt });
   }

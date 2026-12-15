@@ -143,7 +143,8 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
 - `candidates` contains items with a stable `key`, qualifying comments, and surrounding code.
   Link items list completed or duplicate issues or merged pull requests. When the prerequisite
   is all, every link must qualify. When it is any, the list contains only the qualifying
-  alternatives. Verify the stated criterion for each condition item.
+  alternatives. When it is assess, the list includes every link and its state. Interpret the
+  comment and check which links it actually requires. Verify the criterion for each condition item.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists the matching open drafts and ready pull requests. Their items are
   already excluded from the candidates.
@@ -157,7 +158,8 @@ Skip a comment if it only documents a reference or the workaround cannot be iden
 
 - **Done:** what the comment waits for is available to this repository.
   - For joint prerequisites, verify every linked fix. For alternatives, verify that at least one
-    listed alternative meets the removal criterion. An upstream fix counts once the pull request's resolved
+    listed alternative meets the removal criterion. For items marked assess, defer the proposal
+    if the required links or their status cannot be established. An upstream fix counts once the pull request's resolved
     dependency contains it. Check the affected workspace and resolved version against the lockfile.
     Confirm the fix in release notes or installed code. If needed, update the dependency within the repository's current major and
     commit the resulting manifest or lockfile changes with the workaround removal. A compatible
