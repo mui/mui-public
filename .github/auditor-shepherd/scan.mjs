@@ -1,7 +1,7 @@
 // The auditor shepherd's scan: reads the auditors' open pull requests and says which to mark ready,
 // which to pause, and which one the agent should fix. It only reads; the workflow acts on the
 // result.
-import { CHECK_ROLLUP_FIELDS, summarizeChecks } from '../ci/checks.mjs';
+import { CHECK_ROLLUP_FRAGMENT, summarizeChecks } from '../ci/checks.mjs';
 
 // The commit status the record job marks each fix attempt with.
 export const ATTEMPT_STATUS = 'auditor-shepherd';
@@ -10,7 +10,7 @@ export const ATTEMPT_STATUS = 'auditor-shepherd';
 // them back.
 const PAUSED_LABEL = 'ai: paused';
 
-const QUERY = `query ($search: String!) {
+const QUERY = `query ($search: String!, $attemptStatus: String!) {
   search(query: $search, type: ISSUE, first: 50) {
     nodes {
       ... on PullRequest {
@@ -25,16 +25,17 @@ const QUERY = `query ($search: String!) {
         } }
         history: commits(last: 20) { nodes { commit {
           oid
-          status { context(name: "${ATTEMPT_STATUS}") { createdAt } }
+          status { context(name: $attemptStatus) { createdAt } }
         } } }
         commits(last: 1) { nodes { commit {
           committedDate
-          statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
+          statusCheckRollup { ...CheckRollup }
         } } }
       }
     }
   }
-}`;
+}
+${CHECK_ROLLUP_FRAGMENT}`;
 
 /**
  * @param {any} pullRequest One of the scan query's search results.
@@ -102,6 +103,7 @@ export async function scan({ github, owner, repo, maxAttempts, timeoutMs, log })
   /** @type {{ search: { nodes: any[] } }} */
   const { search } = await github.graphql(QUERY, {
     search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor -label:"${PAUSED_LABEL}" sort:created-asc`,
+    attemptStatus: ATTEMPT_STATUS,
   });
 
   // The checks each base branch's rulesets require.
