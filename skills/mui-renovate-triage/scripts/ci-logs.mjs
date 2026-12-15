@@ -13,11 +13,11 @@ if (
   positionals.length !== 4 ||
   !['github', 'circleci', 'netlify'].includes(provider) ||
   !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
-  !(provider === 'netlify' ? /^[a-f0-9]{24}$/i : /^[1-9][0-9]*$/).test(job) ||
+  (provider === 'netlify' && !/^[a-f0-9]{24}$/i.test(job)) ||
   (provider === 'netlify' ? !/^[a-f0-9]{40}$/i.test(values.head ?? '') : values.head !== undefined)
 ) {
   throw new Error(
-    'Usage: node ci-logs.mjs github|circleci OWNER/REPO JOB_ID OUTPUT\n' +
+    'Usage: node ci-logs.mjs github|circleci OWNER/REPO JOB_ID_OR_URL OUTPUT\n' +
       '       node ci-logs.mjs netlify OWNER/REPO DEPLOY_ID OUTPUT --head SHA',
   );
 }
@@ -39,6 +39,71 @@ async function readJson(url, { circleToken, circleJob = false } = {}) {
     throw new Error(`CI log request failed: HTTP ${response.status}.${hint}`);
   }
   return response.json();
+}
+
+function resolveGitHubJobNumber(repository, job) {
+  if (/^[1-9][0-9]*$/.test(job)) {
+    return job;
+  }
+  const url = URL.parse(job);
+  const match = url?.pathname.match(
+    /^\/([\w.-]+\/[\w.-]+)\/actions\/runs\/[1-9][0-9]*\/job\/([1-9][0-9]*)\/?$/,
+  );
+  if (url?.origin !== 'https://github.com' || !match || url.username || url.password) {
+    throw new Error('Pass a numeric GitHub Actions job ID or a GitHub Actions job URL.');
+  }
+  if (match[1].toLowerCase() !== repository.toLowerCase()) {
+    throw new Error('GitHub Actions job URL does not match OWNER/REPO.');
+  }
+  return match[2];
+}
+
+async function resolveCircleJobNumber(repository, job, circleToken) {
+  if (/^[1-9][0-9]*$/.test(job)) {
+    return job;
+  }
+  const url = URL.parse(job);
+  const match = url?.pathname.match(/^\/workflow\/([^/]+)\/job\/([^/]+)\/?$/);
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  if (
+    url?.origin !== 'https://app.circleci.com' ||
+    !match ||
+    url.username ||
+    url.password ||
+    !uuid.test(match[1]) ||
+    !uuid.test(match[2])
+  ) {
+    throw new Error('Pass a numeric CircleCI job ID or a CircleCI workflow job URL.');
+  }
+  const [, workflowId, jobId] = match;
+  const jobsUrl = new URL(`https://circleci.com/api/v2/workflow/${workflowId}/job`);
+  const pageTokens = new Set();
+  for (;;) {
+    // eslint-disable-next-line no-await-in-loop -- Each page supplies the next page token.
+    const page = await readJson(jobsUrl.href, { circleToken, circleJob: true });
+    const entry = page.items.find((item) => item.id === jobId.toLowerCase());
+    if (entry) {
+      const slug = String(entry.project_slug).toLowerCase();
+      if (!['gh', 'github'].some((vcs) => slug === `${vcs}/${repository.toLowerCase()}`)) {
+        throw new Error(
+          'CircleCI job URL does not match OWNER/REPO. Pass the numeric job ID if the project uses a custom slug.',
+        );
+      }
+      if (!Number.isSafeInteger(entry.job_number) || entry.job_number < 1) {
+        throw new Error('CircleCI workflow returned an invalid job number.');
+      }
+      return entry.job_number;
+    }
+    const pageToken = page.next_page_token;
+    if (!pageToken) {
+      throw new Error('CircleCI job UUID was not found in the workflow.');
+    }
+    if (pageTokens.has(pageToken)) {
+      throw new Error('CircleCI workflow repeated a pagination token.');
+    }
+    pageTokens.add(pageToken);
+    jobsUrl.searchParams.set('page-token', pageToken);
+  }
 }
 
 async function readGitHubToken() {
@@ -187,8 +252,9 @@ function readDeploySocket(payload) {
 let log;
 let evidence;
 if (provider === 'github') {
+  const jobNumber = resolveGitHubJobNumber(repository, job);
   const response = await fetch(
-    `https://api.github.com/repos/${repository}/actions/jobs/${job}/logs`,
+    `https://api.github.com/repos/${repository}/actions/jobs/${jobNumber}/logs`,
     {
       headers: { Authorization: `Bearer ${await readGitHubToken()}` },
       signal: AbortSignal.timeout(30_000),
@@ -203,10 +269,15 @@ if (provider === 'github') {
   log = result.log;
   evidence = result.evidence;
 } else {
-  const data = await readJson(`https://circleci.com/api/v1.1/project/github/${repository}/${job}`, {
-    circleToken: process.env.CIRCLECI_TOKEN,
-    circleJob: true,
-  });
+  const circleToken = process.env.CIRCLECI_TOKEN;
+  const jobNumber = await resolveCircleJobNumber(repository, job, circleToken);
+  const data = await readJson(
+    `https://circleci.com/api/v1.1/project/github/${repository}/${jobNumber}`,
+    {
+      circleToken,
+      circleJob: true,
+    },
+  );
   const actions = (data.steps ?? []).flatMap((step) =>
     (step.actions ?? [])
       .filter((action) => action.failed || ['failed', 'timedout'].includes(action.status))

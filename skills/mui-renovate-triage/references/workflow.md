@@ -5,13 +5,11 @@ The script saves the log to the requested path and prints a JSON summary with ca
 
 ## CI evidence
 
-Pass the numeric job ID. For GitHub Actions, use the number after `/job/` in the check URL.
-For CircleCI URLs that contain a job UUID, list the jobs using
-`https://circleci.com/api/v2/workflow/WORKFLOW_ID/job`. Match the job UUID to an item's `id` and
-use that item's `job_number`.
+Pass the GitHub Actions or CircleCI job URL from the check, or its numeric job ID. The script
+resolves CircleCI workflow job UUIDs for projects with GitHub repository slugs.
 
 ```bash
-node "$SKILL_DIR/scripts/ci-logs.mjs" github mui/example 123456 /tmp/mui-job-123456.log
+node "$SKILL_DIR/scripts/ci-logs.mjs" github mui/example 'https://github.com/mui/example/actions/runs/42/job/123456' /tmp/mui-job-123456.log
 node "$SKILL_DIR/scripts/ci-logs.mjs" circleci mui/example 7890 /tmp/mui-job-7890.log
 ```
 

@@ -129,19 +129,73 @@ test('explains how to authenticate after CircleCI rejects an anonymous job reque
   assert.equal(existsSync(result.output), false);
 });
 
-test('saves GitHub Actions logs served as an octet stream', () => {
+test.each(['123', 'https://github.com/example/project/actions/runs/42/job/123#step:2:1'])(
+  'saves GitHub Actions logs served as an octet stream for %s',
+  (job) => {
+    const result = runLogs(
+      {
+        'https://api.github.com/repos/example/project/actions/jobs/123/logs': {
+          token: 'Bearer test-github-token',
+          body: 'GitHub job failed\n',
+          contentType: 'application/octet-stream',
+        },
+      },
+      '',
+      ['github', 'example/project', job],
+    );
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(result.output, 'utf8'), 'GitHub job failed\n');
+  },
+);
+
+test('rejects a GitHub Actions job URL for a different repository', () => {
+  const result = runLogs({}, '', [
+    'github',
+    'example/project',
+    'https://github.com/other/project/actions/runs/42/job/123',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /GitHub Actions job URL does not match OWNER\/REPO/);
+  assert.equal(existsSync(result.output), false);
+});
+
+const workflowId = '7c60b2c2-4974-4ca9-8590-433c6a323102';
+const jobId = '9bd2cf4d-43e3-4dc1-8d4d-5aff98564fc8';
+const workflowUrl = `https://circleci.com/api/v2/workflow/${workflowId}/job`;
+const circleJobArgs = [
+  'circleci',
+  'example/project',
+  `https://app.circleci.com/workflow/${workflowId}/job/${jobId}`,
+];
+
+test('resolves a CircleCI job UUID on a later workflow page and saves its log', () => {
   const result = runLogs(
     {
-      'https://api.github.com/repos/example/project/actions/jobs/123/logs': {
-        token: 'Bearer test-github-token',
-        body: 'GitHub job failed\n',
-        contentType: 'application/octet-stream',
+      [workflowUrl]: { token: 'test-token', body: { items: [], next_page_token: 'next+page' } },
+      [`${workflowUrl}?page-token=next%2Bpage`]: {
+        token: 'test-token',
+        body: { items: [{ id: jobId, project_slug: 'gh/example/project', job_number: 123 }] },
       },
+      [jobUrl]: {
+        token: 'test-token',
+        body: { steps: [{ name: 'Test', actions: [{ failed: true, output_url: outputUrl }] }] },
+      },
+      [outputUrl]: { body: [{ message: 'test failed\n' }] },
     },
-    '',
-    ['github', 'example/project', '123'],
+    'test-token',
+    circleJobArgs,
   );
 
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(readFileSync(result.output, 'utf8'), 'GitHub job failed\n');
+  assert.equal(readFileSync(result.output, 'utf8'), '\nSTEP: Test\ntest failed\n');
+});
+
+test('reports when a CircleCI workflow does not contain the requested job', () => {
+  const result = runLogs({ [workflowUrl]: { body: { items: [] } } }, '', circleJobArgs);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /CircleCI job UUID was not found in the workflow/);
+  assert.equal(existsSync(result.output), false);
 });
