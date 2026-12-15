@@ -70,31 +70,28 @@ tools:
 network:
   allowed: [defaults, node]
 jobs:
-  # Deterministic, every run: auditor pull requests whose checks all pass are marked ready, and one
-  # whose checks fail is handed to the agent. Its outputs are the ones shared/fix-failing-pr.md
-  # reads.
+  # Deterministic and read-only, every run: which auditor pull requests to mark ready or pause, and
+  # the one whose checks fail that the agent fixes. Its outputs are the ones shared/fix-failing-pr.md
+  # reads, plus the mark_ready job's.
   scan:
     needs: [pre_activation]
     if: needs.pre_activation.outputs.activated == 'true'
     runs-on: ubuntu-slim
-    # For the CircleCI token.
-    environment:
-      name: code-infra-auditor
-      deployment: false
     permissions:
       checks: read
       statuses: read
-      # Marking pull requests ready, which GitHub also gates on contents: write.
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
     outputs:
       failing: ${{ steps.scan.outputs.failing }}
       number: ${{ steps.scan.outputs.number }}
       sha: ${{ steps.scan.outputs.sha }}
       attempt_status: ${{ steps.scan.outputs.attempt_status }}
+      ready: ${{ steps.scan.outputs.ready }}
+      pause: ${{ steps.scan.outputs.pause }}
     steps:
-      # The scan's scripts, from the commit this workflow runs at, so a
-      # change to them is tested together with the workflow.
+      # The scan's scripts, from the commit this workflow runs at, so a change to them is tested
+      # together with the workflow.
       - name: Check out the shepherd's scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,7 +102,7 @@ jobs:
             .github/ci
           path: mui-public
           persist-credentials: false
-      - name: Mark passing pull requests ready, pick a failing one
+      - name: Read the auditor pull requests
         id: scan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -116,17 +113,60 @@ jobs:
             const { scan, ATTEMPT_STATUS } = await import(
               `${process.env.GITHUB_WORKSPACE}/mui-public/.github/auditor-shepherd/scan.mjs`
             );
-            const failing = await scan({
+            const { ready, pause, failing } = await scan({
               github,
               ...context.repo,
               maxAttempts: Number(process.env.MAX_ATTEMPTS),
               timeoutMs: Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000,
               log: core.info,
             });
+            core.setOutput('ready', JSON.stringify(ready));
+            core.setOutput('pause', JSON.stringify(pause));
             core.setOutput('number', failing?.number ?? '');
             core.setOutput('sha', failing?.sha ?? '');
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
             core.setOutput('attempt_status', ATTEMPT_STATUS);
+  # Marks the scan's drafts ready, which requests their code owners' review, and labels the pull
+  # requests the shepherd gave up on, so it skips them until a person removes the label. It runs even
+  # with nothing to do: gh-aw makes the agent job depend on it, and a skipped job would skip the
+  # agent. For the same reason, a pull request it can't update only warns.
+  mark_ready:
+    needs: [scan]
+    runs-on: ubuntu-slim
+    permissions:
+      # GitHub gates marking a pull request ready on contents: write too.
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Mark drafts ready, label given-up pull requests
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          READY: ${{ needs.scan.outputs.ready }}
+          PAUSE: ${{ needs.scan.outputs.pause }}
+        with:
+          script: |
+            const updates = [
+              ...JSON.parse(process.env.READY).map((id) =>
+                github.graphql(
+                  `mutation ($id: ID!) {
+                    markPullRequestReadyForReview(input: { pullRequestId: $id }) { clientMutationId }
+                  }`,
+                  { id },
+                ),
+              ),
+              ...JSON.parse(process.env.PAUSE).map((number) =>
+                github.rest.issues.addLabels({
+                  ...context.repo,
+                  issue_number: number,
+                  labels: ['ai: paused'],
+                }),
+              ),
+            ];
+            for (const outcome of await Promise.allSettled(updates)) {
+              if (outcome.status === 'rejected') {
+                core.warning(outcome.reason.message);
+              }
+            }
 steps:
   - name: Set up pnpm
     uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

@@ -1,17 +1,29 @@
 name: Auditor shepherd
 
-# Runs the reusable auditor shepherd against this repo hourly, or by hand. The setup it needs is in
-# the README's "Agentic workflows" section.
+# Runs the reusable auditor shepherd against this repo hourly, or by hand, and pauses it on a pull
+# request a person takes over. The setup it needs is in the README's "Agentic workflows" section.
 
 on:
   schedule:
     - cron: '23 * * * *' # hourly
   workflow_dispatch:
+  # A person pushing to an auditor branch, or turning an auditor pull request back into a draft.
+  push:
+    branches: ['code-infra-auditor/**']
+  pull_request:
+    types: [converted_to_draft]
 
 permissions: {}
 
 jobs:
+  pause:
+    if: github.event_name == 'push' || github.event.pull_request.user.login == 'code-infra-auditor[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/ai-pause-workflow.yml
   auditor-shepherd:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # Maximum grant required by the reusable workflow; its agent job only gets read access.
     permissions:
       actions: read
@@ -19,7 +31,7 @@ jobs:
       contents: write # push fixes to the auditor branches
       id-token: write # Anthropic WIF
       issues: write # comments, and gh-aw's failure reports
-      pull-requests: write # mark ready
+      pull-requests: write # mark ready, label paused pull requests
       statuses: write # record fix attempts
     uses: ./.github/workflows/auditor-shepherd-workflow.lock.yml
     # Reusable workflows only get secrets the caller passes. These resolve to the code-infra-auditor

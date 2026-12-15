@@ -126,7 +126,7 @@ steps:
       path: /tmp/gh-aw/agent
 ---
 
-## The failing pull request
+# The failing pull request
 
 - `/tmp/gh-aw/agent/pr.diff`: what the pull request changes. When GitHub doesn't serve the diff
   because it's too large, `/tmp/gh-aw/agent/pr-files.txt` lists the changed files and their status

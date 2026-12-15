@@ -11,30 +11,26 @@ const checkRun = (name, conclusion) => ({
   conclusion,
   startedAt: '2026-12-15T11:00:00Z',
   databaseId: 11,
-  detailsUrl: `https://github.com/mui/mui-public/actions/runs/1/job/11`,
+  detailsUrl: null,
   title: null,
   checkSuite: {
     app: { slug: 'github-actions' },
     workflowRun: { databaseId: 1, workflow: { name: 'CI' } },
   },
 });
-const commit = (oid, { author = 'code-infra-auditor[bot]', attempted = false } = {}) => ({
-  commit: {
-    oid,
-    parents: { totalCount: 1 },
-    authors: { nodes: [{ user: { login: author } }] },
-    status: attempted ? { context: { state: 'SUCCESS' } } : null,
-  },
+// A commit, with the time the shepherd recorded an attempt at it, if it did.
+const commit = (oid, attemptedAt = null) => ({
+  commit: { oid, status: attemptedAt && { context: { createdAt: attemptedAt } } },
 });
 
 function pullRequest({
   number = 1,
-  checks,
+  checks = [checkRun('test', 'FAILURE')],
   history = [commit('a')],
+  resumedAt = null,
   isDraft = true,
-  draftChanges = 0,
   committedDate = '2026-12-15T11:30:00Z',
-}) {
+} = {}) {
   return {
     id: `PR_${number}`,
     number,
@@ -42,9 +38,10 @@ function pullRequest({
     baseRefName: 'master',
     headRefName: `code-infra-auditor/fix-${number}`,
     headRefOid: history.at(-1).commit.oid,
-    draftChanges: { filteredCount: draftChanges },
+    resumes: {
+      nodes: resumedAt ? [{ createdAt: resumedAt, label: { name: 'ai: paused' } }] : [],
+    },
     history: { nodes: history },
-    pushes: { nodes: [] },
     commits: {
       nodes: [{ commit: { committedDate, statusCheckRollup: { contexts: { nodes: checks } } } }],
     },
@@ -52,96 +49,88 @@ function pullRequest({
 }
 
 describe('decide', () => {
-  it('marks a draft ready once its checks pass', () => {
-    expect(decide(pullRequest({ checks: [checkRun('test', 'SUCCESS')] }), options)).toEqual({
-      status: 'passing',
-      ready: true,
+  it('passes once every check, the required ones included, passed', () => {
+    expect(decide(pullRequest({ checks: [checkRun('test', 'SUCCESS')] }), options)).toMatchObject({
+      checks: 'passing',
     });
   });
 
-  it('marks a draft ready when only Argos waits, for screenshot review', () => {
+  it("passes when only Argos's screenshot review waits", () => {
     const argos = {
       context: 'argos',
       state: 'FAILURE',
       createdAt: '2026-12-15T11:00:00Z',
       targetUrl: 'https://app.argos-ci.com/mui/mui-public/builds/1',
     };
-    const checks = [checkRun('test', 'SUCCESS'), argos];
-    expect(decide(pullRequest({ checks }), options)).toEqual({ status: 'passing', ready: true });
-  });
-
-  it("doesn't mark a draft ready again after a person turned it back into one", () => {
-    const decision = decide(
-      pullRequest({ checks: [checkRun('test', 'SUCCESS')], draftChanges: 2 }),
-      options,
-    );
-    expect(decision).toEqual({ status: 'passing', ready: false });
-  });
-
-  it('leaves a pull request a person pushed to alone, even when its checks pass', () => {
-    const history = [commit('a'), commit('b', { author: 'octocat' })];
     expect(
-      decide(pullRequest({ checks: [checkRun('test', 'SUCCESS')], history }), options),
-    ).toEqual({ status: 'taken over', ready: false });
+      decide(pullRequest({ checks: [checkRun('test', 'SUCCESS'), argos] }), options),
+    ).toMatchObject({ checks: 'passing' });
   });
 
-  it('hands a failing pull request to the agent with its failed checks', () => {
-    const decision = decide(pullRequest({ checks: [checkRun('test', 'FAILURE')] }), options);
-    expect(decision).toMatchObject({ status: 'fixable', ready: false, missing: [] });
-    expect(decision.failed?.map((check) => check.name)).toEqual(['test']);
+  it('lists the failed checks', () => {
+    const decision = decide(pullRequest(), options);
+    expect(decision).toMatchObject({ checks: 'failing', attempts: 'available', missing: [] });
+    expect(decision.failed.map((check) => check.name)).toEqual(['test']);
   });
 
   it('waits for a required check until the timeout, then treats it as failing', () => {
     const checks = [checkRun('lint', 'SUCCESS')];
-    expect(decide(pullRequest({ checks }), options)).toEqual({ status: 'pending', ready: false });
-    expect(decide(pullRequest({ checks, committedDate: '2026-12-15T10:00:00Z' }), options)).toEqual(
-      { status: 'fixable', ready: false, failed: [], missing: ['test'] },
-    );
+    expect(decide(pullRequest({ checks }), options)).toMatchObject({ checks: 'pending' });
+    expect(
+      decide(pullRequest({ checks, committedDate: '2026-12-15T10:00:00Z' }), options),
+    ).toMatchObject({ checks: 'failing', failed: [], missing: ['test'] });
   });
 
-  it('marks a draft ready once out of attempts', () => {
-    const history = [commit('a', { attempted: true }), commit('b', { attempted: true })];
+  it('skips a commit it already attempted, and runs out after the attempts allowed', () => {
+    const at = '2026-12-15T11:00:00Z';
+    expect(decide(pullRequest({ history: [commit('a', at)] }), options)).toMatchObject({
+      attempts: 'tried',
+    });
+    // Out of attempts wins, even when the last attempt left the head as is.
     expect(
-      decide(pullRequest({ checks: [checkRun('test', 'FAILURE')], history }), options),
-    ).toEqual({ status: 'exhausted', ready: true });
+      decide(pullRequest({ history: [commit('a', at), commit('b', at)] }), options),
+    ).toMatchObject({ attempts: 'exhausted' });
+  });
+
+  it('counts attempts again from when a person removed the paused label', () => {
+    const history = [commit('a', '2026-12-15T09:00:00Z'), commit('b', '2026-12-15T09:30:00Z')];
+    expect(
+      decide(pullRequest({ history, resumedAt: '2026-12-15T10:00:00Z' }), options),
+    ).toMatchObject({ attempts: 'available' });
   });
 });
 
 describe('scan', () => {
-  it('marks passing drafts ready and returns the oldest failing pull request', async () => {
-    const marked = [];
-    // A real client, served canned GitHub API responses: the search lists the oldest first.
+  it('marks passing drafts ready, pauses given-up ones, and picks the oldest failing one', async () => {
+    const at = '2026-12-15T11:00:00Z';
+    // A real client, served canned GitHub API responses; the search lists the oldest first.
     const github = new Octokit({
       request: {
-        fetch: async (url, init) => {
-          const body = init.body && JSON.parse(init.body);
-          let data = [
-            {
-              type: 'required_status_checks',
-              parameters: { required_status_checks: [{ context: 'test' }] },
-            },
-          ];
-          if (body?.query.includes('markPullRequestReadyForReview')) {
-            marked.push(body.variables.id);
-            data = { data: {} };
-          } else if (body) {
-            data = {
-              data: {
-                search: {
-                  nodes: [
-                    pullRequest({ number: 2, checks: [checkRun('test', 'SUCCESS')] }),
-                    pullRequest({ number: 3, checks: [checkRun('test', 'FAILURE')] }),
-                    pullRequest({ number: 1, checks: [checkRun('test', 'FAILURE')] }),
-                  ],
-                },
-              },
-            };
-          }
-          return Response.json(data);
-        },
+        fetch: async (url, init) =>
+          Response.json(
+            init.body
+              ? {
+                  data: {
+                    search: {
+                      nodes: [
+                        pullRequest({ number: 2, checks: [checkRun('test', 'SUCCESS')] }),
+                        pullRequest({ number: 4, history: [commit('a', at), commit('b', at)] }),
+                        pullRequest({ number: 3 }),
+                        pullRequest({ number: 1 }),
+                      ],
+                    },
+                  },
+                }
+              : [
+                  {
+                    type: 'required_status_checks',
+                    parameters: { required_status_checks: [{ context: 'test' }] },
+                  },
+                ],
+          ),
       },
     });
-    const failing = await scan({
+    const result = await scan({
       github,
       owner: 'mui',
       repo: 'mui-public',
@@ -149,11 +138,16 @@ describe('scan', () => {
       timeoutMs: HOUR,
       log: () => {},
     });
-    expect(failing).toMatchObject({ number: 3, branch: 'code-infra-auditor/fix-3', sha: 'a' });
-    expect(failing?.failed[0]).toMatchObject({
+    expect(result.ready).toEqual(['PR_2', 'PR_4']);
+    expect(result.pause).toEqual([4]);
+    expect(result.failing).toMatchObject({
+      number: 3,
+      branch: 'code-infra-auditor/fix-3',
+      sha: 'a',
+    });
+    expect(result.failing?.failed[0]).toMatchObject({
       name: 'test',
       job: { provider: 'github-actions', jobId: 11 },
     });
-    expect(marked).toEqual(['PR_2']);
   });
 });
