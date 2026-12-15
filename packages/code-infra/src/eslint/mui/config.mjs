@@ -603,6 +603,7 @@ export function createCoreConfig(options = {}) {
                   'mui/no-native-node-contains': 'error',
                   'mui/no-native-active-element': 'error',
                 }),
+            'mui/no-event-target': 'error',
             'mui/no-global-timers': 'error',
             'mui/no-react-use-layout-effect': 'error',
           },

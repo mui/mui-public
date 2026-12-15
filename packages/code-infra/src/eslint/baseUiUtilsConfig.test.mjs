@@ -133,12 +133,24 @@ describe('Base UI utility preset', () => {
     ]);
   });
 
-  it('allows worker self in direct and qualified references', async () => {
+  it.each([undefined, './tsconfig.eslint.json'])(
+    'reports DOM event targets with lint project %s',
+    async (baseUiUtilsProject) => {
+      expect(
+        await lint('export const read = (click: MouseEvent) => click.target;', {
+          baseUiUtilsProject,
+        }),
+      ).toEqual([['mui/no-event-target', 1, expect.stringContaining('getTarget(event)')]]);
+    },
+  );
+
+  it('allows worker globals and event targets', async () => {
     expect(
       await lint(
         `
         export const base = self.location.href;
         export const qualified = globalThis.self.location.href;
+        export const target = (message: MessageEvent) => message.target;
       `,
         { lib: ['es2022', 'webworker'] },
       ),

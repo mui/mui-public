@@ -108,6 +108,7 @@ function isNativeDomMember(types, receiver, name, interfaceName) {
       (declaration) =>
         ts.isInterfaceDeclaration(declaration.parent) &&
         declaration.parent.name.text === interfaceName &&
+        declaration.getSourceFile().fileName.endsWith('/lib.dom.d.ts') &&
         program.isSourceFileDefaultLibrary(declaration.getSourceFile()),
     );
   });
@@ -616,6 +617,12 @@ export const baseUiUtilsRules = {
     'DocumentOrShadowRoot',
     'property',
     'Use `activeElement(doc)` from `@base-ui/utils/shadowDom` to descend into nested shadow roots.',
+  ),
+  'no-event-target': restrictNativeDomMember(
+    'target',
+    'Event',
+    'property',
+    'Use `getTarget(event)` from `@base-ui/utils/shadowDom` to get the original target across shadow roots.',
   ),
   'no-global-timers': noGlobalTimers,
   'no-react-use-layout-effect': noReactUseLayoutEffect,

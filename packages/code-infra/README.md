@@ -18,6 +18,10 @@ timers, and React layout effects. The preset applies to package source under
 `packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
 service needs a tsconfig that includes the linted source files.
 
+The `mui/no-event-target` rule recommends `getTarget(event)` for native DOM
+events to recover the original target across shadow roots. If you intentionally
+need the retargeted value, use a targeted ESLint exemption.
+
 ESLint can fix direct React layout-effect calls when the React import has
 another use and the utility import can be added or reused safely.
 
@@ -71,7 +75,7 @@ export default createBaseConfig({
 In this mode, `no-deprecated` replaces the three native member rules. It also
 reports other deprecated APIs and can flag method references as well as calls.
 Update targeted exemptions for intentional uses of these members to
-`@typescript-eslint/no-deprecated`. The realm, timer, constructor, and React
+`@typescript-eslint/no-deprecated`. The realm, timer, constructor, event target, and React
 rules continue to use their own checks. Keep the overlay out of build and
 editor tsconfigs to scope the deprecation annotations to linting.
 
