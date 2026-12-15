@@ -90,6 +90,19 @@ jobs:
       number: ${{ steps.scan.outputs.number }}
       sha: ${{ steps.scan.outputs.sha }}
     steps:
+      # The scan's and the log collector's scripts, from the commit this workflow runs at, so a
+      # change to them is tested together with the workflow.
+      - name: Check out the shepherd's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mui/mui-public
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout: |
+            .github/auditor-shepherd
+            .github/ci-logs
+            skills/mui-renovate-triage/scripts
+          path: mui-public
+          persist-credentials: false
       - name: Mark passing pull requests ready, pick a failing one
         id: scan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -98,6 +111,11 @@ jobs:
           CHECK_TIMEOUT_MINUTES: ${{ inputs.check_timeout_minutes }}
         with:
           script: |
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { decide } = await import(
+              pathToFileURL(path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/auditor-shepherd/scan.mjs')).href
+            );
             const { owner, repo } = context.repo;
             const maxAttempts = Number(process.env.MAX_ATTEMPTS);
             const timeoutMs = Number(process.env.CHECK_TIMEOUT_MINUTES) * 60_000;
@@ -130,7 +148,6 @@ jobs:
                       commits(last: 1) { nodes { commit {
                         committedDate
                         statusCheckRollup { contexts(first: 100) { nodes {
-                          __typename
                           ... on CheckRun {
                             name
                             conclusion
@@ -147,56 +164,6 @@ jobs:
               }`,
               { search: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor` },
             );
-
-            // A check's conclusion or state; any other, such as a check run without a conclusion yet,
-            // is pending. A skipped check passes.
-            const buckets = {
-              SUCCESS: 'pass',
-              SKIPPED: 'pass',
-              NEUTRAL: 'pass',
-              CANCELLED: 'cancel',
-              FAILURE: 'fail',
-              ERROR: 'fail',
-              TIMED_OUT: 'fail',
-              ACTION_REQUIRED: 'fail',
-              STARTUP_FAILURE: 'fail',
-            };
-            const bucketOf = (state) => buckets[state] ?? 'pending';
-
-            // Check runs and commit statuses alike, the latest of each name per workflow: two
-            // workflows can run jobs of the same name, such as a real one and a no-op stand-in, and
-            // either failing fails the check. A run that hasn't started yet is the latest.
-            function checksOf(commit) {
-              const latest = new Map();
-              for (const context of commit.statusCheckRollup?.contexts.nodes ?? []) {
-                // The shepherd's own record of a fix attempt.
-                if (context.context === 'auditor-shepherd') {
-                  continue;
-                }
-                const run = context.checkSuite?.workflowRun;
-                const check =
-                  context.__typename === 'CheckRun'
-                    ? {
-                        name: context.name,
-                        bucket: bucketOf(context.conclusion),
-                        url: context.detailsUrl,
-                        at: context.startedAt ?? '9999',
-                        workflow: run?.workflow.name,
-                        run: run?.databaseId,
-                      }
-                    : {
-                        name: context.context,
-                        bucket: bucketOf(context.state),
-                        url: context.targetUrl,
-                        at: context.createdAt,
-                      };
-                const key = JSON.stringify([check.workflow, check.name]);
-                if (!latest.has(key) || check.at > latest.get(key).at) {
-                  latest.set(key, check);
-                }
-              }
-              return [...latest.values()];
-            }
 
             // The checks the base branch's rulesets require. One not reported yet, such as CircleCI's
             // before its pipeline starts, is missing from the pull request's checks.
@@ -216,72 +183,9 @@ jobs:
               return requiredByBase.get(base);
             }
 
-            // The commits the record job marked with an `auditor-shepherd` status, one per fix attempt.
-            function attemptedCommitsOf(pullRequest) {
-              return new Set(
-                pullRequest.history.nodes
-                  .filter(({ commit }) => commit.status?.context)
-                  .map(({ commit }) => commit.oid),
-              );
-            }
-
-            // A person who pushed to the pull request took it over: the shepherd would treat their work
-            // in progress as the pull request's own. The auditors and the agent commit as the App, a
-            // `[bot]` account; the agent's co-author trailer names a person's account, so only the
-            // main author counts. Merge commits, such as from GitHub's "Update branch", don't count.
-            function takenOver(pullRequest) {
-              return pullRequest.history.nodes.some(({ commit }) => {
-                const login = commit.authors.nodes[0]?.user?.login;
-                return commit.parents.totalCount === 1 && login && !login.endsWith('[bot]');
-              });
-            }
-
-            async function decide(pullRequest) {
-              const commit = pullRequest.commits.nodes[0].commit;
-              const checks = checksOf(commit);
-              const reported = new Set(checks.map((check) => check.name));
-              const missing = [...(await requiredChecksOf(pullRequest.baseRefName))].filter(
-                (name) => !reported.has(name),
-              );
-              if (
-                checks.length > 0 &&
-                missing.length === 0 &&
-                checks.every((check) => check.bucket === 'pass')
-              ) {
-                return { status: 'passing' };
-              }
-              // A cancelled check blocks the pull request like a failing one, unless a job of its
-              // workflow run failed: a failing matrix job cancels its siblings. A required check that
-              // still hasn't reported once the timeout has passed blocks it too: its CI never ran.
-              const failedRuns = new Set(
-                checks.filter((check) => check.bucket === 'fail' && check.run).map((check) => check.run),
-              );
-              const failed = checks
-                .filter(
-                  (check) =>
-                    check.bucket === 'fail' || (check.bucket === 'cancel' && !failedRuns.has(check.run)),
-                )
-                .map((check) => check.name);
-              const overdue = Date.now() - Date.parse(commit.committedDate) > timeoutMs ? missing : [];
-              if (failed.length === 0 && overdue.length === 0) {
-                return { status: 'pending' };
-              }
-              if (takenOver(pullRequest)) {
-                return { status: 'taken over' };
-              }
-              const attempted = attemptedCommitsOf(pullRequest);
-              if (attempted.has(pullRequest.headRefOid)) {
-                return { status: 'tried' };
-              }
-              if (attempted.size >= maxAttempts) {
-                return { status: 'exhausted' };
-              }
-              return { status: 'fixable', failed, missing: overdue };
-            }
-
             const messages = {
               passing: 'checks pass',
-              'taken over': 'checks fail, a person pushed to it',
+              'taken over': 'a person pushed to it',
               tried: 'checks fail, already attempted at this commit',
               exhausted: 'checks fail, out of fix attempts',
               fixable: 'checks fail',
@@ -292,14 +196,12 @@ jobs:
               left.createdAt.localeCompare(right.createdAt),
             );
             for (const pullRequest of pullRequests) {
-              const { status, failed, missing } = await decide(pullRequest);
-              // A draft goes to review once its checks pass, or once the shepherd is out of attempts so
-              // it doesn't sit unnoticed, but only once: never after a person turned it back into a
-              // draft.
-              const ready =
-                (status === 'passing' || status === 'exhausted') &&
-                pullRequest.isDraft &&
-                pullRequest.draftChanges.filteredCount === 0;
+              const { status, ready, failed, missing } = decide(pullRequest, {
+                required: await requiredChecksOf(pullRequest.baseRefName),
+                maxAttempts,
+                timeoutMs,
+                now: Date.now(),
+              });
               core.info(`#${pullRequest.number}: ${messages[status]}${ready ? ', marking it ready' : ''}`);
               if (ready) {
                 try {
@@ -328,17 +230,6 @@ jobs:
               core.setOutput('sha', failing.sha);
             }
             core.setOutput('failing', failing ? JSON.stringify(failing) : '');
-      # The mui-ci-logs skill's script, from the commit this workflow runs at, so a change to the
-      # script is tested together with the workflow.
-      - name: Check out the CI logs script
-        if: steps.scan.outputs.failing != ''
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: mui/mui-public
-          ref: ${{ job.workflow_sha }}
-          sparse-checkout: skills/mui-ci-logs
-          path: mui-public
-          persist-credentials: false
       # Fetched here rather than in the agent job, which has no CircleCI token.
       - name: Collect the failure logs
         if: steps.scan.outputs.failing != ''
@@ -351,7 +242,7 @@ jobs:
             const fs = require('node:fs/promises');
             const path = require('node:path');
             const { pathToFileURL } = require('node:url');
-            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/skills/mui-ci-logs/scripts/ci-logs.mjs');
+            const script = path.join(process.env.GITHUB_WORKSPACE, 'mui-public/.github/ci-logs/ci-logs.mjs');
             const { collectCiLogs } = await import(pathToFileURL(script).href);
             const out = path.join(process.env.RUNNER_TEMP, 'failing-pr');
             const failing = JSON.parse(process.env.FAILING);

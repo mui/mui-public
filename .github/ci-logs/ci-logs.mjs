@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Writes the logs of a pull request's failing CI checks to a folder. Dependency-free, so agentic
-// workflows can run it from a checkout of this folder without installing anything.
+// Writes the logs of a pull request's failing CI checks to a folder, for the auditor workflows.
+// Dependency-free, so they run it from a sparse checkout of this folder and the Renovate triage
+// skill's scripts, whose Netlify fetcher it shares, without installing anything.
 import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
-import { fetchNetlifyLogs } from './netlify-logs.mjs';
+import { fetchNetlifyLogs } from '../../skills/mui-renovate-triage/scripts/netlify-logs.mjs';
 
 const TIMEOUT_MS = 30_000;
 const FAILED_CONCLUSIONS = ['failure', 'timed_out', 'action_required', 'startup_failure'];
@@ -234,7 +235,7 @@ export async function collectCiLogs({
   const index = await Promise.all(
     found
       .filter(({ check }) => !checks || checks.includes(check.name))
-      .map(async ({ check, fetch: fetchLog }) => {
+      .map(async ({ check, fetch: fetchLog }, position) => {
         /** @type {CheckLog} */
         const entry = { ...check, log: null };
         if (!fetchLog) {
@@ -244,7 +245,11 @@ export async function collectCiLogs({
           const { state, text } = await fetchLog();
           entry.state = state ?? entry.state;
           if (text.trim()) {
-            entry.log = path.join('logs', `${check.name.replace(/[^\w.-]/g, '_')}.log`);
+            // Prefixed with its position: two checks can share a name, or one once sanitized.
+            entry.log = path.join(
+              'logs',
+              `${position + 1}-${check.name.replace(/[^\w.-]/g, '_')}.log`,
+            );
             await writeFile(path.join(out, entry.log), `${tail(text, tailLines)}\n`);
           }
         } catch (error) {
