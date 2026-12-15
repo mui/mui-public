@@ -115,6 +115,12 @@ The auditors open their pull requests as drafts, as the Code Infra - Auditor App
 
 Repositories call its compiled `auditor-shepherd-workflow.lock.yml` hourly, and `ai-pause-workflow.yml` on pushes to `code-infra-auditor/**` branches and on `pull_request: converted_to_draft`, like [mui-public does](./.github/workflows/auditor-shepherd.yml). It needs the same setup as the Dependabot fix workflow, plus a `CIRCLECI_READ_TOKEN` secret in the `code-infra-auditor` environment, which the caller passes along: a read-only CircleCI personal API token, so its [log collector](./.github/ci/logs.mjs) can read a private CircleCI project's failure logs: a failing check whose log can't be fetched fails the run instead of reaching the agent. All its jobs, the agent's included, run in that environment, so the Anthropic federation rule must accept the environment's OIDC subject (`repo:<owner>/<repo>:environment:code-infra-auditor`). After editing it, recompile it with `gh aw compile auditor-shepherd-workflow`.
 
+### Renovate fix
+
+The reusable [Renovate fixer](./.github/workflows/renovate-fix-workflow.md) runs the [mui-renovate-fix](./skills/mui-renovate-fix/SKILL.md) skill on Renovate's failing pull requests. A plain job picks one whose checks have finished and failed, on the default branch, that isn't labeled `on hold` or `ai: paused` and has no open fix pull request, and fetches the failing checks' logs with the shepherd's [log collector](./.github/ci/logs.mjs). An agent then follows the skill, from the workflow's own commit, and opens the fix as its own draft pull request against the default branch, as the Code Infra - Auditor App, so the [auditor shepherd](#auditor-shepherd) follows up on its checks. It never pushes to Renovate's branch. When a person needs to decide, such as on a failure the update didn't cause or a behavior change, it comments on the Renovate pull request instead. Each attempt is a `renovate-fix` commit status; Renovate's rebases keep counting, up to two attempts per pull request (`max_attempts`). Like the shepherd's, a required check that hasn't reported two hours after the last commit (`check_timeout_minutes`) counts as failing.
+
+Repositories call its compiled `renovate-fix-workflow.lock.yml` hourly, and `ai-pause-workflow.yml` on pushes to `renovate/**` branches and on `pull_request: converted_to_draft`, like [mui-public does](./.github/workflows/renovate-fix.yml), with the same setup as the auditor shepherd. After editing it, recompile it with `gh aw compile renovate-fix-workflow`.
+
 ## Versioning
 
 Steps:

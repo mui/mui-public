@@ -9,6 +9,7 @@ export default defineConfig({
       '.github/flake-fix',
       '.github/ci',
       '.github/auditor-shepherd',
+      '.github/renovate-fix',
     ],
   },
 });
