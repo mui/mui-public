@@ -1,19 +1,18 @@
-#!/usr/bin/env node
-// Writes the logs of a pull request's failing CI checks to a folder, for the auditor workflows.
-// Dependency-free, so they run it from a sparse checkout of this folder and the Renovate triage
-// skill's scripts, whose Netlify fetcher it shares, without installing anything.
-import { execFile } from 'node:child_process';
+// Writes the logs of a commit's failing CI checks to a folder, for workflows that hand them to an
+// agent. Dependency-free, so a workflow runs it from a sparse checkout of this folder without
+// installing anything.
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
-import { fetchNetlifyLogs } from '../../skills/mui-renovate-triage/scripts/netlify-logs.mjs';
+import { stripVTControlCharacters } from 'node:util';
+import { fetchNetlifyLog } from './netlify.mjs';
 
 const TIMEOUT_MS = 30_000;
 const FAILED_CONCLUSIONS = ['failure', 'timed_out', 'action_required', 'startup_failure'];
 
 /**
  * @typedef {object} CheckLog
+ * @property {string} repository `owner/name`.
+ * @property {string} sha The commit the check ran on.
  * @property {string} name The check run's name or the status's context.
  * @property {'github-actions' | 'circleci' | 'netlify' | 'other'} provider
  * @property {'failed' | 'cancelled' | 'pending'} state
@@ -21,6 +20,14 @@ const FAILED_CONCLUSIONS = ['failure', 'timed_out', 'action_required', 'startup_
  * @property {string} description The status description or check run title, when there is one.
  * @property {string | null} log The log's path, relative to the output folder.
  * @property {string} [error] Why the log couldn't be fetched.
+ */
+
+/**
+ * A CI job whose log can be fetched, whatever led to it: a commit's check, or a provider's run
+ * history.
+ * @typedef {{ provider: 'github-actions', repository: string, jobId: number }
+ *   | { provider: 'circleci', projectSlug: string, jobNumber: number }
+ *   | { provider: 'netlify', deployId: string, sha: string }} JobRef
  */
 
 /**
@@ -62,28 +69,30 @@ function circleci(token) {
 }
 
 /**
- * The output of a CircleCI job's failed steps.
- * @param {ReturnType<typeof circleci>} api
- * @param {string} workflowId
- * @param {string} jobId
+ * The job's log; for a CircleCI job, the output of its failed steps.
+ * @param {JobRef} job
+ * @param {{ githubApi: ReturnType<typeof github>, circleciApi: ReturnType<typeof circleci> }} apis
+ * @returns {Promise<{ state?: 'cancelled', text: string }>}
  */
-async function circleciLog(api, workflowId, jobId) {
-  /** @type {{ items: Array<{ id: string, job_number?: number, status: string, project_slug: string }> }} */
-  const jobs = await api(`v2/workflow/${workflowId}/job`);
-  const job = jobs.items.find((item) => item.id === jobId);
-  if (!job) {
-    throw new Error('CircleCI does not list this job in its workflow');
-  }
-  if (job.status === 'canceled') {
+async function fetchJobLog(job, { githubApi, circleciApi }) {
+  if (job.provider === 'github-actions') {
     return {
-      state: /** @type {const} */ ('cancelled'),
-      text: 'CircleCI cancelled this job before it finished.',
+      text: await (
+        await githubApi(`repos/${job.repository}/actions/jobs/${job.jobId}/logs`)
+      ).text(),
     };
   }
-  // The v2 API knows the job by its ID, but only the v1.1 API serves step output.
-  const [, organization, repository] = job.project_slug.split('/');
-  /** @type {{ steps: Array<{ name: string, actions: Array<{ failed?: boolean, status?: string, output_url?: string }> }> }} */
-  const details = await api(`v1.1/project/github/${organization}/${repository}/${job.job_number}`);
+  if (job.provider === 'netlify') {
+    return { text: await fetchNetlifyLog(job.deployId, job.sha) };
+  }
+  // Only the v1.1 API serves step output.
+  /** @type {{ status: string, steps: Array<{ name: string, actions: Array<{ failed?: boolean, status?: string, output_url?: string }> }> }} */
+  const details = await circleciApi(
+    `v1.1/project/${job.projectSlug.replace(/^gh\//, 'github/')}/${job.jobNumber}`,
+  );
+  if (details.status === 'canceled') {
+    return { state: 'cancelled', text: 'CircleCI cancelled this job before it finished.' };
+  }
   const failed = details.steps.flatMap((step) =>
     step.actions
       .filter(
@@ -100,7 +109,7 @@ async function circleciLog(api, workflowId, jobId) {
       return `STEP: ${name}\n${messages.map((item) => item.message).join('')}`;
     }),
   );
-  return { state: /** @type {const} */ ('failed'), text: chunks.join('\n') };
+  return { text: chunks.join('\n') };
 }
 
 /**
@@ -116,12 +125,11 @@ function tail(text, tailLines) {
 }
 
 /**
- * Writes the logs of a pull request's failing and cancelled checks to `out`, one file per check
- * under `logs/`, and an `index.json` listing every failing, cancelled and pending check.
+ * Writes the logs of a commit's failing and cancelled checks to `out`, one file per check under
+ * `logs/`, and an `index.json` listing every failing, cancelled and pending check.
  * @param {object} options
  * @param {string} options.repository `owner/name`.
- * @param {number} options.pullRequest
- * @param {string} [options.sha] The commit to read the checks of, if not the pull request's head.
+ * @param {string} options.sha
  * @param {string[]} [options.checks] Only these checks, by name.
  * @param {string} options.out
  * @param {string} options.githubToken
@@ -131,26 +139,21 @@ function tail(text, tailLines) {
  */
 export async function collectCiLogs({
   repository,
-  pullRequest,
-  sha: commit,
+  sha,
   checks,
   out,
   githubToken,
   circleciToken,
   tailLines = 400,
 }) {
-  const api = github(githubToken);
+  const githubApi = github(githubToken);
   const circleciApi = circleci(circleciToken);
-  const sha =
-    commit ??
-    /** @type {{ head: { sha: string } }} */ (
-      await (await api(`repos/${repository}/pulls/${pullRequest}`)).json()
-    ).head.sha;
+  const apis = { githubApi, circleciApi };
 
   /** @typedef {{ id: number, name: string, status: string, conclusion: string | null, details_url: string | null, app: { slug: string } | null, output: { title: string | null, summary: string | null, text: string | null } }} CheckRun */
   /** @param {number} page @returns {Promise<{ total_count: number, check_runs: CheckRun[] }>} */
   const checkRunPage = (page) =>
-    api(`repos/${repository}/commits/${sha}/check-runs?per_page=100&page=${page}`).then(
+    githubApi(`repos/${repository}/commits/${sha}/check-runs?per_page=100&page=${page}`).then(
       (response) => response.json(),
     );
   const first = await checkRunPage(1);
@@ -161,7 +164,7 @@ export async function collectCiLogs({
   );
   const runs = [first, ...rest].flatMap((page) => page.check_runs);
 
-  /** @type {Array<{ check: Omit<CheckLog, 'log'>, fetch?: () => Promise<{ state?: CheckLog['state'], text: string }> }>} */
+  /** @type {Array<{ check: Omit<CheckLog, 'log'>, fetch?: () => Promise<{ state?: 'cancelled', text: string }> }>} */
   const found = [];
   for (const run of runs) {
     /** @type {CheckLog['state'] | null} */
@@ -177,31 +180,31 @@ export async function collectCiLogs({
       continue;
     }
     const isActions = run.app?.slug === 'github-actions';
-    const check = {
-      name: run.name,
-      provider: /** @type {CheckLog['provider']} */ (isActions ? 'github-actions' : 'other'),
-      state,
-      url: run.details_url,
-      description: run.output.title ?? '',
-    };
     const output = [run.output.summary, run.output.text].filter(Boolean).join('\n\n');
     found.push({
-      check,
+      check: {
+        repository,
+        sha,
+        name: run.name,
+        provider: isActions ? 'github-actions' : 'other',
+        state,
+        url: run.details_url,
+        description: run.output.title ?? '',
+      },
       fetch:
         state === 'pending'
           ? undefined
-          : async () => ({
+          : async () =>
               // A GitHub Actions check run's ID is its job's.
-              text: isActions
-                ? await (await api(`repos/${repository}/actions/jobs/${run.id}/logs`)).text()
-                : output,
-            }),
+              isActions
+                ? fetchJobLog({ provider: 'github-actions', repository, jobId: run.id }, apis)
+                : { text: output },
     });
   }
 
   /** @type {{ statuses: Array<{ context: string, state: string, description: string | null, target_url: string | null }> }} */
   const { statuses } = await (
-    await api(`repos/${repository}/commits/${sha}/status?per_page=100`)
+    await githubApi(`repos/${repository}/commits/${sha}/status?per_page=100`)
   ).json();
   for (const status of statuses) {
     if (!['failure', 'error', 'pending'].includes(status.state)) {
@@ -212,23 +215,39 @@ export async function collectCiLogs({
     const netlify = url?.match(
       /^https:\/\/app\.netlify\.com\/(?:sites|projects)\/[^/]+\/deploys\/([a-f0-9]{24})/,
     );
-    const check = {
-      name: status.context,
-      provider: /** @type {CheckLog['provider']} */ (
-        (circle && 'circleci') || (netlify && 'netlify') || 'other'
-      ),
-      state: /** @type {CheckLog['state']} */ (status.state === 'pending' ? 'pending' : 'failed'),
-      url,
-      description: status.description ?? '',
-    };
-    /** @type {(() => Promise<{ state?: CheckLog['state'], text: string }>) | undefined} */
+    /** @type {CheckLog['state']} */
+    const state = status.state === 'pending' ? 'pending' : 'failed';
+    /** @type {(() => Promise<{ state?: 'cancelled', text: string }>) | undefined} */
     let fetchLog;
-    if (check.state !== 'pending' && circle) {
-      fetchLog = () => circleciLog(circleciApi, circle[1], circle[2]);
-    } else if (check.state !== 'pending' && netlify) {
-      fetchLog = async () => ({ text: (await fetchNetlifyLogs(netlify[1], sha)).log });
+    if (state !== 'pending' && circle) {
+      fetchLog = async () => {
+        // The status links the job by its v2 ID; the log is read by project and job number.
+        /** @type {{ items: Array<{ id: string, job_number?: number, project_slug: string }> }} */
+        const jobs = await circleciApi(`v2/workflow/${circle[1]}/job`);
+        const job = jobs.items.find((item) => item.id === circle[2]);
+        if (!job?.job_number) {
+          throw new Error('CircleCI does not list this job in its workflow');
+        }
+        return fetchJobLog(
+          { provider: 'circleci', projectSlug: job.project_slug, jobNumber: job.job_number },
+          apis,
+        );
+      };
+    } else if (state !== 'pending' && netlify) {
+      fetchLog = () => fetchJobLog({ provider: 'netlify', deployId: netlify[1], sha }, apis);
     }
-    found.push({ check, fetch: fetchLog });
+    found.push({
+      check: {
+        repository,
+        sha,
+        name: status.context,
+        provider: (circle && 'circleci') || (netlify && 'netlify') || 'other',
+        state,
+        url,
+        description: status.description ?? '',
+      },
+      fetch: fetchLog,
+    });
   }
 
   await mkdir(path.join(out, 'logs'), { recursive: true });
@@ -260,40 +279,4 @@ export async function collectCiLogs({
   );
   await writeFile(path.join(out, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   return index;
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { values } = parseArgs({
-    options: {
-      repo: { type: 'string' },
-      pr: { type: 'string' },
-      out: { type: 'string', default: 'ci-logs' },
-      'tail-lines': { type: 'string', default: '400' },
-    },
-  });
-  if (
-    !values.repo ||
-    !/^[\w.-]+\/[\w.-]+$/.test(values.repo) ||
-    !/^[1-9]\d*$/.test(values.pr ?? '')
-  ) {
-    throw new Error(
-      'Usage: node ci-logs.mjs --repo OWNER/REPO --pr NUMBER [--out DIR] [--tail-lines N]',
-    );
-  }
-  const githubToken =
-    process.env.GH_TOKEN ||
-    process.env.GITHUB_TOKEN ||
-    (await promisify(execFile)('gh', ['auth', 'token'])).stdout.trim();
-  const index = await collectCiLogs({
-    repository: values.repo,
-    pullRequest: Number(values.pr),
-    out: values.out,
-    githubToken,
-    circleciToken: process.env.CIRCLECI_TOKEN,
-    tailLines: Number(values['tail-lines']),
-  });
-  for (const entry of index) {
-    const where = entry.log ? path.join(values.out, entry.log) : (entry.error ?? 'no log');
-    process.stdout.write(`${entry.state}\t${entry.name}\t${where}\n`);
-  }
 }

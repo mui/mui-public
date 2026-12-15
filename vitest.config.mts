@@ -7,6 +7,7 @@ export default defineConfig({
       'apps/*',
       '.github/workflows/scripts',
       '.github/flake-fix',
+      '.github/ci',
       '.github/auditor-shepherd',
     ],
   },

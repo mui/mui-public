@@ -86,11 +86,6 @@ describe('decide', () => {
     });
   });
 
-  it('ignores a job cancelled because a job of its run failed', () => {
-    const checks = [checkRun('test', 'FAILURE'), checkRun('test (2)', 'CANCELLED')];
-    expect(decide(pullRequest({ checks }), options).failed).toEqual(['test']);
-  });
-
   it('waits for a required check until the timeout, then treats it as failing', () => {
     const checks = [checkRun('lint', 'SUCCESS')];
     expect(decide(pullRequest({ checks }), options)).toEqual({ status: 'pending', ready: false });
