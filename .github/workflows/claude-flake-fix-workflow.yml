@@ -407,6 +407,14 @@ jobs:
                and its tests already use over patching internals. Run each 5–10 times: the race is
                confirmed only when forcing the failing order fails every run with the CI error and
                forcing the other order passes every run. Then revert every forcing change.
+               Once confirmed, decide whether the side that varies in timing is part of what the
+               test asserts. If it is (the test checks the animation, the timeout, the async
+               result), synchronize on it explicitly: await the event, or use fake timers. If it
+               is incidental (an animation, timer, network call or background work near what the
+               test checks), make it deterministic in the test: disable, stub or fix it. Don't
+               wait for it, poll for it, retry, or raise a timeout. Before choosing, search the
+               repo for how other tests and test harnesses neutralize the same kind of thing, and
+               follow that precedent.
             4. Decide what kind of failure it is:
                - A bug in our code, the test included → fix it. That includes code an older
                  toolchain merely tolerated (e.g. stable silently emits `any` where nightly asks
@@ -417,11 +425,18 @@ jobs:
                addresses it. If the cause stays unclear or the fix is a guess, stop; a race counts as
                understood only once step 3 confirmed it.
             6. Make the right change: the one that removes the root cause, written the way a
-               maintainer would write it, not the narrowest edit that turns CI green. Never skip,
-               delete, or weaken a test to make it pass. For a race, make a test force the failing
-               order, so it fails every run without your fix. The one exception is dropped support:
-               when a dependency or toolchain no longer supports the environment the job runs (e.g.
-               its peer range now excludes the job's React or TypeScript version), gate the test
+               maintainer would write it, not the narrowest edit that turns CI green. Weigh two or
+               three candidate fixes and pick the one that removes the cause with the fewest new
+               mechanisms; if you add waiting or polling logic to a shared helper, the PR body must
+               say why the source of the timing couldn't be removed instead. Never skip, delete, or
+               weaken a test to make it pass. Making incidental timing deterministic (step 3) is
+               not weakening, as long as the assertions stay the same. For a race you synchronized
+               on, make a test force the failing order, so it fails every run without your fix.
+               For a race you removed, there is no order left to force: don't add a test for it,
+               give the forced run counts from step 3 in the PR body instead. The one exception is
+               dropped support: when a dependency or toolchain no longer supports the environment
+               the job runs (e.g. its peer range now excludes the job's React or TypeScript
+               version), gate the test
                with the mechanism the repo already has for that (a version floor, a skip-if), and
                cite the evidence (the peer range or changelog) in the PR body. With no such
                mechanism, stop. Also stop when the affected code ships to outside users whose
