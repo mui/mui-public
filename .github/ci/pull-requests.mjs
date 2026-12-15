@@ -64,18 +64,20 @@ function jobOf(context, isCheckRun) {
 }
 
 /**
- * @param {{ contexts: { totalCount?: number, nodes: any[] } } | null | undefined} rollup A commit's `statusCheckRollup`,
- *   as the query selects it.
- * @returns {{ reported: string[], pending: string[], failed: FailedCheck[] }} The names of the
- *   checks that reported and of those still running, and the checks that block the commit and a
- *   fix may resolve. Every reported check passed when none is pending or failed, Argos's aside.
+ * @param {{ contexts: { totalCount: number, nodes: any[] } } | null | undefined} rollup A commit's
+ *   `statusCheckRollup`, as the query selects it.
+ * @returns {{ reported: string[], pending: string[], failed: FailedCheck[], truncated: boolean }}
+ *   The names of the checks that reported and of those still running, the checks that block the
+ *   commit and a fix may resolve, and whether the commit has more checks than were read. Every
+ *   reported check passed when none is pending or failed and none is unread, Argos's aside.
  */
 function summarizeChecks(rollup) {
-  // Check runs and commit statuses alike, the latest of each name per workflow: two workflows can
-  // run jobs of the same name, such as a real one and a no-op stand-in, and either failing fails
-  // the check. A run that hasn't started yet is the latest.
+  const { totalCount, nodes } = rollup?.contexts ?? { totalCount: 0, nodes: [] };
+  // Check runs and commit statuses alike, the latest of each name per source and workflow: two
+  // workflows can run jobs of the same name, such as a real one and a no-op stand-in, and either
+  // failing fails the check. A run that hasn't started yet is the latest.
   const latest = new Map();
-  for (const context of rollup?.contexts.nodes ?? []) {
+  for (const context of nodes) {
     const isCheckRun = context.context === undefined;
     const run = context.checkSuite?.workflowRun;
     const check = {
@@ -107,16 +109,9 @@ function summarizeChecks(rollup) {
       !isArgos(check.url),
   );
   const namesOf = (list) => [...new Set(list.map((check) => check.name))];
-  const pending = namesOf(checks.filter((check) => check.bucket === 'pending'));
-  // Checks beyond the first page are unread, so the commit can't count as passing. Real pull
-  // requests have about 20.
-  const nodes = rollup?.contexts.nodes ?? [];
-  if ((rollup?.contexts.totalCount ?? 0) > nodes.length) {
-    pending.push(`${rollup?.contexts.totalCount} checks, more than are read`);
-  }
   return {
     reported: namesOf(checks),
-    pending,
+    pending: namesOf(checks.filter((check) => check.bucket === 'pending')),
     failed: blocking.map(({ context, isCheckRun, name, url, bucket }) => {
       const job = jobOf(context, isCheckRun);
       return {
@@ -133,6 +128,7 @@ function summarizeChecks(rollup) {
         job,
       };
     }),
+    truncated: totalCount > nodes.length,
   };
 }
 
@@ -161,7 +157,7 @@ const QUERY = `query ($owner: String!, $repo: String!, $search: String!, $attemp
         } }
         commits(last: 1) { nodes { commit {
           committedDate
-          # A commit has about 20 checks; only the first 100 are read.
+          # A commit has about 20 checks, plus their re-runs; only the first 100 are read.
           statusCheckRollup { contexts(first: 100) { totalCount nodes {
             ... on CheckRun {
               name
@@ -276,7 +272,8 @@ export async function listPullRequests({
       let checks = 'pending';
       if (summary.failed.length > 0 || missing.length > 0) {
         checks = 'failing';
-      } else if (reported.length > 0 && pending.length === 0) {
+      } else if (reported.length > 0 && pending.length === 0 && !summary.truncated) {
+        // Unread checks may be failing.
         checks = 'passing';
       }
 

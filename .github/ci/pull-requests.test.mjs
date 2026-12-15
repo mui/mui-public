@@ -258,7 +258,7 @@ describe('listPullRequests, reading checks', () => {
       node({ checks: [checkRun('test', 'SUCCESS')], totalCount: 101 }),
       { required: [] },
     );
-    expect(pullRequest).toMatchObject({ checks: 'pending', failed: [] });
+    expect(pullRequest).toMatchObject({ checks: 'pending', pending: [], failed: [] });
   });
 
   it("finds each failing check's log", async () => {
