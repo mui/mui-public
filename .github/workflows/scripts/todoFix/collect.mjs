@@ -1,8 +1,8 @@
 /* eslint-disable no-console -- the summary belongs in the CI log. */
 // Collects the code comments that wait on something now done: a linked GitHub issue or pull request
 // that closed as completed, as a duplicate, or merged, or a removal condition the agent checks.
-// Env: GH_TOKEN, GITHUB_REPOSITORY, BATCH_TITLE, LINK_TITLE, ISSUE_TITLE, MAX_LINK_PRS,
-// MAX_OPEN_LINK_PRS, OUT_FILE.
+// Env: GH_TOKEN, GITHUB_REPOSITORY, PR_TITLE, ISSUE_TITLE, MAX_PRS,
+// MAX_OPEN_PRS, OUT_FILE.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -15,8 +15,8 @@ const LINK_ERROR_TYPES = ['NOT_FOUND', 'FORBIDDEN'];
 const CONTEXT_LINES = 3;
 const HASH_LENGTH = 8;
 
-/** The safe-outputs `create-pull-request` max, less the batch pull request. */
-const LINK_PR_LIMIT = 9;
+/** The safe-outputs `create-pull-request` max. */
+const PR_LIMIT = 10;
 
 /**
  * Changelogs and release notes link issues as history, not as work left to do. Top-level dot-folders
@@ -91,20 +91,13 @@ const GREP_PATTERN = [
   '\\b(todo|fixme|hack|xxx|workaround|temp|temporary)\\b',
 ].join('|');
 
-const PR_ITEM = /^\s*[-*] \[( |x|X)\].*`id: ([^@`\s]+)@([0-9a-f]+)`/gm;
-const ITEM_ID = /`id: ([^@`\s]+)@([0-9a-f]+)`/g;
-const LINK_ID = /`id: [^@`\s]+@([0-9a-f]+)`/;
-const BLOCKED = /^## Blocked\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
-const NOT_WORKAROUNDS = /^## Not workarounds\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
-
 function inComment(textBefore) {
   return COMMENT_START.test(textBefore.replace(URL_SCHEME, ''));
 }
 
-function hash(texts) {
-  const normalized = texts.map((text) => text.trim().replace(/\s+/g, ' ')).sort();
-
-  return createHash('sha256').update(normalized.join('\n')).digest('hex').slice(0, HASH_LENGTH);
+function conditionKey(file, text) {
+  const identity = `${file}\n${text.trim().replace(/\s+/g, ' ')}`;
+  return `condition:${createHash('sha256').update(identity).digest('hex').slice(0, HASH_LENGTH)}`;
 }
 
 /** Links on the line that sit inside a comment, as `owner/repo#number` keys. */
@@ -132,7 +125,9 @@ function linksIn(text) {
 
 function findMarker(text) {
   return [...text.matchAll(MARKER)].find(
-    ([, upperOnly]) => !upperOnly || upperOnly === upperOnly.toUpperCase(),
+    ({ 1: upperOnly, index }) =>
+      /(?:\/\/|\/\*|<!--|^\s*[*#]|\s#)\s*$/.test(text.slice(0, index)) &&
+      (!upperOnly || upperOnly === upperOnly.toUpperCase()),
   );
 }
 
@@ -160,11 +155,10 @@ function removalBlock(lines, line, text) {
 
   const block = parts.join(' ');
 
-  if (marked && MARKED_CONDITION.test(block)) {
-    return { text: block, lastLine: next };
-  }
+  const keys = new Set(lines.slice(line - 1, next).flatMap(linksIn));
+  const condition = unmarked || (marked && MARKED_CONDITION.test(block));
 
-  return unmarked ? { text: block, lastLine: next } : null;
+  return condition || keys.size > 0 ? { text: block, lastLine: next, keys } : null;
 }
 
 function unmarkedCondition(text) {
@@ -223,42 +217,28 @@ function findItems(grepOutput, readFile) {
 
     const lines = fileLines(file);
     const block = removalBlock(lines, line, text);
-    const keys = new Set(linksIn(text));
-
-    if (block) {
-      for (const continuation of lines.slice(line, block.lastLine)) {
-        linksIn(continuation).forEach((key) => keys.add(key));
-      }
-    }
-
-    if (keys.size > 0) {
-      if (block) {
-        coveredUntil.set(file, block.lastLine);
-      }
-
-      const linkedComment =
-        block && block.lastLine > line
-          ? {
-              ...comment,
-              text: lines
-                .slice(line - 1, block.lastLine)
-                .join('\n')
-                .trim(),
-            }
-          : comment;
-      keys.forEach((key) => add(key, linkedComment));
+    if (!block) {
       continue;
     }
 
-    if (block) {
-      coveredUntil.set(file, block.lastLine);
-      add(`condition:${hash([block.text])}`, { ...comment, text: block.text });
+    coveredUntil.set(file, block.lastLine);
+
+    if (block.keys.size > 0) {
+      const linkedComment = {
+        ...comment,
+        text: lines
+          .slice(line - 1, block.lastLine)
+          .join('\n')
+          .trim(),
+      };
+      block.keys.forEach((key) => add(key, linkedComment));
+    } else {
+      add(conditionKey(file, block.text), { ...comment, text: block.text });
     }
   }
 
   return [...byKey].map(([key, comments]) => ({
     key,
-    hash: hash(comments.map((comment) => comment.text)),
     comments: comments.map((comment) => {
       const start = Math.max(0, comment.line - 1 - CONTEXT_LINES);
       const context = fileLines(comment.file)
@@ -301,118 +281,15 @@ function status(node) {
   return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
 }
 
-function batchPullRequests(prs, batchTitle) {
-  return prs
-    .filter((pr) => pr.title.endsWith(batchTitle))
-    .map((pr) => ({
-      number: pr.number,
-      state: pr.state,
-      url: pr.url,
-      branch: pr.headRefName,
-      body: pr.body ?? '',
-      items: [...(pr.body ?? '').matchAll(PR_ITEM)].map(([, mark, key, itemHash]) => ({
-        key,
-        hash: itemHash,
-        checked: mark !== ' ',
-      })),
-    }));
-}
-
-/** One pull request per link, titled `… <linkTitle><owner/repo#number>`. */
-function linkPullRequests(prs, linkTitle) {
-  return prs.flatMap((pr) => {
-    const at = pr.title.indexOf(linkTitle);
-
-    if (at === -1) {
-      return [];
-    }
-
-    const key = pr.title
-      .slice(at + linkTitle.length)
-      .trim()
-      .toLowerCase();
-
-    const [, itemHash] = LINK_ID.exec(pr.body ?? '') ?? [];
-
-    return [{ number: pr.number, state: pr.state, url: pr.url, key, hash: itemHash }];
-  });
-}
-
-/**
- * The agent's input: the items to work on, longest-finished first, and the state of this
- * workflow's pull requests and issue.
- * @param {object} input
- * @param {ReturnType<typeof findItems>} input.items
- * @param {Map<string, object | null>} input.linkNodes GraphQL issue or pull request per link key.
- * @param {object[]} input.pullRequests This workflow's pull requests, any state.
- * @param {object[]} input.issues This workflow's issues, newest first, from `gh issue list`.
- * @param {{ batch: string, link: string, issue: string }} input.titles
- * @param {number} input.maxLinkPrs
- * @param {number} input.maxOpenLinkPrs
- */
-function selectCandidates({
-  items,
-  linkNodes,
-  pullRequests,
-  issues,
-  titles,
-  maxLinkPrs,
-  maxOpenLinkPrs,
-}) {
-  const batches = batchPullRequests(pullRequests, titles.batch);
-  const linkPrs = linkPullRequests(pullRequests, titles.link);
-
-  const openPullRequest = batches.find((pr) => pr.state === 'OPEN') ?? null;
-  const openLinkPullRequests = linkPrs.filter((pr) => pr.state === 'OPEN');
-
-  const inOpenPullRequest = new Set([
-    ...(openPullRequest?.items.map((item) => item.key) ?? []),
-    ...openLinkPullRequests.map((pr) => pr.key),
-  ]);
-
-  /** Unchecked batch items, and every item of a pull request closed without merging. */
-  const declined = new Set([
-    ...batches.flatMap((pr) =>
-      pr.items
-        .filter((item) => !item.checked || pr.state === 'CLOSED')
-        .map((item) => `${item.key}@${item.hash}`),
-    ),
-    ...linkPrs.filter((pr) => pr.state === 'CLOSED').map((pr) => `${pr.key}@${pr.hash}`),
-  ]);
-
-  const openSlots = maxOpenLinkPrs - openLinkPullRequests.length;
-  const linkSlots = Math.max(0, Math.min(maxLinkPrs, LINK_PR_LIMIT, openSlots));
-
-  const issue = issues.find((candidate) => candidate.title.endsWith(titles.issue)) ?? null;
-  const notWorkaroundsSection = NOT_WORKAROUNDS.exec(issue?.body ?? '')?.[1] ?? '';
-  const notWorkarounds = new Set(
-    [...notWorkaroundsSection.matchAll(ITEM_ID)].map(([, key, itemHash]) => `${key}@${itemHash}`),
-  );
-
-  const skipped = {
-    open: 0,
-    notPlanned: 0,
-    unresolved: 0,
-    declined: 0,
-    inOpenPullRequest: 0,
-    notWorkaround: 0,
-  };
-
+function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenPrs }) {
+  const openKeys = new Set(openPullRequests.map(({ key }) => key));
+  const prSlots = Math.max(0, Math.min(maxPrs, PR_LIMIT, maxOpenPrs - openPullRequests.length));
+  const skipped = { open: 0, notPlanned: 0, unresolved: 0, inOpenPullRequest: 0 };
   const candidates = [];
 
   for (const item of items) {
-    if (inOpenPullRequest.has(item.key)) {
+    if (openKeys.has(item.key)) {
       skipped.inOpenPullRequest += 1;
-      continue;
-    }
-
-    if (declined.has(`${item.key}@${item.hash}`)) {
-      skipped.declined += 1;
-      continue;
-    }
-
-    if (notWorkarounds.has(`${item.key}@${item.hash}`)) {
-      skipped.notWorkaround += 1;
       continue;
     }
 
@@ -433,37 +310,9 @@ function selectCandidates({
     candidates.push({ kind: 'link', ...item, url: node.url, title: node.title, ...when });
   }
 
-  // Longest-finished first; conditions, which have no date, last.
   candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
 
-  const candidateIds = new Set(candidates.map(({ key, hash: itemHash }) => `${key}@${itemHash}`));
-  const blockedSection = BLOCKED.exec(issue?.body ?? '')?.[1] ?? '';
-  const previousBlocked = blockedSection
-    .split('\n')
-    .filter((line) =>
-      [...line.matchAll(ITEM_ID)].some(([, key, itemHash]) =>
-        candidateIds.has(`${key}@${itemHash}`),
-      ),
-    );
-
-  return {
-    linkSlots,
-    previousBlocked,
-    openLinkPullRequests: openLinkPullRequests.map(({ number, url, key }) => ({
-      number,
-      url,
-      key,
-    })),
-    openPullRequest,
-    trackingIssue: issue && {
-      number: issue.number,
-      state: issue.state,
-      url: issue.url,
-      body: issue.body,
-    },
-    skipped,
-    candidates,
-  };
+  return { candidates, openPullRequests, prSlots, skipped };
 }
 
 function git(args) {
@@ -563,18 +412,16 @@ function ghOutput(args) {
   return execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
-function readPullRequests(repo, batchTitle, linkTitle) {
+function readOpenPullRequests(repo, title) {
   const bot = `${APP_AUTHOR.slice('app/'.length)}[bot]`;
   const pages = ghOutput([
     'api',
     '--paginate',
-    `repos/${repo}/pulls?state=all&per_page=100`,
+    `repos/${repo}/pulls?state=open&per_page=100`,
     '--jq',
     `[.[] | select(.user.login == ${JSON.stringify(bot)} and
-      ((.title | endswith(${JSON.stringify(batchTitle)})) or
-       (.title | contains(${JSON.stringify(linkTitle)})))) |
-      {number, title, body, url: .html_url, headRefName: .head.ref,
-       state: (if .merged_at then "MERGED" else (.state | ascii_upcase) end)}]`,
+      (.title | startswith(${JSON.stringify(title)}))) |
+      {number, url: .html_url, key: (.title | ltrimstr(${JSON.stringify(title)}))}]`,
   ]);
 
   return pages
@@ -585,13 +432,11 @@ function readPullRequests(repo, batchTitle, linkTitle) {
 }
 
 async function main() {
-  const titles = {
-    batch: process.env.BATCH_TITLE,
-    link: process.env.LINK_TITLE,
-    issue: process.env.ISSUE_TITLE,
-  };
-  const pullRequests = readPullRequests(process.env.GITHUB_REPOSITORY, titles.batch, titles.link);
-
+  const openPullRequests = readOpenPullRequests(
+    process.env.GITHUB_REPOSITORY,
+    process.env.PR_TITLE,
+  );
+  const issueTitle = process.env.ISSUE_TITLE;
   const issues = gh([
     'issue',
     'list',
@@ -602,40 +447,29 @@ async function main() {
     '--author',
     APP_AUTHOR,
     '--search',
-    `in:title "${process.env.ISSUE_TITLE}" sort:created-desc`,
+    `in:title "${issueTitle}" sort:created-desc`,
     '--limit',
     '10',
     '--json',
-    'number,state,title,url,body',
+    'number,state,title,url',
   ]);
-
+  const trackingIssue = issues.find((issue) => issue.title === issueTitle) ?? null;
   const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
   const linkKeys = items.map((item) => item.key).filter((key) => !key.startsWith('condition:'));
 
   const output = selectCandidates({
     items,
     linkNodes: await resolveLinks(linkKeys),
-    pullRequests,
-    issues,
-    titles,
-    maxLinkPrs: Number(process.env.MAX_LINK_PRS),
-    maxOpenLinkPrs: Number(process.env.MAX_OPEN_LINK_PRS),
+    openPullRequests,
+    maxPrs: Number(process.env.MAX_PRS),
+    maxOpenPrs: Number(process.env.MAX_OPEN_PRS),
   });
 
-  writeFileSync(process.env.OUT_FILE, `${JSON.stringify(output, null, 2)}\n`);
-
-  const { candidates, skipped, openPullRequest, openLinkPullRequests, linkSlots } = output;
-  const links = candidates.filter((item) => item.kind === 'link').length;
-
-  console.log(`Candidates: ${links} finished links, ${candidates.length - links} conditions`);
-
-  console.log(`Skipped: ${JSON.stringify(skipped)}`);
-
+  writeFileSync(process.env.OUT_FILE, `${JSON.stringify({ ...output, trackingIssue }, null, 2)}\n`);
   console.log(
-    `Open batch pull request: ${openPullRequest ? `#${openPullRequest.number}` : 'none'}`,
+    `Candidates: ${output.candidates.length}; open PRs: ${openPullRequests.length}; new PR slots: ${output.prSlots}`,
   );
-
-  console.log(`Open link pull requests: ${openLinkPullRequests.length}, new allowed: ${linkSlots}`);
+  console.log(`Skipped: ${JSON.stringify(output.skipped)}`);
 }
 
 await main();

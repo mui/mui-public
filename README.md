@@ -111,9 +111,9 @@ Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site 
 
 ### Fixed workarounds
 
-The reusable [workaround fix workflow](./.github/workflows/todo-fix-workflow.md) resolves code comments that wait on work now done: a workaround for a linked GitHub issue that closed as completed or as a duplicate, or a pull request that merged, or a `TODO` whose stated condition (`remove once …`) is met. A step before the agent finds the comments and resolves the linked issues' states; the agent checks that a fix is released and installed, removes the workaround, and runs the repository's CI checks. Each fixed link gets a draft pull request of its own; closing one unmerged declines it until its comment changes. Met conditions go in one batch pull request at a time. Reviewers uncheck an item to decline it, and the next run reverts it. New items wait for the next batch so the workflow can preserve the reviewer's checklist and notes. An issue gives the overview: open pull requests, items still waiting, and links that turned out to be references.
+The reusable [workaround fix workflow](./.github/workflows/todo-fix-workflow.md) looks for comments that explicitly ask to remove a workaround after an upstream fix or another condition. It verifies the condition and opens one draft pull request per item, up to the shared limits. Closing a pull request allows the workflow to propose it again. Edit the source comment to withdraw the request or update the condition. The tracking issue reports what the latest run assessed and what it deferred.
 
-Repositories call its compiled `todo-fix-workflow.lock.yml` on their own schedule, like [mui-public does weekly](./.github/workflows/todo-fix.yml), optionally with `max_link_prs`, `max_open_link_prs` and `max_condition_items`. It needs the same setup as the Dependabot fix workflow. After editing it, recompile it with `gh aw compile todo-fix-workflow`.
+Calling repositories need the same setup as the Dependabot fix workflow. MUI Public [runs it weekly](./.github/workflows/todo-fix.yml). Callers can set `max_prs` and `max_open_prs`. After editing the workflow, recompile it with `gh aw compile todo-fix-workflow --strict`.
 
 ## Versioning
 
