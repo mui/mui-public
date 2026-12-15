@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { onTestFinished, test } from 'vitest';
 
 /** @param {Record<string, {token?: string, body?: object | string, status?: number, contentType?: string, redirectTo?: string}>} responses
@@ -12,6 +11,8 @@ import { onTestFinished, test } from 'vitest';
 function runLogs(responses, token = '', args = ['circleci', 'example/project', '123']) {
   const directory = mkdtempSync(join(import.meta.dirname, '.ci-logs-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  const script = join(directory, 'ci-logs.mjs');
+  copyFileSync(new URL('./scripts/ci-logs.mjs', import.meta.url), script);
   const output = join(directory, 'job.log');
   const boundary = `
     const responses = ${JSON.stringify(responses)};
@@ -38,13 +39,7 @@ function runLogs(responses, token = '', args = ['circleci', 'example/project', '
   `;
   const result = spawnSync(
     process.execPath,
-    [
-      '--import',
-      `data:text/javascript,${encodeURIComponent(boundary)}`,
-      fileURLToPath(new URL('./scripts/ci-logs.mjs', import.meta.url)),
-      ...args,
-      output,
-    ],
+    ['--import', `data:text/javascript,${encodeURIComponent(boundary)}`, script, ...args, output],
     {
       encoding: 'utf8',
       env: {
