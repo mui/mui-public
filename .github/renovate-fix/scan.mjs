@@ -1,9 +1,8 @@
 // The Renovate fixer's scan: picks one of Renovate's failing pull requests for the agent.
-import { CHECK_ROLLUP_FIELDS, summarizeChecks } from '../ci/checks.mjs';
+import { CHECK_ROLLUP_FRAGMENT, summarizeChecks } from '../ci/checks.mjs';
 
 // The commit status the record job marks each fix attempt with.
 export const ATTEMPT_STATUS = 'renovate-fix';
-const ATTEMPT_STATUS_FIELD = `status { context(name: "${ATTEMPT_STATUS}") { createdAt } }`;
 
 // Pull requests a person took over carry this label; removing it hands them back.
 const PAUSED_LABEL = 'ai: paused';
@@ -11,7 +10,13 @@ const PAUSED_LABEL = 'ai: paused';
 // Renovate's open pull requests, the repository's default branch, and the App's open pull
 // requests, whose descriptions link the Renovate pull request they fix. Each Renovate pull
 // request's recent heads, those its rebases replaced included, carry the attempt statuses.
-const QUERY = `query ($owner: String!, $repo: String!, $renovate: String!, $fixes: String!) {
+const QUERY = `query (
+  $owner: String!
+  $repo: String!
+  $renovate: String!
+  $fixes: String!
+  $attemptStatus: String!
+) {
   repository(owner: $owner, name: $repo) { defaultBranchRef { name } }
   fixes: search(query: $fixes, type: ISSUE, first: 100) {
     nodes { ... on PullRequest { body } }
@@ -27,17 +32,22 @@ const QUERY = `query ($owner: String!, $repo: String!, $renovate: String!, $fixe
         resumes: timelineItems(itemTypes: [UNLABELED_EVENT], last: 10) { nodes {
           ... on UnlabeledEvent { createdAt label { name } }
         } }
-        history: commits(last: 20) { nodes { commit { oid ${ATTEMPT_STATUS_FIELD} } } }
+        history: commits(last: 20) { nodes { commit { ...Attempt } } }
         rebases: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], last: 50) { nodes {
-          ... on HeadRefForcePushedEvent { beforeCommit { oid ${ATTEMPT_STATUS_FIELD} } }
+          ... on HeadRefForcePushedEvent { beforeCommit { ...Attempt } }
         } }
         commits(last: 1) { nodes { commit {
-          statusCheckRollup { ${CHECK_ROLLUP_FIELDS} }
+          statusCheckRollup { ...CheckRollup }
         } } }
       }
     }
   }
-}`;
+}
+fragment Attempt on Commit {
+  oid
+  status { context(name: $attemptStatus) { createdAt } }
+}
+${CHECK_ROLLUP_FRAGMENT}`;
 
 /**
  * @param {any} pullRequest One of the scan query's search results.
@@ -112,6 +122,7 @@ export async function scan({ github, owner, repo, maxAttempts, log }) {
     // Leaving out updates a person put on hold or took over.
     renovate: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-renovate -label:"on hold" -label:"${PAUSED_LABEL}" sort:created-asc`,
     fixes: `repo:${owner}/${repo} is:pr is:open author:app/code-infra-auditor`,
+    attemptStatus: ATTEMPT_STATUS,
   });
   const options = {
     defaultBranch: repository.defaultBranchRef.name,
