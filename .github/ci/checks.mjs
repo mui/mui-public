@@ -22,10 +22,12 @@
  */
 
 /**
- * The `statusCheckRollup` selection `summarizeChecks` reads. A commit has about 20 checks; only the
- * first 100 are read.
+ * The GraphQL fragment `summarizeChecks` reads: select a commit's `statusCheckRollup { ...CheckRollup }`
+ * and append this definition to the query. A commit has about 20 checks; only the first 100 are
+ * read.
  */
-export const CHECK_ROLLUP_FIELDS = `contexts(first: 100) { nodes {
+export const CHECK_ROLLUP_FRAGMENT = `fragment CheckRollup on StatusCheckRollup {
+  contexts(first: 100) { nodes {
   ... on CheckRun {
     name
     conclusion
@@ -37,8 +39,9 @@ export const CHECK_ROLLUP_FIELDS = `contexts(first: 100) { nodes {
     text
     checkSuite { app { slug } workflowRun { databaseId workflow { name } } }
   }
-  ... on StatusContext { context state createdAt targetUrl description }
-} }`;
+    ... on StatusContext { context state createdAt targetUrl description }
+  } }
+}`;
 
 // A check's conclusion or state; any other, such as a check run without a conclusion yet, is
 // pending. A skipped check passes.
@@ -96,7 +99,7 @@ function identityOf(context) {
 
 /**
  * @param {{ contexts: { nodes: any[] } } | null | undefined} rollup A commit's `statusCheckRollup`,
- *   selected with `CHECK_ROLLUP_FIELDS`.
+ *   selected with the `CheckRollup` fragment.
  * @returns {{ reported: string[], pending: string[], failed: FailedCheck[] }} The names of the
  *   checks that reported and of those still running, and the checks that block the commit and a
  *   fix may resolve. Every reported check passed when none is pending or failed, Argos's aside.
