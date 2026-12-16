@@ -82,7 +82,7 @@ The agent skills previously shipped with this package now live at the repository
 
 `code-infra build` and `code-infra build-new` use `babel.config.mjs` at the workspace root
 when present. Otherwise, the built-in Babel config hoists static JSX
-outside test files and adds development display names for React, Base UI and MUI X component wrappers.
+outside test files and adds development display names for React, Base UI and MUI X component wrappers.
 Both commands inline `process.env.MUI_RELEASE_DATE` alongside `process.env.MUI_VERSION` and its parts.
 The date is a decimal string of milliseconds since the Unix epoch at local midnight on the build day,
 computed once for all bundles.
@@ -105,8 +105,8 @@ Extraction follows the same path rules and requires a path or detection mode. It
 flag defaults to `opt-in` for existing scripts.
 
 A workspace config controls error minification itself. Remove it in the same change that adds the
-flags. Support for workspace configs is transitional and can be removed once Material UI, Base UI
-and MUI X have deleted theirs.
+flags. Support for workspace configs is transitional and can be removed once Material UI, Base UI
+and MUI X have deleted theirs.
 
 ## Upcoming tsdown builds
 
