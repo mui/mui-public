@@ -80,8 +80,8 @@ The agent skills previously shipped with this package now live at the repository
 
 ## Building packages
 
-`code-infra build` and `code-infra build-new` look for `babel.config.js` at the workspace root,
-then `babel.config.mjs`, then use the built-in Babel config. The built-in config hoists static JSX
+`code-infra build` and `code-infra build-new` use `babel.config.mjs` at the workspace root
+when present. Otherwise, the built-in Babel config hoists static JSX
 outside test files and adds development display names for React, Base UI and MUI X component wrappers.
 Both commands inline `process.env.MUI_RELEASE_DATE` alongside `process.env.MUI_VERSION` and its parts.
 The date is a decimal string of milliseconds since the Unix epoch at local midnight on the build day,
@@ -89,17 +89,20 @@ computed once for all bundles.
 
 ### Minifying errors
 
-- `--error-codes-path` points to a JSON file relative to the package being built. The built-in
-  config uses `docs/data/error-codes.json` if present. This is also the default output of
-  `code-infra extract-error-codes`, relative to the directory where you run it.
-- `--error-codes-detection opt-in` (default) minifies errors marked with `/* minify-error */`.
-  Use `opt-out` to minify all eligible errors except those marked with `/* minify-error-disabled */`.
-  Match the `--detection` setting used to extract the codes.
+Pass either flag to enable error minification with the built-in config. Packages that declare
+`#formatErrorMessage` in `imports` must pass at least one flag, even if a codes file already exists.
 
-For example, a package two levels below the workspace root can use a shared file with
-`code-infra build --error-codes-path ../../docs/data/error-codes.json --error-codes-detection opt-out`.
-Map `#formatErrorMessage` in the package's `imports` to the formatter. Without a workspace config,
-the build requires an error codes file if the package declares that import or you pass either flag.
+- `--error-codes-path` selects the JSON file. Paths like `docs/src/error-codes.json` start at the
+  workspace root. Prefix a path with `./` or `../` to resolve it from the package instead.
+- `--error-codes-detection opt-out` (default) minifies all eligible errors except those marked with
+  `/* minify-error-disabled */`. Use `opt-in` to minify only errors marked with `/* minify-error */`.
+  Passing detection alone selects `docs/data/error-codes.json` at the workspace root.
+
+For example, `code-infra build --error-codes-path docs/src/error-codes.json` uses opt-out detection.
+Extract the matching codes with
+`code-infra extract-error-codes --errorCodesPath docs/src/error-codes.json --detection opt-out`.
+Extraction follows the same path rules and requires a path or detection mode. Its `--detection`
+flag defaults to `opt-in` for existing scripts.
 
 A workspace config controls error minification itself. Remove it in the same change that adds the
 flags. Support for workspace configs is transitional and can be removed once Material UI, Base UI

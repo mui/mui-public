@@ -11,16 +11,26 @@ import { BASE_IGNORES } from './build.mjs';
 
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
 
+/**
+ * @param {string} workspaceDir
+ * @param {string} cwd
+ * @param {string} [file]
+ */
+export function resolveErrorCodesPath(workspaceDir, cwd, file = DEFAULT_ERROR_CODES_PATH) {
+  return path.resolve(/^\.{1,2}[\\/]/.test(file) ? cwd : workspaceDir, file);
+}
+
 export const errorCodesOptions = /** @type {const} */ ({
   'error-codes-path': {
     type: 'string',
     requiresArg: true,
-    description: `Error codes JSON relative to the package (defaults to ${DEFAULT_ERROR_CODES_PATH} if present).`,
+    description:
+      'Error codes JSON relative to the workspace. Prefix with ./ or ../ for a package-relative path.',
   },
   'error-codes-detection': {
     type: 'string',
     choices: ['opt-in', 'opt-out'],
-    description: 'Which errors to minify (defaults to opt-in).',
+    description: `Which errors to minify (defaults to opt-out). Without a path, uses ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
   },
 });
 
@@ -50,20 +60,26 @@ export async function getBabelConfig(cwd, packageJson, args) {
   }
 
   const configFile = path.join(import.meta.dirname, '../babel-config.mjs');
-  const errorCodesPath = path.resolve(cwd, codesPath ?? DEFAULT_ERROR_CODES_PATH);
-  if (!statSync(errorCodesPath, { throwIfNoEntry: false })?.isFile()) {
-    if (hasErrorFlags || Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
+  if (!hasErrorFlags) {
+    if (Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
       throw new Error(
-        `Missing error codes at ${errorCodesPath}. To minify errors with #formatErrorMessage, pass --error-codes-path pointing to the error codes JSON file.`,
+        'This package declares #formatErrorMessage. Pass --error-codes-path or --error-codes-detection to enable error minification.',
       );
     }
     return { configFile };
   }
 
+  const errorCodesPath = resolveErrorCodesPath(workspaceDir, cwd, codesPath);
+  if (!statSync(errorCodesPath, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(
+      `Missing error codes at ${errorCodesPath}. Pass --error-codes-path pointing to the error codes JSON file.`,
+    );
+  }
+
   return {
     configFile,
     errorCodesPath,
-    detection: detection ?? 'opt-in',
+    detection: detection ?? 'opt-out',
   };
 }
 

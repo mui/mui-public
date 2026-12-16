@@ -36,15 +36,26 @@ async function workspace(source, files, imports) {
   onTestFinished(() => process.chdir(previous));
 }
 
-it('extracts error codes into the default file', async () => {
-  await workspace('throw /* minify-error */ new Error("oops");');
-  await yargs()
+function extract(/** @type {string[]} */ ...flags) {
+  return yargs()
     .exitProcess(false)
     .command(cmdExtractErrorCodes)
-    .parseAsync(['extract-error-codes']);
-  expect(JSON.parse(await fs.readFile('docs/data/error-codes.json', 'utf8'))).toEqual({
-    1: 'oops',
-  });
+    .parseAsync(['extract-error-codes', ...flags]);
+}
+
+it('requires a path or detection mode to extract error codes', async () => {
+  await workspace('throw /* minify-error */ new Error("oops");');
+  await expect(extract()).rejects.toThrow(/--errorCodesPath.*--detection/);
+});
+
+it.each([
+  [['--detection', 'opt-in'], '../docs/data/error-codes.json'],
+  [['--errorCodesPath', 'codes.json'], '../codes.json'],
+  [['--errorCodesPath', './codes.json'], 'codes.json'],
+])('extracts error codes to the requested location with %j', async (flags, file) => {
+  await workspace('throw /* minify-error */ new Error("oops");');
+  await extract(...flags);
+  expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual({ 1: 'oops' });
 });
 
 describe.each(['build', 'build-new'])('%s', (command) => {
@@ -69,30 +80,35 @@ describe.each(['build', 'build-new'])('%s', (command) => {
     expect(await fs.readFile('build/index.cjs', 'utf8')).toContain(midnight);
   });
 
-  it('minifies unmarked errors with a package-relative path and opt-out detection', async () => {
+  it('defaults to opt-out for a workspace path and respects explicit opt-in', async () => {
     await workspace('throw new Error("oops");', { 'codes.json': '{"42":"oops"}' }, formatter);
-    expect(await build('--error-codes-path', '../codes.json')).toContain('new Error("oops")');
+    expect(
+      await build('--error-codes-path', '../codes.json', '--error-codes-detection', 'opt-in'),
+    ).toContain('new Error("oops")');
     expect(
       await build('--error-codes-path', '../codes.json', '--error-codes-detection', 'opt-out'),
     ).toMatch(/formatErrorMessage\w*\(42\)/);
+    expect(await build('--error-codes-path', 'codes.json')).toMatch(/formatErrorMessage\w*\(42\)/);
   });
 
-  it('minifies only marked errors with the default file and detection', async () => {
+  it('uses the workspace default file only when detection is supplied without a path', async () => {
     await workspace(
       'export const a = /* minify-error */ new Error("oops"); export const b = new Error("keep");',
       {
-        'pkg/docs/data/error-codes.json': '{"9":"oops","10":"keep"}',
+        'docs/data/error-codes.json': '{"9":"oops","10":"keep"}',
         'pkg/other.json': '{"23":"oops"}',
         'pkg/src/format.js':
           'export default function formatErrorMessage(code) { return String(code); }',
       },
       { '#formatErrorMessage': './src/format.js' },
     );
-    const code = await build();
+    const code = await build('--error-codes-detection', 'opt-in');
     expect(code).toMatch(/formatErrorMessage\w*\(9\)/);
     expect(code).toContain('new Error("keep")');
     expect(await fs.readFile('build/index.cjs', 'utf8')).toContain('./format.cjs');
-    expect(await build('--error-codes-path', 'other.json')).toMatch(/formatErrorMessage\w*\(23\)/);
+    expect(
+      await build('--error-codes-path', './other.json', '--error-codes-detection', 'opt-in'),
+    ).toMatch(/formatErrorMessage\w*\(23\)/);
   });
 
   it('uses the workspace js config before mjs even with a formatter', async () => {
@@ -117,14 +133,31 @@ describe.each(['build', 'build-new'])('%s', (command) => {
   });
 
   it('rejects a missing explicit file instead of using the default', async () => {
-    await workspace('', { 'pkg/docs/data/error-codes.json': '{}' });
+    await workspace('', { 'docs/data/error-codes.json': '{}' });
     await expect(build('--error-codes-path', 'missing.json')).rejects.toThrow(
       /missing.json.*--error-codes-path/,
     );
   });
 
-  it('requires error codes when a formatter is declared', async () => {
-    await workspace('', {}, formatter);
-    await expect(build()).rejects.toThrow(/#formatErrorMessage.*--error-codes-path/);
+  it('ignores existing code files when neither flag is supplied', async () => {
+    await workspace('throw /* minify-error */ new Error("oops");', {
+      'docs/data/error-codes.json': '{"42":"oops"}',
+      'pkg/docs/data/error-codes.json': '{"42":"oops"}',
+    });
+    expect(await build()).toContain('new Error("oops")');
   });
+
+  it.each([false, true])(
+    'requires a flag for a formatter even when the default file exists (%s)',
+    async (hasFile) => {
+      await workspace(
+        '',
+        hasFile
+          ? { 'docs/data/error-codes.json': '{}', 'pkg/docs/data/error-codes.json': '{}' }
+          : {},
+        formatter,
+      );
+      await expect(build()).rejects.toThrow(/#formatErrorMessage.*--error-codes-path/);
+    },
+  );
 });

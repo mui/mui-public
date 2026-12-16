@@ -1,10 +1,11 @@
 /* eslint-disable no-console */
 
-import { DEFAULT_ERROR_CODES_PATH } from '../utils/babel.mjs';
+import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
+import { DEFAULT_ERROR_CODES_PATH, resolveErrorCodesPath } from '../utils/babel.mjs';
 import { markFn, measureFn } from '../utils/build.mjs';
 
 /**
- * @typedef {import('../utils/extractErrorCodes.mjs').Args} Args
+ * @typedef {Partial<import('../utils/extractErrorCodes.mjs').Args>} Args
  */
 
 export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
@@ -14,14 +15,14 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     return yargs
       .option('errorCodesPath', {
         type: 'string',
-        describe: 'The output path to a json file to write the extracted error codes.',
-        default: DEFAULT_ERROR_CODES_PATH,
+        describe:
+          'Output JSON relative to the workspace. Prefix with ./ or ../ for a path relative to the current directory.',
+        requiresArg: true,
       })
       .option('detection', {
         type: 'string',
-        describe: 'The detection strategy to use when extracting error codes.',
+        describe: `Detection strategy (defaults to opt-in). Without a path, writes ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
         choices: ['opt-in', 'opt-out'],
-        default: 'opt-in',
       })
       .option('skip', {
         type: 'array',
@@ -30,10 +31,19 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       });
   },
   async handler(args) {
+    if (args.errorCodesPath === undefined && args.detection === undefined) {
+      throw new Error('Pass --errorCodesPath or --detection to extract error codes.');
+    }
+    const cwd = process.cwd();
+    const workspaceDir = await findWorkspaceDir(cwd);
+    if (!workspaceDir) {
+      throw new Error('Workspace directory not found');
+    }
+    const errorCodesPath = resolveErrorCodesPath(workspaceDir, cwd, args.errorCodesPath);
     const commandName = /** @type {string} */ (args._[0]);
     await markFn(commandName, async () => {
       const module = await import('../utils/extractErrorCodes.mjs');
-      await module.default(args);
+      await module.default({ ...args, errorCodesPath });
     });
     console.log(
       `✅ Extracted error codes in ${(measureFn(commandName).duration / 1000.0).toFixed(3)}s`,
