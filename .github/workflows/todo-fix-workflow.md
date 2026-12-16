@@ -141,10 +141,12 @@ Read the repository's own instructions (`AGENTS.md`/`CLAUDE.md`) before making c
 Read `/tmp/gh-aw/agent/todo-fix.json`.
 
 - `candidates` contains items with a stable `key`, qualifying comments, and surrounding code.
+  Dated items are ordered by newest upstream completion first.
   Link items list completed or duplicate issues or merged pull requests. When the prerequisite
   is all, every link must qualify. When it is any, the list contains only the qualifying
   alternatives. When it is assess, the list includes every link and its state. Interpret the
   comment and check which links it actually requires. Verify the criterion for each condition item.
+  Comments waiting on enablement of the same ESLint plugin share one item. Assess them together.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists the matching open drafts and ready pull requests. Their items are
   already excluded from the candidates.
@@ -166,7 +168,8 @@ Skip a comment if it only documents a reference or the workaround cannot be iden
     version range or publish date alone is insufficient. Keep the item blocked if the pull request
     cannot install a resolution that contains the fix.
   - A condition counts when the repository's own files show it met: `engines`, `peerDependencies`,
-    installed versions, the configuration it names.
+    installed versions, the configuration it names. For a version-targeted TODO, confirm the
+    repository is on the named version or later. A closed reference does not satisfy that condition.
   - A duplicate counts when `duplicateOf` is closed and its fix counts the same way.
   - Resolve it: remove the workaround and its comment, and restore the code the comment says it
     would be without the workaround. When the workaround can't go entirely, keep what is still

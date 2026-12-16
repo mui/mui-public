@@ -97,7 +97,12 @@ function inComment(textBefore) {
 }
 
 function conditionKey(file, text) {
-  const identity = `${file}\n${text.trim().replace(/\s+/g, ' ')}`;
+  const lintPlugin = /\b(?:once|when|after)\s+(?:we\s+)?enable\s+(eslint-plugin-[\w-]+)/i.exec(
+    text,
+  )?.[1];
+  const identity = lintPlugin
+    ? `enable:${lintPlugin.toLowerCase()}`
+    : `${file}\n${text.trim().replace(/\s+/g, ' ')}`;
   return `condition:${hash(identity)}`;
 }
 
@@ -136,7 +141,7 @@ function findMarker(text) {
   );
 }
 
-const REFERENCE = /^(?:see\s|(?:background|context|reference):)/i;
+const REFERENCE = /^(?:see\s|(?:background|context|reference|more info(?:rmation)?):)/i;
 
 function withoutReference(text) {
   const sentences = text.split(/(?<=[.!?])\s+/);
@@ -203,19 +208,27 @@ function removalBlock(lines, line, text) {
 
   const block = parts.join(' ');
 
+  const versionTodo = /^@?(?:todo|fixme)\s*:?\s*v\d+(?:\.\d+)*\b/i.test(block);
+  const condition = versionTodo || (marked && MARKED_CONDITION.test(block)) || unmarked;
   const keys = new Set(
-    lines.slice(line - 1, next).flatMap((part) => linksIn(withoutReference(part))),
+    versionTodo
+      ? []
+      : lines.slice(line - 1, next).flatMap((part) => linksIn(withoutReference(part))),
   );
+  const linkedWorkaround = keys.size > 0 && /^@?workaround\s+for\b/i.test(block);
   const prerequisite = prerequisiteMode(block, keys);
-  const condition = unmarked || (marked && MARKED_CONDITION.test(block));
 
-  return condition || keys.size > 0 ? { text: block, lastLine: next, keys, prerequisite } : null;
+  return condition || linkedWorkaround ? { text: block, lastLine: next, keys, prerequisite } : null;
 }
 
 function unmarkedCondition(text) {
   const condition = UNMARKED_CONDITION.exec(text);
 
   if (!condition || !inComment(text.slice(0, condition.index + condition[1].length))) {
+    return null;
+  }
+
+  if (/\bonce its [^.]+ is no longer being\b/i.test(text)) {
     return null;
   }
 
@@ -388,7 +401,7 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
     candidates.push({ ...item, kind: 'link', links, closedAt });
   }
 
-  candidates.sort((a, b) => (a.closedAt ?? '9999').localeCompare(b.closedAt ?? '9999'));
+  candidates.sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''));
 
   return { candidates, openPullRequests, prSlots, skipped };
 }
