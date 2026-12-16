@@ -228,10 +228,6 @@ function unmarkedCondition(text) {
     return null;
   }
 
-  if (/\bonce its [^.]+ is no longer being\b/i.test(text)) {
-    return null;
-  }
-
   return text.trim();
 }
 

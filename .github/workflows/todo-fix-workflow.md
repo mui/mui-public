@@ -156,7 +156,8 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
 
 Review the candidates within the time budget even when `prSlots` is zero. Open at most `prSlots`
 pull requests. Record eligible items deferred by the cap separately from blocked items.
-Skip a comment if it only documents a reference or the workaround cannot be identified.
+Skip comments that only document a reference or describe what code does at runtime.
+Only propose a change if the comment identifies a workaround and a future removal criterion.
 
 - **Done:** what the comment waits for is available to this repository.
   - For joint prerequisites, verify every linked fix. For alternatives, verify that at least one
