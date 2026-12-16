@@ -96,12 +96,17 @@ function inComment(textBefore) {
   return COMMENT_START.test(textBefore.replace(URL_SCHEME, ''));
 }
 
+/**
+ * What a comment waits to have enabled, to the end of the clause: "react-compiler in docs" and
+ * "react-compiler in dashboard" are met separately, so they need separate pull requests.
+ */
+const ENABLEMENT =
+  /\b(?:once|when|after)\s+(?:we\s+)?enable\s+((?:@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+).*?)\s*(?:[,;:!?()]|\.(?:\s|$)|\*\/|-->|$)/i;
+
 function conditionKey(file, text) {
-  const enablementTarget =
-    /\b(?:once|when|after)\s+(?:we\s+)?enable\s+(@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+)/i.exec(text)?.[1];
-  const identity = enablementTarget
-    ? `enable:${enablementTarget.toLowerCase()}`
-    : `${file}\n${text.trim().replace(/\s+/g, ' ')}`;
+  const normalized = text.trim().replace(/\s+/g, ' ');
+  const enablement = ENABLEMENT.exec(normalized)?.[1];
+  const identity = enablement ? `enable:${enablement.toLowerCase()}` : `${file}\n${normalized}`;
   return `condition:${hash(identity)}`;
 }
 
@@ -141,6 +146,14 @@ function findMarker(text) {
 }
 
 const REFERENCE = /^(?:see\s|(?:background|context|reference|more info(?:rmation)?):)/i;
+
+/** A reference within the sentence, up to its closing parenthesis: "once Node 24 is required (see …)". */
+const INLINE_REFERENCE =
+  /\b(?:see\s|(?:background|context|reference|more info(?:rmation)?):)[^)]*/gi;
+
+function onlyReferencesLinks(text) {
+  return text.replace(INLINE_REFERENCE, '').search(LINK) === -1;
+}
 
 function withoutReference(text) {
   const sentences = text.split(/(?<=[.!?])\s+/);
@@ -215,9 +228,15 @@ function removalBlock(lines, line, text) {
       : lines.slice(line - 1, next).flatMap((part) => linksIn(withoutReference(part))),
   );
   const linkedWorkaround = keys.size > 0 && /^@?workaround\s+for\b/i.test(block);
-  const prerequisite = prerequisiteMode(block, keys);
 
-  return condition || linkedWorkaround ? { text: block, lastLine: next, keys, prerequisite } : null;
+  if (!condition && !linkedWorkaround) {
+    return null;
+  }
+
+  const supportingLinks = Boolean(condition) && keys.size > 0 && onlyReferencesLinks(block);
+  const prerequisite = supportingLinks ? 'assess' : prerequisiteMode(block, keys);
+
+  return { text: block, lastLine: next, keys, prerequisite, supportingLinks };
 }
 
 function unmarkedCondition(text) {
@@ -291,9 +310,10 @@ function findItems(grepOutput, readFile) {
           .trim(),
       };
       const links = [...block.keys].sort();
-      const { prerequisite } = block;
+      const { prerequisite, supportingLinks } = block;
       const key = links.length === 1 ? links[0] : `links:${hash(links.join('\n'))}`;
-      const itemKey = prerequisite === 'all' ? key : `${prerequisite}:${key}`;
+      const linkKey = prerequisite === 'all' ? key : `${prerequisite}:${key}`;
+      const itemKey = supportingLinks ? conditionKey(file, block.text) : linkKey;
       add(itemKey, links, prerequisite, linkedComment);
     } else {
       add(conditionKey(file, block.text), [], null, { ...comment, text: block.text });
