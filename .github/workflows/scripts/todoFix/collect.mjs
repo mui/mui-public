@@ -3,12 +3,13 @@
 // that closed as completed, as a duplicate, or merged, or a removal condition the agent checks.
 // Env: GH_TOKEN, GITHUB_REPOSITORY, PR_TITLE, ISSUE_TITLE, MAX_PRS,
 // MAX_OPEN_PRS, OUT_FILE.
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { promisify } from 'node:util';
 
 const APP_AUTHOR = 'app/code-infra-auditor';
-const GRAPHQL_URL = 'https://api.github.com/graphql';
+const execFileAsync = promisify(execFile);
 const GRAPHQL_BATCH = 50;
 const GRAPHQL_MAX_INT = 2_147_483_647;
 const LINK_ERROR_TYPES = ['NOT_FOUND', 'FORBIDDEN'];
@@ -430,20 +431,23 @@ const ISSUE_FIELDS = `
 `;
 
 async function graphql(query) {
-  const response = await fetch(GRAPHQL_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.GH_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ query }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`GraphQL: HTTP ${response.status} ${await response.text()}`);
+  let output;
+  let failure;
+  try {
+    ({ stdout: output } = await execFileAsync('gh', ['api', 'graphql', '-f', `query=${query}`]));
+  } catch (error) {
+    if (error.code !== 1 || !error.stdout) {
+      throw error;
+    }
+    // gh exits 1 for GraphQL errors even when stdout contains usable data for other aliases.
+    output = error.stdout;
+    failure = error;
   }
 
-  const { data, errors = [] } = await response.json();
+  const { data, errors = [] } = JSON.parse(output);
+  if (failure && errors.length === 0) {
+    throw failure;
+  }
 
   // A renamed, deleted, private or access-restricted repository fails its own alias only, and
   // that link reads as unresolved. Any other error, such as a rate limit or timeout with 200
