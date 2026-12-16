@@ -12,6 +12,7 @@ import { BASE_IGNORES } from './build.mjs';
 import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
 import { readPackageJson } from './pnpm.mjs';
 
+// Relative to the workspace root, not the current package.
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
 
 /**
@@ -139,6 +140,13 @@ export async function getBabelConfig(cwd, packageJson, args) {
   };
 }
 
+/**
+ * @param {Pick<import('../cli/packageJson').PackageJson, 'dependencies' | 'peerDependencies'>} packageJson
+ */
+export function dependsOnReact({ dependencies, peerDependencies }) {
+  return dependencies?.react !== undefined || peerDependencies?.react !== undefined;
+}
+
 const TO_TRANSFORM_EXTENSIONS = ['.js', '.ts', '.tsx'];
 
 /**
@@ -158,6 +166,7 @@ export function getVersionEnvVariables(pkgVersion) {
   }
 
   return {
+    // Only MUI X reads this today, but every package gets it because it's a generic build value.
     MUI_RELEASE_DATE: String(new Date().setHours(0, 0, 0, 0)),
     MUI_VERSION: pkgVersion,
     MUI_MAJOR_VERSION: major,
@@ -200,6 +209,7 @@ export async function cjsCopy({ from, to }) {
  * @param {Object} options
  * @param {boolean} [options.verbose=false] - Whether to enable verbose logging.
  * @param {boolean} [options.optimizeClsx=false] - Whether to enable clsx call optimization transform.
+ * @param {boolean} [options.hoistStaticJsx=false] - Whether to hoist static JSX elements out of components.
  * @param {boolean} [options.removePropTypes=true] - Whether to enable removal of React prop types.
  * @param {Object} [options.reactCompiler] - Whether to use the React compiler.
  * @param {string} [options.reactCompiler.reactVersion] - The React version to use with the React compiler.
@@ -224,6 +234,7 @@ export async function build({
   versionEnv,
   outExtension,
   optimizeClsx = false,
+  hoistStaticJsx = false,
   removePropTypes = false,
   verbose = false,
   ignores = [],
@@ -239,6 +250,7 @@ export async function build({
     BABEL_ENV: bundle === 'esm' ? 'stable' : 'node',
     MUI_BUILD_VERBOSE: verbose ? 'true' : undefined,
     MUI_OPTIMIZE_CLSX: optimizeClsx ? 'true' : undefined,
+    MUI_HOIST_STATIC_JSX: hoistStaticJsx ? 'true' : undefined,
     MUI_REMOVE_PROP_TYPES: removePropTypes ? 'true' : undefined,
     MUI_BABEL_RUNTIME_VERSION: babelRuntimeVersion,
     MUI_OUT_FILE_EXTENSION: outExtension ?? '.js',

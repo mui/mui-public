@@ -35,6 +35,7 @@ const OXC_HANDLED_PLUGINS = new Set([
  * @param {Object} param0
  * @param {boolean} [param0.debug]
  * @param {boolean} [param0.optimizeClsx]
+ * @param {boolean} [param0.hoistStaticJsx] - Hoist static JSX elements. Only for packages that depend on React.
  * @param {boolean} [param0.removePropTypes]
  * @param {boolean} [param0.noResolveImports]
  * @param {'cjs' | 'esm'} param0.bundle
@@ -51,6 +52,7 @@ const OXC_HANDLED_PLUGINS = new Set([
 export function getBaseConfig({
   debug = false,
   optimizeClsx = false,
+  hoistStaticJsx = false,
   removePropTypes = false,
   noResolveImports = false,
   bundle,
@@ -72,6 +74,7 @@ export function getBaseConfig({
     // @TODO
     browserslistEnv: bundle === 'esm' ? 'stable' : 'node',
   };
+  // The only project-specific setting in this shared config right now.
   /** @type {Record<string, string[]>} */
   const allowedCallees = {
     '@base-ui/utils/fastHooks': ['fastComponent', 'fastComponentRef'],
@@ -165,10 +168,14 @@ export function getBaseConfig({
     ]);
   }
 
-  const hoistElements = {
-    exclude: /\.(test|spec)(\.[^.]+$|[\\/])/,
-    plugins: [pluginReactConstantElements],
-  };
+  const hoistOverrides = hoistStaticJsx
+    ? [
+        {
+          exclude: /\.(test|spec)(\.[^.]+$|[\\/])/,
+          plugins: [pluginReactConstantElements],
+        },
+      ]
+    : [];
 
   /** @type {import('@babel/core').InputOptions} */
   const config = {
@@ -202,7 +209,7 @@ export function getBaseConfig({
     ],
     plugins,
     overrides: [
-      hoistElements,
+      ...hoistOverrides,
       {
         // Babel 8 keeps the JSX parser on for every file the React preset touches, which
         // misparses generic arrows like `<T = unknown>(x) => x` in plain `.ts` files.
@@ -225,7 +232,7 @@ export function getBaseConfig({
   return {
     assumptions: config.assumptions,
     ignore: config.ignore,
-    overrides: [hoistElements],
+    overrides: hoistOverrides,
     plugins: [
       ...plugins.filter(
         (plugin) => !OXC_HANDLED_PLUGINS.has(/** @type {[unknown, unknown, string]} */ (plugin)[2]),
@@ -258,6 +265,7 @@ export default function getBabelConfig(api) {
   if (api.env) {
     api.cache.using(() => process.env.MUI_ERROR_CODES_PATH);
     api.cache.using(() => process.env.MUI_ERROR_CODES_DETECTION);
+    api.cache.using(() => process.env.MUI_HOIST_STATIC_JSX);
     // legacy
     bundle = api.env(['regressions', 'stable']) ? 'esm' : 'cjs';
     // eslint-disable-next-line mui/consistent-production-guard
@@ -280,6 +288,7 @@ export default function getBabelConfig(api) {
     // Lower bound of @babel/runtime a consumer must ship; `code-infra build` reads the real
     // version off the package's dependencies instead. Runtime 7 and 8 both satisfy this.
     runtimeVersion: process.env.MUI_BABEL_RUNTIME_VERSION || '^7.25.0',
+    hoistStaticJsx: process.env.MUI_HOIST_STATIC_JSX === 'true',
     optimizeClsx: process.env.MUI_OPTIMIZE_CLSX === 'true',
     removePropTypes: process.env.MUI_REMOVE_PROP_TYPES === 'true',
     noResolveImports,

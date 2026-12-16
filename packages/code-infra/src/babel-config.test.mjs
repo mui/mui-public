@@ -62,8 +62,9 @@ describe('getBaseConfig', () => {
 });
 
 describe.each(/** @type {const} */ (['babel', 'oxc']))('%s defaults', (compiler) => {
-  function compile(/** @type {string} */ filename) {
+  function compile(/** @type {string} */ filename, hoistStaticJsx = true) {
     const config = getBaseConfig({
+      hoistStaticJsx,
       bundle: 'esm',
       outExtension: null,
       runtimeVersion: '^8.0.0',
@@ -96,5 +97,9 @@ describe.each(/** @type {const} */ (['babel', 'oxc']))('%s defaults', (compiler)
   it('hoists static JSX outside tests only', () => {
     expect(compile('icon.jsx')).toContain('_span ||');
     expect(compile('icon.test.jsx')).not.toContain('_span ||');
+  });
+
+  it('leaves static JSX in place when hoisting is off', () => {
+    expect(compile('icon.jsx', false)).not.toContain('_span ||');
   });
 });

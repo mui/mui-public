@@ -5,7 +5,7 @@ import { DEFAULT_ERROR_CODES_PATH, resolveErrorCodes } from '../utils/babel.mjs'
 import { markFn, measureFn } from '../utils/build.mjs';
 
 /**
- * @typedef {Partial<import('../utils/extractErrorCodes.mjs').Args>} Args
+ * @typedef {Partial<import('../utils/extractErrorCodes.mjs').Args> & { path?: string }} Args
  */
 
 export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
@@ -13,15 +13,21 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
   describe: 'Extracts error codes from package(s).',
   builder(yargs) {
     return yargs
-      .option('errorCodesPath', {
+      .option('path', {
         type: 'string',
         describe:
           'Output JSON relative to the workspace. Prefix with ./ or ../ for a path relative to the current directory.',
         requiresArg: true,
       })
+      .option('errorCodesPath', {
+        type: 'string',
+        deprecated: 'Use --path instead.',
+        describe: 'Alias of --path, which takes precedence.',
+        requiresArg: true,
+      })
       .option('detection', {
         type: 'string',
-        describe: `Detection strategy (defaults to opt-in without workspace settings). Without a path, writes ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
+        describe: `Detection strategy (defaults to opt-out). Without a path, writes ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
         choices: ['opt-in', 'opt-out'],
       })
       .option('skip', {
@@ -39,12 +45,12 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const errorCodes = await resolveErrorCodes(
       workspaceDir,
       cwd,
-      args.errorCodesPath,
+      args.path ?? args.errorCodesPath,
       args.detection,
     );
     if (!errorCodes) {
       throw new Error(
-        'Pass --errorCodesPath or --detection, or set code-infra.build.error-codes in the workspace package.json.',
+        'Pass --path or --detection, or set code-infra.build.error-codes in the workspace package.json.',
       );
     }
     const commandName = /** @type {string} */ (args._[0]);

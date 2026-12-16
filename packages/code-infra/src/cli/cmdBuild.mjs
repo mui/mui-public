@@ -11,6 +11,7 @@ import {
   build as babelBuild,
   cjsCopy,
   errorCodesOptions,
+  dependsOnReact,
   getBabelConfig,
   getVersionEnvVariables,
 } from '../utils/babel.mjs';
@@ -262,6 +263,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
             optimizeClsx:
               packageJson.dependencies.clsx !== undefined ||
               packageJson.dependencies.classnames !== undefined,
+            hoistStaticJsx: dependsOnReact(packageJson),
             removePropTypes: packageJson.dependencies['prop-types'] !== undefined,
             versionEnv,
             ignores: extraIgnores,

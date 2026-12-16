@@ -81,8 +81,8 @@ The agent skills previously shipped with this package now live at the repository
 ## Building packages
 
 `code-infra build` and `code-infra build-new` use `babel.config.mjs` at the workspace root
-when present. Otherwise, the built-in Babel config hoists static JSX
-outside test files and adds development display names for React, Base UI and MUI X component wrappers.
+when present. Otherwise, the built-in Babel config hoists static JSX outside test files in packages
+that list `react` in `dependencies` or `peerDependencies`, and adds development display names for React, Base UI and MUI X component wrappers.
 Both commands inline `process.env.MUI_RELEASE_DATE` alongside `process.env.MUI_VERSION` and its parts.
 The date is a decimal string of milliseconds since the Unix epoch at local midnight on the build day,
 computed once for all bundles.
@@ -113,8 +113,9 @@ Set shared defaults for `build`, `build-new`, and `extract-error-codes` in the w
   workspace root.
 
 For example, with the settings above, `code-infra build --error-codes-detection opt-in` keeps
-the shared file and changes which errors are minified. For extraction, use `--errorCodesPath`
-and `--detection`. Without workspace settings, extraction keeps its existing `opt-in` default.
+the shared file and changes which errors are minified. For extraction, use `--path`
+and `--detection`, with the same `opt-out` default. `--errorCodesPath` is a deprecated alias of
+`--path`.
 
 The built-in config enables minification when either setting or flag is present. Packages that
 declare `#formatErrorMessage` in `imports` require at least one. A workspace Babel config controls
@@ -132,7 +133,7 @@ output. It copies files with tsdown's `copy` option using the same `--copy` rule
 `--no-expand` keeps `exports`/`imports` patterns). Every JavaScript file starts with the package's
 license header. Oxc strips types, compiles JSX and lowers syntax for the `stable` (ESM) and `node`
 (CJS) browserslist environments, and `MUI_VERSION` variables are inlined. Babel runs the selected
-config with `getBaseConfig` reduced to transforms Oxc lacks, including static JSX hoisting,
+config with `getBaseConfig` reduced to transforms Oxc lacks, including static JSX hoisting for React packages,
 error minification when configured, display names, React
 pure annotations, prop-types removal and clsx optimization, plus the React compiler with
 `--enableReactCompiler`. Babel helpers, and the helpers Oxc's lowering needs, are imported from the

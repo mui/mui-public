@@ -13,7 +13,12 @@ import {
   validateEnginesNode,
   validatePkgJson,
 } from '../utils/build.mjs';
-import { errorCodesOptions, getBabelConfig, getVersionEnvVariables } from '../utils/babel.mjs';
+import {
+  dependsOnReact,
+  errorCodesOptions,
+  getBabelConfig,
+  getVersionEnvVariables,
+} from '../utils/babel.mjs';
 import { babelPlugin } from '../utils/babelPlugin.mjs';
 import { cjsSourcesPlugin } from '../utils/cjsSourcesPlugin.mjs';
 import { dtsExportsPlugin } from '../utils/dtsExportsPlugin.mjs';
@@ -155,6 +160,7 @@ function getBabelEnv(packageJson, { bundles, babelRuntime, reactCompiler }) {
     NODE_ENV: 'production',
     // One Babel pass serves every format, so configs see the first bundle's environment.
     BABEL_ENV: BROWSERSLIST_ENVS[bundles[0]],
+    MUI_HOIST_STATIC_JSX: String(dependsOnReact(packageJson)),
   };
   if (dependencies['prop-types'] !== undefined) {
     env.MUI_REMOVE_PROP_TYPES = 'true';
