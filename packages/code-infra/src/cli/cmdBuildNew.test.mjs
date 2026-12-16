@@ -1,6 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { makeTempFiles } from '../utils/testUtils.mjs';
 import cmdBuildNew from './cmdBuildNew.mjs';
@@ -70,6 +70,21 @@ describe('build-new', () => {
 
     const cjs = await fs.readFile(path.join(outDir, 'index.cjs'), 'utf8');
     expect(cjs).toMatch(/^"use strict";\s*["']use client["'];/m);
+  }, 60_000);
+
+  it('inlines local midnight as the release date', async () => {
+    vi.stubEnv('TZ', 'Asia/Kolkata');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T01:30:00.000+05:30') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+    const outDir = await buildPackage({
+      'src/index.ts': 'export const date = process.env.MUI_RELEASE_DATE;',
+    });
+
+    const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
+    expect(esm).toContain('const date = "1797359400000"');
   }, 60_000);
 
   it.each([

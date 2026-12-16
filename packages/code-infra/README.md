@@ -87,6 +87,15 @@ Both commands inline `process.env.MUI_RELEASE_DATE` alongside `process.env.MUI_V
 The date is a decimal string of milliseconds since the Unix epoch at local midnight on the build day,
 computed once for all bundles.
 
+Other bundlers, such as Next.js, Vite or the bundle-size checker, can set the same value with
+`getReleaseDate`:
+
+```js
+import { getReleaseDate } from '@mui/internal-code-infra/release-date';
+
+const define = { 'process.env.MUI_RELEASE_DATE': JSON.stringify(getReleaseDate()) };
+```
+
 ### Minifying errors
 
 Set shared defaults for `build`, `build-new`, and `extract-error-codes` in the workspace root

@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { BASE_IGNORES } from './build.mjs';
 import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
 import { readPackageJson } from './pnpm.mjs';
+import { getReleaseDate } from './releaseDate.mjs';
 
 // Relative to the workspace root, not the current package.
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
@@ -167,7 +168,7 @@ export function getVersionEnvVariables(pkgVersion) {
 
   return {
     // Only MUI X reads this today, but every package gets it because it's a generic build value.
-    MUI_RELEASE_DATE: String(new Date().setHours(0, 0, 0, 0)),
+    MUI_RELEASE_DATE: getReleaseDate(),
     MUI_VERSION: pkgVersion,
     MUI_MAJOR_VERSION: major,
     MUI_MINOR_VERSION: minor,
