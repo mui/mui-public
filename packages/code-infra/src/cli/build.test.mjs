@@ -91,6 +91,7 @@ describe.each(['build', 'build-new'])('%s', (command) => {
     return fs.readFile('build/index.js', 'utf8');
   }
 
+  // Four builds start eight Babel processes, which can exceed Vitest's default timeout on CI.
   it('inherits the workspace error map and detection independently of CLI overrides', async () => {
     await workspace(
       'throw new Error("oops");',
@@ -109,7 +110,7 @@ describe.each(['build', 'build-new'])('%s', (command) => {
     expect(
       await build('--error-codes-path', './local.json', '--error-codes-detection', 'opt-out'),
     ).toMatch(/formatErrorMessage\w*\(34\)/);
-  });
+  }, 30_000);
 
   it('uses the default workspace file when only detection is configured', async () => {
     await workspace(
