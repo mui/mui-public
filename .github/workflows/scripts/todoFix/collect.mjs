@@ -97,11 +97,10 @@ function inComment(textBefore) {
 }
 
 function conditionKey(file, text) {
-  const lintPlugin = /\b(?:once|when|after)\s+(?:we\s+)?enable\s+(eslint-plugin-[\w-]+)/i.exec(
-    text,
-  )?.[1];
-  const identity = lintPlugin
-    ? `enable:${lintPlugin.toLowerCase()}`
+  const enablementTarget =
+    /\b(?:once|when|after)\s+(?:we\s+)?enable\s+(@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+)/i.exec(text)?.[1];
+  const identity = enablementTarget
+    ? `enable:${enablementTarget.toLowerCase()}`
     : `${file}\n${text.trim().replace(/\s+/g, ' ')}`;
   return `condition:${hash(identity)}`;
 }
