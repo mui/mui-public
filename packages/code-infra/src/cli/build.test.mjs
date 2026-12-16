@@ -111,6 +111,27 @@ describe.each(['build', 'build-new'])('%s', (command) => {
     ).toMatch(/formatErrorMessage\w*\(23\)/);
   });
 
+  it('preserves the external formatter export in both bundles', async () => {
+    await workspace(
+      'throw new Error("oops");',
+      { 'codes.json': '{"42":"oops"}' },
+      { '#formatErrorMessage': '@acme/utils/format.js' },
+    );
+    const esm = await build('--error-codes-path', 'codes.json');
+    expect(esm).toContain('"@acme/utils/format.js"');
+    expect(await fs.readFile('build/index.cjs', 'utf8')).toContain(
+      'require("@acme/utils/format.js")',
+    );
+  });
+
+  it('applies the workspace mjs config when it is the only config', async () => {
+    await workspace('export const value = 1;', {
+      'babel.config.mjs':
+        'export default { plugins: [() => ({ visitor: { NumericLiteral(p) { p.node.value = 88; } } })] };',
+    });
+    expect(await build()).toContain('value = 88');
+  });
+
   it('uses the workspace js config before mjs even with a formatter', async () => {
     await workspace(
       'export const value = 1;',
@@ -131,6 +152,24 @@ describe.each(['build', 'build-new'])('%s', (command) => {
     await workspace('', { 'babel.config.mjs': 'export default {};' });
     await expect(build(flag, value)).rejects.toThrow(/Remove .*babel\.config\.mjs/);
   });
+
+  it.each(['{', '["oops"]', 'null', '{"0":"oops"}', '{"1":42}'])(
+    'preserves the previous build when the error codes file contains %s',
+    async (contents) => {
+      await workspace(
+        'throw new Error("oops");',
+        {
+          'codes.json': contents,
+          'pkg/build/index.js': 'export const previous = true;',
+        },
+        formatter,
+      );
+      await expect(build('--error-codes-path', 'codes.json')).rejects.toThrow(
+        /Invalid error codes.*codes\.json/,
+      );
+      expect(await fs.readFile('build/index.js', 'utf8')).toBe('export const previous = true;');
+    },
+  );
 
   it('rejects a missing explicit file instead of using the default', async () => {
     await workspace('', { 'docs/data/error-codes.json': '{}' });
