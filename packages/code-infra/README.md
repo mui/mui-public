@@ -89,24 +89,37 @@ computed once for all bundles.
 
 ### Minifying errors
 
-Pass either flag to enable error minification with the built-in config. Packages that declare
-`#formatErrorMessage` in `imports` must pass at least one flag, even if a codes file already exists.
+Set shared defaults for `build`, `build-new`, and `extract-error-codes` in the workspace root
+`package.json`. Each explicit flag overrides only its matching field.
 
-- `--error-codes-path` selects the JSON file. Paths like `docs/src/error-codes.json` start at the
-  workspace root. Prefix a path with `./` or `../` to resolve it from the package instead.
-- `--error-codes-detection opt-out` (default) minifies all eligible errors except those marked with
-  `/* minify-error-disabled */`. Use `opt-in` to minify only errors marked with `/* minify-error */`.
-  Passing detection alone selects `docs/data/error-codes.json` at the workspace root.
+```json
+{
+  "code-infra": {
+    "build": {
+      "error-codes": {
+        "path": "docs/src/error-codes.json",
+        "detection": "opt-out"
+      }
+    }
+  }
+}
+```
 
-For example, `code-infra build --error-codes-path docs/src/error-codes.json` uses opt-out detection.
-Extract the matching codes with
-`code-infra extract-error-codes --errorCodesPath docs/src/error-codes.json --detection opt-out`.
-Extraction follows the same path rules and requires a path or detection mode. Its `--detection`
-flag defaults to `opt-in` for existing scripts.
+- `path` (`--error-codes-path`) selects the JSON file. Bare paths start at the workspace root.
+  Prefix a path with `./` or `../` to resolve it from the current directory instead.
+- `detection` (`--error-codes-detection`) defaults to `opt-out`, which minifies all eligible errors
+  except those marked with `/* minify-error-disabled */`. Use `opt-in` to minify only errors marked
+  with `/* minify-error */`. Setting only detection selects `docs/data/error-codes.json` at the
+  workspace root.
 
-A workspace config controls error minification itself. Remove it in the same change that adds the
-flags. Support for workspace configs is transitional and can be removed once Material UI, Base UI
-and MUI X have deleted theirs.
+For example, with the settings above, `code-infra build --error-codes-detection opt-in` keeps
+the shared file and changes which errors are minified. For extraction, use `--errorCodesPath`
+and `--detection`. Without workspace settings, extraction keeps its existing `opt-in` default.
+
+The built-in config enables minification when either setting or flag is present. Packages that
+declare `#formatErrorMessage` in `imports` require at least one. A workspace Babel config controls
+minification itself. Remove it in the same change that adds these settings or flags. Support for
+workspace configs can be removed once Material UI, Base UI and MUI X have deleted theirs.
 
 ## Upcoming tsdown builds
 

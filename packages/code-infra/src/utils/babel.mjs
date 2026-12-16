@@ -2,6 +2,7 @@
 /// <reference types="../untyped-plugins" />
 
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
+import { isPlainObject } from 'es-toolkit/predicate';
 import { $ } from 'execa';
 import { globby } from 'globby';
 import { statSync } from 'node:fs';
@@ -9,16 +10,76 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { BASE_IGNORES } from './build.mjs';
 import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
+import { readPackageJson } from './pnpm.mjs';
 
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
 
 /**
  * @param {string} workspaceDir
- * @param {string} cwd
- * @param {string} [file]
+ * @returns {Promise<{path?: string, detection?: 'opt-in' | 'opt-out'}>}
  */
-export function resolveErrorCodesPath(workspaceDir, cwd, file = DEFAULT_ERROR_CODES_PATH) {
-  return path.resolve(/^\.{1,2}[\\/]/.test(file) ? cwd : workspaceDir, file);
+async function getWorkspaceErrorCodes(workspaceDir) {
+  const manifest = path.join(workspaceDir, 'package.json');
+  if (!statSync(manifest, { throwIfNoEntry: false })) {
+    return {};
+  }
+
+  /** @type {unknown} */
+  let settings = await readPackageJson(workspaceDir);
+  for (const key of ['code-infra', 'build', 'error-codes']) {
+    if (!isPlainObject(settings)) {
+      throw new Error(`Expected an object for code-infra.build.error-codes in ${manifest}.`);
+    }
+    settings = settings[key];
+    if (settings === undefined) {
+      return {};
+    }
+  }
+
+  if (
+    !isPlainObject(settings) ||
+    Object.keys(settings).some((key) => key !== 'path' && key !== 'detection')
+  ) {
+    throw new Error(
+      `Expected code-infra.build.error-codes in ${manifest} to be an object with path or detection.`,
+    );
+  }
+  const { path: codesPath, detection } = settings;
+  if (codesPath !== undefined && (typeof codesPath !== 'string' || !codesPath.trim())) {
+    throw new Error(
+      `Expected code-infra.build.error-codes.path in ${manifest} to be a non-empty string.`,
+    );
+  }
+  if (detection !== undefined && detection !== 'opt-in' && detection !== 'opt-out') {
+    throw new Error(
+      `Expected code-infra.build.error-codes.detection in ${manifest} to be opt-in or opt-out.`,
+    );
+  }
+  if (codesPath === undefined && detection === undefined) {
+    throw new Error(`Set path or detection in code-infra.build.error-codes in ${manifest}.`);
+  }
+  return { path: codesPath, detection: detection ?? 'opt-out' };
+}
+
+/**
+ * @param {string} workspaceDir
+ * @param {string} cwd
+ * @param {string | undefined} pathFlag
+ * @param {'opt-in' | 'opt-out' | undefined} detectionFlag
+ */
+export async function resolveErrorCodes(workspaceDir, cwd, pathFlag, detectionFlag) {
+  const defaults = await getWorkspaceErrorCodes(workspaceDir);
+  const file = pathFlag ?? defaults.path;
+  const detection = detectionFlag ?? defaults.detection;
+  if (file === undefined && detection === undefined) {
+    return undefined;
+  }
+
+  const codesPath = file ?? DEFAULT_ERROR_CODES_PATH;
+  return {
+    errorCodesPath: path.resolve(/^\.{1,2}[\\/]/.test(codesPath) ? cwd : workspaceDir, codesPath),
+    detection,
+  };
 }
 
 export const errorCodesOptions = /** @type {const} */ ({
@@ -45,15 +106,18 @@ export async function getBabelConfig(cwd, packageJson, args) {
   if (!workspaceDir) {
     throw new Error('Workspace directory not found');
   }
-  const codesPath = args['error-codes-path'];
-  const detection = args['error-codes-detection'];
-  const hasErrorFlags = codesPath !== undefined || detection !== undefined;
+  const errorCodes = await resolveErrorCodes(
+    workspaceDir,
+    cwd,
+    args['error-codes-path'],
+    args['error-codes-detection'],
+  );
   for (const name of ['babel.config.js', 'babel.config.mjs']) {
     const configFile = path.join(workspaceDir, name);
     if (statSync(configFile, { throwIfNoEntry: false })) {
-      if (hasErrorFlags) {
+      if (errorCodes) {
         throw new Error(
-          `Remove ${name} to use --error-codes-path or --error-codes-detection, or configure error minification in ${name} instead.`,
+          `Remove ${name} to use code-infra.build.error-codes or the error-code flags, or configure error minification in ${name} instead.`,
         );
       }
       return { configFile };
@@ -61,16 +125,16 @@ export async function getBabelConfig(cwd, packageJson, args) {
   }
 
   const configFile = path.join(import.meta.dirname, '../babel-config.mjs');
-  if (!hasErrorFlags) {
+  if (!errorCodes) {
     if (Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
       throw new Error(
-        'This package declares #formatErrorMessage. Pass --error-codes-path or --error-codes-detection to enable error minification.',
+        'This package declares #formatErrorMessage. Set code-infra.build.error-codes in the workspace package.json or pass --error-codes-path or --error-codes-detection.',
       );
     }
     return { configFile };
   }
 
-  const errorCodesPath = resolveErrorCodesPath(workspaceDir, cwd, codesPath);
+  const { errorCodesPath, detection } = errorCodes;
   if (!statSync(errorCodesPath, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(
       `Missing error codes at ${errorCodesPath}. Pass --error-codes-path pointing to the error codes JSON file.`,

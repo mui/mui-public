@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
-import { DEFAULT_ERROR_CODES_PATH, resolveErrorCodesPath } from '../utils/babel.mjs';
+import { DEFAULT_ERROR_CODES_PATH, resolveErrorCodes } from '../utils/babel.mjs';
 import { markFn, measureFn } from '../utils/build.mjs';
 
 /**
@@ -21,7 +21,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       })
       .option('detection', {
         type: 'string',
-        describe: `Detection strategy (defaults to opt-in). Without a path, writes ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
+        describe: `Detection strategy (defaults to opt-in without workspace settings). Without a path, writes ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
         choices: ['opt-in', 'opt-out'],
       })
       .option('skip', {
@@ -31,19 +31,26 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       });
   },
   async handler(args) {
-    if (args.errorCodesPath === undefined && args.detection === undefined) {
-      throw new Error('Pass --errorCodesPath or --detection to extract error codes.');
-    }
     const cwd = process.cwd();
     const workspaceDir = await findWorkspaceDir(cwd);
     if (!workspaceDir) {
       throw new Error('Workspace directory not found');
     }
-    const errorCodesPath = resolveErrorCodesPath(workspaceDir, cwd, args.errorCodesPath);
+    const errorCodes = await resolveErrorCodes(
+      workspaceDir,
+      cwd,
+      args.errorCodesPath,
+      args.detection,
+    );
+    if (!errorCodes) {
+      throw new Error(
+        'Pass --errorCodesPath or --detection, or set code-infra.build.error-codes in the workspace package.json.',
+      );
+    }
     const commandName = /** @type {string} */ (args._[0]);
     await markFn(commandName, async () => {
       const module = await import('../utils/extractErrorCodes.mjs');
-      await module.default({ ...args, errorCodesPath });
+      await module.default({ ...args, ...errorCodes });
     });
     console.log(
       `✅ Extracted error codes in ${(measureFn(commandName).duration / 1000.0).toFixed(3)}s`,

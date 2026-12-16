@@ -36,6 +36,11 @@ async function workspace(source, files, imports) {
   onTestFinished(() => process.chdir(previous));
 }
 
+/** @param {unknown} settings */
+function manifest(settings) {
+  return JSON.stringify({ private: true, 'code-infra': { build: { 'error-codes': settings } } });
+}
+
 function extract(/** @type {string[]} */ ...flags) {
   return yargs()
     .exitProcess(false)
@@ -58,6 +63,23 @@ it.each([
   expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual({ 1: 'oops' });
 });
 
+it('shares workspace error codes with extraction and lets flags override each field', async () => {
+  await workspace('throw new Error("oops");', {
+    'package.json': manifest({ path: 'shared.json' }),
+  });
+  await extract();
+  expect(JSON.parse(await fs.readFile('../shared.json', 'utf8'))).toEqual({ 1: 'oops' });
+  await fs.writeFile('src/index.js', 'throw /* minify-error */ new Error("marked");');
+  await extract('--detection', 'opt-in');
+  expect(JSON.parse(await fs.readFile('../shared.json', 'utf8'))).toEqual({
+    1: 'oops',
+    2: 'marked',
+  });
+  await fs.writeFile('src/index.js', 'throw new Error("other");');
+  await extract('--errorCodesPath', './local.json');
+  expect(JSON.parse(await fs.readFile('local.json', 'utf8'))).toEqual({ 1: 'other' });
+});
+
 describe.each(['build', 'build-new'])('%s', (command) => {
   async function build(/** @type {string[]} */ ...flags) {
     await yargs()
@@ -68,6 +90,55 @@ describe.each(['build', 'build-new'])('%s', (command) => {
       .parseAsync([command, '--no-buildTypes', ...flags]);
     return fs.readFile('build/index.js', 'utf8');
   }
+
+  it('inherits the workspace error map and detection independently of CLI overrides', async () => {
+    await workspace(
+      'throw new Error("oops");',
+      {
+        'package.json': manifest({ path: 'shared.json', detection: 'opt-in' }),
+        'shared.json': '{"12":"oops"}',
+        'pkg/local.json': '{"34":"oops"}',
+      },
+      formatter,
+    );
+    expect(await build()).toContain('new Error("oops")');
+    expect(await build('--error-codes-detection', 'opt-out')).toMatch(
+      /formatErrorMessage\w*\(12\)/,
+    );
+    expect(await build('--error-codes-path', './local.json')).toContain('new Error("oops")');
+    expect(
+      await build('--error-codes-path', './local.json', '--error-codes-detection', 'opt-out'),
+    ).toMatch(/formatErrorMessage\w*\(34\)/);
+  });
+
+  it('uses the default workspace file when only detection is configured', async () => {
+    await workspace(
+      'throw new Error("oops");',
+      {
+        'package.json': manifest({ detection: 'opt-out' }),
+        'docs/data/error-codes.json': '{"56":"oops"}',
+      },
+      formatter,
+    );
+    expect(await build()).toMatch(/formatErrorMessage\w*\(56\)/);
+  });
+
+  it.each([{ path: 42 }, { detection: 'all' }, { paths: 'wrong.json' }])(
+    'rejects invalid workspace error-code settings %j before cleanup',
+    async (settings) => {
+      await workspace('', { 'package.json': manifest(settings), 'pkg/build/index.js': 'previous' });
+      await expect(build()).rejects.toThrow(/code-infra\.build\.error-codes/);
+      expect(await fs.readFile('build/index.js', 'utf8')).toBe('previous');
+    },
+  );
+
+  it('rejects workspace error-code settings alongside a workspace Babel config', async () => {
+    await workspace('', {
+      'package.json': manifest({ path: 'shared.json' }),
+      'babel.config.mjs': 'export default {};',
+    });
+    await expect(build()).rejects.toThrow(/babel\.config\.mjs.*code-infra\.build\.error-codes/);
+  });
 
   it('inlines local midnight in both bundles without a workspace config', async () => {
     vi.setSystemTime(new Date(2025, 5, 12, 18, 30));
