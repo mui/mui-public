@@ -15,8 +15,12 @@ import { readPackageJson } from './pnpm.mjs';
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
 
 /**
+ * @typedef {{path?: string, detection?: 'opt-in' | 'opt-out'}} ErrorCodeSettings
+ */
+
+/**
  * @param {string} workspaceDir
- * @returns {Promise<{path?: string, detection?: 'opt-in' | 'opt-out'}>}
+ * @returns {Promise<ErrorCodeSettings>}
  */
 async function getWorkspaceErrorCodes(workspaceDir) {
   const manifest = path.join(workspaceDir, 'package.json');
@@ -24,41 +28,21 @@ async function getWorkspaceErrorCodes(workspaceDir) {
     return {};
   }
 
-  /** @type {unknown} */
-  let settings = await readPackageJson(workspaceDir);
-  for (const key of ['code-infra', 'build', 'error-codes']) {
-    if (!isPlainObject(settings)) {
-      throw new Error(`Expected an object for code-infra.build.error-codes in ${manifest}.`);
-    }
-    settings = settings[key];
-    if (settings === undefined) {
-      return {};
-    }
+  const pkg = await readPackageJson(workspaceDir);
+  const config = /** @type {{ build?: { 'error-codes'?: ErrorCodeSettings } }} */ (
+    pkg['code-infra']
+  );
+  const settings = config?.build?.['error-codes'];
+  if (settings === undefined) {
+    return {};
   }
-
-  if (
-    !isPlainObject(settings) ||
-    Object.keys(settings).some((key) => key !== 'path' && key !== 'detection')
-  ) {
-    throw new Error(
-      `Expected code-infra.build.error-codes in ${manifest} to be an object with path or detection.`,
-    );
+  if (!isPlainObject(settings)) {
+    throw new Error(`Expected code-infra.build.error-codes in ${manifest} to be an object.`);
   }
-  const { path: codesPath, detection } = settings;
-  if (codesPath !== undefined && (typeof codesPath !== 'string' || !codesPath.trim())) {
-    throw new Error(
-      `Expected code-infra.build.error-codes.path in ${manifest} to be a non-empty string.`,
-    );
+  if (settings.path === undefined && settings.detection === undefined) {
+    return {};
   }
-  if (detection !== undefined && detection !== 'opt-in' && detection !== 'opt-out') {
-    throw new Error(
-      `Expected code-infra.build.error-codes.detection in ${manifest} to be opt-in or opt-out.`,
-    );
-  }
-  if (codesPath === undefined && detection === undefined) {
-    throw new Error(`Set path or detection in code-infra.build.error-codes in ${manifest}.`);
-  }
-  return { path: codesPath, detection: detection ?? 'opt-out' };
+  return { path: settings.path, detection: settings.detection ?? 'opt-out' };
 }
 
 /**
