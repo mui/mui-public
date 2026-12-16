@@ -121,7 +121,7 @@ The full list is `EXCLUDES` in [`collect.mjs`](./collect.mjs).
 
 ## What is only reported
 
-Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGENTS.md` and `CLAUDE.md` are recognized like any other, but the workflow isn't allowed to change those files. Once the condition is met, the tracking issue lists the change for a person to make.
+Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGENTS.md` and `CLAUDE.md` are recognized like any other, but the workflow never opens pull requests for them. This is deliberate: an agent should not edit CI configuration or agent instructions. Once the condition is met, the tracking issue lists the change for a person to make.
 
 ## One pull request or several
 
