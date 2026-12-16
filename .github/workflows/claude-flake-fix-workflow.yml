@@ -54,6 +54,12 @@ on:
         # last-90-days. workflow_call inputs can't be a choice, so fetch.mjs checks it.
         type: string
         default: last-7-days
+      target:
+        # Free text naming the one problem to attempt, e.g. a test name or error message. The report
+        # still covers every failure; only fix targets are limited to matching problems. Blank lets
+        # the agent pick.
+        type: string
+        required: false
       branch:
         type: string
         required: false
@@ -307,8 +313,9 @@ jobs:
             any problem already addressed by an open or just-merged flake-fix PR in
             ${{ runner.temp }}/flake-data/prs.json (may be absent or empty; match on what each PR's
             title and body say it fixes, not on exact wording) and name the next uncovered ones
-            instead, so a rerun moves on rather than re-proposing a fix that is already in hand. Its
-            brief:
+            instead, so a rerun moves on rather than re-proposing a fix that is already in hand.
+            ${{ inputs.target && format('A maintainer limited this run to one problem: "{0}". Name as fixable only problems that match it, whatever their rank, and name none if nothing matches.', inputs.target) || '' }}
+            Its brief:
 
             (a) Fingerprint the failures — from the logs. Each failed run has a log at
             ${{ runner.temp }}/flake-data/jobs/NNNN.txt (a KEY=value header, the job's commands, then
@@ -446,8 +453,8 @@ jobs:
               response to it, what the change does, and what you did or did not verify. For a race,
               say how you forced it and give the run counts with and without the fix. No AI
               signature or "Generated with" footer: the workflow appends its own.
-            - In report.md, end the patched target's cell with the literal token {{fix}} (the
-              workflow swaps in the PR link).
+            - In report.md, end the patched target's cell with the literal token {{fix}}, before
+              the row's closing | (the workflow swaps in the PR link).
 
             For each target you stopped on without a patch — at any step above — add a line to
             ${{ runner.temp }}/flake-out/no-fix.txt: ONE plain sentence, shown on the tracking issue,
@@ -645,8 +652,10 @@ jobs:
             } else if (fixProposed) {
               fix = 'fix: _(dry run — a draft PR would open)_';
             }
+            // A token after a row's closing pipe lands outside the table, where GitHub drops it.
+            report = report.replace(/[ \t]*\|[ \t]*\{\{fix\}\}[ \t]*$/gm, '{{fix}} |');
             if (report.includes('{{fix}}')) {
-              report = report.replaceAll('{{fix}}', fix && ` — ${fix}`);
+              report = report.replace(/[ \t]*\{\{fix\}\}/g, fix && `, ${fix}`);
             } else if (fix) {
               report = `${report.trimEnd()}\n\n${fix}`;
             }
