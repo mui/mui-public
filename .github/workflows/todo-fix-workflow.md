@@ -146,7 +146,7 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
   is all, every link must qualify. When it is any, the list contains only the qualifying
   alternatives. When it is assess, the list includes every link and its state. Interpret the
   comment and check which links it actually requires. Verify the criterion for each condition item.
-  Comments waiting on enablement of the same ESLint plugin share one item. Assess them together.
+  If one fix can resolve multiple comments in an item, group those changes in one pull request.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists the matching open drafts and ready pull requests. Their items are
   already excluded from the candidates.
