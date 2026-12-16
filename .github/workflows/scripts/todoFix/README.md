@@ -16,7 +16,7 @@ A comment the collector doesn't recognize is never looked at, so the wording mat
 
 - **Start with `TODO:`.** Without a marker, fewer wordings are recognized.
 - **Name the action and the wait.** Use a verb like `remove` and a word like `once`, close together.
-- **Link the issue or pull request in full.** Use `owner/repo#123` or the GitHub URL, even for this repository. A bare `#123` is not resolved.
+- **Link the issue or pull request.** Use `owner/repo#123` or the GitHub URL. A bare `#123` always means the repository the comment is in, so never use it for an upstream issue.
 - **Wait on one thing.** If there are two, join the links with only `and` or `or`.
 - **Make other conditions checkable.** "Once Node 24 is the minimum" can be read from `engines`. "Once this is no longer needed" can't be checked.
 - **Say what the code should become** if deleting the workaround isn't enough: `TODO: replace this with Array.fromAsync once Node 24 is the minimum`.
@@ -31,6 +31,7 @@ The comment is held back until the link is finished: an issue closed as complete
 | Comment                                                                    | Passed to the agent                                                                   |
 | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
 | `// TODO: remove once acme/lib#17 is fixed`                                | When #17 is finished                                                                  |
+| `// TODO: remove once #17 is fixed`                                        | When #17 in this repository is finished                                               |
 | `// TODO: remove once https://github.com/acme/lib/pull/17 is released`     | When #17 is merged; the agent checks the release                                      |
 | `// Workaround for https://github.com/acme/lib/issues/17`                  | When #17 is finished; `Workaround for` plus a link needs no other wording             |
 | `// TODO: remove once acme/lib#17 and acme/lib#18 are fixed`               | When both are finished                                                                |
@@ -105,25 +106,28 @@ After a lint directive, add a marker:
 | `// Remove this when React 20 is the minimum`        | `when` needs a marker                       | `// TODO: remove this when React 20 is the minimum`           |
 | `// We should remove this once acme/lib#17 is fixed` | Not an instruction, and no marker           | `// TODO: remove this once acme/lib#17 is fixed`              |
 
-These are recognized but work poorly:
+This one is recognized but works poorly:
 
-| Comment                                                                      | Problem                                               | Write instead                               |
-| :--------------------------------------------------------------------------- | :---------------------------------------------------- | :------------------------------------------ |
-| `// TODO: remove once #17 is fixed`                                          | Passed on every run, because #17 isn't looked up      | `// TODO: remove once acme/lib#17 is fixed` |
-| `// TODO: remove once https://github.com/acme/lib/discussions/17 is settled` | Same: only issue and pull request links are looked up | Link the issue or pull request              |
+| Comment                                                                      | Problem                                                              | Write instead                  |
+| :--------------------------------------------------------------------------- | :------------------------------------------------------------------- | :----------------------------- |
+| `// TODO: remove once https://github.com/acme/lib/discussions/17 is settled` | Passed on every run: only issue and pull request links are looked up | Link the issue or pull request |
 
 Comments in these files are skipped:
 
-- Top-level dot-folders, such as `.github/`.
 - Changelogs, release notes, lockfiles, snapshots, fixtures and vendored code.
-- `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `DESIGN.md`, `AGENTS.md`, `CLAUDE.md` and `CODEOWNERS`.
+- `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and `CODEOWNERS`.
 
 The full list is `EXCLUDES` in [`collect.mjs`](./collect.mjs).
+
+## What is only reported
+
+Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGENTS.md` and `CLAUDE.md` are recognized like any other, but the workflow isn't allowed to change those files. Once the condition is met, the tracking issue lists the change for a person to make.
 
 ## One pull request or several
 
 - Comments waiting on the same link share one pull request, across files. Use the same link for every part of a workaround that should go together.
 - Comments waiting to enable the same thing also share one, for example `once we enable eslint-plugin-foo`. The whole phrase must match: `enable react-compiler in docs` and `enable react-compiler in dashboard` are separate. Single-word names, such as `enable prettier`, are not grouped.
+- Comments in files that are only reported are tracked apart from the ones in source code, even with the same link.
 - Any other condition gets its own pull request, unless the same file repeats the exact comment.
 
 ## Keeping a workaround

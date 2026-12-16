@@ -110,7 +110,7 @@ safe-outputs:
     # rulesets exempt this one.
     branch-prefix: code-infra-auditor/
     # Workarounds live anywhere but gh-aw's protected set (CI configuration, agent instructions,
-    # docs like README.md), which is blocked; the collect step skips it. Package manifests are in
+    # docs like README.md), which is blocked; the agent only reports those. Package manifests are in
     # that set too, but dependency overrides are workarounds, and removing one updates the lockfile.
     allowed-files: ['**']
     protected-files:
@@ -147,6 +147,9 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
   alternatives. When it is assess, the list includes every link and its state. Interpret the
   comment and check which links it actually requires. Verify the criterion for each condition item.
   If one fix can resolve multiple comments in an item, group those changes in one pull request.
+  Items whose key starts with `report:` are in files the pull request outputs refuse to change.
+  Never edit them or open a pull request for them. Assess them like any other item, then list the
+  ones that are done in the issue with the file and the change a person should make.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists the matching open drafts and ready pull requests. Their items are
   already excluded from the candidates.
@@ -210,7 +213,7 @@ default branch to withdraw the request or update its condition.
 ## Issue
 
 Write a fresh report titled `Workarounds blocked on upstream` (the safe output adds the prefix).
-List open workaround PRs, blockers found during this run with their reasons, eligible items
+List open workaround PRs, finished `report:` items to change by hand, blockers found during this run with their reasons, eligible items
 deferred by the PR cap, and the number of candidates left unassessed. Describe the assessment
 as this run's results. When `trackingIssue` exists, call `update_issue` by its number with
 `operation: replace` and status open. Otherwise call `create_issue`.

@@ -20,8 +20,8 @@ const HASH_LENGTH = 8;
 const PR_LIMIT = 10;
 
 /**
- * Changelogs and release notes link issues as history, not as work left to do. Top-level dot-folders
- * and the gh-aw protected files that are no package manifest can't be changed by the safe outputs.
+ * Changelogs and release notes link issues as history, not as work left to do. The project documents
+ * can't be changed by the safe outputs.
  */
 const EXCLUDES = [
   '**/CHANGELOG*',
@@ -36,16 +36,18 @@ const EXCLUDES = [
   '**/__snapshots__/**',
   '**/*.snap',
   '**/vendor/**',
-  '.*/**',
   '**/CODEOWNERS',
-  '**/DESIGN.md',
   '**/README.md',
   '**/CONTRIBUTING.md',
   '**/SECURITY.md',
   '**/CODE_OF_CONDUCT.md',
-  '**/CLAUDE.md',
-  '**/AGENTS.md',
 ];
+
+/**
+ * Files the safe outputs refuse to change, so their comments are only reported. They need items of
+ * their own: sharing one with source code would block the source change too.
+ */
+const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
 
 /** What precedes a comment's text on its line: the match only counts after one of these. */
 const COMMENT_START = /(^\s*(\*|#|<!--|\{?\/\*)|\/\/|\/\*|<!--|\s#\s)/;
@@ -53,8 +55,9 @@ const COMMENT_START = /(^\s*(\*|#|<!--|\{?\/\*)|\/\/|\/\*|<!--|\s#\s)/;
 /** A URL's `//` doesn't start a comment: prose with two links would otherwise count. */
 const URL_SCHEME = /\b[a-z][\w+.-]*:\/\//gi;
 
+/** A bare `#123` is this repository's, as on GitHub. */
 const LINK =
-  /(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w./@-])([\w.-]+)\/([\w.-]+)#(\d+)\b/g;
+  /(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w./@-])([\w.-]+)\/([\w.-]+)#(\d+)\b|(?<![\w./&#-])#(\d+)\b/g;
 
 const REMOVAL = String.raw`\b(?:remove|drop|delete|revert|clean ?up|get rid of)\b`;
 
@@ -114,6 +117,14 @@ function hash(identity) {
   return createHash('sha256').update(identity).digest('hex').slice(0, HASH_LENGTH);
 }
 
+function linkParts(match) {
+  if (match[7]) {
+    return [...process.env.GITHUB_REPOSITORY.split('/'), match[7]];
+  }
+
+  return match[1] ? match.slice(1, 4) : match.slice(4, 7);
+}
+
 /** Links on the line that sit inside a comment, as `owner/repo#number` keys. */
 function linksIn(text) {
   const keys = [];
@@ -123,7 +134,7 @@ function linksIn(text) {
       continue;
     }
 
-    const [owner, repo, digits] = match[1] ? match.slice(1, 4) : match.slice(4, 7);
+    const [owner, repo, digits] = linkParts(match);
     const number = Number(digits);
 
     // An out-of-range GraphQL 32-bit Int would invalidate the entire batched query.
@@ -267,7 +278,9 @@ function findItems(grepOutput, readFile) {
 
   const byKey = new Map();
 
-  const add = (key, links, prerequisite, comment) => {
+  const add = (baseKey, links, prerequisite, comment) => {
+    const key = REPORT_ONLY.test(comment.file) ? `report:${baseKey}` : baseKey;
+
     if (!byKey.has(key)) {
       byKey.set(key, { key, links, prerequisite, comments: [] });
     }
