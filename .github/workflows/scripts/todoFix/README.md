@@ -123,7 +123,7 @@ Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGEN
 ## One pull request or several
 
 - Comments waiting on the same link share one pull request, across files. Use the same link for every part of a workaround that should go together.
-- Comments waiting to enable the same thing also share one, for example `once we enable eslint-plugin-foo`. The whole phrase must match: `enable react-compiler in docs` and `enable react-compiler in dashboard` are separate. Single-word names, such as `enable prettier`, are not grouped.
+- Comments waiting to enable the same thing also share one, for example `once we enable eslint-plugin-foo`. A scope after the name, introduced by `in`, `for` or `on`, keeps them apart: `enable react-compiler in docs` and `enable react-compiler in dashboard` are separate. Single-word names, such as `enable prettier`, are not grouped.
 - Comments in files that are only reported are tracked apart from the ones in source code, even with the same link.
 - Any other condition gets its own pull request, unless the same file repeats the exact comment.
 

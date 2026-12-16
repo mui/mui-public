@@ -110,11 +110,13 @@ function inComment(textBefore) {
 }
 
 /**
- * What a comment waits to have enabled, to the end of the clause: "react-compiler in docs" and
- * "react-compiler in dashboard" are met separately, so they need separate pull requests.
+ * What a comment waits to have enabled, with the scope that follows it: "react-compiler in docs" and
+ * "react-compiler in dashboard" are met separately, so they need separate pull requests. Other text
+ * after the name must stay out, or comments that end in a code sample or lint directive
+ * ("once we enable x // eslint-disable-next-line … -- why") stop sharing one.
  */
 const ENABLEMENT =
-  /\b(?:once|when|after)\s+(?:we\s+)?enable\s+((?:@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+).*?)\s*(?:[,;:!?()]|\.(?:\s|$)|\*\/|-->|$)/i;
+  /\b(?:once|when|after)\s+(?:we\s+)?enable\s+((?:@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+)(?:\s+(?:in|for|on)\s.*?(?=\s*(?:[,;:!?()]|\.(?:\s|$)|\/\/|\*\/|-->|$)))?)/i;
 
 function conditionKey(file, text) {
   const normalized = text.trim().replace(/\s+/g, ' ');
