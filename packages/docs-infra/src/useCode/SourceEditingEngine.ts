@@ -480,6 +480,47 @@ function materializeTransformDeltas(
 }
 
 /**
+ * Rewrites a file entry into the language of `transformKey`, so an edit made in
+ * that view lands on text in the same language. The transform keeps its file
+ * name and loses its delta: the delta maps the original language and would
+ * patch the edited text a second time.
+ */
+export function toTransformedEntry<
+  Entry extends { source?: string | null; transforms?: Transforms; comments?: SourceComments },
+>(entry: Entry, transformKey: string, transformDeps: TransformRuntimeDeps): Entry {
+  const transforms = entry.transforms;
+  const transform = transforms?.[transformKey];
+
+  if (!transforms || !transform?.delta || entry.source == null) {
+    return entry;
+  }
+
+  const transformed = applyCodeTransformWithComments(
+    entry.source,
+    transforms,
+    transformKey,
+    transformDeps,
+    entry.comments,
+  );
+
+  if (typeof transformed.source !== 'string') {
+    return entry;
+  }
+
+  const { totalLines, emptyLines } = analyzeSource(transformed.source);
+
+  return {
+    ...entry,
+    source: transformed.source,
+    comments: transformed.comments,
+    collapseMap: undefined,
+    totalLines,
+    emptyLines,
+    transforms: { ...transforms, [transformKey]: { fileName: transform.fileName } },
+  };
+}
+
+/**
  * Converts Code to ControlledCode, normalizing sources and extraFiles entries.
  * VariantSource can be HAST nodes; ControlledCode requires plain strings.
  * VariantExtraFiles allows plain string entries; ControlledVariantExtraFiles
