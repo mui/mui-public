@@ -113,6 +113,8 @@ Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site 
 
 The reusable [workaround fix workflow](./.github/workflows/todo-fix-workflow.md) looks for comments that explicitly ask to remove a workaround after an upstream fix or another condition. It verifies the condition and opens one draft pull request per item, up to the shared limits. Closing a pull request allows the workflow to propose it again. Edit the source comment to withdraw the request or update the condition. The tracking issue reports what the latest run assessed and what it deferred.
 
+The workflow only acts on comments it recognizes. [Writing comments the workflow can act on](./.github/workflows/scripts/todoFix/README.md) lists the supported wordings with examples.
+
 Calling repositories need the same setup as the Dependabot fix workflow. MUI Public [runs it weekly](./.github/workflows/todo-fix.yml). Callers can set `max_prs` and `max_open_prs`. After editing the workflow, recompile it with `gh aw compile todo-fix-workflow --strict`.
 
 ## Versioning

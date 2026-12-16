@@ -1,0 +1,131 @@
+# Writing comments the workaround fix workflow can act on
+
+The [workaround fix workflow](../../todo-fix-workflow.md) removes a workaround once the thing it waits for is done. It has two steps:
+
+1. [`collect.mjs`](./collect.mjs) searches the code for comments that ask for a change and say when to make it. It drops the ones whose linked issue or pull request isn't finished.
+2. An agent checks each remaining comment against the repository, for example that the fix is in the installed version. It then opens a draft pull request or reports the item as blocked.
+
+A comment the collector doesn't recognize is never looked at, so the wording matters.
+
+## Recommended form
+
+```js
+// TODO: remove <what> once <owner>/<repo>#<number> is fixed
+// TODO: remove <what> once <a condition this repository's files can show>
+```
+
+- **Start with `TODO:`.** Without a marker, fewer wordings are recognized.
+- **Name the action and the wait.** Use a verb like `remove` and a word like `once`, close together.
+- **Link the issue or pull request in full.** Use `owner/repo#123` or the GitHub URL, even for this repository. A bare `#123` is not resolved.
+- **Wait on one thing.** If there are two, join the links with only `and` or `or`.
+- **Make other conditions checkable.** "Once Node 24 is the minimum" can be read from `engines`. "Once this is no longer needed" can't be checked.
+- **Say what the code should become** if deleting the workaround isn't enough: `TODO: replace this with Array.fromAsync once Node 24 is the minimum`.
+- **Put the comment next to the workaround.** The agent gets the three lines above and below the comment's first line.
+
+## What is recognized
+
+### Waiting on a GitHub issue or pull request
+
+The comment is held back until the link is finished: an issue closed as completed or as a duplicate, or a merged pull request. An issue closed as not planned, a pull request closed without merging, and a link that can't be read all stay held back.
+
+| Comment                                                                    | Passed to the agent                                                                   |
+| :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| `// TODO: remove once acme/lib#17 is fixed`                                | When #17 is finished                                                                  |
+| `// TODO: remove once https://github.com/acme/lib/pull/17 is released`     | When #17 is merged; the agent checks the release                                      |
+| `// Workaround for https://github.com/acme/lib/issues/17`                  | When #17 is finished; `Workaround for` plus a link needs no other wording             |
+| `// TODO: remove once acme/lib#17 and acme/lib#18 are fixed`               | When both are finished                                                                |
+| `// TODO: remove once acme/lib#17 or acme/lib#18 is fixed`                 | When either is finished                                                               |
+| `// TODO: remove once acme/lib#17, acme/lib#18, and acme/lib#19 are fixed` | Always, with each link's state: only plain `and` or `or` between links is interpreted |
+| `// TODO: remove once acme/lib#17 is fixed and Node 24 is the minimum`     | When #17 is finished; the agent checks the Node.js part                               |
+
+### Waiting on something else
+
+These always go to the agent, which checks the condition against the repository's own files.
+
+| Comment                                                                   | Waits for                                   |
+| :------------------------------------------------------------------------ | :------------------------------------------ |
+| `// TODO: remove this fallback once Node 24 is the minimum`               | `engines`                                   |
+| `// TODO: drop the override once @babel/core stops depending on semver@6` | Installed versions                          |
+| `// TODO: once React 20 is the minimum, simplify this`                    | `peerDependencies`; the wait can come first |
+| `// FIXME: re-enable this rule after we enable eslint-plugin-foo`         | The lint configuration                      |
+| `// TODO v9: remove the deprecated prop`                                  | The repository reaching v9                  |
+
+### Background links
+
+A link introduced by `see`, `background:`, `context:`, `reference:` or `more info:` supports the condition and doesn't hold the comment back.
+
+| Comment                                                                       | Result                                   |
+| :---------------------------------------------------------------------------- | :--------------------------------------- |
+| `// TODO: remove this fallback once Node 24 is the minimum (see acme/lib#42)` | Always passed on, with the state of #42  |
+| `// TODO: remove this fallback once Node 24 is the minimum. See acme/lib#42`  | Always passed on, without looking up #42 |
+
+If the link is what you wait for, put it in the condition. Write `once acme/lib#42 is fixed`, not `once fixed (see acme/lib#42)`.
+
+### Wording
+
+- **Markers:** `TODO`, `FIXME`, `HACK`, `WORKAROUND` and `@todo` in any case; `XXX`, `TEMP` and `TEMPORARY` in uppercase only. The marker must come first in the comment. `TODO(alice):` works.
+- **Actions:** remove, drop, delete, revert, clean up, get rid of, enable, re-enable, uncomment, restore, replace, undo, unpin, bump, upgrade, switch, migrate, simplify. Keep the words of an action together: `clean up this`, not `clean this up`.
+- **Waits:** when, after, once, until, as soon as, so we can, so it can. The action and the wait must be within 80 characters of each other, in either order.
+- **Without a marker,** only an instruction counts: remove, drop, delete, revert, clean up or get rid of must start the comment or a sentence, followed by `once` or `until` within 60 characters on the same line. For example, `// Remove this shim once acme/lib#17 is fixed`.
+
+### Comment syntax
+
+`//`, `#`, `/* */`, `{/* */}` and `<!-- -->` all work, also after code on the same line. A comment can continue over up to four lines from its first matching line:
+
+```js
+// TODO: remove this fallback once the fix in
+// acme/lib#17 is released
+```
+
+In a multi-line block comment, start each line with `*`:
+
+```js
+/**
+ * TODO: remove this fallback once acme/lib#17 is fixed
+ */
+```
+
+After a lint directive, add a marker:
+
+```js
+// eslint-disable-next-line no-console -- TODO: remove once acme/lib#17 is fixed
+```
+
+## What is not recognized
+
+| Comment                                              | Problem                                     | Write instead                                                 |
+| :--------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------ |
+| `// TODO: clean this up`                             | No condition                                | `// TODO: clean up this fallback once Node 24 is the minimum` |
+| `// TODO: acme/lib#17`                               | No action or wait                           | `// TODO: remove once acme/lib#17 is fixed`                   |
+| `// See acme/lib#17`                                 | Only a reference                            | `// Workaround for acme/lib#17`                               |
+| `// Workaround for a Safari bug`                     | No link or condition                        | `// Workaround for acme/lib#17`                               |
+| `// TODO: remove in v9`                              | `in` is not a wait                          | `// TODO v9: remove this`                                     |
+| `// TODO(v9): remove this`                           | The version must follow the marker directly | `// TODO v9: remove this`                                     |
+| `// TODO: remove if React 20 is the minimum`         | `if` is not a wait                          | `// TODO: remove once React 20 is the minimum`                |
+| `// Remove this when React 20 is the minimum`        | `when` needs a marker                       | `// TODO: remove this when React 20 is the minimum`           |
+| `// We should remove this once acme/lib#17 is fixed` | Not an instruction, and no marker           | `// TODO: remove this once acme/lib#17 is fixed`              |
+
+These are recognized but work poorly:
+
+| Comment                                                                      | Problem                                               | Write instead                               |
+| :--------------------------------------------------------------------------- | :---------------------------------------------------- | :------------------------------------------ |
+| `// TODO: remove once #17 is fixed`                                          | Passed on every run, because #17 isn't looked up      | `// TODO: remove once acme/lib#17 is fixed` |
+| `// TODO: remove once https://github.com/acme/lib/discussions/17 is settled` | Same: only issue and pull request links are looked up | Link the issue or pull request              |
+
+Comments in these files are skipped:
+
+- Top-level dot-folders, such as `.github/`.
+- Changelogs, release notes, lockfiles, snapshots, fixtures and vendored code.
+- `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `DESIGN.md`, `AGENTS.md`, `CLAUDE.md` and `CODEOWNERS`.
+
+The full list is `EXCLUDES` in [`collect.mjs`](./collect.mjs).
+
+## One pull request or several
+
+- Comments waiting on the same link share one pull request, across files. Use the same link for every part of a workaround that should go together.
+- Comments waiting to enable the same thing also share one, for example `once we enable eslint-plugin-foo`. The whole phrase must match: `enable react-compiler in docs` and `enable react-compiler in dashboard` are separate. Single-word names, such as `enable prettier`, are not grouped.
+- Any other condition gets its own pull request, unless the same file repeats the exact comment.
+
+## Keeping a workaround
+
+Closing the pull request doesn't stop the workflow from proposing the change again. Edit the comment on the default branch: update what it waits for, or drop the request and only explain why the code is there.
