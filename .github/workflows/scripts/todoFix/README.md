@@ -1,11 +1,8 @@
 # Writing comments the workaround fix workflow can act on
 
-The [workaround fix workflow](../../todo-fix-workflow.md) removes a workaround once the thing it waits for is done. It has two steps:
+The [workaround fix workflow](../../todo-fix-workflow.md) removes a workaround once the thing it waits for is done. It finds comments that ask for a change and say when to make it. Once that is the case, it opens a draft pull request, or lists the item in the tracking issue when a person has to act.
 
-1. [`collect.mjs`](./collect.mjs) searches the code for comments that ask for a change and say when to make it. It drops the ones whose linked issue or pull request isn't finished.
-2. An agent checks each remaining comment against the repository, for example that the fix is in the installed version. It then opens a draft pull request or reports the item as blocked.
-
-A comment the collector doesn't recognize is never looked at, so the wording matters.
+A comment it doesn't recognize is never looked at, so the wording matters.
 
 ## Recommended form
 
@@ -18,9 +15,9 @@ A comment the collector doesn't recognize is never looked at, so the wording mat
 - **Name the action and the wait.** Use a verb like `remove` and a word like `once`, close together.
 - **Link the issue or pull request.** Use `owner/repo#123` or the GitHub URL. A bare `#123` always means the repository the comment is in, so never use it for an upstream issue.
 - **Wait on one thing.** If there are two, join the links with only `and` or `or`.
-- **Make other conditions checkable.** "Once Node 24 is the minimum" can be read from `engines`. "Once this is no longer needed" can't be checked.
-- **Say what the code should become** if deleting the workaround isn't enough: `TODO: replace this with Array.fromAsync once Node 24 is the minimum`.
-- **Put the comment next to the workaround.** The agent gets the three lines above and below the comment's first line.
+- **Make other conditions checkable.** "Once Node 24 is the minimum supported version" can be read from `engines`. "Once this is no longer needed" can't be checked.
+- **Say what the code should become** if deleting the workaround isn't enough: `TODO: replace this with Array.fromAsync once Node 24 is the minimum supported version`.
+- **Put the comment next to the workaround,** within three lines.
 
 ## What is recognized
 
@@ -28,37 +25,37 @@ A comment the collector doesn't recognize is never looked at, so the wording mat
 
 The comment is held back until the link is finished: an issue closed as completed or as a duplicate, or a merged pull request. An issue closed as not planned, a pull request closed without merging, and a link that can't be read all stay held back.
 
-| Comment                                                                    | Passed to the agent                                                                   |
-| :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| `// TODO: remove once acme/lib#17 is fixed`                                | When #17 is finished                                                                  |
-| `// TODO: remove once #17 is fixed`                                        | When #17 in this repository is finished                                               |
-| `// TODO: remove once https://github.com/acme/lib/pull/17 is released`     | When #17 is merged; the agent checks the release                                      |
-| `// Workaround for https://github.com/acme/lib/issues/17`                  | When #17 is finished; `Workaround for` plus a link needs no other wording             |
-| `// TODO: remove once acme/lib#17 and acme/lib#18 are fixed`               | When both are finished                                                                |
-| `// TODO: remove once acme/lib#17 or acme/lib#18 is fixed`                 | When either is finished                                                               |
-| `// TODO: remove once acme/lib#17, acme/lib#18, and acme/lib#19 are fixed` | Always, with each link's state: only plain `and` or `or` between links is interpreted |
-| `// TODO: remove once acme/lib#17 is fixed and Node 24 is the minimum`     | When #17 is finished; the agent checks the Node.js part                               |
+| Comment                                                                                  | Acted on                                                                             |
+| :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `// TODO: remove once acme/lib#17 is fixed`                                              | When #17 is finished                                                                 |
+| `// TODO: remove once #17 is fixed`                                                      | When #17 in this repository is finished                                              |
+| `// TODO: remove once https://github.com/acme/lib/pull/17 is released`                   | When #17 is merged and the installed version contains it                             |
+| `// Workaround for https://github.com/acme/lib/issues/17`                                | When #17 is finished; `Workaround for` plus a link needs no other wording            |
+| `// TODO: remove once acme/lib#17 and acme/lib#18 are fixed`                             | When both are finished                                                               |
+| `// TODO: remove once acme/lib#17 or acme/lib#18 is fixed`                               | When either is finished                                                              |
+| `// TODO: remove once acme/lib#17, acme/lib#18, and acme/lib#19 are fixed`               | Unclear, so avoid it: only plain `and` or `or` between links is interpreted reliably |
+| `// TODO: remove once acme/lib#17 is fixed and Node 24 is the minimum supported version` | When #17 is finished and Node.js 24 is the minimum supported version                 |
 
 ### Waiting on something else
 
-These always go to the agent, which checks the condition against the repository's own files.
+The condition is checked against the repository's own files on every run.
 
-| Comment                                                                   | Waits for                                   |
-| :------------------------------------------------------------------------ | :------------------------------------------ |
-| `// TODO: remove this fallback once Node 24 is the minimum`               | `engines`                                   |
-| `// TODO: drop the override once @babel/core stops depending on semver@6` | Installed versions                          |
-| `// TODO: once React 20 is the minimum, simplify this`                    | `peerDependencies`; the wait can come first |
-| `// FIXME: re-enable this rule after we enable eslint-plugin-foo`         | The lint configuration                      |
-| `// TODO v9: remove the deprecated prop`                                  | The repository reaching v9                  |
+| Comment                                                                       | Waits for                                   |
+| :---------------------------------------------------------------------------- | :------------------------------------------ |
+| `// TODO: remove this fallback once Node 24 is the minimum supported version` | `engines`                                   |
+| `// TODO: drop the override once @babel/core stops depending on semver@6`     | Installed versions                          |
+| `// TODO: once React 20 is the minimum supported version, simplify this`      | `peerDependencies`; the wait can come first |
+| `// FIXME: re-enable this rule after we enable eslint-plugin-foo`             | The lint configuration                      |
+| `// TODO v9: remove the deprecated prop`                                      | The repository reaching v9                  |
 
 ### Background links
 
 A link introduced by `see`, `background:`, `context:`, `reference:` or `more info:` supports the condition and doesn't hold the comment back.
 
-| Comment                                                                       | Result                                   |
-| :---------------------------------------------------------------------------- | :--------------------------------------- |
-| `// TODO: remove this fallback once Node 24 is the minimum (see acme/lib#42)` | Always passed on, with the state of #42  |
-| `// TODO: remove this fallback once Node 24 is the minimum. See acme/lib#42`  | Always passed on, without looking up #42 |
+| Comment                                                                                         | Result                                                                    |
+| :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| `// TODO: remove this fallback once Node 24 is the minimum supported version (see acme/lib#42)` | When the Node.js condition is met; the state of #42 is taken into account |
+| `// TODO: remove this fallback once Node 24 is the minimum supported version. See acme/lib#42`  | When the Node.js condition is met; #42 is not looked up                   |
 
 If the link is what you wait for, put it in the condition. Write `once acme/lib#42 is fixed`, not `once fixed (see acme/lib#42)`.
 
@@ -94,23 +91,23 @@ After a lint directive, add a marker:
 
 ## What is not recognized
 
-| Comment                                              | Problem                                     | Write instead                                                 |
-| :--------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------ |
-| `// TODO: clean this up`                             | No condition                                | `// TODO: clean up this fallback once Node 24 is the minimum` |
-| `// TODO: acme/lib#17`                               | No action or wait                           | `// TODO: remove once acme/lib#17 is fixed`                   |
-| `// See acme/lib#17`                                 | Only a reference                            | `// Workaround for acme/lib#17`                               |
-| `// Workaround for a Safari bug`                     | No link or condition                        | `// Workaround for acme/lib#17`                               |
-| `// TODO: remove in v9`                              | `in` is not a wait                          | `// TODO v9: remove this`                                     |
-| `// TODO(v9): remove this`                           | The version must follow the marker directly | `// TODO v9: remove this`                                     |
-| `// TODO: remove if React 20 is the minimum`         | `if` is not a wait                          | `// TODO: remove once React 20 is the minimum`                |
-| `// Remove this when React 20 is the minimum`        | `when` needs a marker                       | `// TODO: remove this when React 20 is the minimum`           |
-| `// We should remove this once acme/lib#17 is fixed` | Not an instruction, and no marker           | `// TODO: remove this once acme/lib#17 is fixed`              |
+| Comment                                                         | Problem                                     | Write instead                                                                   |
+| :-------------------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------ |
+| `// TODO: clean this up`                                        | No condition                                | `// TODO: clean up this fallback once Node 24 is the minimum supported version` |
+| `// TODO: acme/lib#17`                                          | No action or wait                           | `// TODO: remove once acme/lib#17 is fixed`                                     |
+| `// See acme/lib#17`                                            | Only a reference                            | `// Workaround for acme/lib#17`                                                 |
+| `// Workaround for a Safari bug`                                | No link or condition                        | `// Workaround for acme/lib#17`                                                 |
+| `// TODO: remove in v9`                                         | `in` is not a wait                          | `// TODO v9: remove this`                                                       |
+| `// TODO(v9): remove this`                                      | The version must follow the marker directly | `// TODO v9: remove this`                                                       |
+| `// TODO: remove if React 20 is the minimum supported version`  | `if` is not a wait                          | `// TODO: remove once React 20 is the minimum supported version`                |
+| `// Remove this when React 20 is the minimum supported version` | `when` needs a marker                       | `// TODO: remove this when React 20 is the minimum supported version`           |
+| `// We should remove this once acme/lib#17 is fixed`            | Not an instruction, and no marker           | `// TODO: remove this once acme/lib#17 is fixed`                                |
 
 This one is recognized but works poorly:
 
-| Comment                                                                      | Problem                                                              | Write instead                  |
-| :--------------------------------------------------------------------------- | :------------------------------------------------------------------- | :----------------------------- |
-| `// TODO: remove once https://github.com/acme/lib/discussions/17 is settled` | Passed on every run: only issue and pull request links are looked up | Link the issue or pull request |
+| Comment                                                                      | Problem                                                            | Write instead                  |
+| :--------------------------------------------------------------------------- | :----------------------------------------------------------------- | :----------------------------- |
+| `// TODO: remove once https://github.com/acme/lib/discussions/17 is settled` | The discussion is not looked up, only issues and pull requests are | Link the issue or pull request |
 
 Comments in these files are skipped:
 
@@ -121,7 +118,7 @@ The full list is `EXCLUDES` in [`collect.mjs`](./collect.mjs).
 
 ## What is only reported
 
-Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGENTS.md` and `CLAUDE.md` are recognized like any other, but the workflow never opens pull requests for them. This is deliberate: an agent should not edit CI configuration or agent instructions. Once the condition is met, the tracking issue lists the change for a person to make.
+Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGENTS.md` and `CLAUDE.md` are recognized like any other, but the workflow never opens pull requests for them. This is deliberate: automation should not edit CI configuration or agent instructions. Once the condition is met, the tracking issue lists the change for a person to make.
 
 ## One pull request or several
 

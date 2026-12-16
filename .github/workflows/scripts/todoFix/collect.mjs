@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- the summary belongs in the CI log. */
 // Collects the code comments that wait on something now done: a linked GitHub issue or pull request
 // that closed as completed, as a duplicate, or merged, or a removal condition the agent checks.
-// Env: GH_TOKEN, GITHUB_REPOSITORY, PR_TITLE, ISSUE_TITLE, MAX_PRS,
+// Env: GH_TOKEN, GITHUB_REPOSITORY, WORKFLOW_ID, ISSUE_TITLE, MAX_PRS,
 // MAX_OPEN_PRS, OUT_FILE.
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,6 +15,16 @@ const GRAPHQL_MAX_INT = 2_147_483_647;
 const LINK_ERROR_TYPES = ['NOT_FOUND', 'FORBIDDEN'];
 const CONTEXT_LINES = 3;
 const HASH_LENGTH = 8;
+
+/**
+ * The line that ties a pull request to its item. It is visible text because the safe outputs strip
+ * HTML comments the agent writes.
+ */
+const KEY_LINE = /^Workaround key: `([^`]+)`$/m;
+
+function keyLine(key) {
+  return `Workaround key: \`${key}\``;
+}
 
 /** The safe-outputs `create-pull-request` max. */
 const PR_LIMIT = 10;
@@ -335,6 +345,7 @@ function findItems(grepOutput, readFile) {
 
   return [...byKey.values()].map(({ key, links, prerequisite, comments }) => ({
     key,
+    keyLine: keyLine(key),
     links,
     prerequisite,
     comments: comments.map((comment) => {
@@ -534,7 +545,10 @@ function ghOutput(args) {
   return execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
-function readOpenPullRequests(repo, title) {
+/** This workflow's open pull requests. `key` is null when the body lost its key line. */
+function readOpenPullRequests(repo, workflowId) {
+  // Added by the safe outputs, not the agent. Other workflows share the App.
+  const marker = `<!-- gh-aw-workflow-call-id: ${repo}/${workflowId} -->`;
   const searchLimit = 1000;
   const pulls = gh([
     'pr',
@@ -548,7 +562,7 @@ function readOpenPullRequests(repo, title) {
     '--limit',
     String(searchLimit),
     '--json',
-    'number,title,url',
+    'number,url,body',
   ]);
 
   if (pulls.length === searchLimit) {
@@ -556,18 +570,14 @@ function readOpenPullRequests(repo, title) {
   }
 
   return pulls
-    .filter((pull) => pull.title.startsWith(title))
-    .map(({ number, url, title: pullTitle }) => ({
-      number,
-      url,
-      key: pullTitle.slice(title.length),
-    }));
+    .filter((pull) => pull.body.includes(marker))
+    .map(({ number, url, body }) => ({ number, url, key: KEY_LINE.exec(body)?.[1] ?? null }));
 }
 
 async function main() {
   const openPullRequests = readOpenPullRequests(
     process.env.GITHUB_REPOSITORY,
-    process.env.PR_TITLE,
+    process.env.WORKFLOW_ID,
   );
   const issueTitle = process.env.ISSUE_TITLE;
   const issues = gh([
@@ -602,6 +612,11 @@ async function main() {
   console.log(
     `Candidates: ${output.candidates.length}; open PRs: ${openPullRequests.length}; new PR slots: ${output.prSlots}`,
   );
+  for (const { url } of openPullRequests.filter(({ key }) => key === null)) {
+    console.log(
+      `::warning::${url} has no "Workaround key" line, so its item can be proposed again`,
+    );
+  }
   console.log(`Skipped: ${JSON.stringify(output.skipped)}`);
 }
 

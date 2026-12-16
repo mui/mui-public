@@ -74,8 +74,9 @@ steps:
   - name: Collect finished workarounds
     env:
       GH_TOKEN: ${{ github.token }}
-      # The prompt below gives the pull requests and the issue these titles.
-      PR_TITLE: '[code-infra] Remove workaround for '
+      # This file's name, which the safe outputs write into each pull request body.
+      WORKFLOW_ID: todo-fix-workflow
+      # The prompt below gives the issue this title.
       ISSUE_TITLE: '[code-infra] Workarounds blocked on upstream'
       MAX_PRS: ${{ inputs.max_prs }}
       MAX_OPEN_PRS: ${{ inputs.max_open_prs }}
@@ -107,7 +108,7 @@ safe-outputs:
     labels: ['type: enhancement', 'scope: code-infra']
     draft: true
     # MUI repositories only allow new branches under listed prefixes; their "Disallow new branches"
-    # rulesets exempt this one.
+    # rulesets exempt this one, for a single further segment only: `*` there doesn't match `/`.
     branch-prefix: code-infra-auditor/
     # Workarounds live anywhere but gh-aw's protected set (CI configuration, agent instructions,
     # docs like README.md), which is blocked; the agent only reports those. Package manifests are in
@@ -140,7 +141,7 @@ Read the repository's own instructions (`AGENTS.md`/`CLAUDE.md`) before making c
 
 Read `/tmp/gh-aw/agent/todo-fix.json`.
 
-- `candidates` contains items with a stable `key`, qualifying comments, and surrounding code.
+- `candidates` contains items with a stable `key`, its `keyLine`, qualifying comments, and surrounding code.
   Dated items are ordered by newest upstream completion first.
   Link items list completed or duplicate issues or merged pull requests. When the prerequisite
   is all, every link must qualify. When it is any, the list contains only the qualifying
@@ -151,8 +152,9 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
   Never edit them or open a pull request for them. Assess them like any other item, then list the
   ones that are done in the issue with the file and the change a person should make.
 - `prSlots` is the shared cap on new draft pull requests for this run.
-- `openPullRequests` lists the matching open drafts and ready pull requests. Their items are
-  already excluded from the candidates.
+- `openPullRequests` lists this workflow's open drafts and ready pull requests. Their items are
+  already excluded from the candidates, except where `key` is null: check what those change before
+  proposing the same thing.
 - `trackingIssue` identifies the report to update, if it exists.
 
 ## Decide each item
@@ -202,11 +204,12 @@ cannot fix it within scope, record the item as blocked with the failure. State w
 
 ## Draft pull requests
 
-For each validated item, use its own branch from the default branch. Use a branch name under
-`todo-fix/` containing the item's key (sanitize it for a branch name) and this run's ID and attempt.
-Call `create_pull_request` with the exact title `Remove workaround for <key>`. The safe output
-adds the prefix. Keep the key in the title so the next run can find the open PR. Explain what
-changed, provide evidence the condition is met, and list the checks run. A closed PR can be
+For each validated item, use its own branch from the default branch, named
+`todo-fix-<run ID>-<attempt>-<n>` where `n` counts this run's pull requests. Don't put a `/` in it:
+repository rulesets reject the branch. Call `create_pull_request` with a title that says which
+workaround is removed. The safe output adds the prefix. Explain what changed, provide evidence the
+condition is met, and list the checks run. End the body with the item's `keyLine`, copied exactly on
+a line of its own: later runs use it to find the open PR. A closed PR can be
 proposed again while the source comment still asks for the change. Edit the comment on the
 default branch to withdraw the request or update its condition.
 
