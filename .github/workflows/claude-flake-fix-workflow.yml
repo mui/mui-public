@@ -54,12 +54,6 @@ on:
         # last-90-days. workflow_call inputs can't be a choice, so fetch.mjs checks it.
         type: string
         default: last-7-days
-      target:
-        # Free text naming the one problem to attempt, e.g. a test name or error message. The report
-        # still covers every failure; only fix targets are limited to matching problems. Blank lets
-        # the agent pick.
-        type: string
-        required: false
       branch:
         type: string
         required: false
@@ -313,9 +307,8 @@ jobs:
             any problem already addressed by an open or just-merged flake-fix PR in
             ${{ runner.temp }}/flake-data/prs.json (may be absent or empty; match on what each PR's
             title and body say it fixes, not on exact wording) and name the next uncovered ones
-            instead, so a rerun moves on rather than re-proposing a fix that is already in hand.
-            ${{ inputs.target && format('A maintainer limited this run to one problem: "{0}". Name as fixable only problems that match it, whatever their rank, and name none if nothing matches.', inputs.target) || '' }}
-            Its brief:
+            instead, so a rerun moves on rather than re-proposing a fix that is already in hand. Its
+            brief:
 
             (a) Fingerprint the failures — from the logs. Each failed run has a log at
             ${{ runner.temp }}/flake-data/jobs/NNNN.txt (a KEY=value header, the job's commands, then
