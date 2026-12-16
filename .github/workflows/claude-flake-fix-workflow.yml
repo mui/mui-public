@@ -646,7 +646,7 @@ jobs:
               fix = 'fix: _(dry run — a draft PR would open)_';
             }
             if (report.includes('{{fix}}')) {
-              report = report.replace(/[ \t]*\{\{fix\}\}/g, fix && `, ${fix}`);
+              report = report.replaceAll('{{fix}}', fix && ` — ${fix}`);
             } else if (fix) {
               report = `${report.trimEnd()}\n\n${fix}`;
             }
