@@ -494,22 +494,33 @@ function ghOutput(args) {
 }
 
 function readOpenPullRequests(repo, title) {
-  const bot = `${APP_AUTHOR.slice('app/'.length)}[bot]`;
-  const pages = ghOutput([
-    'api',
-    '--paginate',
-    `repos/${repo}/pulls?state=open&per_page=100`,
-    '--jq',
-    `[.[] | select(.user.login == ${JSON.stringify(bot)} and
-      (.title | startswith(${JSON.stringify(title)}))) |
-      {number, url: .html_url, key: (.title | ltrimstr(${JSON.stringify(title)}))}]`,
+  const searchLimit = 1000;
+  const pulls = gh([
+    'pr',
+    'list',
+    '--repo',
+    repo,
+    '--state',
+    'open',
+    '--app',
+    APP_AUTHOR.slice('app/'.length),
+    '--limit',
+    String(searchLimit),
+    '--json',
+    'number,title,url',
   ]);
 
-  return pages
-    .trim()
-    .split('\n')
-    .filter(Boolean)
-    .flatMap((page) => JSON.parse(page));
+  if (pulls.length === searchLimit) {
+    throw new Error(`Open App pull requests reached the GitHub search limit of ${searchLimit}`);
+  }
+
+  return pulls
+    .filter((pull) => pull.title.startsWith(title))
+    .map(({ number, url, title: pullTitle }) => ({
+      number,
+      url,
+      key: pullTitle.slice(title.length),
+    }));
 }
 
 async function main() {
