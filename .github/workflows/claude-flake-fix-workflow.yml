@@ -417,26 +417,22 @@ jobs:
                addresses it. If the cause stays unclear or the fix is a guess, stop; a race counts as
                understood only once step 3 confirmed it.
             6. Make the right change: the one that removes the root cause, written the way a
-               maintainer would write it, not the narrowest edit that turns CI green. Compare two or
-               three candidate fixes on paper, without edits or test runs, and write only the one
-               with the fewest new mechanisms. For a race, fix it where the nondeterminism comes
-               from, not where the test observes it. If the test asserts on the timing-dependent
-               part (the animation, the timeout, the async result), synchronize on it explicitly:
-               await the event, or use fake timers. If that part is incidental (an animation, timer,
-               network call or background work near what the test checks), make it deterministic in
-               the test (disable, stub or pin it), the way the repo's tests and harnesses already
-               do. Don't add polling, retries or longer timeouts. If the fix changes non-test code,
-               make a test force the failing order, so it fails every run without your fix; a
-               test-only fix needs no such test. Never skip, delete, or weaken a test to make it
-               pass; making incidental timing deterministic, with the assertions unchanged, is not
-               weakening it. The one exception is dropped support: when a dependency or toolchain no
-               longer supports the environment the job runs (e.g. its peer range now excludes the
-               job's React or TypeScript version), gate the test with the mechanism the repo already
-               has for that (a version floor, a skip-if), and cite the evidence (the peer range or
-               changelog) in the PR body. With no such mechanism, stop. Also stop when the affected
-               code ships to outside users whose declared support still includes that environment:
-               dropping it is a breaking change for maintainers to decide. Stay on that one problem
-               — no unrelated cleanups, dependency bumps, or edits to .github/workflows/.
+               maintainer would write it, not the narrowest edit that turns CI green. For a race,
+               remove the nondeterminism at its source instead of polling or retrying around it: if
+               the test asserts on the timing (the animation, the timeout, the async result),
+               synchronize on it (await the event, or use fake timers); if the timing is incidental,
+               make it deterministic in the test (disable, stub or pin it) the way the repo's tests
+               already do. Never skip, delete, or weaken a test to make it pass. For a race fixed
+               outside the test, make a test force the failing order, so it fails every run without
+               your fix. The one exception is dropped support:
+               when a dependency or toolchain no longer supports the environment the job runs (e.g.
+               its peer range now excludes the job's React or TypeScript version), gate the test
+               with the mechanism the repo already has for that (a version floor, a skip-if), and
+               cite the evidence (the peer range or changelog) in the PR body. With no such
+               mechanism, stop. Also stop when the affected code ships to outside users whose
+               declared support still includes that environment: dropping it is a breaking change
+               for maintainers to decide. Stay on that one problem — no unrelated cleanups,
+               dependency bumps, or edits to .github/workflows/.
 
             If and only if you edited files, produce the fix as a patch and write the PR text:
             - Stage exactly the files that are your fix with `git add <files>` — not pnpm-lock.yaml
@@ -448,9 +444,7 @@ jobs:
             - ${{ runner.temp }}/flake-out/pr-body.md — what breaks and how often, the evidence
               (CircleCI links), why it started failing (the trigger) and why this change is the right
               response to it, what the change does, and what you did or did not verify. For a race,
-              say how you forced it and give the run counts: step 3's counts without the fix, and
-              the failing order forced again with the fix applied. If you added polling, retries or
-              a longer timeout anyway, say why the timing couldn't be made deterministic. No AI
+              say how you forced it and give the run counts with and without the fix. No AI
               signature or "Generated with" footer: the workflow appends its own.
             - In report.md, end the patched target's cell with the literal token {{fix}} (the
               workflow swaps in the PR link).
