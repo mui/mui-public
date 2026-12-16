@@ -7,6 +7,13 @@ import { sep as posixSep } from 'node:path/posix';
 import * as semver from 'semver';
 import { mapAsync } from 'es-toolkit/array';
 
+import {
+  build as babelBuild,
+  cjsCopy,
+  errorCodesOptions,
+  getBabelConfig,
+  getVersionEnvVariables,
+} from '../utils/babel.mjs';
 import { getOutExtension, validateEnginesNode, validatePkgJson } from '../utils/build.mjs';
 import { getPublishedPkgJson } from '../utils/getPublishedPkgJson.mjs';
 import { validateWithPublint } from '../utils/publint.mjs';
@@ -14,6 +21,8 @@ import { readPnpmConfig } from '../utils/pnpm.mjs';
 
 /**
  * @typedef {Object} Args
+ * @property {string} [error-codes-path]
+ * @property {'opt-in' | 'opt-out'} [error-codes-detection]
  * @property {import('../utils/build.mjs').BundleType[]} bundle - The bundles to build.
  * @property {boolean} hasLargeFiles - The large files to build.
  * @property {boolean} skipBundlePackageJson - Whether to skip generating a package.json file in the /esm folder.
@@ -80,6 +89,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
   describe: 'Builds the package for publishing.',
   builder(yargs) {
     return yargs
+      .options(errorCodesOptions)
       .option('bundle', {
         array: true,
         demandOption: true,
@@ -188,6 +198,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const packageJson = JSON.parse(await fs.readFile(pkgJsonPath, { encoding: 'utf8' }));
     validatePkgJson(packageJson, { skipMainCheck: args.skipMainCheck, enableReactCompiler });
     validateEnginesNode(packageJson, cwd);
+    const babelConfig = await getBabelConfig(cwd, packageJson, args);
 
     const buildDirBase = /** @type {string} */ (packageJson.publishConfig?.directory);
     const buildDir = path.join(cwd, buildDirBase);
@@ -216,7 +227,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       return;
     }
 
-    const { build: babelBuild, cjsCopy } = await import('../utils/babel.mjs');
+    const versionEnv = getVersionEnvVariables(packageJson.version);
     const sourceDir = path.join(cwd, 'src');
     const reactVersion =
       semver.minVersion(packageJson.peerDependencies?.react || '')?.version ?? 'latest';
@@ -241,7 +252,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
 
         promises.push(
           babelBuild({
-            cwd,
+            babelConfig,
             sourceDir,
             outDir: buildDir,
             babelRuntimeVersion,
@@ -252,7 +263,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
               packageJson.dependencies.clsx !== undefined ||
               packageJson.dependencies.classnames !== undefined,
             removePropTypes: packageJson.dependencies['prop-types'] !== undefined,
-            pkgVersion: packageJson.version,
+            versionEnv,
             ignores: extraIgnores,
             outExtension,
             reactCompiler: enableReactCompiler

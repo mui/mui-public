@@ -4,9 +4,68 @@
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
 import { $ } from 'execa';
 import { globby } from 'globby';
+import { statSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { BASE_IGNORES } from './build.mjs';
+
+export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
+
+export const errorCodesOptions = /** @type {const} */ ({
+  'error-codes-path': {
+    type: 'string',
+    requiresArg: true,
+    description: `Error codes JSON relative to the package (defaults to ${DEFAULT_ERROR_CODES_PATH} if present).`,
+  },
+  'error-codes-detection': {
+    type: 'string',
+    choices: ['opt-in', 'opt-out'],
+    description: 'Which errors to minify (defaults to opt-in).',
+  },
+});
+
+/**
+ * @param {string} cwd
+ * @param {{ imports?: Record<string, unknown> }} packageJson
+ * @param {{ 'error-codes-path'?: string, 'error-codes-detection'?: 'opt-in' | 'opt-out' }} args
+ */
+export async function getBabelConfig(cwd, packageJson, args) {
+  const workspaceDir = await findWorkspaceDir(cwd);
+  if (!workspaceDir) {
+    throw new Error('Workspace directory not found');
+  }
+  const codesPath = args['error-codes-path'];
+  const detection = args['error-codes-detection'];
+  const hasErrorFlags = codesPath !== undefined || detection !== undefined;
+  for (const name of ['babel.config.js', 'babel.config.mjs']) {
+    const configFile = path.join(workspaceDir, name);
+    if (statSync(configFile, { throwIfNoEntry: false })) {
+      if (hasErrorFlags) {
+        throw new Error(
+          `Remove ${name} to use --error-codes-path or --error-codes-detection, or configure error minification in ${name} instead.`,
+        );
+      }
+      return { configFile };
+    }
+  }
+
+  const configFile = path.join(import.meta.dirname, '../babel-config.mjs');
+  const errorCodesPath = path.resolve(cwd, codesPath ?? DEFAULT_ERROR_CODES_PATH);
+  if (!statSync(errorCodesPath, { throwIfNoEntry: false })?.isFile()) {
+    if (hasErrorFlags || Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
+      throw new Error(
+        `Missing error codes at ${errorCodesPath}. To minify errors with #formatErrorMessage, pass --error-codes-path pointing to the error codes JSON file.`,
+      );
+    }
+    return { configFile };
+  }
+
+  return {
+    configFile,
+    errorCodesPath,
+    detection: detection ?? 'opt-in',
+  };
+}
 
 const TO_TRANSFORM_EXTENSIONS = ['.js', '.ts', '.tsx'];
 
@@ -27,6 +86,7 @@ export function getVersionEnvVariables(pkgVersion) {
   }
 
   return {
+    MUI_RELEASE_DATE: String(new Date().setHours(0, 0, 0, 0)),
     MUI_VERSION: pkgVersion,
     MUI_MAJOR_VERSION: major,
     MUI_MINOR_VERSION: minor,
@@ -72,8 +132,8 @@ export async function cjsCopy({ from, to }) {
  * @param {Object} [options.reactCompiler] - Whether to use the React compiler.
  * @param {string} [options.reactCompiler.reactVersion] - The React version to use with the React compiler.
  * @param {string[]} [options.ignores] - The globs to be ignored by Babel.
- * @param {string} options.cwd - The package root directory.
- * @param {string} options.pkgVersion - The package version.
+ * @param {Awaited<ReturnType<typeof getBabelConfig>>} options.babelConfig
+ * @param {Record<string, string>} options.versionEnv
  * @param {string} options.sourceDir - The source directory to build from.
  * @param {string} options.outDir - The output directory for the build.
  * @param {string} options.outExtension - The output file extension for the build.
@@ -83,13 +143,13 @@ export async function cjsCopy({ from, to }) {
  * @returns {Promise<void>}
  */
 export async function build({
-  cwd,
+  babelConfig,
   sourceDir,
   outDir,
   babelRuntimeVersion,
   hasLargeFiles,
   bundle,
-  pkgVersion,
+  versionEnv,
   outExtension,
   optimizeClsx = false,
   removePropTypes = false,
@@ -100,20 +160,7 @@ export async function build({
   console.log(
     `Transpiling files to "${path.relative(path.dirname(sourceDir), outDir)}" for "${bundle}" bundle.`,
   );
-  const workspaceDir = await findWorkspaceDir(cwd);
-  if (!workspaceDir) {
-    throw new Error(`No workspace found for ${cwd}`);
-  }
-  let configFile = path.join(workspaceDir, 'babel.config.js');
-  if (
-    !(await fs
-      .stat(configFile)
-      .then(() => true)
-      .catch(() => false))
-  ) {
-    configFile = path.join(workspaceDir, 'babel.config.mjs');
-  }
-
+  const { configFile, errorCodesPath, detection } = babelConfig;
   const reactVersion = reactCompiler?.reactVersion;
   const env = {
     NODE_ENV: 'production',
@@ -123,7 +170,9 @@ export async function build({
     MUI_REMOVE_PROP_TYPES: removePropTypes ? 'true' : undefined,
     MUI_BABEL_RUNTIME_VERSION: babelRuntimeVersion,
     MUI_OUT_FILE_EXTENSION: outExtension ?? '.js',
-    ...getVersionEnvVariables(pkgVersion),
+    ...versionEnv,
+    MUI_ERROR_CODES_PATH: errorCodesPath,
+    MUI_ERROR_CODES_DETECTION: detection,
     MUI_REACT_COMPILER: reactVersion ? '1' : '0',
     MUI_REACT_COMPILER_REACT_VERSION: reactVersion,
   };

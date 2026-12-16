@@ -13,7 +13,7 @@ import {
   validateEnginesNode,
   validatePkgJson,
 } from '../utils/build.mjs';
-import { getVersionEnvVariables } from '../utils/babel.mjs';
+import { errorCodesOptions, getBabelConfig, getVersionEnvVariables } from '../utils/babel.mjs';
 import { babelPlugin } from '../utils/babelPlugin.mjs';
 import { cjsSourcesPlugin } from '../utils/cjsSourcesPlugin.mjs';
 import { dtsExportsPlugin } from '../utils/dtsExportsPlugin.mjs';
@@ -28,6 +28,8 @@ import { getTsconfig } from '../utils/typescript.mjs';
 
 /**
  * @typedef {Object} Args
+ * @property {string} [error-codes-path]
+ * @property {'opt-in' | 'opt-out'} [error-codes-detection]
  * @property {import('../utils/build.mjs').BundleType[]} bundle
  * @property {string[]} copy
  * @property {boolean} buildTypes
@@ -43,8 +45,6 @@ const MODULE_LEVEL_DIRECTIVE = 'MODULE_LEVEL_DIRECTIVE';
 
 /** @type {Record<import('../utils/build.mjs').BundleType, 'es' | 'cjs'>} */
 const FORMATS = { esm: 'es', cjs: 'cjs' };
-
-const BABEL_CONFIG_FILES = ['babel.config.js', 'babel.config.mjs'];
 
 const TYPESCRIPT = 'typescript';
 
@@ -92,26 +92,6 @@ function getTarget(cwd, bundle) {
   }
 
   return targets.map(([engine, version]) => `${engine}${version}`);
-}
-
-/**
- * The workspace Babel config, or the base config without one.
- * @param {string} cwd
- * @returns {Promise<string>}
- */
-async function getBabelConfigFile(cwd) {
-  const workspaceDir = await findWorkspaceDir(cwd);
-  if (!workspaceDir) {
-    throw new Error('Workspace directory not found');
-  }
-  for (const name of BABEL_CONFIG_FILES) {
-    const file = path.join(workspaceDir, name);
-    // eslint-disable-next-line no-await-in-loop
-    if (await exists(file)) {
-      return file;
-    }
-  }
-  return path.join(import.meta.dirname, '../babel-config.mjs');
 }
 
 /**
@@ -311,6 +291,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
   describe: 'Experimental tsdown build. Compiles JavaScript, copies files and writes package.json.',
   builder: (yargs) =>
     yargs
+      .options(errorCodesOptions)
       .option('bundle', {
         array: true,
         type: 'string',
@@ -355,27 +336,33 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const packageJson = JSON.parse(await fs.readFile(path.join(cwd, 'package.json'), 'utf8'));
     validatePkgJson(packageJson, { enableReactCompiler: args.enableReactCompiler });
     validateEnginesNode(packageJson, cwd);
+    const babelConfig = await getBabelConfig(cwd, packageJson, args);
 
     const outDir = path.join(cwd, packageJson.publishConfig.directory);
     const packageType = packageJson.type === 'module' ? 'module' : 'commonjs';
     const bundles = [...new Set(args.bundle)];
 
-    const [entry, copy, babelRuntime, babelConfigFile, tsconfig, tsc, { build }] =
-      await Promise.all([
-        getEntry(packageJson, cwd),
-        getCopy(cwd, outDir, args.copy),
-        getBabelRuntime(packageJson),
-        getBabelConfigFile(cwd),
-        args.buildTypes ? getTsconfig(cwd) : undefined,
-        args.buildTypes ? getTsc(cwd) : undefined,
-        import('tsdown'),
-      ]);
+    const [entry, copy, babelRuntime, tsconfig, tsc, { build }] = await Promise.all([
+      getEntry(packageJson, cwd),
+      getCopy(cwd, outDir, args.copy),
+      getBabelRuntime(packageJson),
+      args.buildTypes ? getTsconfig(cwd) : undefined,
+      args.buildTypes ? getTsc(cwd) : undefined,
+      import('tsdown'),
+    ]);
 
     const { MUI_PRERELEASE: prerelease, ...versionEnv } = getVersionEnvVariables(
       packageJson.version,
     );
     const reactCompiler = args.enableReactCompiler ? 'on' : 'off';
     Object.assign(process.env, getBabelEnv(packageJson, { bundles, babelRuntime, reactCompiler }));
+    if (babelConfig.errorCodesPath) {
+      process.env.MUI_ERROR_CODES_PATH = babelConfig.errorCodesPath;
+      process.env.MUI_ERROR_CODES_DETECTION = babelConfig.detection;
+    } else {
+      delete process.env.MUI_ERROR_CODES_PATH;
+      delete process.env.MUI_ERROR_CODES_DETECTION;
+    }
     await build({
       cwd,
       config: false,
@@ -406,7 +393,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
             bundles.includes('cjs') ? getOutExtension('cjs', { packageType }) : undefined,
           ),
         fileUrlEntriesPlugin(),
-        babelPlugin(babelConfigFile),
+        babelPlugin(babelConfig.configFile),
         // https://github.com/rolldown/rolldown/issues/6669
         jsNamespacesPlugin(),
         babelRuntimePlugin(babelRuntime),

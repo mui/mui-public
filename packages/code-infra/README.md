@@ -78,6 +78,33 @@ After following these steps, the `Publish` workflow can be invoked again.
 
 The agent skills previously shipped with this package now live at the repository root. See [Install instructions](../../README.md#agent-skills).
 
+## Building packages
+
+`code-infra build` and `code-infra build-new` look for `babel.config.js` at the workspace root,
+then `babel.config.mjs`, then use the built-in Babel config. The built-in config hoists static JSX
+outside test files and adds development display names for React, Base UI and MUI X component wrappers.
+Both commands inline `process.env.MUI_RELEASE_DATE` alongside `process.env.MUI_VERSION` and its parts.
+The date is a decimal string of milliseconds since the Unix epoch at local midnight on the build day,
+computed once for all bundles.
+
+### Minifying errors
+
+- `--error-codes-path` points to a JSON file relative to the package being built. The built-in
+  config uses `docs/data/error-codes.json` if present. This is also the default output of
+  `code-infra extract-error-codes`, relative to the directory where you run it.
+- `--error-codes-detection opt-in` (default) minifies errors marked with `/* minify-error */`.
+  Use `opt-out` to minify all eligible errors except those marked with `/* minify-error-disabled */`.
+  Match the `--detection` setting used to extract the codes.
+
+For example, a package two levels below the workspace root can use a shared file with
+`code-infra build --error-codes-path ../../docs/data/error-codes.json --error-codes-detection opt-out`.
+Map `#formatErrorMessage` in the package's `imports` to the formatter. Without a workspace config,
+the build requires an error codes file if the package declares that import or you pass either flag.
+
+A workspace config controls error minification itself. Remove it in the same change that adds the
+flags. Support for workspace configs is transitional and can be removed once Material UI, Base UI
+and MUI X have deleted theirs.
+
 ## Upcoming tsdown builds
 
 `code-infra build-new` is experimental. It compiles the `src` modules behind the package's
@@ -88,8 +115,9 @@ output. It copies files with tsdown's `copy` option using the same `--copy` rule
 `code-infra build`. It writes the same `package.json` as `code-infra build` (the deprecated
 `--no-expand` keeps `exports`/`imports` patterns). Every JavaScript file starts with the package's
 license header. Oxc strips types, compiles JSX and lowers syntax for the `stable` (ESM) and `node`
-(CJS) browserslist environments, and `MUI_VERSION` variables are inlined. Babel runs the workspace
-`babel.config.js` with `getBaseConfig` reduced to the MUI plugins Oxc lacks: display names, React
+(CJS) browserslist environments, and `MUI_VERSION` variables are inlined. Babel runs the selected
+config with `getBaseConfig` reduced to transforms Oxc lacks, including static JSX hoisting,
+error minification when configured, display names, React
 pure annotations, prop-types removal and clsx optimization, plus the React compiler with
 `--enableReactCompiler`. Babel helpers, and the helpers Oxc's lowering needs, are imported from the
 `@babel/runtime` version the package depends on; the build fails when the output imports them

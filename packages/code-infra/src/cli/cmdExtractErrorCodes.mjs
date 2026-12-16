@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 
+import { DEFAULT_ERROR_CODES_PATH } from '../utils/babel.mjs';
 import { markFn, measureFn } from '../utils/build.mjs';
 
 /**
@@ -14,7 +15,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       .option('errorCodesPath', {
         type: 'string',
         describe: 'The output path to a json file to write the extracted error codes.',
-        demandOption: true,
+        default: DEFAULT_ERROR_CODES_PATH,
       })
       .option('detection', {
         type: 'string',
