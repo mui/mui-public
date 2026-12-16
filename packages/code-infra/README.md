@@ -59,15 +59,14 @@ repository. Enable `allowJs` if the preset lints JavaScript sources.
 }
 ```
 
-Point the preset at that config. The project path is relative to
-`baseDirectory`.
+Set `baseUiUtilsProject` to enable the preset with that config. The project path
+is relative to `baseDirectory`. Set `baseUiUtils: false` to disable the preset.
 
 ```js
 import { createBaseConfig } from '@mui/internal-code-infra/eslint';
 
 export default createBaseConfig({
   baseDirectory: import.meta.dirname,
-  baseUiUtils: true,
   baseUiUtilsProject: './tsconfig.eslint.json',
 });
 ```

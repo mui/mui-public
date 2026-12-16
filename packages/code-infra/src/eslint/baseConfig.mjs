@@ -36,7 +36,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {Object} [params]
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
- * @param {boolean} [params.baseUiUtils] - Whether to enable Base UI utility rules for package source.
+ * @param {boolean} [params.baseUiUtils] - Whether to enable Base UI utility rules for package source. Defaults to true when baseUiUtilsProject is set.
  * @param {string} [params.baseUiUtilsProject] - Lint-only tsconfig path for Base UI DOM deprecation annotations.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
@@ -47,8 +47,8 @@ export function createBaseConfig({
   enableReactCompiler = false,
   consistentTypeImports = true,
   materialUi = false,
-  baseUiUtils = false,
   baseUiUtilsProject,
+  baseUiUtils = Boolean(baseUiUtilsProject),
   markdown = true,
   baseDirectory = process.cwd(),
 } = {}) {

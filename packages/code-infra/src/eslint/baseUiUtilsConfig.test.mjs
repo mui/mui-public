@@ -179,7 +179,7 @@ describe('Base UI utility preset', () => {
         export const available = typeof globalThis.window !== 'undefined';
         export type Timer = typeof setTimeout;
       `,
-        { baseUiUtilsProject: './tsconfig.eslint.json' },
+        { baseUiUtils: undefined, baseUiUtilsProject: './tsconfig.eslint.json' },
       ),
     ).toEqual([
       [
@@ -215,6 +215,7 @@ describe('Base UI utility preset', () => {
 
   it.each([
     { baseUiUtils: false },
+    { baseUiUtils: false, baseUiUtilsProject: './tsconfig.eslint.json' },
     { baseUiUtils: undefined },
     { file: 'packages/react/src/component.test.ts' },
     { file: 'packages/react/src/component.spec.ts' },
