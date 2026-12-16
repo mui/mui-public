@@ -417,9 +417,14 @@ jobs:
                addresses it. If the cause stays unclear or the fix is a guess, stop; a race counts as
                understood only once step 3 confirmed it.
             6. Make the right change: the one that removes the root cause, written the way a
-               maintainer would write it, not the narrowest edit that turns CI green. Never skip,
-               delete, or weaken a test to make it pass. For a race, make a test force the failing
-               order, so it fails every run without your fix. The one exception is dropped support:
+               maintainer would write it, not the narrowest edit that turns CI green. For a race,
+               remove the nondeterminism at its source instead of polling or retrying around it: if
+               the test asserts on the timing (the animation, the timeout, the async result),
+               synchronize on it (await the event, or use fake timers); if the timing is incidental,
+               make it deterministic in the test (disable, stub or pin it) the way the repo's tests
+               already do. Never skip, delete, or weaken a test to make it pass. For a race fixed
+               outside the test, make a test force the failing order, so it fails every run without
+               your fix. The one exception is dropped support:
                when a dependency or toolchain no longer supports the environment the job runs (e.g.
                its peer range now excludes the job's React or TypeScript version), gate the test
                with the mechanism the repo already has for that (a version floor, a skip-if), and
