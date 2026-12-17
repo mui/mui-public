@@ -22,6 +22,11 @@ import { createJsonConfig } from './jsonConfig.mjs';
 import { createNodeSupportConfig } from './nodeSupportConfig.mjs';
 import { createPackageJsonConfig } from './packageJsonConfig.mjs';
 
+// The conditions that lint can't check: issue links, as in `[owner/repo#123]`, and `[when: …]`.
+// It matches whole brackets only, so that lint still checks a version next to a link.
+const ISSUE_LINK = String.raw`(?:[\w.-]+/[\w.-]+)?#\d+`;
+const UNCHECKED_TODO_CONDITION = String.raw`\[(?:${ISSUE_LINK}(?:, ${ISSUE_LINK})*|when: [^\]]+)\]`;
+
 /**
  * @param {string} filePath
  * @param {string | undefined} description
@@ -38,7 +43,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
- * @param {boolean} [params.todoConditions] - Whether to report TODO comments whose condition is met, like `TODO [next@>=16]: …`. Defaults to `false`.
+ * @param {boolean} [params.todoConditions] - Whether to require a condition in TODO and FIXME comments, like `TODO [next@>=16]: …`, and report the ones whose condition is met. Defaults to `false`.
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
  * @param {boolean} [params.markdown] - @deprecated Markdown/MDX linting is enabled by default; this option no longer needs to be passed. To skip markdown linting, use eslint ignore patterns for the relevant files.
  * @returns {import('eslint').Linter.Config[]}
@@ -168,7 +173,15 @@ export function createBaseConfig({
           // that registers its own instance of the plugin.
           plugins: { unicorn: unicornPlugin },
           rules: {
-            'unicorn/expiring-todo-comments': 'error',
+            'unicorn/expiring-todo-comments': [
+              'error',
+              {
+                allowWarningComments: false,
+                ignore: [UNCHECKED_TODO_CONDITION],
+                // Without the default `xxx`, which is mostly used as a placeholder, like `export { XXX }`.
+                terms: ['todo', 'fixme'],
+              },
+            ],
           },
         }
       : [],
