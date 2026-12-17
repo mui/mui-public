@@ -65,9 +65,9 @@ export interface TransformMarkdownMetadataOptions {
    * Index files themselves (for example, pattern/page.mdx) are automatically excluded from extraction.
    *
    * Can be:
-   * - `false` - Disabled
+   * - `false`: Disabled
    * - `true` - Enabled with default filter: `{ include: ['app/'], exclude: [] }`
-   * - `{ include: string[], exclude: string[] }` - Enabled with custom path filters
+   * - `{ include: string[], exclude: string[] }`: Enabled with custom path filters
    *
    * Path matching uses prefix matching: a file matches if it starts with any include path
    * and doesn't start with any exclude path. Files that are index files themselves

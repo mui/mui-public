@@ -46,7 +46,7 @@ export type RawTypeMeta = {
   descriptionText?: string;
   /**
    * The formatted type declaration as plain text (for example, "type ButtonProps = { ... }").
-   * Will be highlighted to HAST in loadServerTypes.
+   * Is highlighted to HAST in loadServerTypes.
    */
   formattedCode: string;
   /**

@@ -16,8 +16,8 @@ import {
  */
 interface MergeMetadataOptions {
   /**
-   * Optional prefix indicating where source files will be placed.
-   * When provided, metadata files will be positioned relative to this prefix
+   * Optional prefix indicating where source files are placed.
+   * When provided, metadata files are positioned relative to this prefix
    * PLUS the existing maxSourceBackNavigation from the variant structure.
    *
    * Examples (assuming maxSourceBackNavigation = 2):

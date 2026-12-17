@@ -16,14 +16,14 @@ interface LoadServerCodeSourceOptions {
   storeAt?: StoreAtMode;
   /**
    * Prefixes for comments that should be stripped from the source output.
-   * Comments starting with these prefixes will be removed from the returned source.
+   * Comments starting with these prefixes are removed from the returned source.
    * They can still be collected via `notableCommentsPrefix`.
    * @example ['@highlight', '@internal']
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in the result.
-   * Comments starting with these prefixes will be returned in the `comments` field.
+   * Comments starting with these prefixes are returned in the `comments` field.
    * @example ['@highlight', '@focus']
    */
   notableCommentsPrefix?: string[];

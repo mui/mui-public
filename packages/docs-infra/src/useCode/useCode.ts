@@ -49,7 +49,7 @@ export type UseCodeOpts = {
   /**
    * Called when the code block is asked to expand its collapsed window — most
    * importantly from the editor itself, when the caret navigates past the
-   * visible region (for example `ArrowUp` at the top of a collapsed block). Fires
+   * visible region (for example <kbd>Arrow Up</kbd> at the top of a collapsed block). Fires
    * synchronously, *before* the expansion re-renders, so a host can capture the
    * still-collapsed layout and engage a scroll anchor (for example `useCodeWindow`'s
    * `anchorScroll('expand')`), matching the timing of a click on the expand

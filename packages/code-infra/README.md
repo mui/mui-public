@@ -12,7 +12,7 @@ This is stored in the `docs` top-level directory.
 
 ## Publishing packages
 
-1. Go to the publish action -
+1. Go to the publish action:
 
 - [Base UI](https://github.com/mui/base-ui/actions/workflows/publish.yml)
 - [Core](https://github.com/mui/material-ui/actions/workflows/publish.yml)
@@ -64,7 +64,7 @@ pnpm code-infra publish-new-package --otp=123456
 
 3. Go to the settings link for each package, for example, `https://www.npmjs.com/package/<pkg-name>/access`, and setup `Trusted Publisher`.
 4. In the `Select your publisher` step in the above link, click on the `GitHub Actions` button to configure GitHub Actions-based trusted publishing.
-5. Fill in the details of the repo -
+5. Fill in the details of the repo:
    1. `Organization or user` as `mui`,
    2. `Repository` as per the new package
    3. `Workflow filename*` should be `publish.yml`

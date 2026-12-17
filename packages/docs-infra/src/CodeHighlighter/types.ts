@@ -5,9 +5,9 @@ import type { FallbackNode, CompressedFallback } from './fallbackFormat';
 export type Components = { [key: string]: React.ReactNode };
 
 type CodeMeta = {
-  /** Name of the file (e.g., 'Button.tsx') */
+  /** Name of the file (for example, 'Button.tsx') */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required. */
   language?: string;
   /** Flattened path for the file */
   path?: string;
@@ -26,7 +26,7 @@ type CodeMeta = {
  * wipe lines (replacing them with empty strings) are handled automatically.
  *
  * `hasDelta` indicates whether the entry actually produced a code-level
- * difference. When `false` (or omitted), the entry is rename-only — it
+ * difference. When `false` (or omitted), the entry is rename-only: it
  * carries a renamed `fileName` (and optionally `comments`) but the
  * transformed source is structurally identical to the original. Rename-only
  * entries are excluded from `getAvailableTransforms` (so the toggle stays
@@ -37,7 +37,7 @@ type CodeMeta = {
  * are moved inside the source's `HastRoot.data.transforms` so they ride
  * along inside the compressed payload and never appear as plain JSON in the
  * rendered HTML or in the demo module graph. In that mode the variant-level
- * `transforms` field acts as a manifest — entries keep `fileName`,
+ * `transforms` field acts as a manifest: entries keep `fileName`,
  * `comments` (when set), and `hasDelta`, but `delta` is omitted. Consumers that need the
  * delta should look it up inside the decompressed `root.data.transforms`.
  */
@@ -268,7 +268,7 @@ type BaseContentProps = CodeIdentityProps &
   Pick<CodeContentProps, 'code' | 'components' | 'variantType'> & {
     /**
      * Render-time "collapse to empty": collapse the code block to an empty window so
-     * the whole block is hidden until the reader expands it. Runtime-only — it
+     * the whole block is hidden until the reader expands it. Runtime-only: it
      * never changes the precomputed HAST, only how it's rendered.
      */
     collapseToEmpty?: boolean;
@@ -281,7 +281,7 @@ type BaseContentProps = CodeIdentityProps &
     /**
      * Start an editable block read-only (a truthy value), leaving it to the
      * `editable` / `setEditable` toggle `useCode` returns to turn editing on.
-     * Runtime-only; lives on `contentProps` — the demo factory resolves a demo's
+     * Runtime-only; lives on `contentProps`: the demo factory resolves a demo's
      * `initialDisabled` (instance prop → `meta` → `createDemoFactory` default) into it.
      * Distinct from the hard `disabled` opt, which forbids editing outright.
      */

@@ -32,11 +32,11 @@ not identify the declaration form: `export type X = 'x'` and
 `export const x: X = 'x'` both resolve to the same literal type, and only the
 declaration spaces tell them apart.
 
-- `isValue`: the export occupies the value space — variables, functions,
-  classes, enums. Note that `const enum` members are inlined by default
+- `isValue`: the export occupies the value space (variables, functions,
+  classes, enums). Note that `const enum` members are inlined by default
   (`preserveConstEnums: false`), so a value export does not guarantee a runtime
   binding in the emitted output.
-- `isType`: the export names a type — type aliases, interfaces, classes, enums.
+- `isType`: the export names a type (type aliases, interfaces, classes, enums).
 - `isNamespace`: the export declares a namespace or module. Expando assignments
   (`fn.extra = ...`) do not count.
 
@@ -338,7 +338,7 @@ export function MyComponent(props: Props) {
 
 `ModuleNode.name` is the parsed file path relative to `compilerOptions.rootDir`,
 including the file extension. For a file at `src/MyComponent.ts`, the extractor
-would produce:
+produces:
 
 ```json
 {

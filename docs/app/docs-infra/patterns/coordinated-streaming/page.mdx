@@ -70,11 +70,11 @@ const ChartChunk = createCoordinatedLazy({
 });
 ```
 
-| `source.mode` | Loads                                                         |
-| :------------ | :------------------------------------------------------------ |
-| `data`        | one value directly (optionally a quick `initial` first)       |
-| `urls`        | a list of chunk URLs, then each URL's data                    |
-| `stream`      | pushes chunks into an array and `yield`s — progressive reveal |
+| `source.mode` | Loads                                                        |
+| :------------ | :----------------------------------------------------------- |
+| `data`        | one value directly (optionally a quick `initial` first)      |
+| `urls`        | a list of chunk URLs, then each URL's data                   |
+| `stream`      | pushes chunks into an array and `yield`s: progressive reveal |
 
 Three hooks complete the picture:
 

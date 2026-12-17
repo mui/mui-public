@@ -1023,9 +1023,9 @@ type ControlledCode = { [key: string]: ControlledVariantCode | null | undefined 
 
 ```typescript
 type ControlledVariantCode = {
-  /** Name of the file (e.g., 'Button.tsx') */
+  /** Name of the file (for example, 'Button.tsx') */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required. */
   language?: string;
   /** Flattened path for the file */
   path?: string;
@@ -1336,9 +1336,9 @@ Extends CodeMeta with all the information needed to display and process a code e
 
 ```typescript
 type VariantCode = {
-  /** Name of the file (e.g., 'Button.tsx') */
+  /** Name of the file (for example, 'Button.tsx') */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required. */
   language?: string;
   /** Flattened path for the file */
   path?: string;

@@ -624,7 +624,7 @@ expand to until the full content arrives. `useCodeFallback` returns
 `collapsed: true` for exactly this case, so the fallback can disable its toggle.
 The full content swap is gated on a successful decode (which uses the full
 fallback, decompressed from the blob), so the moment the interactive content
-takes over, expanding works immediately — no second wait.
+takes over, expanding works immediately: no second wait.
 
 #### Only when the block will not be crawled
 
