@@ -143,6 +143,10 @@ const FILES = {
     '// on the next line',
     'const after = 1;',
   ].join('\n'),
+  'src/compiler-a.js': '// TODO [when: eslint-plugin-foo is enabled]: drop the memo',
+  'src/compiler-b.js': '// TODO [When:  eslint-plugin-foo is enabled]: drop the ref copy',
+  'src/root-version.js': '// TODO [>=1]: root package version',
+  'packages/inner/other.js': '// TODO [>=1]: second nested package version',
   'src/text.js': [
     '// TODO [when: all index files are migrated]: when condition',
     '// TODO [Accessibility]: unknown text',
@@ -250,6 +254,11 @@ function candidateWith(text) {
   return output.candidates.find((candidate) =>
     candidate.comments.some((comment) => comment.text.split('\n')[0].includes(text)),
   );
+}
+
+/** The comment whose first line contains `text`. */
+function commentWith(text) {
+  return candidateWith(text).comments.find((comment) => comment.text.split('\n')[0].includes(text));
 }
 
 /** Who decides the comment: `collector`, `agent`, or `skipped` when it isn't a candidate. */
@@ -360,7 +369,7 @@ describe('bracket versions and dependencies', () => {
   });
 
   it('lists what each argument was compared with', () => {
-    const comment = candidateWith('dependency met').comments[0];
+    const comment = commentWith('dependency met');
     expect(comment.conditions).toEqual([
       {
         argument: 'next@>=16',
@@ -382,6 +391,25 @@ describe('bracket dates and text', () => {
     expect(checkOf('date in the future')).toBe('skipped');
   });
 
+  it('shares a pull request with comments in other files that have the same conditions', () => {
+    const candidate = candidateWith('drop the memo');
+    expect(candidate.comments.map(({ file }) => file).sort()).toEqual([
+      'src/compiler-a.js',
+      'src/compiler-b.js',
+    ]);
+  });
+
+  it('shares version conditions only within the same package', () => {
+    expect(
+      candidateWith('nested package version met')
+        .comments.map(({ file }) => file)
+        .sort(),
+    ).toEqual(['packages/inner/index.js', 'packages/inner/other.js']);
+    expect(candidateWith('root package version').comments.map(({ file }) => file)).toEqual([
+      'src/root-version.js',
+    ]);
+  });
+
   it('hands when: and unknown text to the agent', () => {
     expect(checkOf('when condition')).toBe('agent');
     expect(checkOf('unknown text')).toBe('agent');
@@ -401,37 +429,35 @@ describe('bracket comment forms', () => {
   });
 
   it('keeps the lines the message continues on', () => {
-    expect(candidateWith('message that continues').comments[0].text).toBe(
+    expect(commentWith('message that continues').text).toBe(
       '// TODO [2000-01-01]: message that continues\n// on the next line',
     );
   });
 
   it('stops the message at the start of the next comment', () => {
-    expect(candidateWith('after code').comments[0].text).toBe(
+    expect(commentWith('after code').text).toBe(
       'const value = 1; // TODO [2000-01-01]: after code',
     );
   });
 
   it('ends the message where its comment ends', () => {
-    expect(candidateWith('closed block comment').comments[0].text).toBe(
+    expect(commentWith('closed block comment').text).toBe(
       '/* TODO [+foo]: closed block comment */',
     );
-    expect(candidateWith('line comment').comments[0].text).toBe('// TODO [+foo]: line comment');
+    expect(commentWith('line comment').text).toBe('// TODO [+foo]: line comment');
   });
 
   it('continues a line comment past a block comment end in its text', () => {
-    expect(candidateWith('remove glob').comments[0].text).toBe(
+    expect(commentWith('remove glob').text).toBe(
       '// TODO [+foo]: remove glob src/**/fixtures\n// only from the test configuration',
     );
   });
 
   it('leaves out code after the end of a block comment', () => {
-    expect(candidateWith('update the call').comments[0].text).toBe(
+    expect(commentWith('update the call').text).toBe(
       '/* TODO [+foo]: update the call\n * finish */',
     );
-    expect(candidateWith('single-line block').comments[0].text).toBe(
-      '/* TODO [+foo]: single-line block */',
-    );
+    expect(commentWith('single-line block').text).toBe('/* TODO [+foo]: single-line block */');
   });
 
   it('reads the bracket on the first line of a block comment', () => {

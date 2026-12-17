@@ -62,9 +62,9 @@ Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGEN
 
 ## One pull request or several
 
-- Comments whose brackets list only the same links share one pull request, across files. Use the same link for every part of a workaround that should go together.
-- Comments in files that are only reported are tracked apart from the ones in source code, even with the same link.
-- Any other comment gets its own pull request, unless the same file repeats the exact comment.
+- Comments with the same conditions share one pull request, across files. `TODO [when: eslint-plugin-foo is enabled]` in two files is one pull request, and so are two comments on `acme/lib#17`. Use the same condition for every part of a workaround that should go together. Case and spacing don't matter.
+- Version and dependency conditions are about the nearest `package.json`, so `[>=9]` only groups comments in the same package.
+- Comments in files that are only reported are tracked apart from the ones in source code, even with the same conditions.
 
 ## Keeping a workaround
 

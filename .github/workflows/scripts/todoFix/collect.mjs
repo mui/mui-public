@@ -80,8 +80,36 @@ const COMMENT_KINDS = [
 /** `git grep -P` pattern for the lines {@link findItems} looks at: a marker followed by a bracket. */
 const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
 
-function conditionKey(file, text) {
-  return `condition:${hash(`${file}\n${text.trim().replace(/\s+/g, ' ')}`)}`;
+/** Conditions read from the nearest `package.json`, so the same text means something else elsewhere. */
+const PACKAGE_CONDITIONS = new Set([
+  'packageVersion',
+  'engine',
+  'peerDependency',
+  'dependencyVersion',
+  'dependencyAdded',
+  'dependencyRemoved',
+]);
+
+/**
+ * Comments with the same conditions share an item across files, as in
+ * `[when: eslint-plugin-react-compiler is enabled]`. Version and dependency conditions only within
+ * the same package.
+ */
+function conditionKey(file, conditions) {
+  const identities = conditions.map(({ argument, type, key }) => {
+    if (type === 'link') {
+      return key;
+    }
+
+    const normalized = argument.toLowerCase().replace(/\s+/g, ' ');
+    if (!PACKAGE_CONDITIONS.has(type)) {
+      return normalized;
+    }
+
+    return `${nearestManifest(path.dirname(file))?.path ?? ''}\n${normalized}`;
+  });
+
+  return `condition:${hash([...new Set(identities)].sort().join('\n'))}`;
 }
 
 function hash(identity) {
@@ -375,20 +403,17 @@ function bracketState(conditions) {
   return ['met', 'agent'].find((state) => states.has(state)) ?? 'unmet';
 }
 
-/** The comment's text from its marker, with the lines its message continues on. */
+/** The TODO's source lines, from its first line to where its comment ends. */
 function todoBlock(lines, line, todo) {
   const first = lines[line - 1];
   const kind = COMMENT_KINDS.find(({ opener }) => opener.test(first.slice(0, todo.index)));
   /** The comment's source lines, the last one cut after the comment's end. */
   const source = [];
-  const parts = [];
 
-  /** Adds the line's message from `start`, and whether the comment ends on it. */
+  /** Adds the line up to the comment's end, and whether the comment ends on it. */
   const take = (text, start) => {
     const end = kind?.end?.exec(text.slice(start));
-    const messageEnd = end ? start + end.index : text.length;
-    source.push(end ? text.slice(0, messageEnd + end[0].length) : text);
-    parts.push(text.slice(start, messageEnd).trim());
+    source.push(end ? text.slice(0, start + end.index + end[0].length) : text);
     return Boolean(end);
   };
 
@@ -405,7 +430,7 @@ function todoBlock(lines, line, todo) {
     closed = take(lines[next], continuation[0].length);
   }
 
-  return { text: parts.join(' '), source: source.join('\n').trim() };
+  return source.join('\n').trim();
 }
 
 /**
@@ -451,11 +476,10 @@ function findItems(grepOutput, readFile) {
     }
 
     const lines = fileLines(file);
-    const block = todoBlock(lines, line, todo);
     const comment = {
       file,
       line,
-      text: block.source,
+      text: todoBlock(lines, line, todo),
       conditions: todo.arguments,
     };
     const links = todo.arguments.map(({ key }) => key);
@@ -466,7 +490,7 @@ function findItems(grepOutput, readFile) {
       const key = sorted.length === 1 ? sorted[0] : `any:links:${hash(sorted.join('\n'))}`;
       add(key, sorted, sorted.length === 1 ? 'all' : 'any', comment);
     } else {
-      add(conditionKey(file, block.text), [], null, comment);
+      add(conditionKey(file, todo.arguments), [], null, comment);
     }
   }
 
