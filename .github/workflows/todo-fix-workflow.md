@@ -1,5 +1,5 @@
 ---
-description: Open one draft pull request per workaround whose upstream fix is installed or whose removal condition is met.
+description: Open one draft pull request per TODO [<condition>] comment whose upstream fix is installed or whose condition is met.
 # Reusable only; setup is in the README's "Agentic workflows" section.
 on:
   workflow_call:
@@ -133,8 +133,8 @@ safe-outputs:
 
 # Resolve fixed workarounds
 
-Find workarounds in this repository (`${{ github.repository }}`) that explicitly wait for an
-upstream fix or a removal condition. Open one draft pull request per eligible item.
+Find `TODO [<condition>]: <what to do>` comments in this repository (`${{ github.repository }}`)
+whose condition is met. Open one draft pull request per eligible item.
 Read the repository's own instructions (`AGENTS.md`/`CLAUDE.md`) before making changes.
 
 ## Input
@@ -143,23 +143,21 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
 
 - `candidates` contains items with a stable `key`, its `keyLine`, qualifying comments, and surrounding code.
   Dated items are ordered by newest upstream completion first.
-  Link items list completed or duplicate issues or merged pull requests. When the prerequisite
-  is all, every link must qualify. When it is any, the list contains only the qualifying
-  alternatives. When it is assess, the list includes every link and its state. Interpret the
-  comment and check which links it actually requires. Verify the criterion for each condition item.
+  Each comment lists its `conditions`, one per bracket argument, with a `state` of `met`, `unmet` or
+  `agent`, and what the collector compared against (`manifest`, `declared`, `link`). Any one
+  condition is enough; comments whose conditions are all unmet are left out.
+  Link items wait only on links. Their `links` list the completed or duplicate issues and merged
+  pull requests; when the prerequisite is any, only the qualifying alternatives.
   If one fix can resolve multiple comments in an item, group those changes in one pull request.
   Items whose key starts with `report:` are in files the pull request outputs refuse to change.
   Never edit them or open a pull request for them. Assess them like any other item, then list the
   ones that are done in the issue with the file and the change a person should make.
-- Each candidate's `check` says who decided its condition. `collector` means every comment in the item uses the
-  `TODO [<condition>]: <what to do>` syntax and the collector found a condition met: a passed date,
-  a version or dependency in the nearest `package.json`, or a finished link. Don't reassess it,
-  except that a finished link must still be released and installed, as below. `agent` means you
-  decide: free-form comments, and bracket conditions the collector can't read, such as
-  `when: …`, other text, or a version range like `catalog:` or `workspace:`.
-- Bracket comments list their `conditions`, one per argument, with a `state` of `met`, `unmet` or
-  `agent`, and what the collector compared against (`manifest`, `declared`, `link`). Any one
-  condition is enough. Comments whose conditions are all unmet are left out.
+- Each candidate's `check` says who decided its condition. `collector` means the collector found a
+  condition of every comment met: a passed date, a version or dependency in the nearest
+  `package.json`, or a finished link. Don't reassess it, except that a finished link must still be
+  released and installed, as below. `agent` means you decide the conditions in state `agent`:
+  `when: …`, other text, or a version the collector couldn't read, such as a `catalog:` or
+  `workspace:` range.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists this workflow's open drafts and ready pull requests. Their items are
   already excluded from the candidates, except where `key` is null: check what those change before
@@ -170,27 +168,22 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
 
 Review the candidates within the time budget even when `prSlots` is zero. Open at most `prSlots`
 pull requests. Record eligible items deferred by the cap separately from blocked items.
-Skip comments that only document a reference or describe what code does at runtime.
-Only propose a change if the comment identifies a workaround and a future removal criterion.
-A `TODO [<condition>]` comment is one by its syntax: its message says what to do once the
-condition is met, with or without removal wording.
+A comment's message says what to do once its condition is met.
 
 - **Done:** what the comment waits for is available to this repository.
-  - For joint prerequisites, verify every linked fix. For alternatives, verify that at least one
-    listed alternative meets the removal criterion. For items marked assess, defer the proposal
-    if the required links or their status cannot be established. An upstream fix counts once the pull request's resolved
-    dependency contains it. Check the affected workspace and resolved version against the lockfile.
+  - For a link, verify that at least one listed fix is available. An upstream fix counts once the
+    pull request's resolved dependency contains it. Check the affected workspace and resolved version against the lockfile.
     Confirm the fix in release notes or installed code. If needed, update the dependency within the repository's current major and
     commit the resulting manifest or lockfile changes with the workaround removal. A compatible
     version range or publish date alone is insufficient. Keep the item blocked if the pull request
     cannot install a resolution that contains the fix.
-  - A condition counts when the repository's own files show it met: `engines`, `peerDependencies`,
-    installed versions, the configuration it names. For a version-targeted TODO, confirm the
-    repository is on the named version or later. A closed reference does not satisfy that condition.
+  - A condition in state `agent` counts when the repository's own files show it met: `engines`,
+    `peerDependencies`, installed versions, the configuration it names. For a `catalog:` or
+    `workspace:` range, resolve the version it points to.
   - A duplicate counts when `duplicateOf` is closed and its fix counts the same way.
-  - Resolve it: remove the workaround and its comment, and restore the code the comment says it
-    would be without the workaround. When the workaround can't go entirely, keep what is still
-    needed and update the comment to say why. Don't rewrite anything else.
+  - Resolve it: do what the message says and remove the comment. For a workaround, restore the
+    code it says would be there without it. When it can't go entirely, keep what is still needed
+    and update the comment to say why. Don't rewrite anything else.
 - **Blocked:** the work finished but this repository can't use it yet: the fix isn't released, needs
   a new major, or the condition isn't met; or removing the workaround fails validation, or needs a
   change to a protected file. Record it under "Blocked" in the issue, with what it waits for now.

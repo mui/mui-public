@@ -116,6 +116,9 @@ const FILES = {
   'src/dates.js': [
     '// TODO [2000-01-01]: date passed',
     '// TODO [2999-01-01]: date in the future',
+    '// TODO [2000-01-01]: message that continues',
+    '// on the next line',
+    'const after = 1;',
   ].join('\n'),
   'src/text.js': [
     '// TODO [when: all index files are migrated]: when condition',
@@ -138,9 +141,10 @@ const FILES = {
     '// eslint-disable-next-line no-console -- TODO [next@>=16]: after a lint directive',
     "const label = 'TODO [next@>=16]: inside a string';",
   ].join('\n'),
-  'src/legacy.js': [
+  'src/free-form.js': [
     '// TODO: remove this shim once acme/lib#4 is fixed',
-    '// TODO: remove this fallback once Node 24 is the minimum supported version',
+    '// Workaround for https://github.com/acme/lib/issues/4',
+    '// TODO v9: remove the deprecated prop',
   ].join('\n'),
   'src/group-a.js': '// TODO [acme/lib#1]: link finished in another file',
   'packages/inner/index.js': [
@@ -338,6 +342,12 @@ describe('bracket comment forms', () => {
     expect(checkOf(text)).toBe('collector');
   });
 
+  it('keeps the lines the message continues on', () => {
+    expect(candidateWith('message that continues').comments[0].text).toBe(
+      '// TODO [2000-01-01]: message that continues\n// on the next line',
+    );
+  });
+
   it('reads the bracket on the first line of a block comment', () => {
     expect(checkOf('block comment unmet')).toBe('skipped');
   });
@@ -354,11 +364,9 @@ describe('bracket comment forms', () => {
 });
 
 describe('free-form comments', () => {
-  it('still reads a comment that waits on a link, for the agent', () => {
-    expect(checkOf('remove this shim once acme/lib#4')).toBe('agent');
-  });
-
-  it('still reads a comment that waits on a condition, for the agent', () => {
-    expect(checkOf('remove this fallback once Node 24')).toBe('agent');
+  it('ignores comments without a bracket, even when their link is finished', () => {
+    expect(checkOf('remove this shim once acme/lib#4')).toBe('skipped');
+    expect(checkOf('Workaround for https://github.com/acme/lib/issues/4')).toBe('skipped');
+    expect(checkOf('TODO v9: remove the deprecated prop')).toBe('skipped');
   });
 });

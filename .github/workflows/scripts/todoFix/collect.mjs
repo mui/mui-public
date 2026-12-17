@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- the summary belongs in the CI log. */
-// Collects the code comments that wait on something now done: a linked GitHub issue or pull request
-// that closed as completed, as a duplicate, or merged, a `TODO [<condition>]` whose condition is met,
-// or a removal condition the agent checks.
+// Collects the `TODO [<condition>]: <what to do>` comments, in the syntax that
+// `unicorn/expiring-todo-comments` lints, whose condition is met or needs the agent to judge it. A link
+// is met once the issue closed as completed or as a duplicate, or the pull request merged.
 // Env: GH_TOKEN, GITHUB_REPOSITORY, WORKFLOW_ID, ISSUE_TITLE, MAX_PRS,
 // MAX_OPEN_PRS, OUT_FILE.
 import { execFile, execFileSync } from 'node:child_process';
@@ -61,70 +61,15 @@ const EXCLUDES = [
  */
 const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
 
-/** What precedes a comment's text on its line: the match only counts after one of these. */
-const COMMENT_START = /(^\s*(\*|#|<!--|\{?\/\*)|\/\/|\/\*|<!--|\s#\s)/;
-
-/** A URL's `//` doesn't start a comment: prose with two links would otherwise count. */
-const URL_SCHEME = /\b[a-z][\w+.-]*:\/\//gi;
-
-/** A bare `#123` is this repository's, as on GitHub. */
-const LINK =
-  /(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w./@-])([\w.-]+)\/([\w.-]+)#(\d+)\b|(?<![\w./&#-])#(\d+)\b/g;
-
-const REMOVAL = String.raw`\b(?:remove|drop|delete|revert|clean ?up|get rid of)\b`;
-
-/**
- * Unmarked "remove … when/after" mostly describes what the code does, not what is left to do.
- * Only an instruction counts: the verb starts the comment or a sentence ("Remove this once …"),
- * not "then drop it once the drag ends".
- */
-const UNMARKED_CONDITION = new RegExp(
-  String.raw`((?:^|\/\/|\/\*|<!--|#|\*|[.;:!?])\s*)${REMOVAL}.{0,60}\b(?:once|until)\b`,
-  'i',
-);
-
-/** Also `@todo`. The captured words count in uppercase only: lowercase `temp` is the word for temporary files. */
-const MARKER = /@?\b(?:todo|fixme|hack|workaround|(xxx|temp(?:orary)?))\b/gi;
-
-const ACTION = String.raw`(?:${REMOVAL}|\b(?:re-?enable|enable|uncomment|restore|replace|undo|unpin|bump|upgrade|switch|migrate|simplify)\b)`;
-const WAIT = String.raw`\b(?:when|after|once|until|as soon as|so (?:that )?(?:we|it) can)\b`;
-
-/** After a marker, an action and what it waits for, in either order: "Enable when …", "Once … is stable, bump …". */
-const MARKED_CONDITION = new RegExp(
-  String.raw`${ACTION}[\s\S]{0,80}?${WAIT}|${WAIT}[\s\S]{0,80}?${ACTION}`,
-  'i',
-);
-
-/** A marked comment's condition is often on its next lines. */
+/** A comment's message often continues on its next lines. */
 const MAX_COMMENT_LINES = 4;
 const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/)|<!--|\{?\/\*)\s?/;
 
-/** `git grep -P` pattern for the lines {@link findItems} looks at. */
-const GREP_PATTERN = [
-  'github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(issues|pull)/[0-9]+',
-  '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+',
-  '(remove|drop|delete|revert|clean ?up|get rid of)\\b.{0,60}\\b(once|until)\\b',
-  '\\b(todo|fixme|hack|xxx|workaround|temp|temporary)\\b',
-].join('|');
-
-function inComment(textBefore) {
-  return COMMENT_START.test(textBefore.replace(URL_SCHEME, ''));
-}
-
-/**
- * What a comment waits to have enabled, with the scope that follows it: "react-compiler in docs" and
- * "react-compiler in dashboard" are met separately, so they need separate pull requests. Other text
- * after the name must stay out, or comments that end in a code sample or lint directive
- * ("once we enable x // eslint-disable-next-line … -- why") stop sharing one.
- */
-const ENABLEMENT =
-  /\b(?:once|when|after):?\s+(?:we\s+)?enable\s+((?:@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+)(?:\s+(?:in|for|on)\s.*?(?=\s*(?:[,;:!?()\]]|\.(?:\s|$)|\/\/|\*\/|-->|$)))?)/i;
+/** `git grep -P` pattern for the lines {@link findItems} looks at: a marker followed by a bracket. */
+const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
 
 function conditionKey(file, text) {
-  const normalized = text.trim().replace(/\s+/g, ' ');
-  const enablement = ENABLEMENT.exec(normalized)?.[1];
-  const identity = enablement ? `enable:${enablement.toLowerCase()}` : `${file}\n${normalized}`;
-  return `condition:${hash(identity)}`;
+  return `condition:${hash(`${file}\n${text.trim().replace(/\s+/g, ' ')}`)}`;
 }
 
 function hash(identity) {
@@ -139,7 +84,7 @@ function linkParts(match) {
   return match[1] ? match.slice(1, 4) : match.slice(4, 7);
 }
 
-/** The `owner/repo#number` key of a {@link LINK} match, or null when GraphQL can't look it up. */
+/** The `owner/repo#number` key of a {@link LINK_ARGUMENT} match, or null when GraphQL can't look it up. */
 function linkKey(match) {
   const [owner, repo, digits] = linkParts(match);
   const number = Number(digits);
@@ -152,30 +97,8 @@ function linkKey(match) {
   return `${owner}/${repo.replace(/\.git$/, '')}#${number}`.toLowerCase();
 }
 
-/** Links on the line that sit inside a comment, as `owner/repo#number` keys. */
-function linksIn(text) {
-  const keys = [];
-
-  for (const match of text.matchAll(LINK)) {
-    const key = inComment(text.slice(0, match.index)) && linkKey(match);
-    if (key) {
-      keys.push(key);
-    }
-  }
-
-  return keys;
-}
-
 /** What directly precedes a marker: the comment's start. */
 const MARKER_PREFIX = /(?:\/\/|\/\*|<!--|^\s*[*#]|\s#)\s*$/;
-
-function findMarker(text) {
-  return [...text.matchAll(MARKER)].find(
-    ({ 1: upperOnly, index }) =>
-      MARKER_PREFIX.test(text.slice(0, index)) &&
-      (!upperOnly || upperOnly === upperOnly.toUpperCase()),
-  );
-}
 
 /**
  * The syntax `unicorn/expiring-todo-comments` lints: `TODO [<arguments>]: <message>`, with an
@@ -196,7 +119,9 @@ const PACKAGE_VERSION_ARGUMENT = new RegExp(
   String.raw`^(?<operator>>=?)(?<version>${VERSION})\s*$`,
   'i',
 );
-const LINK_ARGUMENT = new RegExp(String.raw`^(?:${LINK.source})$`);
+/** A bare `#123` is this repository's, as on GitHub. */
+const LINK_ARGUMENT =
+  /^(?:(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|([\w.-]+)\/([\w.-]+)#(\d+)|#(\d+))$/;
 const WHEN_ARGUMENT = /^when:\s*\S/i;
 
 /** One bracket argument, in the forms and order unicorn tries them. */
@@ -250,21 +175,24 @@ function parseArgument(argument) {
   return { argument, type: 'unknown' };
 }
 
+/** The first marker on the line that starts a comment, or undefined. */
+function todoMarker(text) {
+  return [...text.matchAll(TODO_MARKER)].find(({ index }) =>
+    MARKER_PREFIX.test(text.slice(0, index)),
+  );
+}
+
 /** The bracket arguments of a `TODO [<arguments>]` comment that starts on the line, or null. */
 function parseTodo(text) {
-  for (const marker of text.matchAll(TODO_MARKER)) {
-    if (MARKER_PREFIX.test(text.slice(0, marker.index))) {
-      const match = TODO_ARGUMENTS.exec(text.slice(marker.index + marker[0].length));
-      return (
-        match && {
-          index: marker.index,
-          arguments: match[1].split(',').map((argument) => parseArgument(argument.trim())),
-        }
-      );
-    }
-  }
+  const marker = todoMarker(text);
+  const match = marker && TODO_ARGUMENTS.exec(text.slice(marker.index + marker[0].length));
 
-  return null;
+  return match
+    ? {
+        index: marker.index,
+        arguments: match[1].split(',').map((argument) => parseArgument(argument.trim())),
+      }
+    : null;
 }
 
 /**
@@ -422,126 +350,27 @@ function bracketState(conditions) {
   return ['met', 'agent'].find((state) => states.has(state)) ?? 'unmet';
 }
 
-const REFERENCE = /^(?:see\s|(?:background|context|reference|more info(?:rmation)?):)/i;
-
-/** A reference within the sentence, up to its closing parenthesis: "once Node 24 is required (see …)". */
-const INLINE_REFERENCE =
-  /\b(?:see\s|(?:background|context|reference|more info(?:rmation)?):)[^)]*/gi;
-
-function onlyReferencesLinks(text) {
-  return text.replace(INLINE_REFERENCE, '').search(LINK) === -1;
-}
-
-function withoutReference(text) {
-  const sentences = text.split(/(?<=[.!?])\s+/);
-  const index = sentences.findIndex(
-    (sentence, position) => position > 0 && REFERENCE.test(sentence),
-  );
-  return index === -1 ? text : sentences.slice(0, index).join(' ');
-}
-
-function prerequisiteMode(text, keys) {
-  if (keys.size <= 1) {
-    return 'all';
-  }
-
-  const matches = [...text.matchAll(LINK)];
-  if (matches.length < 2) {
-    return 'assess';
-  }
-
-  const connectors = matches.slice(1).map((match, index) => {
-    const previous = matches[index];
-    return text
-      .slice(previous.index + previous[0].length, match.index)
-      .trim()
-      .toLowerCase();
-  });
-
-  if (connectors.every((connector) => /^(?:,\s*)?and$/.test(connector))) {
-    return 'all';
-  }
-
-  if (connectors.every((connector) => /^(?:,\s*)?or$/.test(connector))) {
-    return 'any';
-  }
-
-  return 'assess';
-}
-
-function removalBlock(lines, line, text) {
-  const todo = parseTodo(text);
-  const marker = findMarker(text);
-  const marked = marker && inComment(text.slice(0, marker.index));
-  const unmarked = !todo && unmarkedCondition(text);
-
-  if (!todo && !marked && !unmarked) {
-    return null;
-  }
-
-  let start = unmarked;
-  if (todo) {
-    start = text.slice(todo.index).trim();
-  } else if (marked) {
-    start = text.slice(marker.index).trim();
-  }
-
-  const parts = [withoutReference(start)];
+/** The comment's text from its marker, with the lines its message continues on. */
+function todoBlock(lines, line, todo) {
+  const parts = [lines[line - 1].slice(todo.index).trim()];
   let next = line;
 
   for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
     const continuation = COMMENT_LINE.exec(lines[next]);
 
-    if (!continuation || findMarker(lines[next]) || unmarkedCondition(lines[next])) {
+    if (!continuation || todoMarker(lines[next])) {
       break;
     }
 
-    const continuationText = lines[next].slice(continuation[0].length).trim();
-    if (REFERENCE.test(continuationText)) {
-      break;
-    }
-    parts.push(withoutReference(continuationText));
+    parts.push(lines[next].slice(continuation[0].length).trim());
   }
 
-  const block = parts.join(' ');
-
-  // The bracket replaces the free-form reading: links in the message only support it.
-  if (todo) {
-    return { text: block, lastLine: next, todoArguments: todo.arguments };
-  }
-
-  const versionTodo = /^@?(?:todo|fixme)\s*:?\s*v\d+(?:\.\d+)*\b/i.test(block);
-  const condition = versionTodo || (marked && MARKED_CONDITION.test(block)) || unmarked;
-  const keys = new Set(
-    versionTodo
-      ? []
-      : lines.slice(line - 1, next).flatMap((part) => linksIn(withoutReference(part))),
-  );
-  const linkedWorkaround = keys.size > 0 && /^@?workaround\s+for\b/i.test(block);
-
-  if (!condition && !linkedWorkaround) {
-    return null;
-  }
-
-  const supportingLinks = Boolean(condition) && keys.size > 0 && onlyReferencesLinks(block);
-  const prerequisite = supportingLinks ? 'assess' : prerequisiteMode(block, keys);
-
-  return { text: block, lastLine: next, keys, prerequisite, supportingLinks };
-}
-
-function unmarkedCondition(text) {
-  const condition = UNMARKED_CONDITION.exec(text);
-
-  if (!condition || !inComment(text.slice(0, condition.index + condition[1].length))) {
-    return null;
-  }
-
-  return text.trim();
+  return { text: parts.join(' '), lastLine: next };
 }
 
 /**
- * The comments in `git grep -n` output (`file:line:text` rows) that link an issue or state a
- * condition, grouped into items by what they wait on.
+ * The `TODO [<condition>]` comments in `git grep -n` output (`file:line:text` rows), grouped into
+ * items by what they wait on.
  * @param {string} grepOutput
  * @param {(file: string) => string} readFile The file's current text.
  */
@@ -567,9 +396,6 @@ function findItems(grepOutput, readFile) {
     byKey.get(key).comments.push(comment);
   };
 
-  /** The last line of each file's latest removal block, whose lines are part of its item. */
-  const coveredUntil = new Map();
-
   for (const row of grepOutput.split('\n')) {
     const match = /^(.+?):(\d+):(.*)$/.exec(row);
 
@@ -579,47 +405,31 @@ function findItems(grepOutput, readFile) {
 
     const [, file, lineText, text] = match;
     const line = Number(lineText);
-    const comment = { file, line, text: text.trim() };
-
-    if (line <= (coveredUntil.get(file) ?? 0)) {
+    const todo = parseTodo(text);
+    if (!todo) {
       continue;
     }
 
     const lines = fileLines(file);
-    const block = removalBlock(lines, line, text);
-    if (!block) {
-      continue;
-    }
+    const block = todoBlock(lines, line, todo);
+    const comment = {
+      file,
+      line,
+      text: lines
+        .slice(line - 1, block.lastLine)
+        .join('\n')
+        .trim(),
+      conditions: todo.arguments,
+    };
+    const links = todo.arguments.map(({ key }) => key);
 
-    coveredUntil.set(file, block.lastLine);
-
-    const commentText = lines
-      .slice(line - 1, block.lastLine)
-      .join('\n')
-      .trim();
-
-    if (block.todoArguments) {
-      const todoComment = { ...comment, text: commentText, conditions: block.todoArguments };
-      const links = block.todoArguments.map(({ key }) => key);
-
-      // Only links: shared with every comment waiting on them, like the free-form ones.
-      if (links.every(Boolean)) {
-        const sorted = [...new Set(links)].sort();
-        const key = sorted.length === 1 ? sorted[0] : `any:links:${hash(sorted.join('\n'))}`;
-        add(key, sorted, sorted.length === 1 ? 'all' : 'any', todoComment);
-      } else {
-        add(conditionKey(file, block.text), [], null, todoComment);
-      }
-    } else if (block.keys.size > 0) {
-      const linkedComment = { ...comment, text: commentText };
-      const links = [...block.keys].sort();
-      const { prerequisite, supportingLinks } = block;
-      const key = links.length === 1 ? links[0] : `links:${hash(links.join('\n'))}`;
-      const linkKey = prerequisite === 'all' ? key : `${prerequisite}:${key}`;
-      const itemKey = supportingLinks ? conditionKey(file, block.text) : linkKey;
-      add(itemKey, links, prerequisite, linkedComment);
+    // Only links: shared with every comment waiting on the same ones. Any one is enough.
+    if (links.every(Boolean)) {
+      const sorted = [...new Set(links)].sort();
+      const key = sorted.length === 1 ? sorted[0] : `any:links:${hash(sorted.join('\n'))}`;
+      add(key, sorted, sorted.length === 1 ? 'all' : 'any', comment);
     } else {
-      add(conditionKey(file, block.text), [], null, { ...comment, text: block.text });
+      add(conditionKey(file, block.text), [], null, comment);
     }
   }
 
@@ -670,16 +480,9 @@ function status(node) {
   return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
 }
 
-/**
- * The item's comments with their bracket arguments' states. Free-form comments are left to the agent;
- * bracket comments whose arguments are all unmet are dropped.
- */
+/** The item's comments with their arguments' states. Comments whose arguments are all unmet are dropped. */
 function assessComments(item, linkNodes, today) {
   return item.comments.flatMap((comment) => {
-    if (!comment.conditions) {
-      return [{ ...comment, state: 'agent' }];
-    }
-
     const conditions = comment.conditions.map((parsed) =>
       argumentState(parsed, { file: comment.file, linkNodes, today }),
     );
@@ -690,8 +493,8 @@ function assessComments(item, linkNodes, today) {
 }
 
 /**
- * `collector` when the collector read every comment's condition from its bracket and found it met;
- * a met link still has to be released and installed. `agent` when the agent has to judge it.
+ * `collector` when the collector found a condition of every comment met; a met link still has to be
+ * released and installed. `agent` when the agent has to judge one.
  */
 function checkedBy(comments) {
   return comments.every(({ state }) => state === 'met') ? 'collector' : 'agent';
@@ -727,9 +530,6 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
       const result = status(node);
       if (!result.done) {
         firstBlockedReason ??= result.reason;
-        if (item.prerequisite === 'assess') {
-          links.push({ key, state: result.reason, url: node?.url, title: node?.title });
-        }
         if (item.prerequisite === 'all') {
           break;
         }
@@ -740,9 +540,7 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
       links.push({ key, state: 'finished', url: node.url, title: node.title, ...when });
     }
 
-    const eligible =
-      item.prerequisite === 'assess' ||
-      (item.prerequisite === 'any' ? links.length > 0 : !firstBlockedReason);
+    const eligible = item.prerequisite === 'any' ? links.length > 0 : !firstBlockedReason;
     if (!eligible) {
       skipped[firstBlockedReason] += 1;
       continue;
