@@ -70,12 +70,12 @@ const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
  * block after the TODO, starts a new one.
  */
 const MAX_COMMENT_LINES = 4;
-const CONTINUATIONS = [
-  { opener: /\/\/\s*$/, line: /^\s*\/\/\s?/ },
-  { opener: /(?:^|\s)#\s*$/, line: /^\s*#\s?/ },
-  { opener: /(?:\/\*|^\s*\*)\s*$/, line: /^\s*\*(?!\/)\s?/ },
+const COMMENT_KINDS = [
+  { opener: /\/\/\s*$/, line: /^\s*\/\/\s?/, end: null },
+  { opener: /(?:^|\s)#\s*$/, line: /^\s*#\s?/, end: null },
+  { opener: /(?:\/\*|^\s*\*)\s*$/, line: /^\s*\*(?!\/)\s?/, end: /\*\// },
+  { opener: /<!--\s*$/, line: null, end: /-->/ },
 ];
-const COMMENT_END = /\*\/|-->/;
 
 /** `git grep -P` pattern for the lines {@link findItems} looks at: a marker followed by a bracket. */
 const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
@@ -377,33 +377,35 @@ function bracketState(conditions) {
 
 /** The comment's text from its marker, with the lines its message continues on. */
 function todoBlock(lines, line, todo) {
-  const text = lines[line - 1];
-  const parts = [text.slice(todo.index).trim()];
-  const before = text.slice(0, todo.index);
-  // A comment closed on the TODO's line, as in `/* TODO [+foo]: … */`, can't continue.
-  const continuationLine = COMMENT_END.test(text.slice(todo.index))
-    ? null
-    : CONTINUATIONS.find(({ opener }) => opener.test(before))?.line;
+  const first = lines[line - 1];
+  const kind = COMMENT_KINDS.find(({ opener }) => opener.test(first.slice(0, todo.index)));
+  /** The comment's source lines, the last one cut after the comment's end. */
+  const source = [];
+  const parts = [];
+
+  /** Adds the line's message from `start`, and whether the comment ends on it. */
+  const take = (text, start) => {
+    const end = kind?.end?.exec(text.slice(start));
+    const messageEnd = end ? start + end.index : text.length;
+    source.push(end ? text.slice(0, messageEnd + end[0].length) : text);
+    parts.push(text.slice(start, messageEnd).trim());
+    return Boolean(end);
+  };
+
+  let closed = take(first, todo.index);
   let next = line;
 
-  for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
-    const continuation = continuationLine?.exec(lines[next]);
+  for (; !closed && next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
+    const continuation = kind?.line?.exec(lines[next]);
 
     if (!continuation || todoMarker(lines[next])) {
       break;
     }
 
-    const rest = lines[next].slice(continuation[0].length);
-    const end = rest.search(COMMENT_END);
-    parts.push((end === -1 ? rest : rest.slice(0, end)).trim());
-
-    if (end !== -1) {
-      next += 1;
-      break;
-    }
+    closed = take(lines[next], continuation[0].length);
   }
 
-  return { text: parts.join(' '), lastLine: next };
+  return { text: parts.join(' '), source: source.join('\n').trim() };
 }
 
 /**
@@ -453,10 +455,7 @@ function findItems(grepOutput, readFile) {
     const comment = {
       file,
       line,
-      text: lines
-        .slice(line - 1, block.lastLine)
-        .join('\n')
-        .trim(),
+      text: block.source,
       conditions: todo.arguments,
     };
     const links = todo.arguments.map(({ key }) => key);

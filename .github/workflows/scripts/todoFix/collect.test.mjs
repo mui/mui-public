@@ -180,6 +180,11 @@ const FILES = {
     '// Unrelated comment',
     '// TODO [+foo]: line comment',
     '# Python-style comment',
+    '// TODO [+foo]: remove glob src/**/fixtures',
+    '// only from the test configuration',
+    '/* TODO [+foo]: update the call',
+    ' * finish */ const keep = true;',
+    '/* TODO [+foo]: single-line block */ const alsoKept = true;',
   ].join('\n'),
   'docs/guide.md': "Don't remove this. <!-- TODO [2000-01-01]: HTML comment after prose -->",
   'src/open.js': '// TODO [acme/lib#6]: already in an open pull request',
@@ -412,6 +417,21 @@ describe('bracket comment forms', () => {
       '/* TODO [+foo]: closed block comment */',
     );
     expect(candidateWith('line comment').comments[0].text).toBe('// TODO [+foo]: line comment');
+  });
+
+  it('continues a line comment past a block comment end in its text', () => {
+    expect(candidateWith('remove glob').comments[0].text).toBe(
+      '// TODO [+foo]: remove glob src/**/fixtures\n// only from the test configuration',
+    );
+  });
+
+  it('leaves out code after the end of a block comment', () => {
+    expect(candidateWith('update the call').comments[0].text).toBe(
+      '/* TODO [+foo]: update the call\n * finish */',
+    );
+    expect(candidateWith('single-line block').comments[0].text).toBe(
+      '/* TODO [+foo]: single-line block */',
+    );
   });
 
   it('reads the bracket on the first line of a block comment', () => {
