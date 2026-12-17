@@ -1155,6 +1155,9 @@ export function CodeHighlighterClient(props: CodeHighlighterClientProps) {
     !props.loadPrecompute,
   );
   const [deferredPrecomputeStarted, setDeferredPrecomputeStarted] = React.useState(false);
+  const [fallbackExpanded, setFallbackExpanded] = React.useState(false);
+  const startDeferredLoadRef = React.useRef<(() => void) | undefined>(undefined);
+  const waitsForInteraction = props.deferredLoad === 'interaction' && Boolean(props.loadPrecompute);
 
   React.useEffect(() => {
     if (!props.loadPrecompute || deferredPrecomputeLoaded) {
@@ -1177,17 +1180,36 @@ export function CodeHighlighterClient(props: CodeHighlighterClientProps) {
       }
     }
 
-    const cancel = scheduleDeferredPrecompute({
+    const scheduled = scheduleDeferredPrecompute({
       root: demoRootRef?.current,
       enhanceAfter: props.enhanceAfter,
+      trigger: props.deferredLoad ?? 'visible',
       load,
       timeout: DEFERRED_PRECOMPUTE_IDLE_TIMEOUT_MS,
     });
+
+    startDeferredLoadRef.current = scheduled.start;
+
     return () => {
       active = false;
-      cancel();
+      startDeferredLoadRef.current = undefined;
+      scheduled.cancel();
     };
-  }, [props.loadPrecompute, props.enhanceAfter, deferredPrecomputeLoaded, demoRootRef]);
+  }, [
+    props.loadPrecompute,
+    props.enhanceAfter,
+    props.deferredLoad,
+    deferredPrecomputeLoaded,
+    demoRootRef,
+  ]);
+
+  const handleSetFallbackExpanded = React.useCallback((next: boolean) => {
+    setFallbackExpanded(next);
+
+    if (next) {
+      startDeferredLoadRef.current?.();
+    }
+  }, []);
 
   // Sync code state with precompute prop changes (for hot-reload). Done with
   // the store-previous-prop render-phase derivation rather than an effect:
@@ -1687,6 +1709,8 @@ export function CodeHighlighterClient(props: CodeHighlighterClientProps) {
         props.fallbackUsesAllVariants,
       ).extraVariants,
       canLoadContent: !props.loadPrecompute || deferredPrecomputeStarted,
+      expanded: waitsForInteraction ? fallbackExpanded : undefined,
+      setExpanded: waitsForInteraction ? handleSetFallbackExpanded : undefined,
       setFallbackHasts: handleSetFallbackHasts,
       onHookCalled: handleHookCalled,
     }),
@@ -1698,6 +1722,9 @@ export function CodeHighlighterClient(props: CodeHighlighterClientProps) {
       props.fallbackUsesAllVariants,
       props.loadPrecompute,
       deferredPrecomputeStarted,
+      waitsForInteraction,
+      fallbackExpanded,
+      handleSetFallbackExpanded,
       handleSetFallbackHasts,
       handleHookCalled,
     ],
@@ -1851,8 +1878,12 @@ export function CodeHighlighterClient(props: CodeHighlighterClientProps) {
   );
 
   const contentChildren =
-    props.loadPrecompute && React.isValidElement<{ code?: Code }>(props.children)
-      ? React.cloneElement(props.children, { code: overlaidCode ?? codeWithGlobals ?? code })
+    props.loadPrecompute &&
+    React.isValidElement<{ code?: Code; initialExpanded?: boolean }>(props.children)
+      ? React.cloneElement(props.children, {
+          code: overlaidCode ?? codeWithGlobals ?? code,
+          ...(fallbackExpanded ? { initialExpanded: true } : undefined),
+        })
       : props.children;
 
   // The content subtree. A dynamically-imported content (`LazyContent`) reads the

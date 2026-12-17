@@ -997,6 +997,47 @@ describe('diffHast', () => {
     expect(placeholders[0].properties.dataLines).toBe(1);
   });
 
+  it('does not collapse a blank line after a line the transform deleted', async () => {
+    const lineSpan = (lineNumber: number, value: string) => ({
+      type: 'element' as const,
+      tagName: 'span',
+      properties: { className: ['line'], dataLn: lineNumber },
+      children: [{ type: 'text' as const, value: value === '' ? '\n' : value }],
+    });
+
+    const tree = (lines: string[]): HastRoot => ({
+      type: 'root',
+      data: { totalLines: lines.length } as any,
+      children: [
+        {
+          type: 'element',
+          tagName: 'span',
+          properties: { className: ['frame'] },
+          children: lines.map((line, index) => lineSpan(index + 1, line)),
+        },
+      ],
+    });
+
+    const parsed: string[] = [];
+
+    const parseSource: ParseSource = (source) => {
+      parsed.push(source);
+
+      return tree(['a', '', 'c']);
+    };
+
+    const deltas = await diffHast(
+      'a\nb: T\n\nc',
+      tree(['a', 'b: T', '', 'c']),
+      'test.ts',
+      { js: { delta: { _1: ['b: T', 0, 0], _t: 'a' } as any, fileName: 'test.js' } },
+      parseSource,
+    );
+
+    expect(parsed).toEqual(['a\n\nc']);
+    expect(JSON.stringify(deltas.js.delta)).not.toContain('collapse');
+  });
+
   it('does not emit collapse placeholders when the transform inserts lines', async () => {
     // Regression: when a transform prepends new lines (e.g. a
     // `const API_KEY = '…';` constant plus a blank separator), the

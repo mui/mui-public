@@ -172,6 +172,52 @@ describe('CodeHighlighterClient swap (migrated onto useCoordinatedSwap)', () => 
     }
   });
 
+  it('expands from the fallback and only then loads a deferred block waiting for interaction', async () => {
+    let loads = 0;
+
+    const loadPrecompute = async () => {
+      loads += 1;
+
+      return readyCode;
+    };
+
+    function ExpandableLoading(props: ContentLoadingProps<{}>) {
+      const { setExpanded } = useCodeFallback(props);
+
+      return (
+        <button type="button" onClick={() => setExpanded?.(true)}>
+          Show code
+        </button>
+      );
+    }
+
+    function ExpandedContent({ initialExpanded }: { initialExpanded?: boolean }) {
+      return <div data-testid="content">{initialExpanded ? 'expanded' : 'collapsed'}</div>;
+    }
+
+    render(
+      <DemoRootProvider>
+        <CodeHighlighterClient
+          variants={['Default']}
+          precompute={readyCode}
+          loadPrecompute={loadPrecompute}
+          deferredLoad="interaction"
+          enhanceAfter="hydration"
+          fallback={<ExpandableLoading component={null} />}
+        >
+          <ExpandedContent />
+        </CodeHighlighterClient>
+      </DemoRootProvider>,
+    );
+
+    expect(loads).toBe(0);
+
+    act(() => screen.getByRole('button', { name: 'Show code' }).click());
+
+    expect(loads).toBe(1);
+    expect((await screen.findByTestId('content')).textContent).toBe('expanded');
+  });
+
   it('renders content directly when there is no fallback', () => {
     render(
       <CodeHighlighterClient variants={['Default']} precompute={readyCode}>

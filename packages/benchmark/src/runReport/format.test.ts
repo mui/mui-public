@@ -35,6 +35,17 @@ function benchmarkOf(name: string): RunBenchmark {
   };
 }
 
+/** A `compare()` of the given cases, the first of them the reference. */
+function compareOf(samples: Record<string, Record<string, number[]>>): RunBenchmark {
+  return {
+    name: 'libs',
+    file: 'libs.bench.tsx',
+    kind: 'compare',
+    variants: Object.keys(samples),
+    samples,
+  };
+}
+
 describe('benchmarkTable', () => {
   it('puts the baseline before the current build, so a row reads old to new', () => {
     const [analysis] = analyzeRun(reportOf([benchmarkOf('a')]));
@@ -49,24 +60,95 @@ describe('benchmarkTable', () => {
     expect(rows[0].cells.slice(1, 3)).toEqual(['2', '2.5']);
   });
 
-  it('keeps the reference first for compared cases', () => {
+  it('keeps compared cases in the order given, each metric as a ratio of the reference', () => {
+    const report = reportOf([
+      compareOf({
+        ours: { render: [2, 2.2, 1.8, 2], paint: [5, 5, 5, 5] },
+        slow: { render: [4, 4.4, 3.6, 4], paint: [5, 5, 5, 5] },
+        fast: { render: [1, 1.1, 0.9, 1], paint: [5, 5, 5, 5] },
+      }),
+    ]);
+    report.metrics.render = { kind: 'scalar', format: { style: 'unit', unit: 'millisecond' } };
+    const [analysis] = analyzeRun(report);
+    const { columns, rows } = benchmarkTable(analysis);
+
+    expect(columns.map((column) => column.header)).toEqual([
+      'Case',
+      'render',
+      'vs reference',
+      'paint',
+      'vs reference',
+    ]);
+    expect(rows.map((row) => row.cells.slice(0, 3))).toEqual([
+      ['ours (reference)', '2 ms', ''],
+      ['slow', '4 ms', '2× slower ±0.0%'],
+      ['fast', '1 ms', '2× faster ±0.0%'],
+    ]);
+    expect(rows.map((row) => row.cells.slice(3))).toEqual([
+      ['5', ''],
+      ['5', 'unchanged'],
+      ['5', 'unchanged'],
+    ]);
+    // The reference has nothing to color its comparison cells by.
+    expect(rows[0].comparisons).toEqual([undefined, undefined]);
+    expect(rows[2].comparisons.map((comparison) => comparison?.subject)).toEqual(['fast', 'fast']);
+  });
+
+  it('reads a ratio far below 1× without going past 0', () => {
+    // Next to nothing against a reference with a spike: the paired interval of the difference
+    // spreads past -100%, the ratio's can't.
     const [analysis] = analyzeRun(
       reportOf([
-        {
-          name: 'libs',
-          file: 'libs.bench.tsx',
-          kind: 'compare',
-          variants: ['ours', 'theirs'],
-          samples: { ours: { render: [1, 1] }, theirs: { render: [2, 2] } },
-        },
+        compareOf({
+          ours: { render: [3, 3, 3, 9, 3, 3] },
+          canvas: { render: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1] },
+        }),
+      ]),
+    );
+    const [comparison] = analysis.metrics[0].comparisons;
+
+    const { rows } = benchmarkTable(analysis);
+
+    // The difference's interval spans 0; the ratio's rules out 1×, and the cell reads and colors as it.
+    expect(comparison.change).toBe('undetected');
+    expect(comparison.relative.low).toBeLessThan(-100);
+    expect(rows[1].cells[2]).toMatch(/^3\d(\.\d)?× lower ±\d+\.\d%$/);
+    expect(changeTone(rows[1].comparisons[0]!)).toBe('success');
+  });
+
+  it('says so when the ratio could be 1×', () => {
+    const [analysis] = analyzeRun(
+      reportOf([compareOf({ ours: { render: [1, 3, 1, 3] }, theirs: { render: [3, 1, 3, 1] } })]),
+    );
+
+    expect(benchmarkTable(analysis).rows[1].cells[2]).toMatch(/^no difference detected ±/);
+  });
+
+  it("adds each compared case's precision when asked", () => {
+    const [analysis] = analyzeRun(
+      reportOf([
+        compareOf({ ours: { render: [2, 2.2, 1.8, 2] }, theirs: { render: [1, 1.2, 0.9, 1] } }),
+      ]),
+    );
+    const { columns, rows } = benchmarkTable(analysis, { precision: true });
+
+    expect(columns.map((column) => column.header)).toEqual(['Case', 'render', 'vs reference', '±']);
+    expect(rows[0].cells.at(-1)).toBe('');
+    // The column holds the precision the ratio's cell ends with.
+    expect(rows[1].cells[3]).toMatch(/^±\d+\.\d%$/);
+    expect(rows[1].cells[2].endsWith(rows[1].cells[3])).toBe(true);
+  });
+
+  it('takes no ratio of a round that measured 0', () => {
+    const [analysis] = analyzeRun(
+      reportOf([
+        compareOf({ ours: { render: [0, 1, 1, 1] }, theirs: { render: [1, 1.1, 0.9, 1] } }),
       ]),
     );
 
-    expect(benchmarkTable(analysis).columns.map((column) => column.header)).toEqual([
-      'Metric',
-      'ours',
-      'theirs',
-      'theirs vs ours',
+    expect(benchmarkTable(analysis, { precision: true }).rows[1].cells.slice(2)).toEqual([
+      '—',
+      '—',
     ]);
   });
 

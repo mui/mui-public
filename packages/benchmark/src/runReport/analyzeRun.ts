@@ -77,11 +77,30 @@ export interface MetricComparison {
   change: Change;
   severity: Severity;
   /**
+   * The subject as a multiple of `against`, for a `compare()`'s case; absent otherwise, and where a
+   * round measured 0 or less, which no ratio can be taken of.
+   */
+  ratio?: RatioComparison;
+  /**
    * Whether the change is for the better by at least the alarm's `error` band, judged by the interval
    * bound nearest zero, as `severity` is on the worse side; without a band, any confirmed change for
    * the better. Always false where nothing can alarm.
    */
   improved: boolean;
+}
+
+/**
+ * The subject as a multiple of `against`, judged on the per-round log ratios: for variants that
+ * differ by multiples, such as one library against another, where an interval of the difference
+ * spreads past -100% and a percentage stops reading. The interval is multiplicative, so it never
+ * crosses 0, and it treats twice as fast and twice as slow alike.
+ */
+export interface RatioComparison {
+  /** The geometric mean of the per-round ratios. */
+  value: number;
+  /** The factor the interval spans either way, less 1: `[value ÷ (1 + precision), value × (1 + precision)]`. */
+  precision: number;
+  change: Change;
 }
 
 export interface MetricAnalysis {
@@ -269,13 +288,48 @@ export interface CompareSamplesOptions {
    * such as between the variants of a `compare()`, which differ on purpose.
    */
   alarm?: RunMetricAlarm | null;
+  /** Also judge the subject as a multiple of `against`: see `RatioComparison`. */
+  ratio?: boolean;
+}
+
+/**
+ * Which way an interval of `subject` against `against` went, `worseSign` being the sign of a change
+ * for the worse: `undetected` while it spans zero.
+ */
+function changeOf(interval: Interval, worseSign: number): Change {
+  if (interval.low > 0 || interval.high < 0) {
+    return (interval.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
+  }
+  return 'undetected';
+}
+
+/** `subject` as a multiple of `against`; `undefined` when a round measured 0 or less on either side. */
+function ratioOf(
+  subject: number[],
+  against: number[],
+  worseSign: number,
+): RatioComparison | undefined {
+  const rounds = Math.min(subject.length, against.length);
+  const logs = Array.from({ length: rounds }, (_, round) =>
+    Math.log(subject[round] / against[round]),
+  );
+  if (rounds === 0 || !logs.every(Number.isFinite)) {
+    return undefined;
+  }
+  const mean = calculateMean(logs);
+  const interval = intervalAround(mean, calculateSampleStdDev(logs, mean), rounds);
+  return {
+    value: Math.exp(mean),
+    precision: Math.exp((interval.high - interval.low) / 2) - 1,
+    change: logs.every((log) => log === 0) ? 'unchanged' : changeOf(interval, worseSign),
+  };
 }
 
 export function compareSamples(
   subject: { name: string; values: number[] },
   against: { name: string; values: number[] },
   definition: RunMetricDefinition,
-  { alarm: given = definition.alarm ?? null }: CompareSamplesOptions = {},
+  { alarm: given = definition.alarm ?? null, ratio = false }: CompareSamplesOptions = {},
 ): MetricComparison {
   const alarm =
     given && definition.kind === 'scalar' && given.error === undefined
@@ -303,12 +357,11 @@ export function compareSamples(
   // confirmed change's interval excludes zero, so any of them counts.
   const edge = alarm?.error ?? 0;
 
-  let change: Change = 'undetected';
-  if (rounds > 0 && differences.every((difference) => difference === 0)) {
-    change = 'unchanged';
-  } else if (absolute.low > 0 || absolute.high < 0) {
-    change = (absolute.low > 0 ? 1 : -1) === worseSign ? 'worse' : 'better';
-  }
+  const change =
+    rounds > 0 && differences.every((difference) => difference === 0)
+      ? 'unchanged'
+      : changeOf(absolute, worseSign);
+  const ratioComparison = ratio ? ratioOf(subject.values, against.values, worseSign) : undefined;
 
   return {
     subject: subject.name,
@@ -323,6 +376,7 @@ export function compareSamples(
     change,
     severity: alarm !== null && change === 'worse' && worsening.low >= edge ? 'error' : 'none',
     improved: alarm !== null && change === 'better' && -worsening.high >= edge,
+    ...(ratioComparison && { ratio: ratioComparison }),
   };
 }
 
@@ -341,10 +395,17 @@ interface PairedMetric {
   definition: RunMetricDefinition;
   /** The alarm its changes answer to here, or `null` where none can raise one. */
   alarm: RunMetricAlarm | null;
+  /** Whether its pairs are also judged as ratios: a `compare()`'s cases differ by multiples. */
+  ratio: boolean;
   pairs: Array<{
     subject: { name: string; values: number[] };
     against: { name: string; values: number[] };
   }>;
+}
+
+/** One variant's samples of a metric, as `compareSamples` takes a side. */
+function sideOf(benchmark: RunBenchmark, name: string, metric: string) {
+  return { name, values: benchmark.samples?.[name]?.[metric] ?? [] };
 }
 
 /** Every metric a benchmark reported, with the pairs of variants its kind compares on it. */
@@ -361,14 +422,14 @@ function pairedMetricsOf(
     if (benchmark.kind === 'baseline' && override !== false) {
       alarm = override ? { ...definition.alarm, ...override } : (definition.alarm ?? null);
     }
-    const sideOf = (name: string) => ({ name, values: samples?.[name]?.[metric] ?? [] });
     return {
       metric,
       definition,
       alarm,
+      ratio: benchmark.kind === 'compare',
       pairs: pairsOf(benchmark).map(({ subject, against }) => ({
-        subject: sideOf(subject),
-        against: sideOf(against),
+        subject: sideOf(benchmark, subject, metric),
+        against: sideOf(benchmark, against, metric),
       })),
     };
   });
@@ -383,13 +444,15 @@ export function compareBenchmark(
   benchmark: RunBenchmark,
 ): { metrics: MetricComparisons[] } {
   return {
-    metrics: pairedMetricsOf(metrics, benchmark).map(({ metric, definition, alarm, pairs }) => ({
-      metric,
-      definition,
-      comparisons: pairs.map(({ subject, against }) =>
-        compareSamples(subject, against, definition, { alarm }),
-      ),
-    })),
+    metrics: pairedMetricsOf(metrics, benchmark).map(
+      ({ metric, definition, alarm, ratio, pairs }) => ({
+        metric,
+        definition,
+        comparisons: pairs.map(({ subject, against }) =>
+          compareSamples(subject, against, definition, { alarm, ratio }),
+        ),
+      }),
+    ),
   };
 }
 
@@ -399,18 +462,16 @@ export function analyzeBenchmark(
   benchmark: RunBenchmark,
 ): BenchmarkAnalysis {
   const { samples } = benchmark;
-  return {
-    benchmark,
-    metrics: compareBenchmark(metrics, benchmark).metrics.map((comparison) => ({
-      ...comparison,
-      variants: Object.fromEntries(
-        benchmark.variants.map((variant) => [
-          variant,
-          summarizeSamples(samples?.[variant]?.[comparison.metric] ?? []),
-        ]),
-      ),
-    })),
-  };
+  const analyses = compareBenchmark(metrics, benchmark).metrics.map((comparison) => ({
+    ...comparison,
+    variants: Object.fromEntries(
+      benchmark.variants.map((variant) => [
+        variant,
+        summarizeSamples(samples?.[variant]?.[comparison.metric] ?? []),
+      ]),
+    ),
+  }));
+  return { benchmark, metrics: analyses };
 }
 
 export function analyzeRun(report: BenchmarkRunReport): BenchmarkAnalysis[] {

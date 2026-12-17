@@ -3,12 +3,16 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { create as createDiffer } from 'jsondiffpatch';
 import type { Position } from './useSourceEditing';
 import { useSourceEditing, preloadSourceEditingEngine } from './useSourceEditing';
 import { analyzeSource } from './SourceEditingEngine';
 import type { Code, ControlledCode, VariantCode, SourceComments } from '../CodeHighlighter/types';
 import type { CodeHighlighterContextType } from '../CodeHighlighter/CodeHighlighterContext';
 import { preParsedCacheKey } from '../CodeHighlighter/parseControlledCode';
+import { createTransformedFiles } from './TransformEngine';
+import { frameFallbackFromSpans } from '../pipeline/hastUtils';
+import { decodeHastSource } from '../pipeline/loadIsomorphicCodeVariant/decodeHastSource';
 
 // `setSource`'s edit-time runtime now loads from a separate chunk. Warm it once
 // so the otherwise-synchronous `contextSetCode` assertions below run within the
@@ -599,6 +603,51 @@ describe('useSourceEditing', () => {
       expect(variant.source).toBe('highlighted code');
       // Edited extra file has new value
       expect(variant.extraFiles!['styles.css']).toEqual({ source: 'edited', totalLines: 1 });
+    });
+  });
+
+  describe('editing a transformed view', () => {
+    it('stores the edit so the transformed view shows it unchanged', () => {
+      const context = createContext();
+      const tsSource = "import type { A } from './a';\n\nconst a: A = 1;\nexport default a;";
+      const jsSource = '\nconst a = 1;\nexport default a;';
+      const editedJs = '\nconst a = 12;\nexport default a;';
+
+      const transforms = {
+        js: {
+          fileName: 'App.js',
+          delta: createDiffer({ omitRemovedValues: true, cloneDiffValues: true }).diff(
+            tsSource.split('\n'),
+            jsSource.split('\n'),
+          ),
+        },
+      };
+
+      const currentCode: ControlledCode = {
+        Default: { fileName: 'App.tsx', source: tsSource, transforms },
+      };
+
+      const selectedVariant: VariantCode = { fileName: 'App.tsx', source: tsSource, transforms };
+
+      const { result } = renderHook(() =>
+        useSourceEditing({
+          context,
+          selectedVariantKey: 'Default',
+          effectiveCode: { Default: selectedVariant },
+          selectedVariant,
+          selectedTransform: 'js',
+        }),
+      );
+
+      act(() => result.current.setSource!(editedJs, 'App.tsx', pos(2)));
+      const edited = captureControlledCode(context, currentCode)!.Default as VariantCode;
+
+      const transformed = createTransformedFiles(edited, 'js', {
+        decode: decodeHastSource,
+        frameFallbackFromSpans,
+      });
+
+      expect(transformed?.files[0]).toMatchObject({ name: 'App.js', source: editedJs });
     });
   });
 
