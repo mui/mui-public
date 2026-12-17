@@ -14,27 +14,24 @@ In mui-public they're in `.github/`. The repository's own instructions win where
 
 Review the files you're given, or else the prose the current branch changes.
 
-## Every run makes the same edits
+## A second run changes nothing
 
-Two runs over the same text must make the same edits, and a run over your own output must make
-none. Each edit has to pass that test:
+A run over your own output must make no edits. Each edit has to pass that test:
 
-- **Fix what has one correct result.** Edit where a rule in the guides, or plain spelling or
-  grammar, settles the exact words. Fix every instance, not a sample: one left behind is an edit
-  for the next run.
-- **List what takes a choice.** Which word to use, what to cut, how to restructure a sentence,
-  or whether a phrase counts as a name: another run could choose differently. Don't edit; list it
-  for a person.
-- **Touch only the words that break the rule.** Don't reflow, reorder, or rephrase around them, so
-  the edit adds nothing for a later run to fix.
-- **Leave text that follows the rules as it is,** even where you'd write it differently.
-- **Check each edit.** If the changed line now breaks a rule, or you would change it again, fix
-  it until it passes, or undo it and list it.
+- **Fix every break.** Where text breaks a rule in the guides, or has a spelling or grammar
+  mistake, fix it. Fix every instance, not a sample: one left behind is an edit for the next run.
+  When the fix takes a choice of wording, any choice that follows the rules is fine.
+- **Leave text that follows the rules as it is,** even where you'd write it differently. That
+  includes wording an earlier run chose.
+- **Change only what the fix needs.** Don't reflow, reorder, or rephrase beyond it, so the edit
+  adds nothing for a later run to fix.
+- **Check each edit.** If the changed text breaks a rule, or you would change it again, fix it
+  until it passes.
 
 Never change code, inline code, link targets, markup, generated regions, quotations, or text that
 names something verbatim, such as an error message or a UI label.
 
 ## Report
 
-End with two lists: the edits you made, grouped by rule, and the items for a person, each with
-`path:line`, the rule, and a suggested fix when one stands out. Don't commit.
+End with two lists: the edits you made, grouped by rule, and what an edit can't fix, such as
+content a page is missing or shouldn't have, each with `path:line` and the rule. Don't commit.
