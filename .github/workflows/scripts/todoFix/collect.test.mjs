@@ -1,0 +1,364 @@
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import * as path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const COLLECTOR = path.join(import.meta.dirname, 'collect.mjs');
+
+/**
+ * Stands in for the GitHub CLI, the collector's only external: no open pull requests or tracking
+ * issue, and each linked issue or pull request answered from `FAKE_GH_LINKS`.
+ */
+const FAKE_GH = `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args[0] === 'pr' || args[0] === 'issue') {
+  process.stdout.write('[]');
+} else if (args[0] === 'api' && args[1] === 'graphql') {
+  const links = JSON.parse(process.env.FAKE_GH_LINKS);
+  const query = args.find((arg) => arg.startsWith('query=')).slice('query='.length);
+  const data = {};
+  const alias = /(i\\d+): repository\\(owner: "([^"]+)", name: "([^"]+)"\\) \\{\\s*issueOrPullRequest\\(number: (\\d+)\\)/g;
+  for (const [, name, owner, repo, number] of query.matchAll(alias)) {
+    data[name] = { issueOrPullRequest: links[\`\${owner}/\${repo}#\${number}\`] ?? null };
+  }
+  process.stdout.write(JSON.stringify({ data }));
+} else {
+  process.stderr.write(\`unexpected gh call: \${args.join(' ')}\`);
+  process.exit(2);
+}
+`;
+
+const FINISHED_ISSUE = {
+  url: 'https://github.com/acme/lib/issues/1',
+  title: 'Finished',
+  state: 'CLOSED',
+  stateReason: 'COMPLETED',
+  closedAt: '2026-01-01T00:00:00Z',
+  timelineItems: { nodes: [] },
+};
+
+const OPEN_ISSUE = {
+  url: 'https://github.com/acme/lib/issues/2',
+  title: 'Open',
+  state: 'OPEN',
+  stateReason: null,
+  closedAt: null,
+  timelineItems: { nodes: [] },
+};
+
+const MERGED_PULL_REQUEST = {
+  url: 'https://github.com/acme/app/pull/5',
+  title: 'Merged',
+  state: 'MERGED',
+  merged: true,
+  mergedAt: '2026-02-01T00:00:00Z',
+};
+
+const LINKS = {
+  'acme/lib#1': FINISHED_ISSUE,
+  'acme/lib#2': OPEN_ISSUE,
+  'acme/lib#3': FINISHED_ISSUE,
+  'acme/lib#4': FINISHED_ISSUE,
+  'acme/app#5': MERGED_PULL_REQUEST,
+};
+
+// Dates far from today keep the date checks independent of the clock.
+const FILES = {
+  'package.json': JSON.stringify({
+    name: 'app',
+    version: '9.1.0',
+    engines: { node: '>=22.12.0' },
+    dependencies: {
+      next: '^16.1.0',
+      react: 'catalog:',
+      local: 'workspace:^1.0.0',
+      pre: '10.0.0-alpha.0',
+    },
+    devDependencies: { foo: '1.0.0' },
+    peerDependencies: { react: '^18 || ^19' },
+  }),
+  'packages/inner/package.json': JSON.stringify({
+    name: 'inner',
+    version: '1.0.0',
+    dependencies: { next: '^15.0.0' },
+  }),
+  'src/links.js': [
+    '// TODO [acme/lib#1]: link finished',
+    '// TODO [acme/lib#2]: link open',
+    '// TODO [https://github.com/acme/lib/issues/3]: link as a URL',
+    '// TODO [#5]: link in the calling repository',
+    '// TODO [acme/lib#2, acme/lib#1]: any of two links',
+    '// TODO [acme/lib#2, next@>=16]: any of a link and a version',
+    '// TODO [acme/lib#2, next@>=17]: none of a link and a version',
+  ].join('\n'),
+  'src/versions.js': [
+    '// TODO [next@>=16]: dependency met',
+    '// TODO [next@>=17]: dependency unmet',
+    '// TODO [next@>16.0]: greater than a minor version met',
+    '// TODO [pre@>=10]: pre-release meets its major version',
+    '// TODO [pre@>=10.0.0]: pre-release does not meet its full version',
+    '// TODO [pre@>10]: greater than the pre-release major unmet',
+    '// TODO [missing@>=1]: undeclared dependency',
+    '// TODO [>=9]: package version met',
+    '// TODO [>9.1]: package version unmet',
+    '// TODO [engine:node@>=22]: engine met',
+    '// TODO [engine:node@>=24]: engine unmet',
+    '// TODO [peer:react@>=18]: peer met by the lowest alternative',
+    '// TODO [peer:react@>=19]: peer unmet by the lowest alternative',
+    '// TODO [+foo]: added met',
+    '// TODO [-foo]: removed unmet',
+    '// TODO [-bar]: removed met',
+    '// TODO [react@>=19]: catalog range',
+    '// TODO [local@>=1]: workspace range',
+    '// TODO [next@>=16.0.0-beta.1]: pre-release in the wanted version',
+  ].join('\n'),
+  'src/dates.js': [
+    '// TODO [2000-01-01]: date passed',
+    '// TODO [2999-01-01]: date in the future',
+  ].join('\n'),
+  'src/text.js': [
+    '// TODO [when: all index files are migrated]: when condition',
+    '// TODO [Accessibility]: unknown text',
+  ].join('\n'),
+  'src/forms.js': [
+    '// TODO @alice [next@>=16]: with an author',
+    '// TODO(alice) [next@>=16]: with an author in parentheses',
+    '// fixme [next@>=16]: lowercase marker',
+    '// XXX [next@>=16] without a colon',
+    'const value = 1; // TODO [2000-01-01]: after code',
+    '/**',
+    ' * TODO [next@>=17]: block comment unmet',
+    ' * continues on the next line',
+    ' */',
+    '/**',
+    ' * @todo [next@>=16]: JSDoc tag',
+    ' */',
+    '// TODO: [next@>=16] bracket after the colon',
+    '// eslint-disable-next-line no-console -- TODO [next@>=16]: after a lint directive',
+    "const label = 'TODO [next@>=16]: inside a string';",
+  ].join('\n'),
+  'src/legacy.js': [
+    '// TODO: remove this shim once acme/lib#4 is fixed',
+    '// TODO: remove this fallback once Node 24 is the minimum supported version',
+  ].join('\n'),
+  'src/group-a.js': '// TODO [acme/lib#1]: link finished in another file',
+  'packages/inner/index.js': [
+    '// TODO [next@>=16]: nested dependency unmet',
+    '// TODO [>=1]: nested package version met',
+  ].join('\n'),
+  '.github/ci.yml': '# TODO [2000-01-01]: report-only date',
+};
+
+let root;
+let output;
+
+/** Runs the collector on a Git repository with {@link FILES}, as the workflow step does. */
+function collect() {
+  const repo = path.join(root, 'repo');
+  const bin = path.join(root, 'bin');
+  const outFile = path.join(root, 'out.json');
+
+  for (const [file, content] of Object.entries(FILES)) {
+    mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    writeFileSync(path.join(repo, file), `${content}\n`);
+  }
+
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'gh'), FAKE_GH);
+  chmodSync(path.join(bin, 'gh'), 0o755);
+
+  const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  git('init', '-q');
+  git('add', '-A');
+  git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'init');
+
+  execFileSync(process.execPath, [COLLECTOR], {
+    cwd: repo,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+      FAKE_GH_LINKS: JSON.stringify(LINKS),
+      GH_TOKEN: 'test',
+      GITHUB_REPOSITORY: 'acme/app',
+      WORKFLOW_ID: 'todo-fix-workflow',
+      ISSUE_TITLE: '[code-infra] Workarounds blocked on upstream',
+      MAX_PRS: '5',
+      MAX_OPEN_PRS: '10',
+      OUT_FILE: outFile,
+    },
+  });
+
+  return JSON.parse(readFileSync(outFile, 'utf8'));
+}
+
+/** The candidate holding the comment whose first line contains `text`. */
+function candidateWith(text) {
+  return output.candidates.find((candidate) =>
+    candidate.comments.some((comment) => comment.text.split('\n')[0].includes(text)),
+  );
+}
+
+/** Who decides the comment: `collector`, `agent`, or `skipped` when it isn't a candidate. */
+function checkOf(text) {
+  return candidateWith(text)?.check ?? 'skipped';
+}
+
+beforeAll(() => {
+  root = mkdtempSync(path.join(tmpdir(), 'todo-fix-collect-'));
+  output = collect();
+});
+
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('bracket links', () => {
+  it('meets a finished issue', () => {
+    expect(checkOf('link finished')).toBe('collector');
+  });
+
+  it('skips an open issue', () => {
+    expect(checkOf('link open')).toBe('skipped');
+    expect(output.skipped.open).toBe(1);
+  });
+
+  it('reads a GitHub issue URL', () => {
+    expect(checkOf('link as a URL')).toBe('collector');
+  });
+
+  it('resolves a bare #number to the calling repository', () => {
+    expect(candidateWith('link in the calling repository').links).toEqual([
+      expect.objectContaining({ key: 'acme/app#5', state: 'finished' }),
+    ]);
+  });
+
+  it('meets a comma-separated list when any one link is finished', () => {
+    const candidate = candidateWith('any of two links');
+    expect(candidate.check).toBe('collector');
+    expect(candidate.prerequisite).toBe('any');
+  });
+
+  it('meets a link and a version when only the version is met', () => {
+    expect(checkOf('any of a link and a version')).toBe('collector');
+  });
+
+  it('skips a link and a version when neither is met', () => {
+    expect(checkOf('none of a link and a version')).toBe('skipped');
+  });
+
+  it('shares a pull request with other comments on the same link', () => {
+    const candidate = candidateWith('link finished in another file');
+    expect(candidate.key).toBe('acme/lib#1');
+    expect(candidate.comments.map(({ file }) => file).sort()).toEqual([
+      'src/group-a.js',
+      'src/links.js',
+    ]);
+  });
+});
+
+describe('bracket versions and dependencies', () => {
+  it.each([
+    ['dependency met', 'collector'],
+    ['dependency unmet', 'skipped'],
+    ['greater than a minor version met', 'collector'],
+    ['undeclared dependency', 'skipped'],
+    ['package version met', 'collector'],
+    ['package version unmet', 'skipped'],
+    ['engine met', 'collector'],
+    ['engine unmet', 'skipped'],
+    ['added met', 'collector'],
+    ['removed unmet', 'skipped'],
+    ['removed met', 'collector'],
+  ])('reads "%s" as %s', (text, check) => {
+    expect(checkOf(text)).toBe(check);
+  });
+
+  it('compares against the lowest version a range allows', () => {
+    expect(checkOf('peer met by the lowest alternative')).toBe('collector');
+    expect(checkOf('peer unmet by the lowest alternative')).toBe('skipped');
+  });
+
+  it('lets a pre-release meet its major version but not its full version', () => {
+    expect(checkOf('pre-release meets its major version')).toBe('collector');
+    expect(checkOf('pre-release does not meet its full version')).toBe('skipped');
+    expect(checkOf('greater than the pre-release major unmet')).toBe('skipped');
+  });
+
+  it('reads the nearest package.json', () => {
+    expect(checkOf('nested dependency unmet')).toBe('skipped');
+    expect(checkOf('nested package version met')).toBe('collector');
+  });
+
+  it('hands ranges it cannot read simply to the agent', () => {
+    expect(checkOf('catalog range')).toBe('agent');
+    expect(checkOf('workspace range')).toBe('agent');
+    expect(checkOf('pre-release in the wanted version')).toBe('agent');
+  });
+
+  it('lists what each argument was compared with', () => {
+    const comment = candidateWith('dependency met').comments[0];
+    expect(comment.conditions).toEqual([
+      {
+        argument: 'next@>=16',
+        type: 'dependencyVersion',
+        name: 'next',
+        operator: '>=',
+        version: '16',
+        state: 'met',
+        manifest: 'package.json',
+        declared: '^16.1.0',
+      },
+    ]);
+  });
+});
+
+describe('bracket dates and text', () => {
+  it('meets a date once it has passed', () => {
+    expect(checkOf('date passed')).toBe('collector');
+    expect(checkOf('date in the future')).toBe('skipped');
+  });
+
+  it('hands when: and unknown text to the agent', () => {
+    expect(checkOf('when condition')).toBe('agent');
+    expect(checkOf('unknown text')).toBe('agent');
+  });
+});
+
+describe('bracket comment forms', () => {
+  it.each([
+    'with an author',
+    'with an author in parentheses',
+    'lowercase marker',
+    'without a colon',
+    'after code',
+    'JSDoc tag',
+  ])('reads a comment %s', (text) => {
+    expect(checkOf(text)).toBe('collector');
+  });
+
+  it('reads the bracket on the first line of a block comment', () => {
+    expect(checkOf('block comment unmet')).toBe('skipped');
+  });
+
+  it('ignores a bracket that does not follow the marker', () => {
+    expect(checkOf('bracket after the colon')).toBe('skipped');
+    expect(checkOf('after a lint directive')).toBe('skipped');
+    expect(checkOf('inside a string')).toBe('skipped');
+  });
+
+  it('keeps comments in report-only files apart', () => {
+    expect(candidateWith('report-only date').key).toMatch(/^report:/);
+  });
+});
+
+describe('free-form comments', () => {
+  it('still reads a comment that waits on a link, for the agent', () => {
+    expect(checkOf('remove this shim once acme/lib#4')).toBe('agent');
+  });
+
+  it('still reads a comment that waits on a condition, for the agent', () => {
+    expect(checkOf('remove this fallback once Node 24')).toBe('agent');
+  });
+});
