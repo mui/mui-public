@@ -1,0 +1,55 @@
+name: Pause AI fixes
+
+# Labels an app's pull request `ai: paused` once a person pushes to it or turns it back into a
+# draft: the workflows that fix such pull requests, such as the auditor shepherd, skip labeled ones,
+# so they never work over a person's changes. Removing the label hands it back. Callers trigger it
+# on pushes to the app's branches and on `pull_request: converted_to_draft`.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  pause:
+    # Only a person's actions pause; the apps' own pushes don't.
+    if: github.event.sender.type != 'Bot'
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            let pullRequests;
+            if (context.eventName === 'push') {
+              // GitHub's "Update branch" pushes a merge commit as the person who clicked it: no
+              // change of theirs to protect.
+              const { data: commit } = await github.rest.git.getCommit({
+                ...context.repo,
+                commit_sha: context.payload.after,
+              });
+              if (commit.parents.length > 1) {
+                core.info('A merge commit: not pausing.');
+                return;
+              }
+              const branch = context.ref.replace(/^refs\/heads\//, '');
+              ({ data: pullRequests } = await github.rest.pulls.list({
+                ...context.repo,
+                head: `${context.repo.owner}:${branch}`,
+                state: 'open',
+              }));
+            } else {
+              pullRequests = [context.payload.pull_request];
+            }
+            // Never a person's own pull request.
+            for (const pullRequest of pullRequests.filter((pr) => pr.user.type === 'Bot')) {
+              core.info(`Pausing #${pullRequest.number}: ${context.payload.sender.login} took it over.`);
+              // eslint-disable-next-line no-await-in-loop -- at most one per branch
+              await github.rest.issues.addLabels({
+                ...context.repo,
+                issue_number: pullRequest.number,
+                labels: ['ai: paused'],
+              });
+            }
