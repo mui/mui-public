@@ -446,8 +446,8 @@ jobs:
               response to it, what the change does, and what you did or did not verify. For a race,
               say how you forced it and give the run counts with and without the fix. No AI
               signature or "Generated with" footer: the workflow appends its own.
-            - In report.md, end the patched target's cell with the literal token {{fix}} (the
-              workflow swaps in the PR link).
+            - In report.md, append the literal token {{fix}} to the text in the last column of the
+              patched target's table row (the workflow swaps in the PR link).
 
             For each target you stopped on without a patch — at any step above — add a line to
             ${{ runner.temp }}/flake-out/no-fix.txt: ONE plain sentence, shown on the tracking issue,
