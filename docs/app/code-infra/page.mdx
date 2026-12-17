@@ -51,9 +51,10 @@ Write `TODO [<condition>]: <what to do>`. `FIXME` and `XXX` work the same way. A
 | Dependency added or removed | `TODO [+foo]: …`, `TODO [-foo]: …`                                 | Lint       |
 | This package's version      | `TODO [>=9]: …`                                                    | Lint       |
 | Issue or pull request       | `TODO [acme/lib#17]: …`, or `TODO [#17]: …` in the same repository | A person   |
+| Any link                    | `TODO [https://github.com/acme/lib/issues/17]: …`                  | A person   |
 | Anything else checkable     | `TODO [when: all index files are migrated]: …`                     | A person   |
 
-Lint never reports an issue link or a `when:` condition as met, so a person has to check them. The same goes for any other text in the brackets that the rule doesn't recognize. Next to a version, as in `[next@>=16, acme/lib#17]`, lint still reports the version once it is met.
+Lint never reports a link or a `when:` condition as met, so a person has to check them. The same goes for any other text in the brackets that the rule doesn't recognize. Next to a version, as in `[next@>=16, acme/lib#17]`, lint still reports the version once it is met.
 
 The rule has limits to know about:
 

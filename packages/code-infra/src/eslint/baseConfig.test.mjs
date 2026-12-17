@@ -14,6 +14,10 @@ const ACCEPTED = `// TODO [next@>=17]: not met
 // FIXME: no condition
 // TODO v9: no condition that lint knows
 // TODO [acme/lib#17]: a person checks it
+// TODO [https://github.com/acme/lib/issues/17]: a person checks it
+// TODO [https://github.com/acme/lib/pull/18#issuecomment-1]: a person checks it
+// TODO [https://bugs.webkit.org/show_bug.cgi?id=17]: a person checks it
+// TODO [https://example.com/a,b@c]: a person checks it
 // TODO [when: all index files are migrated]: a person checks it
 // Mentions a TODO after other text
 // Re-export the component like \`export { XXX } from './XXX';\`.
