@@ -1,11 +1,13 @@
 /* eslint-disable no-console -- the summary belongs in the CI log. */
 // Collects the code comments that wait on something now done: a linked GitHub issue or pull request
-// that closed as completed, as a duplicate, or merged, or a removal condition the agent checks.
+// that closed as completed, as a duplicate, or merged, a `TODO [<condition>]` whose condition is met,
+// or a removal condition the agent checks.
 // Env: GH_TOKEN, GITHUB_REPOSITORY, WORKFLOW_ID, ISSUE_TITLE, MAX_PRS,
 // MAX_OPEN_PRS, OUT_FILE.
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
 import { promisify } from 'node:util';
 
 const APP_AUTHOR = 'app/code-infra-auditor';
@@ -116,7 +118,7 @@ function inComment(textBefore) {
  * ("once we enable x // eslint-disable-next-line … -- why") stop sharing one.
  */
 const ENABLEMENT =
-  /\b(?:once|when|after)\s+(?:we\s+)?enable\s+((?:@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+)(?:\s+(?:in|for|on)\s.*?(?=\s*(?:[,;:!?()]|\.(?:\s|$)|\/\/|\*\/|-->|$)))?)/i;
+  /\b(?:once|when|after):?\s+(?:we\s+)?enable\s+((?:@[\w-]+\/[\w-]+|\w+(?:[-.]\w+)+)(?:\s+(?:in|for|on)\s.*?(?=\s*(?:[,;:!?()\]]|\.(?:\s|$)|\/\/|\*\/|-->|$)))?)/i;
 
 function conditionKey(file, text) {
   const normalized = text.trim().replace(/\s+/g, ' ');
@@ -137,35 +139,287 @@ function linkParts(match) {
   return match[1] ? match.slice(1, 4) : match.slice(4, 7);
 }
 
+/** The `owner/repo#number` key of a {@link LINK} match, or null when GraphQL can't look it up. */
+function linkKey(match) {
+  const [owner, repo, digits] = linkParts(match);
+  const number = Number(digits);
+
+  // An out-of-range GraphQL 32-bit Int would invalidate the entire batched query.
+  if (number < 1 || number > GRAPHQL_MAX_INT) {
+    return null;
+  }
+
+  return `${owner}/${repo.replace(/\.git$/, '')}#${number}`.toLowerCase();
+}
+
 /** Links on the line that sit inside a comment, as `owner/repo#number` keys. */
 function linksIn(text) {
   const keys = [];
 
   for (const match of text.matchAll(LINK)) {
-    if (!inComment(text.slice(0, match.index))) {
-      continue;
+    const key = inComment(text.slice(0, match.index)) && linkKey(match);
+    if (key) {
+      keys.push(key);
     }
-
-    const [owner, repo, digits] = linkParts(match);
-    const number = Number(digits);
-
-    // An out-of-range GraphQL 32-bit Int would invalidate the entire batched query.
-    if (number < 1 || number > GRAPHQL_MAX_INT) {
-      continue;
-    }
-
-    keys.push(`${owner}/${repo.replace(/\.git$/, '')}#${number}`.toLowerCase());
   }
 
   return keys;
 }
 
+/** What directly precedes a marker: the comment's start. */
+const MARKER_PREFIX = /(?:\/\/|\/\*|<!--|^\s*[*#]|\s#)\s*$/;
+
 function findMarker(text) {
   return [...text.matchAll(MARKER)].find(
     ({ 1: upperOnly, index }) =>
-      /(?:\/\/|\/\*|<!--|^\s*[*#]|\s#)\s*$/.test(text.slice(0, index)) &&
+      MARKER_PREFIX.test(text.slice(0, index)) &&
       (!upperOnly || upperOnly === upperOnly.toUpperCase()),
   );
+}
+
+/**
+ * The syntax `unicorn/expiring-todo-comments` lints: `TODO [<arguments>]: <message>`, with an
+ * optional author before the bracket, as in `TODO @alice [acme/lib#17]: …`. Lint is the strict check;
+ * this only has to read well-formed comments.
+ */
+const TODO_MARKER = /@?\b(?:todo|fixme|xxx)\b/gi;
+const TODO_ARGUMENTS = /^\s*(?:@[\w.-]+\s*|\([^)]*\)\s*)?\[([^\]]*)\]\s*:?\s*(.*)$/;
+
+const VERSION = String.raw`\d+(?:\.\d+){0,2}(?:-[\da-z-]+(?:\.[\da-z-]+)*)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?`;
+const DATE_ARGUMENT = /^\d{4}-\d{2}-\d{2}$/;
+const PRESENCE_ARGUMENT = /^(?<sign>[+-])\s*(?<name>\S{2,})$/;
+const NAMED_VERSION_ARGUMENT = new RegExp(
+  String.raw`^(?<name>\S{2,})@(?<operator>>=?)(?<version>${VERSION})$`,
+  'i',
+);
+const PACKAGE_VERSION_ARGUMENT = new RegExp(
+  String.raw`^(?<operator>>=?)(?<version>${VERSION})\s*$`,
+  'i',
+);
+const LINK_ARGUMENT = new RegExp(String.raw`^(?:${LINK.source})$`);
+const WHEN_ARGUMENT = /^when:\s*\S/i;
+
+/** One bracket argument, in the forms and order unicorn tries them. */
+function parseArgument(argument) {
+  if (DATE_ARGUMENT.test(argument)) {
+    return { argument, type: 'date' };
+  }
+
+  const presence = PRESENCE_ARGUMENT.exec(argument);
+  if (presence) {
+    const type = presence.groups.sign === '+' ? 'dependencyAdded' : 'dependencyRemoved';
+    return { argument, type, name: presence.groups.name };
+  }
+
+  const named = NAMED_VERSION_ARGUMENT.exec(argument);
+  if (named) {
+    const { name, operator, version } = named.groups;
+    if (name === 'engine:node') {
+      return { argument, type: 'engine', operator, version };
+    }
+    if (name.startsWith('peer:')) {
+      return {
+        argument,
+        type: 'peerDependency',
+        name: name.slice('peer:'.length),
+        operator,
+        version,
+      };
+    }
+    if (!name.startsWith('engine:')) {
+      return { argument, type: 'dependencyVersion', name, operator, version };
+    }
+  }
+
+  const packageVersion = PACKAGE_VERSION_ARGUMENT.exec(argument);
+  if (packageVersion) {
+    const { operator, version } = packageVersion.groups;
+    return { argument, type: 'packageVersion', operator, version };
+  }
+
+  const link = LINK_ARGUMENT.exec(argument);
+  const key = link && linkKey(link);
+  if (key) {
+    return { argument, type: 'link', key };
+  }
+
+  if (WHEN_ARGUMENT.test(argument)) {
+    return { argument, type: 'when' };
+  }
+
+  return { argument, type: 'unknown' };
+}
+
+/** The bracket arguments of a `TODO [<arguments>]` comment that starts on the line, or null. */
+function parseTodo(text) {
+  for (const marker of text.matchAll(TODO_MARKER)) {
+    if (MARKER_PREFIX.test(text.slice(0, marker.index))) {
+      const match = TODO_ARGUMENTS.exec(text.slice(marker.index + marker[0].length));
+      return (
+        match && {
+          index: marker.index,
+          arguments: match[1].split(',').map((argument) => parseArgument(argument.trim())),
+        }
+      );
+    }
+  }
+
+  return null;
+}
+
+/**
+ * The lowest `major.minor.patch` a version or simple range allows, or null when it can't be read
+ * simply, such as `catalog:`, `workspace:*` or `*`.
+ */
+function lowestVersion(range) {
+  const versions = String(range)
+    .split('||')
+    .map((part) =>
+      /^\s*(?:\^|~|>=|=)?\s*v?(\d+)(?:\.(\d+|[x*]))?(?:\.(\d+|[x*]))?(-[\w.-]+)?(?:\+[\w.-]+)?(?:\s|$)/i.exec(
+        part,
+      ),
+    );
+
+  if (versions.some((version) => !version)) {
+    return null;
+  }
+
+  return versions
+    .map(([, ...parts]) => ({
+      numbers: parts.slice(0, 3).map((part) => (/^\d+$/.test(part ?? '') ? Number(part) : 0)),
+      prerelease: Boolean(parts[3]),
+    }))
+    .reduce((lowest, version) =>
+      compareNumbers(version.numbers, lowest.numbers) < 0 ||
+      (compareNumbers(version.numbers, lowest.numbers) === 0 && version.prerelease)
+        ? version
+        : lowest,
+    );
+}
+
+function compareNumbers(a, b) {
+  for (let index = 0; index < b.length; index += 1) {
+    if (a[index] !== b[index]) {
+      return a[index] - b[index];
+    }
+  }
+
+  return 0;
+}
+
+/**
+ * Whether `version` meets `>=` or `>` the wanted version. As in unicorn, which includes pre-releases,
+ * a partial version is met by a pre-release of it: `>=10` by `10.0.0-alpha.0`, but `>=10.0.0` isn't.
+ */
+function meetsVersion(version, operator, wanted) {
+  const wantedNumbers = wanted.split('.').map(Number);
+  const order = compareNumbers(version.numbers.slice(0, wantedNumbers.length), wantedNumbers);
+
+  if (order !== 0 || wantedNumbers.length < 3) {
+    return operator === '>=' ? order >= 0 : order > 0;
+  }
+
+  return operator === '>=' && !version.prerelease;
+}
+
+/** `met` or `unmet` for a version argument against what the manifest declares; `agent` when unreadable. */
+function versionState({ operator, version }, declared) {
+  if (!declared) {
+    return 'unmet';
+  }
+
+  const lowest = lowestVersion(declared);
+  // A pre-release or build in the wanted version needs semver's ordering: leave it to the agent.
+  if (!lowest || !/^[\d.]+$/.test(version)) {
+    return 'agent';
+  }
+
+  return meetsVersion(lowest, operator, version) ? 'met' : 'unmet';
+}
+
+const manifests = new Map();
+
+/** The `package.json` in the directory or the nearest one above it, up to the repository root. */
+function nearestManifest(directory) {
+  if (!manifests.has(directory)) {
+    const manifestPath = path.join(directory, 'package.json');
+    const parent = path.dirname(directory);
+    let manifest = null;
+
+    if (existsSync(manifestPath)) {
+      manifest = { path: manifestPath, json: readManifest(manifestPath) };
+    } else if (parent !== directory) {
+      manifest = nearestManifest(parent);
+    }
+
+    manifests.set(directory, manifest);
+  }
+
+  return manifests.get(directory);
+}
+
+function readManifest(manifestPath) {
+  try {
+    const json = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    return json && typeof json === 'object' && !Array.isArray(json) ? json : null;
+  } catch {
+    // Like unicorn, an unreadable manifest only means the version arguments can't be checked.
+    return null;
+  }
+}
+
+/**
+ * A bracket argument's state: `met` or `unmet` when the collector decided it, `agent` when only the
+ * agent can. Links are `finished` or why they wait, from GitHub.
+ */
+function argumentState(parsed, { file, linkNodes, today }) {
+  if (parsed.type === 'link') {
+    const node = linkNodes.get(parsed.key) ?? null;
+    const { done, reason, ...when } = status(node);
+    const link = { state: done ? 'finished' : reason, url: node?.url, title: node?.title, ...when };
+    return { ...parsed, state: done ? 'met' : 'unmet', link };
+  }
+
+  if (parsed.type === 'date') {
+    return { ...parsed, state: parsed.argument < today ? 'met' : 'unmet' };
+  }
+
+  if (parsed.type === 'when' || parsed.type === 'unknown') {
+    return { ...parsed, state: 'agent' };
+  }
+
+  const manifest = nearestManifest(path.dirname(file));
+  const json = manifest?.json;
+  if (!json) {
+    return { ...parsed, state: 'agent', manifest: manifest?.path ?? null };
+  }
+
+  const dependencies = { ...json.dependencies, ...json.devDependencies };
+  const declared = {
+    dependencyAdded: dependencies[parsed.name],
+    dependencyRemoved: dependencies[parsed.name],
+    dependencyVersion: dependencies[parsed.name],
+    peerDependency: json.peerDependencies?.[parsed.name],
+    engine: json.engines?.node,
+    packageVersion: json.version,
+  }[parsed.type];
+
+  let state;
+  if (parsed.type === 'dependencyAdded') {
+    state = declared ? 'met' : 'unmet';
+  } else if (parsed.type === 'dependencyRemoved') {
+    state = declared ? 'unmet' : 'met';
+  } else {
+    state = versionState(parsed, declared);
+  }
+
+  return { ...parsed, state, manifest: manifest.path, declared: declared ?? null };
+}
+
+/** Any one argument is enough, as in unicorn: one the collector found met beats one for the agent. */
+function bracketState(conditions) {
+  const states = new Set(conditions.map(({ state }) => state));
+  return ['met', 'agent'].find((state) => states.has(state)) ?? 'unmet';
 }
 
 const REFERENCE = /^(?:see\s|(?:background|context|reference|more info(?:rmation)?):)/i;
@@ -216,15 +470,23 @@ function prerequisiteMode(text, keys) {
 }
 
 function removalBlock(lines, line, text) {
+  const todo = parseTodo(text);
   const marker = findMarker(text);
   const marked = marker && inComment(text.slice(0, marker.index));
-  const unmarked = unmarkedCondition(text);
+  const unmarked = !todo && unmarkedCondition(text);
 
-  if (!marked && !unmarked) {
+  if (!todo && !marked && !unmarked) {
     return null;
   }
 
-  const parts = [withoutReference(marked ? text.slice(marker.index).trim() : unmarked)];
+  let start = unmarked;
+  if (todo) {
+    start = text.slice(todo.index).trim();
+  } else if (marked) {
+    start = text.slice(marker.index).trim();
+  }
+
+  const parts = [withoutReference(start)];
   let next = line;
 
   for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
@@ -242,6 +504,11 @@ function removalBlock(lines, line, text) {
   }
 
   const block = parts.join(' ');
+
+  // The bracket replaces the free-form reading: links in the message only support it.
+  if (todo) {
+    return { text: block, lastLine: next, todoArguments: todo.arguments };
+  }
 
   const versionTodo = /^@?(?:todo|fixme)\s*:?\s*v\d+(?:\.\d+)*\b/i.test(block);
   const condition = versionTodo || (marked && MARKED_CONDITION.test(block)) || unmarked;
@@ -326,14 +593,25 @@ function findItems(grepOutput, readFile) {
 
     coveredUntil.set(file, block.lastLine);
 
-    if (block.keys.size > 0) {
-      const linkedComment = {
-        ...comment,
-        text: lines
-          .slice(line - 1, block.lastLine)
-          .join('\n')
-          .trim(),
-      };
+    const commentText = lines
+      .slice(line - 1, block.lastLine)
+      .join('\n')
+      .trim();
+
+    if (block.todoArguments) {
+      const todoComment = { ...comment, text: commentText, conditions: block.todoArguments };
+      const links = block.todoArguments.map(({ key }) => key);
+
+      // Only links: shared with every comment waiting on them, like the free-form ones.
+      if (links.every(Boolean)) {
+        const sorted = [...new Set(links)].sort();
+        const key = sorted.length === 1 ? sorted[0] : `any:links:${hash(sorted.join('\n'))}`;
+        add(key, sorted, sorted.length === 1 ? 'all' : 'any', todoComment);
+      } else {
+        add(conditionKey(file, block.text), [], null, todoComment);
+      }
+    } else if (block.keys.size > 0) {
+      const linkedComment = { ...comment, text: commentText };
       const links = [...block.keys].sort();
       const { prerequisite, supportingLinks } = block;
       const key = links.length === 1 ? links[0] : `links:${hash(links.join('\n'))}`;
@@ -392,10 +670,37 @@ function status(node) {
   return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
 }
 
-function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenPrs }) {
+/**
+ * The item's comments with their bracket arguments' states. Free-form comments are left to the agent;
+ * bracket comments whose arguments are all unmet are dropped.
+ */
+function assessComments(item, linkNodes, today) {
+  return item.comments.flatMap((comment) => {
+    if (!comment.conditions) {
+      return [{ ...comment, state: 'agent' }];
+    }
+
+    const conditions = comment.conditions.map((parsed) =>
+      argumentState(parsed, { file: comment.file, linkNodes, today }),
+    );
+    const state = bracketState(conditions);
+
+    return state === 'unmet' ? [] : [{ ...comment, conditions, state }];
+  });
+}
+
+/**
+ * `collector` when the collector read every comment's condition from its bracket and found it met;
+ * a met link still has to be released and installed. `agent` when the agent has to judge it.
+ */
+function checkedBy(comments) {
+  return comments.every(({ state }) => state === 'met') ? 'collector' : 'agent';
+}
+
+function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenPrs, today }) {
   const openKeys = new Set(openPullRequests.map(({ key }) => key));
   const prSlots = Math.max(0, Math.min(maxPrs, PR_LIMIT, maxOpenPrs - openPullRequests.length));
-  const skipped = { open: 0, notPlanned: 0, unresolved: 0, inOpenPullRequest: 0 };
+  const skipped = { open: 0, notPlanned: 0, unresolved: 0, unmet: 0, inOpenPullRequest: 0 };
   const candidates = [];
 
   for (const item of items) {
@@ -405,7 +710,13 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
     }
 
     if (item.links.length === 0) {
-      candidates.push({ kind: 'condition', ...item });
+      const comments = assessComments(item, linkNodes, today);
+      if (comments.length === 0) {
+        skipped.unmet += 1;
+        continue;
+      }
+
+      candidates.push({ kind: 'condition', ...item, comments, check: checkedBy(comments) });
       continue;
     }
 
@@ -439,7 +750,15 @@ function selectCandidates({ items, linkNodes, openPullRequests, maxPrs, maxOpenP
 
     const dates = links.flatMap((link) => (link.closedAt ? [link.closedAt] : [])).sort();
     const closedAt = item.prerequisite === 'any' ? dates[0] : dates.at(-1);
-    candidates.push({ ...item, kind: 'link', links, closedAt });
+    const comments = assessComments(item, linkNodes, today);
+    candidates.push({
+      ...item,
+      kind: 'link',
+      links,
+      closedAt,
+      comments,
+      check: checkedBy(comments),
+    });
   }
 
   candidates.sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''));
@@ -600,7 +919,14 @@ async function main() {
   ]);
   const trackingIssue = issues.find((issue) => issue.title === issueTitle) ?? null;
   const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
-  const linkKeys = [...new Set(items.flatMap((item) => item.links))];
+  const linkKeys = [
+    ...new Set(
+      items.flatMap(({ links, comments }) => [
+        ...links,
+        ...comments.flatMap(({ conditions = [] }) => conditions.flatMap(({ key }) => key ?? [])),
+      ]),
+    ),
+  ];
 
   const output = selectCandidates({
     items,
@@ -608,6 +934,8 @@ async function main() {
     openPullRequests,
     maxPrs: Number(process.env.MAX_PRS),
     maxOpenPrs: Number(process.env.MAX_OPEN_PRS),
+    // Dates are met once they have passed, in UTC.
+    today: new Date().toISOString().slice(0, 10),
   });
 
   writeFileSync(process.env.OUT_FILE, `${JSON.stringify({ ...output, trackingIssue }, null, 2)}\n`);

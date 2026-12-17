@@ -151,6 +151,15 @@ Read `/tmp/gh-aw/agent/todo-fix.json`.
   Items whose key starts with `report:` are in files the pull request outputs refuse to change.
   Never edit them or open a pull request for them. Assess them like any other item, then list the
   ones that are done in the issue with the file and the change a person should make.
+- Each candidate's `check` says who decided its condition. `collector` means every comment in the item uses the
+  `TODO [<condition>]: <what to do>` syntax and the collector found a condition met: a passed date,
+  a version or dependency in the nearest `package.json`, or a finished link. Don't reassess it,
+  except that a finished link must still be released and installed, as below. `agent` means you
+  decide: free-form comments, and bracket conditions the collector can't read, such as
+  `when: …`, other text, or a version range like `catalog:` or `workspace:`.
+- Bracket comments list their `conditions`, one per argument, with a `state` of `met`, `unmet` or
+  `agent`, and what the collector compared against (`manifest`, `declared`, `link`). Any one
+  condition is enough. Comments whose conditions are all unmet are left out.
 - `prSlots` is the shared cap on new draft pull requests for this run.
 - `openPullRequests` lists this workflow's open drafts and ready pull requests. Their items are
   already excluded from the candidates, except where `key` is null: check what those change before
@@ -163,6 +172,8 @@ Review the candidates within the time budget even when `prSlots` is zero. Open a
 pull requests. Record eligible items deferred by the cap separately from blocked items.
 Skip comments that only document a reference or describe what code does at runtime.
 Only propose a change if the comment identifies a workaround and a future removal criterion.
+A `TODO [<condition>]` comment is one by its syntax: its message says what to do once the
+condition is met, with or without removal wording.
 
 - **Done:** what the comment waits for is available to this repository.
   - For joint prerequisites, verify every linked fix. For alternatives, verify that at least one

@@ -2,24 +2,46 @@
 
 The [workaround fix workflow](../../todo-fix-workflow.md) removes a workaround once the thing it waits for is done. It finds comments that ask for a change and say when to make it. Once that is the case, it opens a draft pull request, or lists the item in the tracking issue when a person has to act.
 
-A comment it doesn't recognize is never looked at, so the wording matters.
+A comment it doesn't recognize is never looked at, so the wording matters. The bracket syntax below is read exactly; free-form wording is recognized by patterns.
 
 ## Recommended form
+
+Write the condition in brackets, in the syntax that the `todoConditions` option of `@mui/internal-code-infra`'s ESLint config lints (`unicorn/expiring-todo-comments`):
+
+```js
+// TODO [<condition>]: <what to do>
+```
+
+`FIXME` and `XXX` work the same way, in any case, and an author can come before the bracket: `TODO @alice [acme/lib#17]: …`. Separate several conditions with commas: any one is enough.
+
+| Condition                   | Example                                           | Met when                                                          | Checked by |
+| :-------------------------- | :------------------------------------------------ | :---------------------------------------------------------------- | :--------- |
+| Issue or pull request       | `TODO [acme/lib#17]: …`, `TODO [#17]: …`          | It is finished, as below                                          | Collector  |
+| GitHub issue or PR URL      | `TODO [https://github.com/acme/lib/issues/17]: …` | It is finished, as below                                          | Collector  |
+| Date                        | `TODO [2027-01-01]: …`                            | The date has passed, in UTC                                       | Collector  |
+| This package's version      | `TODO [>=9]: …`                                   | `version` reaches it                                              | Collector  |
+| Node.js version             | `TODO [engine:node@>=24]: …`                      | The lowest version `engines.node` allows reaches it               | Collector  |
+| Minimum peer version        | `TODO [peer:react@>=20]: …`                       | The lowest version in `peerDependencies` reaches it               | Collector  |
+| Dependency version          | `TODO [next@>=16]: …`                             | The lowest version in `dependencies` or `devDependencies` does    | Collector  |
+| Dependency added or removed | `TODO [+foo]: …`, `TODO [-foo]: …`                | The package is in, or not in, `dependencies` or `devDependencies` | Collector  |
+| Anything else checkable     | `TODO [when: all index files are migrated]: …`    | The agent finds it true                                           | Agent      |
+
+- Versions are read from the nearest `package.json`, the package the file is in. A version or dependency that isn't declared there is never met.
+- A range the collector can't read simply, such as `catalog:`, `workspace:` or `*`, goes to the agent. So does any other text in the brackets.
+- A pre-release meets a partial version: `[>=10]` is met by `10.0.0-alpha.0`, `[>=10.0.0]` isn't.
+- Only the first line needs the bracket; the message can continue on the next lines.
+- The message says what to do. It doesn't need the removal wording that free-form comments need.
+
+Comments without a bracket are read as before, below, so a repository can migrate one comment at a time.
+
+## Free-form comments
 
 ```js
 // TODO: remove <what> once <owner>/<repo>#<number> is fixed
 // TODO: remove <what> once <a condition this repository's files can show>
 ```
 
-- **Start with `TODO:`.** Without a marker, fewer wordings are recognized.
-- **Name the action and the wait.** Use a verb like `remove` and a word like `once`, close together.
-- **Link the issue or pull request.** Use `owner/repo#123` or the GitHub URL. A bare `#123` always means the repository the comment is in, so never use it for an upstream issue.
-- **Wait on one thing.** If there are two, join the links with only `and` or `or`.
-- **Make other conditions checkable.** "Once Node 24 is the minimum supported version" can be read from `engines`. "Once this is no longer needed" can't be checked.
-- **Say what the code should become** if deleting the workaround isn't enough: `TODO: replace this with Array.fromAsync once Node 24 is the minimum supported version`.
-- **Put the comment next to the workaround,** within three lines.
-
-## What is recognized
+## Free-form wording that is recognized
 
 ### Waiting on a GitHub issue or pull request
 
@@ -89,7 +111,7 @@ After a lint directive, add a marker:
 // eslint-disable-next-line no-console -- TODO: remove once acme/lib#17 is fixed
 ```
 
-## What is not recognized
+## Free-form wording that is not recognized
 
 | Comment                                                         | Problem                                     | Write instead                                                                   |
 | :-------------------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -97,8 +119,8 @@ After a lint directive, add a marker:
 | `// TODO: acme/lib#17`                                          | No action or wait                           | `// TODO: remove once acme/lib#17 is fixed`                                     |
 | `// See acme/lib#17`                                            | Only a reference                            | `// Workaround for acme/lib#17`                                                 |
 | `// Workaround for a Safari bug`                                | No link or condition                        | `// Workaround for acme/lib#17`                                                 |
-| `// TODO: remove in v9`                                         | `in` is not a wait                          | `// TODO v9: remove this`                                                       |
-| `// TODO(v9): remove this`                                      | The version must follow the marker directly | `// TODO v9: remove this`                                                       |
+| `// TODO: remove in v9`                                         | `in` is not a wait                          | `// TODO [>=9]: remove this`                                                    |
+| `// TODO(v9): remove this`                                      | The version must follow the marker directly | `// TODO [>=9]: remove this`                                                    |
 | `// TODO: remove if React 20 is the minimum supported version`  | `if` is not a wait                          | `// TODO: remove once React 20 is the minimum supported version`                |
 | `// Remove this when React 20 is the minimum supported version` | `when` needs a marker                       | `// TODO: remove this when React 20 is the minimum supported version`           |
 | `// We should remove this once acme/lib#17 is fixed`            | Not an instruction, and no marker           | `// TODO: remove this once acme/lib#17 is fixed`                                |
@@ -124,6 +146,7 @@ Comments in top-level dot-folders, such as `.github/`, and in `DESIGN.md`, `AGEN
 
 - Comments waiting on the same link share one pull request, across files. Use the same link for every part of a workaround that should go together.
 - Comments waiting to enable the same thing also share one, for example `once we enable eslint-plugin-foo`. A scope after the name, introduced by `in`, `for` or `on`, keeps them apart: `enable react-compiler in docs` and `enable react-compiler in dashboard` are separate. Single-word names, such as `enable prettier`, are not grouped.
+- Bracket comments that only list links share one the same way. Other bracket comments get their own, unless they wait to enable the same thing, as in `[when: we enable eslint-plugin-foo]`.
 - Comments in files that are only reported are tracked apart from the ones in source code, even with the same link.
 - Any other condition gets its own pull request, unless the same file repeats the exact comment.
 
