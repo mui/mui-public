@@ -14,7 +14,8 @@ In mui-public they're in `.github/`. The repository's own instructions win where
 
 Be lenient. Text that roughly follows the guides is fine as it is, even where you'd word it
 differently. Change only what clearly breaks a rule in the guides, the kind of break a reader
-would notice, and only the words that break it. Never reflow, reorder, or rephrase around them.
-When unsure, leave it.
+would notice, and only the words that break it. Along the way, also fix spelling and grammar
+mistakes, and nothing else. Never reflow, reorder, or rephrase around a change. When unsure,
+leave it.
 
 List anything you'd want a person to look at instead of changing it. Don't commit.
