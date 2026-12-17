@@ -208,18 +208,21 @@ const FILES = {
 let root;
 let output;
 
-/** Runs the collector on a Git repository with {@link FILES}, as the workflow step does. */
-function collect() {
-  const repo = path.join(root, 'repo');
-  const bin = path.join(root, 'bin');
-  const outFile = path.join(root, 'out.json');
+/**
+ * Runs the collector on a Git repository with `files`, as the workflow step does, in its own
+ * directory under the test's temporary root.
+ */
+function collect(name, files = FILES, pulls = OPEN_PULLS) {
+  const repo = path.join(root, name, 'repo');
+  const bin = path.join(root, name, 'bin');
+  const outFile = path.join(root, name, 'out.json');
 
-  for (const [file, content] of Object.entries(FILES)) {
+  for (const [file, content] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     writeFileSync(path.join(repo, file), `${content}\n`);
   }
 
-  mkdirSync(bin);
+  mkdirSync(bin, { recursive: true });
   writeFileSync(path.join(bin, 'gh'), FAKE_GH);
   chmodSync(path.join(bin, 'gh'), 0o755);
 
@@ -235,7 +238,7 @@ function collect() {
       ...process.env,
       PATH: `${bin}${path.delimiter}${process.env.PATH}`,
       FAKE_GH_LINKS: JSON.stringify(LINKS),
-      FAKE_GH_PULLS: JSON.stringify(OPEN_PULLS),
+      FAKE_GH_PULLS: JSON.stringify(pulls),
       GH_TOKEN: 'test',
       GITHUB_REPOSITORY: 'acme/app',
       WORKFLOW_ID: 'todo-fix-workflow',
@@ -268,7 +271,7 @@ function checkOf(text) {
 
 beforeAll(() => {
   root = mkdtempSync(path.join(tmpdir(), 'todo-fix-collect-'));
-  output = collect();
+  output = collect('main');
 });
 
 afterAll(() => {
@@ -503,5 +506,36 @@ describe('open pull requests', () => {
   it('counts the slots left under the open pull request limit', () => {
     // MAX_OPEN_PRS 6 minus 2 open is below MAX_PRS 5.
     expect(output.prSlots).toBe(4);
+  });
+});
+
+describe('conditions that differ in case', () => {
+  const files = {
+    'package.json': JSON.stringify({ name: 'app' }),
+    'src/upper.js': '// TODO [when: Config.json exists]: read the upper-case file',
+    'src/lower.js': '// TODO [When:  config.json exists]: read the lower-case file',
+  };
+
+  /** The text of each candidate's comments. */
+  const commentTexts = ({ candidates }) =>
+    candidates.flatMap(({ comments }) => comments.map(({ text }) => text)).sort();
+
+  it('keeps a condition available while one differing only in case has an open pull request', () => {
+    const first = collect('case-first', files, []);
+    const upperKey = first.candidates.find(({ comments }) =>
+      comments.some(({ text }) => text.includes('upper-case')),
+    ).key;
+
+    const second = collect('case-second', files, [
+      {
+        number: 21,
+        url: 'https://github.com/acme/app/pull/21',
+        body: `Workaround key: \`${upperKey}\`\n\n${WORKFLOW_MARKER}`,
+      },
+    ]);
+
+    expect(commentTexts(second)).toEqual([
+      '// TODO [When:  config.json exists]: read the lower-case file',
+    ]);
   });
 });

@@ -101,7 +101,8 @@ function conditionKey(file, conditions) {
       return key;
     }
 
-    const normalized = argument.toLowerCase().replace(/\s+/g, ' ');
+    // Only the syntax is case-insensitive: `Config.json` and `config.json` are different files.
+    const normalized = argument.replace(/^when:\s*/i, 'when: ').replace(/\s+/g, ' ');
     if (!PACKAGE_CONDITIONS.has(type)) {
       return normalized;
     }
