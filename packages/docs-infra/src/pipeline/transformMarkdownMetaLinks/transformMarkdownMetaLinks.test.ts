@@ -63,6 +63,24 @@ describe('transformMarkdownMetaLinks', () => {
       expect(ast.children[1].type).toBe('heading');
     });
 
+    it('should remove meta links case-insensitively', () => {
+      const markdown = `
+<DemoCodeHighlighter />
+
+[See setup](./demos/code/)
+
+---
+
+## Next Section
+`;
+
+      const ast = astProcessor.runSync(astProcessor.parse(markdown)) as any;
+
+      expect(ast.children).toHaveLength(2);
+      expect(ast.children[0].value).toBe('<DemoCodeHighlighter />');
+      expect(ast.children[1].type).toBe('heading');
+    });
+
     it('should remove "[See Types]" link and horizontal rule after Types component', () => {
       const markdown = `
 <TypesButton />
