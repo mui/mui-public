@@ -22,7 +22,7 @@ You can [read the Infra documentation here](./docs/README.md).
 - Source: `/docs/`
 - Hosting: https://app.netlify.com/projects/mui-internal/overview
 - [Docs](./docs/#readme)
-- Website for MUI internal packages, for example, hosts docs-infra.
+- Website for MUI internal packages, such as docs-infra.
   This is equivalent to https://backoffice.mui.com/ but for public logic.
 
 ## Packages
@@ -88,6 +88,10 @@ Use [mui-renovate-fix](./skills/mui-renovate-fix/SKILL.md) when you want to impl
 
 For example, ask the agent to "Use mui-renovate-triage to review the open Renovate PRs", then respond with "merge" or "continue" as it presents each passing PR. Visual approval alone, external-service failures, and unrelated flaky tests do not call for a dependency fix.
 
+### Writing style
+
+Use [mui-writing-style](./skills/mui-writing-style/SKILL.md) to bring prose in line with the [writing style](./.github/writing-style.md) and the [docs authoring guide](./.github/docs-authoring.md). It fixes every break of a rule, and spelling and grammar mistakes, and leaves text that follows the rules as it is, so a second run changes nothing.
+
 ## Agentic workflows
 
 ### Dependabot alerts
@@ -105,7 +109,7 @@ After editing the workflow, recompile it with `gh aw compile dependabot-fix-work
 
 ### Ahrefs Site Audit
 
-The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.md) fixes what the Ahrefs Site Audit crawl of a repository's site reports. A step before the agent reads the crawl's issues with the Ahrefs API, keeps the pages the repository builds, and re-checks link targets; the agent then fixes the source, typically a shared template. It opens a pull request per Ahrefs issue category (links, redirects and external pages together), and later runs add their fixes to those while they're open.
+The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.md) fixes what the Ahrefs Site Audit crawl of a repository's site reports. A step before the agent reads the crawl's issues with the Ahrefs API, keeps the pages the repository builds, and re-checks link targets; the agent then fixes the source, typically a shared template. It opens a pull request per Ahrefs issue category (links, redirects, and external pages together), and later runs add their fixes to those while they're open.
 
 Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site Audit `project_id` and the site paths they build (`include_paths`, `exclude_paths`). It needs the same setup as the Dependabot fix workflow, plus an `AHREFS_API_KEY` secret in the `code-infra-auditor` environment, which the caller passes along. Each run costs about 550 Ahrefs API units. After editing it, recompile it with `gh aw compile ahrefs-audit-workflow`.
 
@@ -113,7 +117,7 @@ Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site 
 
 Steps:
 
-1. Checkout latest master
+1. Check out latest master
 1. Run `pnpm release:prepare`
 1. Run `pnpm release:version`
 1. Open PR with the changes
@@ -123,6 +127,6 @@ Steps:
 Steps:
 
 1. Merge versioning PR
-1. Checkout release commit on master
+1. Check out release commit on master
 1. Run `pnpm release:prepare`
 1. Run `pnpm release:publish`
