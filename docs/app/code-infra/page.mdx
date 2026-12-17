@@ -130,7 +130,7 @@ The data is serializable: save it to format a release again, or to test the code
 `extract-error-codes` adds the codes of new messages to the map:
 
 ```bash
-pnpm code-infra extract-error-codes --errorCodesPath docs/data/error-codes.json
+pnpm code-infra extract-error-codes --path docs/data/error-codes.json
 ```
 
 `errorCodesToMarkdown` renders the map as markdown, one section per code, so an agent can look up `errors.md#3` for error #3. Call it from the script that generates the markdown docs, and list `errors.md` in their index:

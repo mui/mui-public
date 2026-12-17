@@ -7,9 +7,10 @@ import cmdBuildNew from './cmdBuildNew.mjs';
 
 /**
  * @param {Record<string, string>} sources
+ * @param {object} [manifest] Extra package.json fields.
  * @returns {Promise<string>} The output directory.
  */
-async function buildPackage(sources) {
+async function buildPackage(sources, manifest) {
   const root = await makeTempFiles({
     'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
     'package.json': JSON.stringify({ name: 'root', private: true }),
@@ -20,6 +21,7 @@ async function buildPackage(sources) {
       type: 'module',
       exports: { '.': './src/index.ts' },
       publishConfig: { directory: 'build' },
+      ...manifest,
     }),
     ...Object.fromEntries(
       Object.entries(sources).map(([name, contents]) => [`packages/pkg/${name}`, contents]),
@@ -69,4 +71,26 @@ describe('build-new', () => {
     const cjs = await fs.readFile(path.join(outDir, 'index.cjs'), 'utf8');
     expect(cjs).toMatch(/^"use strict";\s*["']use client["'];/m);
   }, 60_000);
+
+  it.each([
+    ['hoists', 'dependency', { dependencies: { react: '^19.0.0' } }, true],
+    ['hoists', 'peer dependency', { peerDependencies: { react: '^19.0.0' } }, true],
+    ['does not hoist', 'dev dependency', { devDependencies: { react: '^19.0.0' } }, false],
+  ])(
+    '%s static JSX when react is a %s',
+    async (_verb, _kind, manifest, hoisted) => {
+      const outDir = await buildPackage(
+        {
+          'src/index.ts': "export { Icon } from './Icon';",
+          'src/Icon.tsx': 'export function Icon() {\n  return <span />;\n}',
+        },
+        manifest,
+      );
+
+      const esm = await fs.readFile(path.join(outDir, 'Icon.js'), 'utf8');
+      expect(esm).toContain('"span"');
+      expect(esm.includes('_span ||')).toBe(hoisted);
+    },
+    60_000,
+  );
 });

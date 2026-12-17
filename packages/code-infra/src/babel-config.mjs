@@ -1,9 +1,11 @@
+import pluginReactConstantElements from '@babel/plugin-transform-react-constant-elements';
 import pluginReactPureAnnotations from '@babel/plugin-transform-react-pure-annotations';
 import pluginTransformRuntime from '@babel/plugin-transform-runtime';
 import presetEnv from '@babel/preset-env';
 import presetReact from '@babel/preset-react';
 import presetTypescript from '@babel/preset-typescript';
 import pluginDisplayName from '@mui/internal-babel-plugin-display-name';
+import pluginMinifyErrors from '@mui/internal-babel-plugin-minify-errors';
 import pluginResolveImports from '@mui/internal-babel-plugin-resolve-imports';
 import pluginOptimizeClsx from 'babel-plugin-optimize-clsx';
 import pluginReactCompiler from 'babel-plugin-react-compiler';
@@ -33,6 +35,7 @@ const OXC_HANDLED_PLUGINS = new Set([
  * @param {Object} param0
  * @param {boolean} [param0.debug]
  * @param {boolean} [param0.optimizeClsx]
+ * @param {boolean} [param0.hoistStaticJsx] - Hoist static JSX elements. Only for packages that depend on React.
  * @param {boolean} [param0.removePropTypes]
  * @param {boolean} [param0.noResolveImports]
  * @param {'cjs' | 'esm'} param0.bundle
@@ -41,12 +44,15 @@ const OXC_HANDLED_PLUGINS = new Set([
  * @param {string} [param0.reactCompilerReactVersion]
  * @param {ReactCompilationMode} [param0.reactCompilerMode]
  * @param {{ allowedCallees?: Record<string, string[]> }} [param0.displayName] - Options for the display name plugin.
+ * @param {string} [param0.errorCodesPath]
+ * @param {'opt-in' | 'opt-out'} [param0.errorCodesDetection]
  * @param {Compiler} [param0.compiler] - `oxc` keeps only the plugins Oxc has no equivalent for.
  * @returns {import('@babel/core').InputOptions} The base Babel configuration.
  */
 export function getBaseConfig({
   debug = false,
   optimizeClsx = false,
+  hoistStaticJsx = false,
   removePropTypes = false,
   noResolveImports = false,
   bundle,
@@ -55,6 +61,8 @@ export function getBaseConfig({
   reactCompilerReactVersion,
   reactCompilerMode,
   displayName,
+  errorCodesPath,
+  errorCodesDetection,
   compiler = 'babel',
 }) {
   /**
@@ -66,6 +74,16 @@ export function getBaseConfig({
     // @TODO
     browserslistEnv: bundle === 'esm' ? 'stable' : 'node',
   };
+  // The only project-specific setting in this shared config right now.
+  /** @type {Record<string, string[]>} */
+  const allowedCallees = {
+    '@base-ui/utils/fastHooks': ['fastComponent', 'fastComponentRef'],
+    '@mui/x-internals/forwardRef': ['forwardRef'],
+  };
+  for (const [moduleName, names] of Object.entries(displayName?.allowedCallees ?? {})) {
+    allowedCallees[moduleName] = [...(allowedCallees[moduleName] ?? []), ...names];
+  }
+
   /**
    * @type {import('@babel/core').PluginItem[]}
    */
@@ -77,12 +95,17 @@ export function getBaseConfig({
       },
       '@babel/plugin-transform-runtime',
     ],
-    [pluginDisplayName, { ...displayName }, '@mui/internal-babel-plugin-display-name'],
+    [
+      pluginDisplayName,
+      { ...displayName, allowedCallees },
+      '@mui/internal-babel-plugin-display-name',
+    ],
     [
       pluginTransformInlineEnvVars,
       {
         include: [
           'MUI_VERSION',
+          'MUI_RELEASE_DATE',
           'MUI_MAJOR_VERSION',
           'MUI_MINOR_VERSION',
           'MUI_PATCH_VERSION',
@@ -92,6 +115,14 @@ export function getBaseConfig({
       'babel-plugin-transform-inline-environment-variables',
     ],
   ];
+
+  if (errorCodesPath) {
+    plugins.push([
+      pluginMinifyErrors,
+      { errorCodesPath, detection: errorCodesDetection, outExtension: outExtension ?? undefined },
+      '@mui/internal-babel-plugin-minify-errors',
+    ]);
+  }
 
   if (bundle !== 'esm') {
     plugins.push([pluginTransformImportMeta, {}, 'babel-plugin-transform-import-meta']);
@@ -137,6 +168,15 @@ export function getBaseConfig({
     ]);
   }
 
+  const hoistOverrides = hoistStaticJsx
+    ? [
+        {
+          exclude: /\.(test|spec)(\.[^.]+$|[\\/])/,
+          plugins: [pluginReactConstantElements],
+        },
+      ]
+    : [];
+
   /** @type {import('@babel/core').InputOptions} */
   const config = {
     assumptions: {
@@ -169,6 +209,7 @@ export function getBaseConfig({
     ],
     plugins,
     overrides: [
+      ...hoistOverrides,
       {
         // Babel 8 keeps the JSX parser on for every file the React preset touches, which
         // misparses generic arrows like `<T = unknown>(x) => x` in plain `.ts` files.
@@ -191,6 +232,7 @@ export function getBaseConfig({
   return {
     assumptions: config.assumptions,
     ignore: config.ignore,
+    overrides: hoistOverrides,
     plugins: [
       ...plugins.filter(
         (plugin) => !OXC_HANDLED_PLUGINS.has(/** @type {[unknown, unknown, string]} */ (plugin)[2]),
@@ -221,6 +263,9 @@ export default function getBabelConfig(api) {
   let compiler = 'babel';
 
   if (api.env) {
+    api.cache.using(() => process.env.MUI_ERROR_CODES_PATH);
+    api.cache.using(() => process.env.MUI_ERROR_CODES_DETECTION);
+    api.cache.using(() => process.env.MUI_HOIST_STATIC_JSX);
     // legacy
     bundle = api.env(['regressions', 'stable']) ? 'esm' : 'cjs';
     // eslint-disable-next-line mui/consistent-production-guard
@@ -233,12 +278,17 @@ export default function getBabelConfig(api) {
   }
 
   return getBaseConfig({
+    errorCodesPath: process.env.MUI_ERROR_CODES_PATH,
+    errorCodesDetection: /** @type {'opt-in' | 'opt-out' | undefined} */ (
+      process.env.MUI_ERROR_CODES_DETECTION
+    ),
     debug: process.env.MUI_BUILD_VERBOSE === 'true',
     bundle,
     outExtension: process.env.MUI_OUT_FILE_EXTENSION || null,
     // Lower bound of @babel/runtime a consumer must ship; `code-infra build` reads the real
     // version off the package's dependencies instead. Runtime 7 and 8 both satisfy this.
     runtimeVersion: process.env.MUI_BABEL_RUNTIME_VERSION || '^7.25.0',
+    hoistStaticJsx: process.env.MUI_HOIST_STATIC_JSX === 'true',
     optimizeClsx: process.env.MUI_OPTIMIZE_CLSX === 'true',
     removePropTypes: process.env.MUI_REMOVE_PROP_TYPES === 'true',
     noResolveImports,

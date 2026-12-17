@@ -2,11 +2,150 @@
 /// <reference types="../untyped-plugins" />
 
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
+import { isPlainObject } from 'es-toolkit/predicate';
 import { $ } from 'execa';
 import { globby } from 'globby';
+import { statSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { BASE_IGNORES } from './build.mjs';
+import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
+import { readPackageJson } from './pnpm.mjs';
+
+// Relative to the workspace root, not the current package.
+export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
+
+/**
+ * @typedef {{path?: string, detection?: 'opt-in' | 'opt-out'}} ErrorCodeSettings
+ */
+
+/**
+ * @param {string} workspaceDir
+ * @returns {Promise<ErrorCodeSettings>}
+ */
+async function getWorkspaceErrorCodes(workspaceDir) {
+  const manifest = path.join(workspaceDir, 'package.json');
+  if (!statSync(manifest, { throwIfNoEntry: false })) {
+    return {};
+  }
+
+  const pkg = await readPackageJson(workspaceDir);
+  const config = /** @type {{ build?: { 'error-codes'?: ErrorCodeSettings } }} */ (
+    pkg['code-infra']
+  );
+  const settings = config?.build?.['error-codes'];
+  if (settings === undefined) {
+    return {};
+  }
+  if (!isPlainObject(settings)) {
+    throw new Error(`Expected code-infra.build.error-codes in ${manifest} to be an object.`);
+  }
+  if (settings.path === undefined && settings.detection === undefined) {
+    return {};
+  }
+  return { path: settings.path, detection: settings.detection ?? 'opt-out' };
+}
+
+/**
+ * @param {string} workspaceDir
+ * @param {string} cwd
+ * @param {string | undefined} pathFlag
+ * @param {'opt-in' | 'opt-out' | undefined} detectionFlag
+ */
+export async function resolveErrorCodes(workspaceDir, cwd, pathFlag, detectionFlag) {
+  const defaults = await getWorkspaceErrorCodes(workspaceDir);
+  const file = pathFlag ?? defaults.path;
+  const detection = detectionFlag ?? defaults.detection;
+  if (file === undefined && detection === undefined) {
+    return undefined;
+  }
+
+  const codesPath = file ?? DEFAULT_ERROR_CODES_PATH;
+  return {
+    errorCodesPath: path.resolve(/^\.{1,2}[\\/]/.test(codesPath) ? cwd : workspaceDir, codesPath),
+    detection,
+  };
+}
+
+export const errorCodesOptions = /** @type {const} */ ({
+  'error-codes-path': {
+    type: 'string',
+    requiresArg: true,
+    description:
+      'Error codes JSON relative to the workspace. Prefix with ./ or ../ for a package-relative path.',
+  },
+  'error-codes-detection': {
+    type: 'string',
+    choices: ['opt-in', 'opt-out'],
+    description: `Which errors to minify (defaults to opt-out). Without a path, uses ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
+  },
+});
+
+/**
+ * @param {string} cwd
+ * @param {{ imports?: Record<string, unknown> }} packageJson
+ * @param {{ 'error-codes-path'?: string, 'error-codes-detection'?: 'opt-in' | 'opt-out' }} args
+ */
+export async function getBabelConfig(cwd, packageJson, args) {
+  const workspaceDir = await findWorkspaceDir(cwd);
+  if (!workspaceDir) {
+    throw new Error('Workspace directory not found');
+  }
+  const errorCodes = await resolveErrorCodes(
+    workspaceDir,
+    cwd,
+    args['error-codes-path'],
+    args['error-codes-detection'],
+  );
+  for (const name of ['babel.config.js', 'babel.config.mjs']) {
+    const configFile = path.join(workspaceDir, name);
+    if (statSync(configFile, { throwIfNoEntry: false })) {
+      if (errorCodes) {
+        throw new Error(
+          `Remove ${name} to use code-infra.build.error-codes or the error-code flags, or configure error minification in ${name} instead.`,
+        );
+      }
+      return { configFile };
+    }
+  }
+
+  const configFile = path.join(import.meta.dirname, '../babel-config.mjs');
+  if (!errorCodes) {
+    if (Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
+      throw new Error(
+        'This package declares #formatErrorMessage. Set code-infra.build.error-codes in the workspace package.json or pass --error-codes-path or --error-codes-detection.',
+      );
+    }
+    return { configFile };
+  }
+
+  const { errorCodesPath, detection } = errorCodes;
+  if (!statSync(errorCodesPath, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(
+      `Missing error codes at ${errorCodesPath}. Pass --error-codes-path pointing to the error codes JSON file.`,
+    );
+  }
+
+  const contents = await fs.readFile(errorCodesPath, 'utf8');
+  try {
+    getErrorCodeEntries(JSON.parse(contents));
+  } catch (error) {
+    throw new Error(`Invalid error codes in ${errorCodesPath}: ${String(error)}`, { cause: error });
+  }
+
+  return {
+    configFile,
+    errorCodesPath,
+    detection: detection ?? 'opt-out',
+  };
+}
+
+/**
+ * @param {Pick<import('../cli/packageJson').PackageJson, 'dependencies' | 'peerDependencies'>} packageJson
+ */
+export function dependsOnReact({ dependencies, peerDependencies }) {
+  return dependencies?.react !== undefined || peerDependencies?.react !== undefined;
+}
 
 const TO_TRANSFORM_EXTENSIONS = ['.js', '.ts', '.tsx'];
 
@@ -27,6 +166,8 @@ export function getVersionEnvVariables(pkgVersion) {
   }
 
   return {
+    // Only MUI X reads this today, but every package gets it because it's a generic build value.
+    MUI_RELEASE_DATE: String(new Date().setHours(0, 0, 0, 0)),
     MUI_VERSION: pkgVersion,
     MUI_MAJOR_VERSION: major,
     MUI_MINOR_VERSION: minor,
@@ -68,12 +209,13 @@ export async function cjsCopy({ from, to }) {
  * @param {Object} options
  * @param {boolean} [options.verbose=false] - Whether to enable verbose logging.
  * @param {boolean} [options.optimizeClsx=false] - Whether to enable clsx call optimization transform.
+ * @param {boolean} [options.hoistStaticJsx=false] - Whether to hoist static JSX elements out of components.
  * @param {boolean} [options.removePropTypes=true] - Whether to enable removal of React prop types.
  * @param {Object} [options.reactCompiler] - Whether to use the React compiler.
  * @param {string} [options.reactCompiler.reactVersion] - The React version to use with the React compiler.
  * @param {string[]} [options.ignores] - The globs to be ignored by Babel.
- * @param {string} options.cwd - The package root directory.
- * @param {string} options.pkgVersion - The package version.
+ * @param {Awaited<ReturnType<typeof getBabelConfig>>} options.babelConfig
+ * @param {Record<string, string>} options.versionEnv
  * @param {string} options.sourceDir - The source directory to build from.
  * @param {string} options.outDir - The output directory for the build.
  * @param {string} options.outExtension - The output file extension for the build.
@@ -83,15 +225,16 @@ export async function cjsCopy({ from, to }) {
  * @returns {Promise<void>}
  */
 export async function build({
-  cwd,
+  babelConfig,
   sourceDir,
   outDir,
   babelRuntimeVersion,
   hasLargeFiles,
   bundle,
-  pkgVersion,
+  versionEnv,
   outExtension,
   optimizeClsx = false,
+  hoistStaticJsx = false,
   removePropTypes = false,
   verbose = false,
   ignores = [],
@@ -100,30 +243,20 @@ export async function build({
   console.log(
     `Transpiling files to "${path.relative(path.dirname(sourceDir), outDir)}" for "${bundle}" bundle.`,
   );
-  const workspaceDir = await findWorkspaceDir(cwd);
-  if (!workspaceDir) {
-    throw new Error(`No workspace found for ${cwd}`);
-  }
-  let configFile = path.join(workspaceDir, 'babel.config.js');
-  if (
-    !(await fs
-      .stat(configFile)
-      .then(() => true)
-      .catch(() => false))
-  ) {
-    configFile = path.join(workspaceDir, 'babel.config.mjs');
-  }
-
+  const { configFile, errorCodesPath, detection } = babelConfig;
   const reactVersion = reactCompiler?.reactVersion;
   const env = {
     NODE_ENV: 'production',
     BABEL_ENV: bundle === 'esm' ? 'stable' : 'node',
     MUI_BUILD_VERBOSE: verbose ? 'true' : undefined,
     MUI_OPTIMIZE_CLSX: optimizeClsx ? 'true' : undefined,
+    MUI_HOIST_STATIC_JSX: hoistStaticJsx ? 'true' : undefined,
     MUI_REMOVE_PROP_TYPES: removePropTypes ? 'true' : undefined,
     MUI_BABEL_RUNTIME_VERSION: babelRuntimeVersion,
     MUI_OUT_FILE_EXTENSION: outExtension ?? '.js',
-    ...getVersionEnvVariables(pkgVersion),
+    ...versionEnv,
+    MUI_ERROR_CODES_PATH: errorCodesPath,
+    MUI_ERROR_CODES_DETECTION: detection,
     MUI_REACT_COMPILER: reactVersion ? '1' : '0',
     MUI_REACT_COMPILER_REACT_VERSION: reactVersion,
   };
