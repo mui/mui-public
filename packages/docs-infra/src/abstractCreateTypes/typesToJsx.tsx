@@ -45,7 +45,7 @@ export type TypesJsxOptions = {
   DetailedTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
    * Optional pre component for shortType code blocks.
-   * Rendered inside phrasing content (e.g. a table trigger), so it should emit
+   * Rendered inside phrasing content (for example a table trigger), so it should emit
    * inline markup. Falls back to `TypePre` when not provided.
    */
   ShortTypePre?: React.ComponentType<{ children: React.ReactNode }>;

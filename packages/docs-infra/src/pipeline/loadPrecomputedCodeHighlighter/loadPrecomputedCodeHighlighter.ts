@@ -157,14 +157,14 @@ export type LoaderOptions = {
   emphasisOptions?: EnhanceCodeEmphasisOptions;
   /**
    * Prefixes for comments that should be stripped from the source output.
-   * Comments starting with these prefixes will be removed from the returned source.
+   * Comments starting with these prefixes are removed from the returned source.
    * They can still be collected via `notableCommentsPrefix`.
    * @example ['@highlight', '@internal']
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in the result.
-   * Comments starting with these prefixes will be returned in the `comments` field,
+   * Comments starting with these prefixes are returned in the `comments` field,
    * which can be used by sourceEnhancers to modify the highlighted output.
    * @example ['@highlight', '@focus']
    */
@@ -197,7 +197,7 @@ export type LoaderOptions = {
    * TypeScript variants also produce a JavaScript counterpart at build time.
    *
    * Defaults to `false` because the transform is comparatively expensive;
-   * enable it when the rendered demos need both TS and JS sources.
+   * enable it when the rendered demos need both TypeScript and JavaScript sources.
    */
   transformTypescriptToJavascript?: boolean;
   /**

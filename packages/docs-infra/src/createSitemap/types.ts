@@ -47,7 +47,7 @@ export interface SitemapPage {
   index?: boolean;
   /**
    * The title of the route-group section this page is listed under in a grouped index
-   * (e.g. `Components`), resolved from the page's route group. `null` for a page in a flat
+   * (for example `Components`), resolved from the page's route group. `null` for a page in a flat
    * index or with no route group, so the field is always present. Useful for
    * grouping/faceting search results.
    */
@@ -63,7 +63,7 @@ export interface SitemapPage {
  * Maps a Next.js route group to the human-editable heading its pages are listed under.
  */
 export interface PageIndexSection {
-  /** The route group this section collects (e.g. `(components)`). */
+  /** The route group this section collects (for example `(components)`). */
   group: string;
   /** The (human-editable) heading text shown for the section. */
   title: string;
@@ -127,7 +127,7 @@ export type NextMetadata = Metadata & {
      * - `'intermediate'`: Content aimed at intermediate users.
      * - `'advanced'`: Content aimed at advanced users.
      * - `'business'`: Content aimed at prospective customers and decision-makers
-     *   (e.g. marketing pages, pricing, product overviews).
+     *   (for example marketing pages, pricing, product overviews).
      *
      * @see https://wiki.whatwg.org/wiki/MetaExtensions
      * @see https://brittlebit.org/specifications/html-meta-audience/specification-for-html-meta-element-with-name-value-audience.html

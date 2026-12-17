@@ -40,12 +40,12 @@ export const JAVASCRIPT_MODULE_EXTENSIONS = [
 ] as const;
 
 /**
- * Extension priority for type-only imports - prioritize .d.ts first
+ * Extension priority for type-only imports: prioritize .d.ts first
  */
 export const TYPE_IMPORT_EXTENSIONS = ['.d.ts', '.ts', '.tsx', '.js', '.jsx', '.mdx'] as const;
 
 /**
- * Extension priority for value imports - standard priority with .d.ts last
+ * Extension priority for value imports: standard priority with .d.ts last
  */
 export const VALUE_IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'] as const;
 
@@ -223,7 +223,7 @@ function cacheDirectoryReader(readDirectory: DirectoryReader): DirectoryReader {
  * This is more efficient than checking each file individually with stat calls.
  *
  * Given a path like `file:///Code/mui-public/packages/docs-infra/docs/app/components/code-highlighter/demos/code/BasicCode`,
- * this function will try to find the actual file by checking for:
+ * this function tries to find the actual file by checking for:
  * - `BasicCode.ts`, `BasicCode.tsx`, `BasicCode.js`, `BasicCode.jsx`
  * - `BasicCode/index.ts`, `BasicCode/index.tsx`, `BasicCode/index.js`, `BasicCode/index.jsx`
  *

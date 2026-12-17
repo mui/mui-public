@@ -4,18 +4,18 @@ The `useLocalStorageState` hook provides persistent state management using local
 
 ## Features
 
-- **localStorage persistence** - Automatically saves and loads state from localStorage
-- **Cross-tab synchronization** - State updates sync across browser tabs and windows
-- **SSR-safe** - Works with server-side rendering and hydration
-- **useState-compatible API** - Drop-in replacement for useState with persistence
-- **Function updates** - Supports functional state updates like `setState(prev => prev + 1)`
-- **Null key support** - Disables persistence when key is null (useful for conditional persistence)
-- **Initializer functions** - Lazy initialization support
-- **Error handling** - Gracefully handles localStorage unavailability
+- **localStorage persistence**: Automatically saves and loads state from localStorage
+- **Cross-tab synchronization**: State updates sync across browser tabs and windows
+- **SSR-safe**: Works with server-side rendering and hydration
+- **useState-compatible API**: Drop-in replacement for useState with persistence
+- **Function updates**: Supports functional state updates like `setState(prev => prev + 1)`
+- **Null key support**: Disables persistence when key is null (useful for conditional persistence)
+- **Initializer functions**: Lazy initialization support
+- **Error handling**: Gracefully handles localStorage unavailability
 
-## Usage Examples
+## Usage examples
 
-### Basic Persistence
+### Basic persistence
 
 ```tsx
 import useLocalStorageState from '@mui/internal-docs-infra/useLocalStorageState';
@@ -31,7 +31,7 @@ function ThemeToggle() {
 }
 ```
 
-### Function Updates
+### Function updates
 
 ```tsx
 import useLocalStorageState from '@mui/internal-docs-infra/useLocalStorageState';
@@ -57,7 +57,7 @@ function Counter() {
 }
 ```
 
-### Conditional Persistence
+### Conditional persistence
 
 ```tsx
 import useLocalStorageState from '@mui/internal-docs-infra/useLocalStorageState';
@@ -79,7 +79,7 @@ function UserSettings({ enablePersistence }: { enablePersistence: boolean }) {
 }
 ```
 
-### Demo Code Editor
+### Demo code editor
 
 ```tsx
 import useLocalStorageState from '@mui/internal-docs-infra/useLocalStorageState';
@@ -108,7 +108,7 @@ function CodeEditor({ demoId }: { demoId: string }) {
 }
 ```
 
-### User Preferences Panel
+### User preferences panel
 
 ```tsx
 import useLocalStorageState from '@mui/internal-docs-infra/useLocalStorageState';
@@ -153,9 +153,9 @@ function PreferencesPanel() {
 }
 ```
 
-## How It Works
+## How it works
 
-### Server-Side Rendering
+### Server-side rendering
 
 The hook handles SSR by:
 
@@ -165,7 +165,7 @@ The hook handles SSR by:
 
 This prevents hydration mismatches while providing immediate localStorage access after hydration.
 
-### Cross-Tab Synchronization
+### Cross-tab synchronization
 
 ```typescript
 // Internal event system for same-tab updates
@@ -186,7 +186,7 @@ function subscribe(area: Storage, key: string | null, callback: () => void) {
 }
 ```
 
-### Value Management
+### Value management
 
 **Setting Values:**
 
@@ -205,7 +205,7 @@ setValue(null);
 - `setValue(null)` → `localStorage.removeItem(key)` + fallback to initial
 - Error handling for storage quota/permissions issues
 
-### Null Key Behavior
+### Null key behavior
 
 When `key` is `null`:
 
@@ -217,7 +217,7 @@ When `key` is `null`:
 const [value, setValue] = useLocalStorageState(shouldPersist ? 'my-key' : null, () => 'default');
 ```
 
-## Error Handling
+## Error handling
 
 The hook gracefully handles:
 
@@ -236,36 +236,36 @@ import { TypesUseLocalStorageState } from './types';
 
 [See Types](./types.md)
 
-## Performance Considerations
+## Performance considerations
 
 - **useSyncExternalStore**: Uses React 18's external store API for optimal performance
 - **Event-driven updates**: Only re-renders when localStorage actually changes
 - **Lazy initialization**: Initializer functions called only once
 - **Memory efficient**: Automatic cleanup of event listeners
 
-## Browser Support
+## Browser support
 
 - **Modern browsers**: Full functionality with localStorage and storage events
 - **Legacy browsers**: Falls back to non-persistent useState behavior
 - **SSR environments**: Safe server-side rendering with hydration support
 
-## When to Use
+## When to use
 
-- **User preferences** - Theme, language, UI settings
-- **Demo state** - Code editor content, configuration
-- **Form data** - Draft content, auto-save functionality
-- **UI state** - Sidebar collapsed, tabs selected
-- **Cache** - Non-critical data that can be lost
-- **Cross-tab sync** - When state should sync across browser tabs
+- **User preferences**: Theme, language, UI settings
+- **Demo state**: Code editor content, configuration
+- **Form data**: Draft content, auto-save functionality
+- **UI state**: Sidebar collapsed, tabs selected
+- **Cache**: Non-critical data that can be lost
+- **Cross-tab sync**: When state should sync across browser tabs
 
 ## Limitations
 
-- **String values only** - Use JSON.stringify/parse for objects
-- **Storage quota** - localStorage has size limits (~5-10MB)
-- **Same-origin only** - Can't share data across different domains
-- **Client-side only** - No server-side persistence
+- **String values only**: Use JSON.stringify/parse for objects
+- **Storage quota**: localStorage has size limits (~5–10MB)
+- **Same-origin only**: Can't share data across different domains
+- **Client-side only**: No server-side persistence
 
 ## Related
 
-- [`usePreference`](../use-preference/page.mdx) - Higher-level preference management
-- [Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API) - Underlying browser API
+- [`usePreference`](../use-preference/page.mdx): Higher-level preference management
+- [Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API): Underlying browser API

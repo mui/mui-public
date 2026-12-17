@@ -2,11 +2,11 @@ import { TypesChunkProvider, TypesChunkProviderAdditional } from './types';
 
 # Chunk Provider
 
-Layout-level providers for the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) system: a `ChunkProvider` that supplies a lazily-imported client source, and a `PreloadProvider` that dedups speculative imports across instances. Both follow the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern — like [`CodeProvider`](../../components/code-provider/page.mdx) does for the code highlighter.
+Layout-level providers for the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) system: a `ChunkProvider` that supplies a lazily-imported client source, and a `PreloadProvider` that dedups speculative imports across instances. Both follow the [Props Context Layering](../../patterns/props-context-layering/page.mdx) pattern, like [`CodeProvider`](../../components/code-provider/page.mdx) does for the code highlighter.
 
 ## ChunkProvider
 
-Supplies a client `StreamSource` to descendant chunks, dynamically importing the loader module **only when a chunk first needs to load** — so the loaders stay out of the initial bundle and are never imported when chunks are precomputed/preloaded. The import promise is cached, so many chunks share one fetch.
+Supplies a client `StreamSource` to descendant chunks, dynamically importing the loader module **only when a chunk first needs to load**, so the loaders stay out of the initial bundle and are never imported when chunks are precomputed/preloaded. The import promise is cached, so many chunks share one fetch.
 
 ```tsx
 <ChunkProvider source={() => import('./chartSource')}>
@@ -51,6 +51,6 @@ Without a `PreloadProvider`, `usePreload` falls back to calling the factory dire
 
 ## Related
 
-- [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) — the components these providers serve
-- [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) — fires the `preload` callback
-- [Props Context Layering](../../patterns/props-context-layering/page.mdx) — the pattern
+- [Coordinated Lazy](../../components/coordinated-lazy/page.mdx): the components these providers serve
+- [Coordinated Lazy](../../components/coordinated-lazy/page.mdx): fires the `preload` callback
+- [Props Context Layering](../../patterns/props-context-layering/page.mdx): the pattern

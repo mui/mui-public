@@ -10,7 +10,7 @@ Built on top of the `useCode` hook, `useDemo` adds demo-specific functionality l
 
 **Inheritance**: Since `useDemo` extends `useCode`, it automatically includes all URL management and file navigation features, including URL hash routing for deep-linking to specific files.
 
-## Key Features
+## Key features
 
 - **Complete code management** via `useCode` integration with URL hash routing
 - **Component rendering** alongside code display
@@ -56,7 +56,7 @@ const demo = useDemo(props, {
 The supplied value takes precedence over docs-infra local storage. Adopting a new language
 representation discards edits, but it does not change the selected variant or file.
 
-## Basic Usage
+## Basic usage
 
 ```tsx
 import { useDemo } from '@mui/internal-docs-infra/useDemo';
@@ -78,9 +78,9 @@ export function DemoContent(props) {
 }
 ```
 
-## Advanced Usage
+## Advanced usage
 
-### Full Interactive Demo Interface
+### Full interactive demo interface
 
 ```tsx
 export function DemoContent(props) {
@@ -168,7 +168,7 @@ export function DemoContent(props) {
 }
 ```
 
-### Editable Demo (Live Editing)
+### Editable demo (live editing)
 
 ```tsx
 export function DemoLiveContent(props) {
@@ -250,7 +250,7 @@ export function DemoLiveContent(props) {
 }
 ```
 
-When `setSource` is wired up by a controller, the editor wrapper is one normal tab stop. See [Editable Code Interaction](../../components/code-controller-context/page.mdx#editable-code-interaction) in the Code Controller Context docs for its Enter, Escape, Tab, and pointer behavior.
+When `setSource` is wired up by a controller, the editor wrapper is one normal tab stop. See [Editable Code Interaction](../../components/code-controller-context/page.mdx#editable-code-interaction) in the Code Controller Context docs for its <kbd>Enter</kbd>, <kbd>Esc</kbd>, <kbd>Tab</kbd>, and pointer behavior.
 
 ### Toggling editing on and off
 
@@ -307,15 +307,15 @@ import { TypesUseDemo, TypesUseDemoAdditional } from './types';
 
 [See Types](./types.md#exportVariant)
 
-## Additional Types
+## Additional types
 
 <TypesUseDemoAdditional />
 
-## URL Management and Deep-Linking
+## URL management and deep-linking
 
 Since `useDemo` extends `useCode`, it automatically inherits all URL hash management capabilities. This enables powerful deep-linking features for demos with multiple files:
 
-### Automatic URL Hash Generation
+### Automatic URL hash generation
 
 ```tsx
 // demos/interactive-button/index.ts
@@ -330,7 +330,7 @@ export const DemoButtonInteractive = createDemo(import.meta.url, Button);
 // - File URLs: #interactive-button:button.tsx, #interactive-button:styles.css
 ```
 
-### Deep-Linking to Specific Files
+### Deep-linking to specific files
 
 Users can bookmark and share links to specific files within your demos:
 
@@ -345,7 +345,7 @@ https://yoursite.com/demos/button#interactive-button:typescript:button.tsx
 https://yoursite.com/demos/button#interactive-button:styles.css
 ```
 
-### URL Management Behavior
+### URL management behavior
 
 **Initial Load:**
 
@@ -377,9 +377,9 @@ https://yoursite.com/demos/button#interactive-button:styles.css
 
 For detailed information about URL hash patterns and configuration, see the [useCode URL Management](../use-code/page.mdx#controlling-url-hash-behavior) section.
 
-## Integration Patterns
+## Integration patterns
 
-### Standard Usage Pattern
+### Standard usage pattern
 
 The most common pattern is to use `useDemo` in a content component that receives props from the demo factory:
 
@@ -398,7 +398,7 @@ export function DemoContent(props: ContentProps<{}>) {
 }
 ```
 
-### Demo Factory Integration
+### Demo factory integration
 
 This content component is used with the demo factory pattern, not as a direct child of `CodeHighlighter`:
 
@@ -415,9 +415,9 @@ export const DemoButton = createDemo(import.meta.url, ButtonComponent);
 </CodeHighlighter>;
 ```
 
-## Best Practices
+## Best practices
 
-### 1. Always Pass Props Directly
+### 1. Always pass props directly
 
 ```tsx
 export function DemoContent(props: ContentProps<{}>) {
@@ -435,7 +435,7 @@ export function DemoContent(props: ContentProps<{}>) {
 }
 ```
 
-### 2. Conditional UI Elements
+### 2. Conditional UI elements
 
 ```tsx
 export function DemoContent(props) {
@@ -462,7 +462,7 @@ export function DemoContent(props) {
 }
 ```
 
-### 3. Simple Transform Toggle
+### 3. Simple transform toggle
 
 ```tsx
 export function DemoContent(props) {
@@ -487,7 +487,7 @@ export function DemoContent(props) {
 }
 ```
 
-### 4. Leverage URL-Based Demo Properties
+### 4. Leverage URL-based demo properties
 
 ```tsx
 // Recommended: let the factory derive name/slug from the demo URL
@@ -524,9 +524,9 @@ function DemoContent(props) {
 }
 ```
 
-## Common Patterns
+## Common patterns
 
-### Simple Demo Display
+### Simple demo display
 
 The most basic pattern for showing a component with its code:
 
@@ -543,7 +543,7 @@ export function DemoContent(props) {
 }
 ```
 
-### Demo with File Navigation
+### Demo with file navigation
 
 When you have multiple files to show (includes automatic URL hash management):
 
@@ -579,7 +579,7 @@ export function MultiFileDemoContent(props) {
 }
 ```
 
-### Demo with Language Toggle
+### Demo with language toggle
 
 For demos that support TypeScript/JavaScript switching:
 
@@ -610,12 +610,12 @@ export function DemoWithLanguageToggle(props) {
 }
 ```
 
-### Reset Focus After Interaction
+### Reset focus after interaction
 
 `useDemo` exposes a `focusRef` and a `resetFocus` callback for sending
-keyboard focus back into the demo — useful after the user interacts with
+keyboard focus back into the demo, useful after the user interacts with
 toolbar controls (variant pickers, copy buttons, sandbox links, etc.) so a
-follow-up Tab keypress lands inside the rendered component instead of the
+follow-up <kbd>Tab</kbd> keypress lands inside the rendered component instead of the
 next toolbar control.
 
 The typical pattern is to render an invisible focus-target button at the
@@ -687,8 +687,8 @@ Each callback runs a three-stage pipeline, and every stage is exported from
 `@mui/internal-docs-infra/useDemo` for standalone use:
 
 1. **Export** — `exportVariantAsCra` (the default; swap it via the `exportFunction`
-   field of the export config) wraps the selected variant — with the selected
-   transform applied — into a standalone project: a generated entrypoint that
+   field of the export config) wraps the selected variant, with the selected
+   transform applied, into a standalone project: a generated entrypoint that
    renders the demo, an `index.html`, a `package.json` whose dependencies are
    derived from the variant's tracked `externals`, and a `tsconfig.json` when the
    sources are TypeScript. The base [`exportVariant`](#exportvariant) produces a
@@ -701,7 +701,7 @@ Each callback runs a three-stage pipeline, and every stage is exported from
    decoded back to plain text. See
    [Flattening for File Systems](../../pipeline/load-isomorphic-code-variant/page.mdx#flattening-for-file-systems)
    for how the loader's `storeAt` mode shapes this tree.
-3. **Open** — [`createStackBlitz`](#createstackblitz) /
+3. **Open**: [`createStackBlitz`](#createstackblitz) /
    [`createCodeSandbox`](#createcodesandbox) build the platform's form payload
    from the flattened files, and `openWithForm` POSTs it in a new tab.
 
@@ -731,14 +731,14 @@ function openInStackBlitz(variant: VariantCode) {
 }
 ```
 
-## Performance Considerations
+## Performance considerations
 
 - **Component rendering**: The demo factory renders the demo components on each render — wrap expensive components in `React.memo` if needed
 - **Code lazy loading**: Inherited from `useCode` - syntax highlighting can be deferred
 - **Transform caching**: Transform results are cached for quick switching
 - **File switching**: File navigation is optimized for instant switching
 
-## Error Handling
+## Error handling
 
 `useDemo` inherits error handling from `useCode` and adds demo-specific safeguards:
 
@@ -748,24 +748,24 @@ function openInStackBlitz(variant: VariantCode) {
 
 ## Troubleshooting
 
-### Component Not Rendering
+### Component not rendering
 
 - Verify the component is passed in the `components` prop
 - Check that the variant name matches between `code` and `components`
 - Ensure the component doesn't have render-blocking errors
 
-### Code Not Showing
+### Code not showing
 
 - See [useCode troubleshooting](../use-code/page.mdx#troubleshooting) for code-related issues
 - Verify `contentProps` contains the expected code structure
 
-### Name/Slug Not Generated
+### Name/slug not generated
 
 - Ensure a valid `url` property is provided in demo creation or available in context
 - Provide explicit `name` or `slug` properties as fallbacks if URL parsing fails
 - Check that the URL follows a recognizable pattern for automatic generation
 
-### URL Hash Issues
+### URL hash issues
 
 - **Deep-linking not working**: See [useCode URL troubleshooting](../use-code/page.mdx#url-hash-not-working) for detailed debugging steps
 - **File navigation not updating URL**: Ensure component is running in browser environment (not SSR)

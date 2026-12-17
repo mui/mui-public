@@ -14,7 +14,7 @@ import {
  * When `textContent` is provided, the first 4 bytes of the decoded payload
  * are treated as a dictionary checksum. If the checksum does not match the
  * dictionary built from `textContent`, a `HastDictionaryMismatchError` is
- * thrown — this prevents silently rendering corrupted data.
+ * thrown: this prevents silently rendering corrupted data.
  *
  * When `textContent` is omitted, only the static dictionary is used for
  * decompression and no checksum verification is performed.

@@ -29,7 +29,7 @@ export interface TransformedFiles {
  *
  * Variant-level `transforms` is a manifest produced by `splitTransformsForEmbed`
  * (or by the legacy `Transforms` shape with deltas, for back-compat). Only
- * entries that produced a real source delta are reported here — rename-only
+ * entries that produced a real source delta are reported here: rename-only
  * entries (manifest entries with `hasDelta: false`, kept around so the
  * runtime can still apply the rename based on user preference) are filtered
  * out so the transform toggle stays hidden when nothing meaningful changes.
@@ -111,15 +111,15 @@ function collectTransformKeys(
  * Decide whether the rendered `<Pre>` should emit highlighted spans on
  * this render. Two gates compose:
  *
- * 1. `highlightReady` — the render-side readiness gate published by
+ * 1. `highlightReady`: the render-side readiness gate published by
  *    `CodeHighlighterClient`. `false` while the highlight trigger
  *    (`hydration` / `idle` / `visible`) hasn't fired yet *or* the
  *    sync `parseCode` pass hasn't resolved. The precomputed HAST on
  *    the published `code` would render highlighted spans on first
- *    paint otherwise — defeating the deferred trigger. Treated as
+ *    paint otherwise, defeating the deferred trigger. Treated as
  *    `true` when undefined so legacy/test consumers without a
  *    surrounding context default to rendering highlighted.
- * 2. `deferHighlight` — the narrower pipeline-level signal published
+ * 2. `deferHighlight`: the narrower pipeline-level signal published
  *    while the incoming variant's parse / transform deltas are still
  *    in flight. Always wins: if the tree isn't ready, highlighting
  *    can't happen.

@@ -21,7 +21,7 @@ export const CHECKSUM_BYTES = 4;
  * Contains byte sequences that frequently appear in JSON-serialized HAST trees
  * (syntax-highlighted TypeScript type documentation). The dictionary is
  * embedded in both the server build and the client bundle, so it must stay
- * small — currently ~3 KB uncompressed.
+ * small: currently ~3 KB uncompressed.
  */
 export const HAST_DICTIONARY = strToU8(
   [
@@ -342,7 +342,7 @@ export const HAST_DICTIONARY = strToU8(
  * FNV-1a 32-bit hash of a Uint8Array.
  *
  * Used to detect dictionary mismatches between compression and decompression.
- * This is NOT cryptographic — it catches programming errors (wrong
+ * This is NOT cryptographic: it catches programming errors (wrong
  * `textContent` passed), not adversarial tampering.
  *
  * Returns 4 bytes in big-endian order.

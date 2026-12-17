@@ -6,7 +6,7 @@ export const DEFAULT_CACHE_DIR = '.next/cache/docs-infra';
 
 /**
  * Version of the shape of cached *output*. Entries are validated by hashing their inputs, so a
- * pipeline change that alters the output for unchanged input is invisible to that hash — and
+ * pipeline change that alters the output for unchanged input is invisible to that hash, and
  * `.next/cache` survives between builds (`@mui/internal-netlify-cache` restores it), so a warm
  * cache would keep serving output produced by the previous code.
  *

@@ -28,10 +28,10 @@ export interface TranspileWorkerClient {
  * concurrent in-flight requests are demuxed by a monotonically increasing `id`.
  *
  * If the worker dies unexpectedly (a load/parse failure, or a message that fails
- * to deserialize), every in-flight request is rejected and `onFatal` fires — so a
+ * to deserialize), every in-flight request is rejected and `onFatal` fires, so a
  * crash surfaces as a rejected build rather than a request that hangs forever. The
  * client then latches `dead`: later `transpile` calls reject immediately instead of
- * posting to a worker that will never reply. The owner (`transpileClientSingleton`)
+ * posting to a worker that never replies. The owner (`transpileClientSingleton`)
  * uses `onFatal` to swap in the main-thread transpile so editing keeps working.
  *
  * Mirrors `CodeProvider/createParseSourceWorkerClient` — minus the grammar

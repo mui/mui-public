@@ -40,7 +40,7 @@ export const resetSourceEditingEngineCache = resetSourceEditingEngineCacheCached
  * Internal `setSource` shape used by the editing pipeline. Arguments after the
  * filename carry selection, parsed HAST, and projection state between the editor,
  * `Pre`, and `useSourceEditing`; they are NOT part of
- * the public `useCode` contract — host code should treat `setSource` as
+ * the public `useCode` contract: host code should treat `setSource` as
  * `(source, fileName?) => void`.
  */
 export type SetSource = (

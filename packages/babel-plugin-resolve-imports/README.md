@@ -28,6 +28,6 @@ export * from './Accordion/index.js';
 import MoreHorizIcon from '../internal/svg-icons/MoreHoriz.js';
 ```
 
-## options
+## Options
 
 - `outExtension`: The extension to use when writing the output. Careful: if not specified, this plugin does not replace extensions at all, your bundles will likely be broken. We left this optional to allow for using this plugin together with the aliasing to source that we do everywhere. That way we can keep it in the pipeline even when not strictly necessary.

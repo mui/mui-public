@@ -5,7 +5,7 @@ import type { Element, ElementContent } from 'hast';
  *
  * Mirror of `removePrefixFromHighlightedNodes`: used to strip temporary
  * trailing characters that were appended to the source before highlighting
- * (e.g., closing `)` for object-literal wrapping).
+ * (for example, closing `)` for object-literal wrapping).
  *
  * @param children - The array of HAST nodes to modify
  * @param suffixLength - The number of characters to remove from the end

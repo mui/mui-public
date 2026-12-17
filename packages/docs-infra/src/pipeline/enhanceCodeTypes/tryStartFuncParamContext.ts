@@ -226,7 +226,7 @@ export function tryStartFuncParamContext(
 /**
  * Flushes an unannotated function parameter as a positional scope binding.
  * When a param has no type annotation but the funcParamContext has a known owner
- * (e.g. from a pendingFuncCall), creates a 'param' binding using positional
+ * (for example from a pendingFuncCall), creates a 'param' binding using positional
  * notation like `callFunction[0][0]`.
  */
 export function flushUnannotatedParam(

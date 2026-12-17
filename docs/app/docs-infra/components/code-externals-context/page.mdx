@@ -11,7 +11,7 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
 
 ## Usage
 
-### Basic Hook Usage
+### Basic hook usage
 
 The primary way to access externals is through the `useCodeExternals` hook:
 
@@ -29,7 +29,7 @@ function DemoComponent() {
 }
 ```
 
-### Integration with Demo Clients
+### Integration with demo clients
 
 Demo clients are transformed by the build system to automatically provide this context. Here's what happens:
 
@@ -64,9 +64,9 @@ export const DemoExampleClient = createDemoClient(import.meta.url, {
 // The client provider will make these externals available via CodeExternalsContext
 ```
 
-## Implementation Details
+## Implementation details
 
-### Context Structure
+### Context structure
 
 The context provides a simple interface:
 
@@ -80,11 +80,11 @@ const context = {
 };
 ```
 
-Only bare module specifiers (packages) appear in `externals` — relative imports (`./helper`) are loaded as the demo's own files instead.
+Only bare module specifiers (packages) appear in `externals`: relative imports (`./helper`) are loaded as the demo's own files instead.
 
-## Common Patterns
+## Common patterns
 
-### Safe External Access
+### Safe external access
 
 ```tsx
 function SafeExternalDemo() {
@@ -105,7 +105,7 @@ function SafeExternalDemo() {
 }
 ```
 
-### Integration with Live Code Execution
+### Integration with live code execution
 
 When building live demo components that execute code dynamically, externals provide the scope for code execution. Here's how the provider and consumer work together:
 
@@ -196,7 +196,7 @@ function CompleteLiveDemo() {
 }
 ```
 
-### Conditional Rendering with Externals
+### Conditional rendering with externals
 
 ```tsx
 function ConditionalDemo() {
@@ -215,7 +215,7 @@ function ConditionalDemo() {
 }
 ```
 
-### Debug Available Externals
+### Debug available externals
 
 ```tsx
 function ExternalDebugger() {
@@ -252,19 +252,19 @@ import { TypesCodeExternalsContext } from './types';
 
 [See Types](./types.md#CodeExternalsContext)
 
-## When to Use
+## When to use
 
 - **Demo Components**: When building components that need access to externally provided modules
 - **Client-side Components**: In components that are children of demo client providers
 - **Dynamic Module Access**: When you need runtime access to modules provided by the build system
 
-## When Not to Use
+## When not to use
 
 - **Regular Components**: Use normal imports for components outside of demo contexts
 - **Server Components**: This context is client-side only
 - **Static Imports**: When you can use regular ES module imports
 
-## Integration with Build System
+## Integration with build system
 
 The context works seamlessly with the docs-infra build system:
 

@@ -1,4 +1,4 @@
-# API Reference
+# API reference
 
 See the [usage guide](./usage.md) for worked examples and the
 [output format](./output-format.md) for the returned data shape.
@@ -72,7 +72,7 @@ keeps its index signature and is marked with `propertiesOmitted: true` (see
 `depth` counts every type on the resolution stack, while `propertyDepth` counts
 only the property (and index signature) values traversed to reach the object. A
 `propertyDepth` of `0` means the object is the export's own type or something
-reached from it through composition alone - aliases, unions, intersections, and
+reached from it through composition alone: aliases, unions, intersections, and
 the parameter and return types of its call signatures. The default rule applies
 the property-count limit only above that, so a large component prop list is
 reported in full while its individual props stay bounded.

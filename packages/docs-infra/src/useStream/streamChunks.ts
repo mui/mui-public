@@ -14,10 +14,10 @@ export interface ChunkSnapshot<P> {
  * `setState`s each snapshot for progressive reveal; the server awaits it to
  * completion for non-incremental modes.
  *
- * - `'data'` - one `load`, one terminal snapshot.
- * - `'urls'` - `loadUrls`, then `loadChunk` per URL, one snapshot each; the
+ * - `'data'`: one `load`, one terminal snapshot.
+ * - `'urls'`: `loadUrls`, then `loadChunk` per URL, one snapshot each; the
  *   final URL is the last chunk unless `loadUrls` returned `lastChunk: false`.
- * - `'stream'` - runs the generator (which pushes into the array and yields),
+ * - `'stream'`: runs the generator (which pushes into the array and yields),
  *   surfacing a snapshot per yield, then a terminal snapshot on return.
  *
  * Stops early (without a terminal snapshot) if `signal` aborts.

@@ -15,7 +15,7 @@ import * as Errors from './errors';
  * The chunk's **server initial loader**: load just the initial source (a quick
  * fallback paint) via `loadCodeFallback`, prepare the loading fallback + compressed
  * residual from it, then **re-enter the chunk** with the initial in hand
- * (`skipInitialLoad`, so it routes to the full server loader or the client - never
+ * (`skipInitialLoad`, so it routes to the full server loader or the client, never
  * back here). Dynamically imported by `CodeHighlighterChunk`.
  */
 export default async function CodeInitialSourceLoader(

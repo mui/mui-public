@@ -3,7 +3,7 @@ import type * as Prettier from 'prettier';
 
 /**
  * Returns whether a path exists on disk. Used to decide whether an
- * auto-generated sibling file (e.g. `client.ts`, `page.ts`) already exists so
+ * auto-generated sibling file (for example `client.ts`, `page.ts`) already exists so
  * the validate passes never overwrite developer-authored files.
  */
 export async function fileExists(filePath: string): Promise<boolean> {

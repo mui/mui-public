@@ -5,7 +5,7 @@ The `loadServerPageIndex` utility reads a markdown file and extracts page metada
 > [!NOTE]
 > This function is primarily used internally by [`loadServerSitemap`](../load-server-sitemap/page.mdx) to process individual page files. Most users won't need to call it directly.
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { loadServerPageIndex } from '@mui/internal-docs-infra/pipeline/loadServerPageIndex';
@@ -26,9 +26,9 @@ The function:
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Loading a Single Page Index
+### Loading a single page index
 
 ```ts
 import { loadServerPageIndex } from '@mui/internal-docs-infra/pipeline/loadServerPageIndex';
@@ -53,7 +53,7 @@ const data = await loadServerPageIndex('file:///app/docs-infra/functions/page.md
 // }
 ```
 
-### With Custom Root Context
+### With custom root context
 
 When your files are not at the default location:
 
@@ -70,11 +70,11 @@ const data = await loadPageIndex('file:///custom/docs/root/components/page.mdx')
 
 ---
 
-## Path Processing
+## Path processing
 
 The loader automatically processes file paths to generate useful metadata.
 
-### Path Segment to Title
+### Path segment to title
 
 Converts kebab-case path segments to Title Case:
 
@@ -86,7 +86,7 @@ pathSegmentToTitle('code-highlighter'); // 'Code Highlighter'
 pathSegmentToTitle('abstract-create-demo'); // 'Abstract Create Demo'
 ```
 
-### URL Prefix Generation
+### URL prefix generation
 
 The `extractPrefixAndTitle` function generates URL prefixes from directory structure:
 
@@ -106,31 +106,31 @@ extractPrefixAndTitle('/src/app/page.mdx', '/src/app');
 > [!NOTE]
 > `extractPrefixAndTitle` expects absolute file paths (without `file://` prefix), not file URLs.
 
-### Filtered Path Segments
+### Filtered path segments
 
 The following are automatically removed from paths:
 
-- **`src`** - Only if at the start
-- **`app`** - Only if at the start (or after `src`)
-- **Route groups** - Segments in parentheses like `(public)`, `(content)`
-- **Empty segments** - Including `.` and empty strings
+- **`src`**: Only if at the start
+- **`app`**: Only if at the start (or after `src`)
+- **Route groups**: Segments in parentheses like `(public)`, `(content)`
+- **Empty segments**: Including `.` and empty strings
 
 ---
 
-## Data Optimization
+## Data optimization
 
 The loader automatically optimizes the metadata to reduce bundle size:
 
-### Stripped Fields
+### Stripped fields
 
-- **`descriptionMarkdown`** - Raw markdown AST for descriptions (can be 50%+ of size)
-- **`titleMarkdown`** - Raw markdown AST for section titles
+- **`descriptionMarkdown`**: Raw markdown AST for descriptions (can be 50%+ of size)
+- **`titleMarkdown`**: Raw markdown AST for section titles
 
-### Normalized Fields
+### Normalized fields
 
-- **`children: {}`** - Empty children objects are converted to `undefined`
+- **`children: {}`**: Empty children objects are converted to `undefined`
 
-### Example Output
+### Example output
 
 Before optimization:
 
@@ -196,7 +196,7 @@ import { TypesLoadServerPageIndex, TypesLoadServerPageIndexAdditional } from './
 
 [See Types](./types.md#stripTitleMarkdown)
 
-## Additional Types
+## Additional types
 
 <TypesLoadServerPageIndexAdditional />
 
@@ -204,5 +204,5 @@ import { TypesLoadServerPageIndex, TypesLoadServerPageIndexAdditional } from './
 
 ## Related
 
-- [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) - Remark plugin that extracts metadata
-- [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx) - Build-time sitemap processing
+- [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx): Remark plugin that extracts metadata
+- [`loadPrecomputedSitemap`](../load-precomputed-sitemap/page.mdx): Build-time sitemap processing

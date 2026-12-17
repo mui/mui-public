@@ -67,7 +67,7 @@ export function hasArrowAfterParens(
 
 /**
  * After finding the matching `)`, checks subsequent siblings for `=>` (pl-k span or text).
- * Bare `{` is NOT accepted — that pattern is a function declaration handled by case 3
+ * Bare `{` is NOT accepted: that pattern is a function declaration handled by case 3
  * (sawFunctionKeyword). Accepting `{` here would false-classify `if(cond){}` as a function.
  * Skips whitespace text nodes and return-type annotations (`: Type`).
  */

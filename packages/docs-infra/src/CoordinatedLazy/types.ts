@@ -16,7 +16,7 @@ export interface CoordinatedFallbackContextValue {
   hoist?: (key: string, value: unknown) => void;
   /**
    * Signal that the fallback's hoist hook ran. The generic swap force-mounts
-   * the fallback on its own, so this is optional - consumers (e.g.
+   * the fallback on its own, so this is optional: consumers (for example
    * `CodeHighlighter`) use it to validate that the loading component wired its
    * hoist hook. Generalizes `onHookCalled`.
    */
@@ -47,7 +47,7 @@ export interface CoordinatedContentContextValue {
   /**
    * The loading fallback to show *while a dynamically-imported content loads*.
    * After the swap reveals the content, a `LazyContent` shows this as its own
-   * Suspense fallback during the `import()` - so the same placeholder the swap
+   * Suspense fallback during the `import()`, so the same placeholder the swap
    * showed keeps covering the load, with no empty flash. Generalizes "hand the
    * `ContentLoading` to the lazy content".
    */
@@ -69,10 +69,10 @@ export interface UseCoordinatedSwapOptions {
   /** Hold the swap while real async work is still in flight even though `ready`. */
   defer?: boolean;
   /**
-   * Hold the settle gate open WITHOUT re-showing the fallback - the content stays
+   * Hold the settle gate open WITHOUT re-showing the fallback: the content stays
    * rendered while the page-wide coordination waits. Unlike `defer` (which holds
    * the rendered fallback), this only affects gate registration, for content that
-   * has swapped in but is still finishing deferred work it gates internally (e.g.
+   * has swapped in but is still finishing deferred work it gates internally (for example
    * the code highlighter rendering plain text, then highlighting in place).
    */
   holdGate?: boolean;
@@ -84,9 +84,9 @@ export interface UseCoordinatedSwapOptions {
   requireHoist?: boolean;
   /**
    * Hold the swap until the content reports it has loaded. The consumer mounts
-   * the content (e.g. a `LazyContent`) while the fallback is shown so it can
+   * the content (for example a `LazyContent`) while the fallback is shown so it can
    * load in the background, returning `null` until ready and then calling the
-   * content context's `reportReady` - so a code-split content component loads
+   * content context's `reportReady`, so a code-split content component loads
    * behind the placeholder and reveals only once its chunk has arrived.
    */
   awaitContent?: boolean;
@@ -103,7 +103,7 @@ export interface UseCoordinatedSwapOptions {
   /**
    * Fired as soon as the fallback hoists data, with the hoisted map. Lets the
    * consumer kick off dynamic `import()`s of heavy helpers it can tell from the
-   * data it will need - in parallel with loading the full content, instead of
+   * data it needs - in parallel with loading the full content, instead of
    * the content mounting and then requesting them in a serial roundtrip. Should
    * be idempotent (the module cache dedups within a graph); cross-instance
    * dedup is the layout provider's job.
@@ -128,7 +128,7 @@ export interface UseCoordinatedSwapResult {
   /**
    * Hoist a keyed value up to the swap directly (the same channel the fallback's
    * `useCoordinatedFallback` uses). Lets the consumer populate the hoisted map
-   * from outside the fallback subtree - e.g. a client-loaded data path that has
+   * from outside the fallback subtree: for example a client-loaded data path that has
    * no fallback mounted but still needs to feed the hoisted dictionary.
    */
   hoist: (key: string, value: unknown) => void;
@@ -189,7 +189,7 @@ export interface CoordinatedLazyProps {
  * authored as a server OR client component: on the client it is only ever
  * rendered when the consumer routed to the client path, and a server-only
  * component should resolve (via a conditional export) to a client stub that
- * throws if rendered - so importing it is harmless, only execution is guarded.
+ * throws if rendered, so importing it is harmless, only execution is guarded.
  */
 export type LazyComponentImport<T> = () => Promise<{ default: React.ComponentType<T> }>;
 
@@ -241,11 +241,11 @@ export interface StreamUrlsResult {
  * each strategy is strongly typed with no overloads or runtime return-type
  * sniffing:
  *
- * - `'data'` - load the chunk's data directly (optionally with a quick
+ * - `'data'`: load the chunk's data directly (optionally with a quick
  *   `initial` value first).
- * - `'urls'` - split into per-chunk URLs (`loadUrls`), then load each URL's
+ * - `'urls'`: split into per-chunk URLs (`loadUrls`), then load each URL's
  *   data (`loadChunk`); supports an initial pass.
- * - `'stream'` - push chunks into the passed array over time and `yield` after
+ * - `'stream'`: push chunks into the passed array over time and `yield` after
  *   each, for progressive reveal (the generator's return is the last-chunk
  *   signal).
  */
@@ -297,19 +297,19 @@ export interface CreateChunkConfig<T extends {} = {}, P = unknown, O = unknown> 
   isInitial?: IsInitial<P>;
   /**
    * Data source (discriminated by `mode`). Its loader functions run **on the
-   * server only** - a `data`-mode source is executed by `ChunkServerLoader`
+   * server only**: a `data`-mode source is executed by `ChunkServerLoader`
    * (`source.load` for the full content, `source.initial` for a quick streamed
    * paint) and never serialized into a Client Component. To load on the *client*,
    * supply the source through a {@link ChunkProvider} (which lazily imports it)
    * rather than this field. (Calling `useChunk` directly inside your own client
-   * component with a `source` is still fine - no server/client boundary is
+   * component with a `source` is still fine: no server/client boundary is
    * crossed there.)
    */
   source?: StreamSource<P, O>;
   /**
    * Server component rendered (under Suspense) to produce the full content.
    * Always dynamically imported, and only imported when the render decision
-   * routes to it - so it never reaches the client bundle.
+   * routes to it, so it never reaches the client bundle.
    */
   Loader?: LazyComponentImport<ChunkContentProps<T, P>>;
   /** Server component rendered (under Suspense) to produce the initial state. */
@@ -322,8 +322,8 @@ export interface CreateChunkConfig<T extends {} = {}, P = unknown, O = unknown> 
    * The `ChunkContent` component performs its own client-side loading and
    * fallback->content swap. When set, the client-driven render modes render
    * `ChunkContent` directly (with `loading: true`) instead of wrapping it in the
-   * framework's {@link useChunk}+swap (`CoordinatedLazyClient`) - so a
-   * self-managing content (e.g. one already built on `useCoordinatedSwap`) is not
+   * framework's {@link useChunk}+swap (`CoordinatedLazyClient`), so a
+   * self-managing content (for example one already built on `useCoordinatedSwap`) is not
    * double-swapped. Server and content/`content-initial` modes are unaffected.
    */
   contentManagesSwap?: boolean;
@@ -386,7 +386,7 @@ export interface ChunkComponentProps<T extends {} = {}, P = unknown, O = unknown
    * Force client-side rendering: ignore the server `Loader`/`InitialLoader` for
    * this render so the decision routes to a content/client branch instead. Lets
    * a consumer that *configures* server loaders statically opt out of them
-   * per-render (e.g. when no server loading functions are available, or the
+   * per-render (for example when no server loading functions are available, or the
    * caller explicitly wants the client to drive). Has no effect once
    * `isLoaded`/`controlled` already render the content.
    */
@@ -404,7 +404,7 @@ export interface ChunkComponentProps<T extends {} = {}, P = unknown, O = unknown
    * For the server render modes (`server-loader`/`server-initial`), block the
    * server render on the loader instead of streaming a fallback: render the
    * server loader *without* a Suspense boundary, so its content lands in the
-   * initial HTML (e.g. for no-JS / crawler SSR). When unset (the default) the
+   * initial HTML (for example for no-JavaScript / crawler SSR). When unset (the default) the
    * loader streams under Suspense, showing `ChunkLoading` until it resolves.
    */
   awaitServerLoad?: boolean;
@@ -435,7 +435,7 @@ export interface LazyContentProps<T extends {} = {}> {
   /**
    * Additional settle gate to report readiness to once the component has loaded
    * and mounted (for example, a `useStream` controller gate). The page-global gate is
-   * always registered too. Client path only - the server path streams via
+   * always registered too. Client path only: the server path streams via
    * Suspense and has no client gate to report to.
    */
   gate?: SettleGate;

@@ -15,7 +15,7 @@ import type { HastRoot, Transforms } from '../../CodeHighlighter/types';
  * the matching transform preference selected. Entries with neither a
  * delta nor a rename are dropped from both.
  *
- * Returns `undefined` when no entry survived — callers should treat that
+ * Returns `undefined` when no entry survived: callers should treat that
  * as "no transforms to record".
  *
  * This is the single source of truth for the manifest / embedded split;

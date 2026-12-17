@@ -8,11 +8,11 @@ A rehype plugin that improves the visual appearance of inline `<code>` elements 
 
 The `enhanceCodeInline` plugin transforms syntax-highlighted inline code in three ways:
 
-1. **Tag bracket wrapping**: Identifies patterns where `<` or `</` precedes a highlighted tag name followed by `>`, and wraps the entire tag (brackets + tag-name span + any attributes) in a new wrapper span. The original `pl-*` spans are preserved intact inside — no semantic information is destroyed.
+1. **Tag bracket wrapping**: Identifies patterns where `<` or `</` precedes a highlighted tag name followed by `>`, and wraps the entire tag (brackets + tag-name span + any attributes) in a new wrapper span. The original `pl-*` spans are preserved intact inside: no semantic information is destroyed.
 2. **Token reclassification**: Corrects misidentified token classes from the upstream syntax highlighter. For example, `function` is sometimes classified as `pl-en` (entity name) but should be styled as `pl-k` (keyword).
 3. **Built-in type enhancement** (TypeScript only): Reclassifies standalone type keywords like `string`, `number`, `boolean`, and `void` from `pl-smi`/`pl-k` to `pl-c1 di-bt`, matching the output that `extendSyntaxTokens` produces for these keywords in type-annotation context.
 
-### Wrapper Classes
+### Wrapper classes
 
 The wrapper class depends on the inner tag-name span:
 
@@ -23,7 +23,7 @@ The wrapper class depends on the inner tag-name span:
 
 When the tag-name span also carries `di-jsx` (added by `extendSyntaxTokens` for JSX components), the wrapper is always `di-jt`, regardless of the base class.
 
-### Key Features
+### Key features
 
 - **Wrapper spans**: Groups `<`, tag-name span, attributes, and `>` under a `di-ht` or `di-jt` wrapper without destroying the inner `pl-*` spans
 - **Token reclassification**: Fixes misidentified token classes (for example, `function` from `pl-en` → `pl-k`)
@@ -42,7 +42,7 @@ This plugin is part of `@mui/internal-docs-infra` and doesn't need separate inst
 
 ## Usage
 
-### Basic Usage
+### Basic usage
 
 ```typescript
 import { unified } from 'unified';
@@ -80,9 +80,9 @@ const processor = unified()
 
 ---
 
-## Transformation Examples
+## Transformation examples
 
-### HTML Entity Tags (pl-ent → di-ht)
+### HTML entity tags (pl-ent → di-ht)
 
 ```html
 <!-- Input (after syntax highlighting) -->
@@ -94,7 +94,7 @@ const processor = unified()
 >
 ```
 
-### JSX Component Tags (pl-c1 → di-jt)
+### JSX component tags (pl-c1 → di-jt)
 
 ```html
 <!-- Input -->
@@ -106,7 +106,7 @@ const processor = unified()
 >
 ```
 
-### Closing Tags
+### Closing tags
 
 ```html
 <!-- Input -->
@@ -118,7 +118,7 @@ const processor = unified()
 >
 ```
 
-### Multiple Consecutive Tags
+### Multiple consecutive tags
 
 ```html
 <!-- Input -->
@@ -131,7 +131,7 @@ const processor = unified()
 >
 ```
 
-### Tags with Attributes
+### Tags with attributes
 
 Tags with attributes are fully supported — everything from the opening `<` to the closing `>` or `/>` is wrapped:
 
@@ -159,9 +159,9 @@ Tags with attributes are fully supported — everything from the opening `<` to 
 
 ---
 
-## How It Works
+## How it works
 
-### Pattern Matching
+### Pattern matching
 
 The plugin looks for this specific pattern in inline code elements:
 
@@ -171,7 +171,7 @@ The plugin looks for this specific pattern in inline code elements:
 
 When all three conditions are met, it wraps the bracket text, the tag-name span, and any trailing text up to the closing bracket into a new wrapper span (`di-ht` or `di-jt`).
 
-### Processing Flow
+### Processing flow
 
 ```text
 Input:  text("<")  +  span.pl-ent("div")  +  text(" className='x'>")
@@ -179,7 +179,7 @@ Input:  text("<")  +  span.pl-ent("div")  +  text(" className='x'>")
 Output: span.di-ht( "<" + span.pl-ent("div") + " className='x'>" )
 ```
 
-### Queue-Based Processing
+### Queue-based processing
 
 The plugin uses a queue-based approach to handle consecutive tags:
 
@@ -189,9 +189,9 @@ The plugin uses a queue-based approach to handle consecutive tags:
 
 ---
 
-## Edge Cases
+## Edge cases
 
-### Self-Closing Tags
+### Self-closing tags
 
 Self-closing tags are fully supported, with or without a space before `/>`:
 
@@ -215,7 +215,7 @@ Self-closing tags are fully supported, with or without a space before `/>`:
 >
 ```
 
-### Code Blocks
+### Code blocks
 
 Code inside `<pre>` elements is skipped to avoid interfering with block code formatting:
 
@@ -227,7 +227,7 @@ Code inside `<pre>` elements is skipped to avoid interfering with block code for
 <pre><code>&lt;<span class="pl-ent">div</span>&gt;</code></pre>
 ```
 
-### Missing Brackets
+### Missing brackets
 
 Spans without matching brackets are left unchanged:
 
@@ -241,7 +241,7 @@ Spans without matching brackets are left unchanged:
 <!-- unchanged -->
 ```
 
-### Token Reclassification
+### Token reclassification
 
 The upstream syntax highlighter sometimes assigns the wrong token class. The plugin corrects these using a reclassification map. Currently, `function` is reclassified from `pl-en` (entity name) to `pl-k` (keyword):
 
@@ -255,9 +255,9 @@ The upstream syntax highlighter sometimes assigns the wrong token class. The plu
 
 This ensures `function` receives keyword styling rather than entity name styling.
 
-### Built-in Type Enhancement (TypeScript only)
+### Built-in type enhancement (TypeScript only)
 
-Starry Night tokenizes standalone type keywords inconsistently in inline code. When there is no surrounding type context (like a type annotation), keywords like `string` become `pl-smi` (identifier) and `void` becomes `pl-k` (keyword) — rather than the `pl-c1` (constant) they receive in expressions like `type x = string`.
+Starry Night tokenizes standalone type keywords inconsistently in inline code. When there is no surrounding type context (like a type annotation), keywords like `string` become `pl-smi` (identifier) and `void` becomes `pl-k` (keyword), rather than the `pl-c1` (constant) they receive in expressions like `type x = string`.
 
 This plugin reclassifies those tokens to `pl-c1 di-bt` for TypeScript-family languages (`language-ts`, `language-tsx`, `language-typescript`), matching the behavior of `extendSyntaxTokens` in block code:
 
@@ -285,7 +285,7 @@ The enhancement is **not applied** in these cases:
 
 ---
 
-## Why This Enhancement?
+## Why this enhancement?
 
 Without this plugin, HTML tags in inline code have their brackets unstyled:
 
@@ -301,17 +301,17 @@ Without this plugin, HTML tags in inline code have their brackets unstyled:
 
 The wrapper span (`di-ht` or `di-jt`) lets CSS style the brackets together with the tag name, while the inner `pl-*` span is preserved for semantic styling. This also lets CSS distinguish HTML tags from JSX component tags.
 
-Token reclassification fixes cases where the upstream highlighter misidentifies tokens — for example, `function` being styled as an entity name instead of a keyword.
+Token reclassification fixes cases where the upstream highlighter misidentifies tokens: for example, `function` being styled as an entity name instead of a keyword.
 
 ---
 
-## Plugin Order
+## Plugin order
 
 This plugin should run **after** other code enhancement plugins:
 
-1. `transformHtmlCodeInline` - Applies syntax highlighting
-2. `enhanceCodeTypes` - Links type references to documentation
-3. `enhanceCodeInline` - Consolidates tag brackets, reclassifies tokens (this plugin)
+1. `transformHtmlCodeInline`: Applies syntax highlighting
+2. `enhanceCodeTypes`: Links type references to documentation
+3. `enhanceCodeInline`: Consolidates tag brackets, reclassifies tokens (this plugin)
 
 Running it earlier would prevent the pattern from matching since the highlighting spans wouldn't exist yet.
 
@@ -329,10 +329,10 @@ import { TypesEnhanceCodeInline } from './types';
 
 ## Related
 
-- [Enhance Code Types](../enhance-code-types/page.mdx) - Links type references to documentation anchors
-- [Transform HTML Code Inline](../transform-html-code-inline/page.mdx) - Applies syntax highlighting to inline code
-- [Transform HTML Code Block](../transform-html-code-block/page.mdx) - Full-featured code block transformation
-- [hast-utils](../hast-utils/page.mdx) - Utility functions for HAST manipulation
+- [Enhance Code Types](../enhance-code-types/page.mdx): Links type references to documentation anchors
+- [Transform HTML Code Inline](../transform-html-code-inline/page.mdx): Applies syntax highlighting to inline code
+- [Transform HTML Code Block](../transform-html-code-block/page.mdx): Full-featured code block transformation
+- [hast-utils](../hast-utils/page.mdx): Utility functions for HAST manipulation
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

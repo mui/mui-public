@@ -90,7 +90,7 @@ export interface FormattedMethod {
 export interface FormatClassOptions {
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

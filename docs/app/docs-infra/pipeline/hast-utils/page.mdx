@@ -35,7 +35,7 @@ const jsx = stringOrHastToJsx(hastNodeOrString, true);
 
 ## Compression
 
-The module also implements the `hastCompressed` serialization format — the
+The module also implements the `hastCompressed` serialization format, the
 mechanism behind the small precomputed payloads that `CodeHighlighter` ships
 (the `output: 'hastCompressed'` option of the
 [loaders](../load-isomorphic-code-variant/page.mdx#output-formats)):
@@ -49,7 +49,7 @@ const json = decompressHast(compressed, plainText);
 
 ### The dictionary trick
 
-JSON-serialized HAST is extremely repetitive — and its text nodes repeat the
+JSON-serialized HAST is extremely repetitive, and its text nodes repeat the
 code's plain text, which the page has already shipped as the loading fallback.
 The compressor exploits both:
 
@@ -57,13 +57,13 @@ The compressor exploits both:
    static ~3&nbsp;KB dictionary (`HAST_DICTIONARY`) of byte sequences common in
    highlighted HAST JSON (`{"type":"element","tagName":"span",...`). DEFLATE
    back-references can then point into the dictionary instead of repeating the
-   bytes, so a highlighted tree compresses to a fraction of its size — the
+   bytes, so a highlighted tree compresses to a fraction of its size: the
    fallback the page already rendered does double duty as the dictionary.
 2. `compressHast(json, textContent)` deflates at maximum level with that
    dictionary and embeds a 4-byte checksum (`CHECKSUM_BYTES`) of the dictionary
    in the payload.
 3. `decompressHast(base64, textContent)` rebuilds the same dictionary on the
-   client and verifies the checksum first — if the supplied `textContent`
+   client and verifies the checksum first: if the supplied `textContent`
    differs from the one used at compression time, it throws
    `HastDictionaryMismatchError` instead of silently producing corrupt output.
 
@@ -72,7 +72,7 @@ Both directions have async variants (`compressHastAsync` /
 `decompressHastAsync`) that keep large payloads off the main thread, and
 string-payload equivalents (`compressString` / `decompressString` and their
 async forms) for non-HAST content. The maximum dictionary window is
-`MAX_DICTIONARY_SIZE` (32&nbsp;KiB — DEFLATE only reads the last 32&nbsp;KiB).
+`MAX_DICTIONARY_SIZE` (32&nbsp;KiB: DEFLATE only reads the last 32&nbsp;KiB).
 
 > [!WARNING]
 > The static `HAST_DICTIONARY` is embedded in both the server build and the
@@ -115,11 +115,11 @@ import { TypesHastUtils, TypesHastUtilsAdditional } from './types';
 
 [See Types](./types.md#stringOrHastToString)
 
-## Additional Types
+## Additional types
 
 <TypesHastUtilsAdditional />
 
-## When to Use
+## When to use
 
 - When processing syntax-highlighted code in [`CodeHighlighter`](../../components/code-highlighter/page.mdx)
 - When writing custom remark/rehype plugins that need to convert HAST to React

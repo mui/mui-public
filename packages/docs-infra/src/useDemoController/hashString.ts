@@ -4,7 +4,7 @@
  * Deterministic and dependency-free: the same input always yields the same
  * output, which matters when the result must agree across server render and
  * client hydration. Uses a polynomial rolling hash modulo a Mersenne prime
- * (2^31 - 1) — only arithmetic (no bitwise ops), staying within `Number`'s
+ * (2^31 - 1): only arithmetic (no bitwise ops), staying within `Number`'s
  * exact-integer range. Not cryptographic; meant for cheap, stable identifiers
  * such as scoped CSS class suffixes.
  */

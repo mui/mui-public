@@ -66,7 +66,7 @@ const SERVER_ONLY_MODULES = new Set(['server-only']);
  * Returns true when `modulePath` is unambiguously a server-only module:
  *   - the literal `server-only` package
  *   - any `node:*` import
- *   - any unprefixed Node.js built-in (e.g. `fs`, `path`, `child_process`)
+ *   - any unprefixed Node.js built-in (for example `fs`, `path`, `child_process`)
  */
 export function isServerOnlyModule(modulePath: string): boolean {
   if (SERVER_ONLY_MODULES.has(modulePath)) {
@@ -83,9 +83,9 @@ export function isServerOnlyModule(modulePath: string): boolean {
  * server-only. An empty array means the demo's dependencies are safe to inline
  * into the client bundle.
  *
- * Pass the unfiltered externals (i.e. before `filterRuntimeExternals`) so that
- * side-effect imports like `import 'server-only';` — which have no bound names
- * and would otherwise be dropped — are still detected.
+ * Pass the unfiltered externals (that is before `filterRuntimeExternals`) so that
+ * side-effect imports like `import 'server-only';`, which have no bound names
+ * and would otherwise be dropped, are still detected.
  */
 export function findServerOnlyExternals(externals: Externals): string[] {
   const found: string[] = [];

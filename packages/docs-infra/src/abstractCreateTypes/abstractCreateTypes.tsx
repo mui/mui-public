@@ -54,7 +54,7 @@ export type TypesTableMeta = {
     variantOnlyAdditionalTypes?: Record<string, HighlightedTypesMeta[]>;
     /**
      * Maps variant names to the type names that originated from that variant.
-     * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+     * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
      * to only show types from that specific module.
      */
     variantTypeNames?: Record<string, string[]>;
@@ -79,7 +79,7 @@ export type TypesTableMeta = {
   watchSourceDirectly?: boolean;
   /**
    * When true, excludes this component from the parent index page.
-   * The component types will still be processed, but won't be added to the index.
+   * The component types are still processed, but aren't added to the index.
    */
   excludeFromIndex?: boolean;
   components?: TypesJsxOptions['components'];
@@ -157,7 +157,7 @@ export type TypesTableMeta = {
   /**
    * Opt-in property linking mode for enhanceCodeTypes.
    * - `'shallow'`: Link only top-level properties of known owners.
-   * - `'deep'`: Link nested properties with dotted paths (e.g., `address.street-name`).
+   * - `'deep'`: Link nested properties with dotted paths (for example, `address.street-name`).
    * - `undefined` (default): No property linking.
    */
   linkProps?: 'shallow' | 'deep';

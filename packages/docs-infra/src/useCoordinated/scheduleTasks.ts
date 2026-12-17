@@ -34,7 +34,7 @@ export function yieldToMain(): Promise<void> {
  * Run `task` during the browser's first idle period, falling back to
  * `setTimeout(task, 0)` where `requestIdleCallback` is unavailable (Safari,
  * Node/SSR, fake timers). Use this for genuinely deferrable background work
- * (e.g. stale-while-revalidate refreshes, the `idle` highlight/enhance swap)
+ * (for example stale-while-revalidate refreshes, the `idle` highlight/enhance swap)
  * that should wait for the main thread to be free.
  *
  * @param options.timeout forwarded to `requestIdleCallback` so the task still

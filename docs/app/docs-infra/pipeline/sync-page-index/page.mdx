@@ -28,7 +28,7 @@ The `syncPageIndex` function:
 
 ---
 
-## Basic Usage
+## Basic usage
 
 ```ts
 import { syncPageIndex } from '@mui/internal-docs-infra/pipeline/syncPageIndex';
@@ -48,9 +48,9 @@ This updates `./app/components/page.mdx` with an entry for the Button page.
 
 ---
 
-## Common Patterns
+## Common patterns
 
-### Batch Updates
+### Batch updates
 
 Update multiple pages in a single operation (more efficient with file locking):
 
@@ -65,7 +65,7 @@ await syncPageIndex({
 });
 ```
 
-### Recursive Parent Updates
+### Recursive parent updates
 
 Update all parent indexes up to a base directory:
 
@@ -84,7 +84,7 @@ This updates:
 - `./app/components/page.mdx`
 - `./app/page.mdx`
 
-### Include/Exclude Patterns
+### Include/exclude patterns
 
 Control which directories receive index updates:
 
@@ -98,7 +98,7 @@ await syncPageIndex({
 });
 ```
 
-### CI Validation Mode
+### CI validation mode
 
 Check if indexes are up-to-date without modifying files:
 
@@ -113,7 +113,7 @@ await syncPageIndex({
 
 ---
 
-## Generated Index Format
+## Generated index format
 
 The function generates markdown with a specific structure:
 

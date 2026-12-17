@@ -20,7 +20,7 @@ export const SETTLE_SAFETY_TIMEOUT_MS = 10_000;
  * Lifecycle: a source `register()`s and later calls the returned settle
  * function when it reaches its stable state. The gate opens once every
  * registered source has settled (and any completion constraint is met). It
- * opens **once** and never re-closes - a source that registers after the gate
+ * opens **once** and never re-closes: a source that registers after the gate
  * has opened adopts the open state rather than re-closing it for everyone
  * ("all sources" means "all present by the initial settle").
  */
@@ -45,13 +45,13 @@ export interface SettleGate {
    */
   whenSettled(signal?: AbortSignal): Promise<void> | null;
   /**
-   * Declare how many sources will register in total. The gate then holds until
+   * Declare how many sources register in total. The gate then holds until
    * at least `count` sources have registered (and all have settled), so it
    * won't open during a momentary lull while later sources are still arriving -
-   * e.g. chunks streaming in across separate ticks. This is **known-count**
+   * for example chunks streaming in across separate ticks. This is **known-count**
    * completion.
    *
-   * Pass a non-finite value (e.g. `Number.POSITIVE_INFINITY`) to hold the gate
+   * Pass a non-finite value (for example `Number.POSITIVE_INFINITY`) to hold the gate
    * open-indefinitely for an unknown-count stream, then call {@link markLast}
    * when the stream ends.
    */
@@ -61,7 +61,7 @@ export interface SettleGate {
    * as soon as every outstanding source has settled, regardless of any `expect`
    * count. Use it to end an unknown-count stream held open via
    * `expect(Infinity)`, or to finish early before an `expect(n)` count is
-   * reached. Standalone - it does not require `expect` to have been called.
+   * reached. Standalone: it does not require `expect` to have been called.
    */
   markLast(): void;
   /** Reset all state to the initial unarmed gate. Test-only. */
@@ -90,7 +90,7 @@ export interface CreateSettleGateOptions {
  * Create an independent "all sources settled" gate. See {@link SettleGate} for
  * the contract.
  *
- * Isomorphic - it touches only `setTimeout` and the injectable `scheduleCheck`
+ * Isomorphic: it touches only `setTimeout` and the injectable `scheduleCheck`
  * (default `queueMicrotask`), so it runs in tests and during SSR without the
  * DOM. Client-only consumers are responsible for never registering during SSR
  * (the page-wide layout-shift gate is only ever touched on the client for this

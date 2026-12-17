@@ -14,7 +14,7 @@ const TRANSFORM_METADATA_PLUGIN_FUNCTION_NAME = 'transformMarkdownMetadata';
 
 export interface DemoClientRequirement {
   /**
-   * Either a Turbopack-style glob pattern (e.g. `./app/**\/demos/*\/index.ts`)
+   * Either a Turbopack-style glob pattern (for example `./app/**\/demos/*\/index.ts`)
    * or a webpack-style RegExp used as the rule's `test`. Globs are extracted
    * from `turbopack.rules`; RegExps are extracted from `webpack` rules.
    */
@@ -25,7 +25,7 @@ export interface DemoClientRequirement {
 
 export interface DemoPageRequirement {
   /**
-   * Either a Turbopack-style glob pattern (e.g. `./app/**\/demos/*\/index.ts`)
+   * Either a Turbopack-style glob pattern (for example `./app/**\/demos/*\/index.ts`)
    * or a webpack-style RegExp used as the rule's `test`. Globs are extracted
    * from `turbopack.rules`; RegExps are extracted from `webpack` rules.
    */

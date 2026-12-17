@@ -6,7 +6,7 @@ import type { Scope } from './types';
  * Registry key (deliberately not a valid import specifier, so no demo source can
  * import it) under which the scope may hold the exports object the entry should
  * populate. When `buildScope` registers the main source so an extra can import the
- * entry, it points this — and the entry's `./index` keys — at one object, so the
+ * entry, it points this, and the entry's `./index` keys, at one object, so the
  * rendered entry and the importing extra share a SINGLE evaluation.
  */
 export const ENTRY_EXPORTS_KEY = '\0entry-exports';
@@ -20,7 +20,7 @@ export const ENTRY_EXPORTS_KEY = '\0entry-exports';
  * A source can expose its default three ways: an explicit `export default`, a
  * call to the injected `render(value)` callback, or a bare leading expression
  * promoted to a default export by `normalizeCode` (applied before transpiling).
- * The resolved default is coerced to something renderable — an element is
+ * The resolved default is coerced to something renderable: an element is
  * returned as-is, a component type is instantiated with no props, and a string is
  * returned verbatim. A falsy/non-renderable default (or empty code) yields `null`.
  */

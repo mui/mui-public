@@ -9,7 +9,7 @@ import type { Code, VariantExtraFiles, VariantSource } from '../../CodeHighlight
  * to render either a fallback state or the actual code content, helping to prevent
  * rendering errors and provide better user experience.
  *
- * **Usage Contexts**
+ * **Usage contexts**
  *
  * This function is used in two main scenarios:
  *
@@ -19,7 +19,7 @@ import type { Code, VariantExtraFiles, VariantSource } from '../../CodeHighlight
  * 2. **Client-side hydration (CodeHighlighterClient)**: Within `useInitialData` hook to determine
  *    if we should trigger loading effects or if we can render with available data
  *
- * **Decision Flow**
+ * **Decision flow**
  *
  * The function checks data availability in this order:
  * 1. Code object exists and contains the requested variant
@@ -28,9 +28,9 @@ import type { Code, VariantExtraFiles, VariantSource } from '../../CodeHighlight
  * 4. All extra files are loaded (if `needsAllFiles` is true)
  * 5. Source content is properly highlighted (if `needsHighlight` is true)
  *
- * **Synchronous vs Asynchronous Behavior**
+ * **Synchronous vs asynchronous behavior**
  *
- * This function operates **synchronously** and only validates existing data - it never triggers
+ * This function operates **synchronously** and only validates existing data: it never triggers
  * any loading operations. This design is crucial for performance and rendering strategies:
  *
  * - **Synchronous validation** allows immediate decisions about rendering paths without async overhead

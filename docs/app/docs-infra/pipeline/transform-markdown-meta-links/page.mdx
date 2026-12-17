@@ -6,7 +6,7 @@ A remark plugin that automatically cleans up meta links ("[See Demo]", "[See Set
 
 Use this plugin to automatically clean up meta link patterns in your documentation. It removes redundant links that point to demo, setup, or type pages and optional horizontal rules that follow Demo and Types components, streamlining the reading experience by eliminating unnecessary navigation clutter.
 
-## Key Features
+## Key features
 
 - **Component detection**: Identifies `<Demo` and `<Types` components without `.Title` props
 - **Link removal**: Removes "[See Demo]", "[See Setup]", and "[See Types]" links that follow components
@@ -15,7 +15,7 @@ Use this plugin to automatically clean up meta link patterns in your documentati
 - **Smart detection**: Only removes elements that directly follow matched components
 - **Safe processing**: Preserves all other markdown content and structure
 
-## Installation & Usage
+## Installation & usage
 
 ```typescript
 import { unified } from 'unified';
@@ -29,9 +29,9 @@ const processor = unified().use(remarkParse).use(transformMarkdownMetaLinks);
 
 This plugin is automatically included when using `withDocsInfra()` from `@mui/internal-docs-infra`. See the [CodeHighlighter documentation](../../components/code-highlighter/page.mdx#link-to-demo) for examples of Demo components in action.
 
-## Syntax Examples
+## Syntax examples
 
-### Basic Demo Component Cleanup
+### Basic Demo component cleanup
 
 The most common usage - removes "[See Demo]" links and horizontal rules that follow Demo components:
 
@@ -55,7 +55,7 @@ More content here...
 More content here...
 ```
 
-### Demo Component with Properties
+### Demo component with properties
 
 **Before:**
 
@@ -85,7 +85,7 @@ Next section content...
 Next section content...
 ```
 
-### Horizontal Rule Only Cleanup
+### Horizontal rule only cleanup
 
 Removes horizontal rules even when there's no meta link:
 
@@ -107,7 +107,7 @@ Continue reading...
 Continue reading...
 ```
 
-### Types Component Cleanup
+### Types component cleanup
 
 Also works with Types components and "[See Types]" links:
 
@@ -131,7 +131,7 @@ More content here...
 More content here...
 ```
 
-### Setup Link Cleanup
+### Setup link cleanup
 
 Handles "[See Setup]" links that follow Demo components:
 
@@ -153,7 +153,7 @@ More content here...
 More content here...
 ```
 
-## Component Detection
+## Component detection
 
 The plugin detects Demo and Types components in various formats:
 
@@ -181,7 +181,7 @@ The plugin detects Demo and Types components in various formats:
 />
 ```
 
-### Demo.Title Exclusion
+### Demo.Title exclusion
 
 Demo components **with** `.Title` are **not** processed:
 
@@ -197,9 +197,9 @@ Demo components **with** `.Title` are **not** processed:
 
 This pattern remains unchanged because `Demo.Title` components serve a different purpose and their associated links should be preserved.
 
-## Plugin Behavior
+## Plugin behavior
 
-### Processing Rules
+### Processing rules
 
 1. **Component detection**: Scans for HTML elements containing "Demo" or "Types" components
 2. **Sequential processing**: Checks the next elements after each matched component
@@ -207,7 +207,7 @@ This pattern remains unchanged because `Demo.Title` components serve a different
 4. **Rule removal**: Removes horizontal rules that follow matched components
 5. **Safe removal**: Only removes elements that directly follow matched components
 
-### Element Matching
+### Element matching
 
 **Meta Links:**
 
@@ -220,7 +220,7 @@ This pattern remains unchanged because `Demo.Title` components serve a different
 - Standard markdown horizontal rules (`---`)
 - Must immediately follow a matched component or meta link
 
-### Content Preservation
+### Content preservation
 
 The plugin preserves:
 
@@ -230,17 +230,17 @@ The plugin preserves:
 - Horizontal rules not following matched components
 - All other markdown content and structure
 
-## Common Use Cases
+## Common use cases
 
-### Documentation Cleanup
+### Documentation cleanup
 
 Remove redundant navigation elements from documentation that already contains interactive demos.
 
-### Migration from External Demos
+### Migration from external demos
 
 Clean up documentation when migrating from external demo pages to embedded demos.
 
-### Streamlined Reading Experience
+### Streamlined reading experience
 
 Eliminate navigation clutter to create a more focused reading experience.
 
@@ -252,7 +252,7 @@ For more information about Demo components and how they work with the CodeHighli
 
 ## Troubleshooting
 
-### Links Not Being Removed
+### Links not being removed
 
 **Problem**: Meta links remain in the output.
 
@@ -262,7 +262,7 @@ For more information about Demo components and how they work with the CodeHighli
 - Verify the link text is exactly "See Demo", "See Setup", or "See Types"
 - Check that the component doesn't have `.Title`
 
-### Components Not Detected
+### Components not detected
 
 **Problem**: The plugin doesn't recognize components.
 
@@ -272,7 +272,7 @@ For more information about Demo components and how they work with the CodeHighli
 - Check that it's not `.Title` (which is excluded)
 - Ensure proper HTML syntax in the markdown
 
-### Unexpected Content Removal
+### Unexpected content removal
 
 **Problem**: Content is being removed that shouldn't be.
 

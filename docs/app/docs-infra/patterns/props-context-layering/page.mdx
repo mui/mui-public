@@ -1,4 +1,4 @@
-# Props Context Layering
+# Props context layering
 
 **Purpose**: Enable isomorphic components to work seamlessly with React Server Components while maintaining a single, ergonomic API.
 
@@ -6,7 +6,7 @@
 
 This pattern solves a fundamental challenge: components need to render before the server-client boundary is crossed, but the complete data they need might only be available after client-side processing.
 
-## Server-Client Boundary Constraints
+## Server-client boundary constraints
 
 A key driver for this pattern is React Server Components' serialization limitations:
 
@@ -48,7 +48,7 @@ A key driver for this pattern is React Server Components' serialization limitati
 
 ## 1. Early rendering with fallback values
 
-Components must render on the server before crossing the client boundary. When users pass components as props to server components, those child components are immediately rendered—often before all ideal props are available.
+Components must render on the server before crossing the client boundary. When users pass components as props to server components, those child components are immediately rendered, often before all ideal props are available.
 
 **The challenge**: You need to display something useful immediately while waiting for enhanced data.
 
@@ -58,7 +58,7 @@ Components must render on the server before crossing the client boundary. When u
 
 ## 2. Conditional async operations
 
-**The problem**: The same component may run in either server or client environments. Async server components will throw errors when executed on the client.
+**The problem**: The same component may run in either server or client environments. Async server components throw errors when executed on the client.
 
 **The solution**: Guard async operations behind conditions: only execute them when the data is actually needed and the environment supports it.
 
@@ -163,7 +163,7 @@ function useCode(contentProps, opts) {
 - **Server components** can pass data via props normally
 - **Client components** get enhanced data via context automatically
 - **Same API** works in both environments
-- **No mental overhead** for consumers—they just pass props
+- **No mental overhead** for consumers: they just pass props
 
 **Component flexibility**: The same component can perform their async task as either a server or client component:
 
@@ -189,7 +189,7 @@ Both preserve the same API shape and timing semantics.
 
 **The strategy**:
 
-- Heavy functions are **imported conditionally**—if not imported, they're not bundled
+- Heavy functions are **imported conditionally**: if not imported, they're not bundled
 - Provide them via props (server-side) or context (client-side) only when needed
 - Keep the core component logic lightweight
 
@@ -273,13 +273,13 @@ export function PrecomputedFeature() {
 - Still supports progressive enhancement: props carry precomputed output early, context can re-load heavy functions later (client provider with dynamic `import()`) for live editing or re-parsing
 - Avoids dynamic `import()` entirely when live mutation isn't needed; add it back only in the client enhancement path
 
-If requirements change (need variants, extra metadata, live editing), you update the shared factory implementation—call sites and component APIs stay stable, and Props Context layering continues to deliver the upgraded client experience without breaking server renders.
+If requirements change (need variants, extra metadata, live editing), you update the shared factory implementation: call sites and component APIs stay stable, and Props Context layering continues to deliver the upgraded client experience without breaking server renders.
 
 **Outcome**: Minimal initial bundle, rich functionality loads on-demand.
 
 ---
 
-## Implementation Checklist
+## Implementation checklist
 
 When implementing Props → Context Layering:
 
@@ -291,7 +291,7 @@ When implementing Props → Context Layering:
 - **Same component API** works in server and client environments
 - **Progressive enhancement** without breaking changes
 
-## Real-World Usage
+## Real-world usage
 
 This pattern is used throughout the docs-infra system:
 

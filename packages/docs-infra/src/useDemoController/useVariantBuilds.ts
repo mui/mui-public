@@ -37,16 +37,16 @@ export interface VariantBuild {
 
 /**
  * Builds each variant's scope OFF the main thread and exposes the ready ones. A
- * variant appears in the returned map only once its (worker) transpile resolves —
+ * variant appears in the returned map only once its (worker) transpile resolves,
  * so a host can leave an in-flight variant showing its fallback rather than a
  * loading state. On edit, a variant keeps its previous build until the new one
  * resolves (and on a transpile error too, reported via `report`), so the preview
  * never flashes.
  *
- * A variant's FIRST build is never cancelled. On the first edit the controller is
+ * A variant's FIRST build is never canceled. On the first edit the controller is
  * seeded with the ORIGINAL source and the real edit follows; if that edit arrives
  * before the seed's build settles, it is DEFERRED (not aborted) so the baseline
- * always builds and renders before the edit lands — giving a broken edit a good
+ * always builds and renders before the edit lands, giving a broken edit a good
  * preview to fall back to. Later edits abort the in-flight build as usual.
  *
  * Per-variant bookkeeping (request ids, abort controllers, last-built input, the

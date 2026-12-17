@@ -11,7 +11,7 @@ export interface ParseTestSourcesOptions {
   /**
    * Declarations placed in the virtual default library. Types declared here are external
    * to the parsed sources, which is what makes the parser preserve constructs such as
-   * `keyof` rather than expanding them away — a locally declared operand is expanded.
+   * `keyof` rather than expanding them away: a locally declared operand is expanded.
    * Omit to parse without a standard library at all.
    */
   lib?: string;
@@ -32,7 +32,7 @@ export interface ParseTestSourcesOptions {
  * extraction policy is the pipeline's own, so a shape the real build declines to resolve
  * is left unresolved here too.
  *
- * Sources are keyed by file name (e.g. `ComponentRootDataAttributes.ts`) and may import
+ * Sources are keyed by file name (for example `ComponentRootDataAttributes.ts`) and may import
  * each other by relative path. The first entry is the entrypoint.
  */
 export function parseTestSources(

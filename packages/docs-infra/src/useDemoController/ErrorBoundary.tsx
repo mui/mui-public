@@ -8,7 +8,7 @@ export interface ErrorBoundaryProps {
   onError?: (error: Error) => void;
   /**
    * When any value in this array changes, a caught error is cleared and
-   * `children` render again — letting a fixed input recover from a prior crash.
+   * `children` render again, letting a fixed input recover from a prior crash.
    */
   resetKeys?: ReadonlyArray<unknown>;
   /** Rendered in place of `children` while an error is caught. Defaults to `null`. */
@@ -34,7 +34,7 @@ function resetKeysChanged(a: ReadonlyArray<unknown>, b: ReadonlyArray<unknown>):
 /**
  * Generic error boundary: catches errors thrown while rendering its subtree,
  * reports them through `onError`, and renders `fallback` instead of tearing down
- * the surrounding tree. Pass `resetKeys` (e.g. the live-edited source) so a fixed
+ * the surrounding tree. Pass `resetKeys` (for example the live-edited source) so a fixed
  * input retries rendering after a previous crash.
  *
  * Implemented as a class because error boundaries require `getDerivedStateFromError`.

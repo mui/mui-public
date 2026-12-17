@@ -5,7 +5,7 @@ import { resolveGrammarScope } from '../pipeline/parseSource/grammarMaps';
 
 /**
  * Cache key for a parsed file. Qualified by variant so two variants that share a
- * file name (e.g. both have `Demo.tsx`) get independent entries instead of
+ * file name (for example both have `Demo.tsx`) get independent entries instead of
  * evicting each other. The `\u0000` separator cannot appear in a variant key or
  * file name, so the two parts can never run together ambiguously.
  */
@@ -22,7 +22,7 @@ export function preParsedCacheKey(variant: string, fileName: string): string {
  * matches byte-for-byte, the cached HAST is reused and `parseSource` is skipped.
  * A fresh parse is WRITTEN THROUGH to the cache, so on the next controlled-code
  * change (a keystroke updates one file) every unchanged file is reused instead
- * of re-parsed — only the edited file's source differs. A stale entry is evicted
+ * of re-parsed: only the edited file's source differs. A stale entry is evicted
  * and replaced; a parse failure keeps the raw string and is not cached.
  */
 export function parseControlledCode(

@@ -42,7 +42,7 @@ Matching works essentially by combining all the match rules as if `Object.assign
 
 The `groupName` is just a configuration value for a dependency. Just like any other configuration value, after all rules have been applied, whatever a dependency ends up with as configuration, that's what's being applied.
 
-**Note:** So to be clear `groupName` is a setting, not a matcher. in order to apply a setting to all packages in the `vite-related` group, you can't so it by adding:
+**Note:** So to be clear `groupName` is a setting, not a matcher. to apply a setting to all packages in the `vite-related` group, you can't so it by adding:
 
 ```json
 {
@@ -51,7 +51,7 @@ The `groupName` is just a configuration value for a dependency. Just like any ot
 }
 ```
 
-This will do nothing, instead you will have to set it on each rule:
+This does nothing, instead you have to set it on each rule:
 
 ```json
 {

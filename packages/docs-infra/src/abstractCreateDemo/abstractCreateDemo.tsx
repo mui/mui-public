@@ -121,7 +121,7 @@ type AbstractCreateDemoOptions<T extends {}> = {
    */
   initialExpanded?: boolean;
   /**
-   * Default every demo from this factory to start its editable code read-only — a
+   * Default every demo from this factory to start its editable code read-only: a
    * reader toggles it on per demo with `setEditable`. Individual demos override with
    * `meta.initialDisabled: false` or `<Demo initialDisabled={false} />`.
    */
@@ -129,12 +129,12 @@ type AbstractCreateDemoOptions<T extends {}> = {
   /**
    * `file://` URL of the project root used to resolve `url`s gathered from
    * `import.meta.url`. Combined with `projectUrl` to rewrite local `file://`
-   * URLs into hosted Git URLs (e.g.
+   * URLs into hosted Git URLs (for example
    * `https://github.com/owner/repo/tree/<branch>/`) before they reach the
    * `CodeHighlighter`.
    *
    * Typically read from an environment variable populated by the build
-   * pipeline (e.g. `process.env.SOURCE_CODE_ROOT_DIR` from
+   * pipeline (for example `process.env.SOURCE_CODE_ROOT_DIR` from
    * `withDeploymentConfig`). When either `projectDir` or `projectUrl` is
    * missing, URLs are left untouched.
    */

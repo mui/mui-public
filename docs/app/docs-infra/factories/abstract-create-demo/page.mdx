@@ -68,7 +68,7 @@ consumer-owned context to publish interactive toolbar and reset state to the fra
 With `highlightAfter: 'stream'`, the frame first renders inside the streamed
 placeholder and mounts again when the server finishes loading the source.
 
-## Factory Function Requirements
+## Factory function requirements
 
 At the fundamental level, the [`loadPrecomputedCodeHighlighter`](../../pipeline/load-precomputed-code-highlighter/page.mdx) function expects factory functions with these signatures:
 
@@ -125,9 +125,9 @@ export const createDemoWithVariants = createDemoWithVariantsFactory({
 });
 ```
 
-## Global Dependencies
+## Global dependencies
 
-Global dependencies allow you to inject shared code (like providers, themes, or utilities) into all demos. These are passed through the `demoGlobalData` option:
+Global dependencies let you inject shared code (like providers, themes, or utilities) into all demos. These are passed through the `demoGlobalData` option:
 
 ```ts
 // docs/src/demo-data/theme/index.ts
@@ -168,7 +168,7 @@ export const createDemo = createDemoFactory({
 
 The globals are automatically merged with demo code and displayed alongside existing demo files.
 
-### Loader Configuration
+### Loader configuration
 
 To make global demo data work properly, use [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) which automatically includes the demo-data patterns:
 

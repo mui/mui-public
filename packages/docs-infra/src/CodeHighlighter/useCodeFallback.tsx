@@ -54,7 +54,7 @@ export interface UseCodeFallbackResult {
   /**
    * `true` when the surrounding `CodeHighlighter` uses `fallbackCollapsed`, so
    * `source` is only the collapsed window. A `ContentLoading` should disable any
-   * expand control while this is set — the hidden lines arrive with the full
+   * expand control while this is set: the hidden lines arrive with the full
    * content, not the fallback.
    */
   collapsed?: boolean;
@@ -62,7 +62,7 @@ export interface UseCodeFallbackResult {
    * Line counts for the displayed file, threaded from the server (the compact
    * `source` has dropped `root.data`, where they live). A `ContentLoading` mirrors
    * them onto the fallback `<code>` as `data-total-lines` / `data-focused-lines` so
-   * it matches the hydrated `<Pre>`. `focusedLines` is the visible-window size —
+   * it matches the hydrated `<Pre>`. `focusedLines` is the visible-window size,
    * forced to 0 here when `collapseToEmpty` empties the painted window, so it stays
    * consistent with the demoted `source`. `collapsible` is threaded separately
    * from the enhancer/loader because counts alone cannot describe whether the
@@ -72,7 +72,7 @@ export interface UseCodeFallbackResult {
   focusedLines?: number;
   collapsible?: boolean;
   /**
-   * Ready-to-render `<code>` for the displayed file — the rendered `source` with
+   * Ready-to-render `<code>` for the displayed file: the rendered `source` with
    * `data-filename` / `data-collapsible` / `data-total-lines` / `data-focused-lines`
    * and the `language-{language}` class already applied, matching `<Pre>`. Drop it
    * into a `<pre>` so a `ContentLoading` needn't re-wire (or drift from) those

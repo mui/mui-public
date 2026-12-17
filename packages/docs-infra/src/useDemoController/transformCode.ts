@@ -36,7 +36,7 @@ const LEADING_RENDERABLE = /^(\s*)(<[^>]*>|function[\s(]|\(\)\s*=>|class\s)(.*)/
 /**
  * Promotes a bare leading expression to the module's default export, so a snippet
  * like `<App />` can be run on its own. Sources that already declare their own
- * exports — or lead with anything else — are returned unchanged.
+ * exports, or lead with anything else, are returned unchanged.
  */
 export function normalizeCode(code: string): string {
   return code.replace(LEADING_RENDERABLE, '$1export default $2$3');

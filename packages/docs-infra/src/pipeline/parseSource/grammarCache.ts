@@ -30,8 +30,8 @@ export function isGrammarRegistered(scope: string): boolean | undefined {
 /**
  * Synchronously reports whether every given scope's grammar is already
  * registered. Reads the shared singleton without importing the engine, so it is
- * safe on the render path (e.g. a `useState` initializer) to decide whether a
- * block can highlight immediately or must wait — avoiding a cold flash.
+ * safe on the render path (for example a `useState` initializer) to decide whether a
+ * block can highlight immediately or must wait, avoiding a cold flash.
  */
 export function areGrammarsRegistered(scopes: string[]): boolean {
   if (scopes.length === 0) {
@@ -46,7 +46,7 @@ export function areGrammarsRegistered(scopes: string[]): boolean {
 /**
  * Ensures the grammars for the given scopes (and their dependencies) are
  * registered, loading the engine and the per-scope grammar chunks on demand. A
- * synchronous no-op when the scopes are already registered (warm — e.g. a prior
+ * synchronous no-op when the scopes are already registered (warm: for example a prior
  * block, the speculative preload, or an eager `CodeProvider` primed them), so it
  * is cheap to call on render or as a speculative preload. Fails open: a failed
  * load leaves the affected scope as plain text.
@@ -64,7 +64,7 @@ export async function ensureGrammars(scopes: string[]): Promise<void> {
 
 /**
  * Registers ALL grammars via the single barrel chunk (~146 KB gzip). Backs the
- * `preloadGrammars: 'all'` provider opt-in — for layouts that will render code
+ * `preloadGrammars: 'all'` provider opt-in: for layouts that render code
  * in many languages and prefer one upfront fetch over per-language chunks. Fails
  * open.
  */

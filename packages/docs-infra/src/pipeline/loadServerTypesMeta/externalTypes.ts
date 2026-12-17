@@ -18,12 +18,12 @@ import { formatTemplateLiteral } from './templateLiteral';
 /**
  * Metadata for an external type discovered during formatting.
  * These are types referenced in props/params that are not publicly exported,
- * but whose definitions may be useful for documentation (e.g., union types).
+ * but whose definitions may be useful for documentation (for example, union types).
  */
 export interface ExternalTypeMeta {
-  /** The type name (e.g., "Orientation") */
+  /** The type name (for example, "Orientation") */
   name: string;
-  /** The type definition as a string (e.g., "'horizontal' | 'vertical'") */
+  /** The type definition as a string (for example, "'horizontal' | 'vertical'") */
   definition: string;
 }
 
@@ -109,9 +109,9 @@ export function getNamedUnionSource(type: tae.UnionNode): tae.ExternalTypeSource
 
 /**
  * Checks whether a type name belongs to one of the module's own exports.
- * Matches both direct export names (e.g., `AlertDialogRootChangeEventReason`)
+ * Matches both direct export names (for example, `AlertDialogRootChangeEventReason`)
  * and short names that appear as the last segment of a typeNameMap value
- * (e.g., `ChangeEventReason` matching `AlertDialog.Root.ChangeEventReason`).
+ * (for example, `ChangeEventReason` matching `AlertDialog.Root.ChangeEventReason`).
  */
 export function isOwnTypeName(typeName: string, collector: ExternalTypesCollector): boolean {
   if (collector.allExports.some((exp) => exp.name === typeName)) {

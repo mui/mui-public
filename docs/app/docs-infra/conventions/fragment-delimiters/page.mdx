@@ -1,4 +1,4 @@
-# Fragment Delimiters
+# Fragment delimiters
 
 We use `:` to express hierarchy inside URL fragments. Example: `https://example.com/page#section:subsection` uses `:` to separate a primary section (`section`) from a nested part (`subsection`). The full value appears in an element's `id`, for example, <span id="section:subsection">`section:subsection`</span>.
 
@@ -6,10 +6,10 @@ We use `:` to express hierarchy inside URL fragments. Example: `https://example.
 
 We need a delimiter that clearly separates logical segments without clashing with ordinary heading slugs or requiring extra query parameters. `:` fits that role:
 
-- **Readable** - Stands out more than `-` or `_`, which already saturate slugs.
-- **Low collision** - Our slug generation collapses most punctuation to `-`; literal colons almost never appear organically.
-- **Familiar mental model** - Common in namespace-like contexts (design tokens, type references, etc.).
-- **Standards compliant** - RFC 3986 lists `:` in the reserved _gen-delims_ set (Section 2.2). The fragment syntax (Section 3.5) does not define internal structure, and Appendix A (`pchar`) allows `:`. That leaves the colon semantically free for client-side interpretation. If a literal colon must appear within a segment, encode it as `%3A` so parsing treats it as data, not a separator (for example, `#token:pattern%3Aliteral:details` → `token`, `pattern:literal`, `details`).
+- **Readable**: Stands out more than `-` or `_`, which already saturate slugs.
+- **Low collision**: Our slug generation collapses most punctuation to `-`; literal colons almost never appear organically.
+- **Familiar mental model**: Common in namespace-like contexts (design tokens, type references, etc.).
+- **Standards compliant**: RFC 3986 lists `:` in the reserved _gen-delims_ set (Section 2.2). The fragment syntax (Section 3.5) does not define internal structure, and Appendix A (`pchar`) allows `:`. That leaves the colon semantically free for client-side interpretation. If a literal colon must appear within a segment, encode it as `%3A` so parsing treats it as data, not a separator (for example, `#token:pattern%3Aliteral:details` → `token`, `pattern:literal`, `details`).
 
 ## Syntax
 
@@ -54,11 +54,11 @@ Don't:
 
 ## Interoperability
 
-- **Headings** - Default MDX headings remain single-segment; multi-segment IDs are required only when the UI exposes structured state (tabs, variants, language switches) via deep links.
-- **Interpretation** - Each full fragment like `api:props` must map to an actual element for consistent scrolling and focus. Secondary (and tertiary) segments then drive local state (which tab / variant) after the primary region is in view.
-- **Backwards compatibility** - Primary-only fragments (`#api`) keep working. Multi-segment forms layer precision without breaking earlier links.
+- **Headings**: Default MDX headings remain single-segment; multi-segment IDs are required only when the UI exposes structured state (tabs, variants, language switches) via deep links.
+- **Interpretation**: Each full fragment like `api:props` must map to an actual element for consistent scrolling and focus. Secondary (and tertiary) segments then drive local state (which tab / variant) after the primary region is in view.
+- **Backwards compatibility**: Primary-only fragments (`#api`) keep working. Multi-segment forms layer precision without breaking earlier links.
 
-### History Behavior
+### History behavior
 
 Goal: The Back button should move between major sections, not every small variant change.
 
@@ -69,7 +69,7 @@ Goal: The Back button should move between major sections, not every small varian
 
 If a feature must record variant transitions individually, document the exception and its justification.
 
-### Text Fragment Compatibility
+### Text Fragment compatibility
 
 Modern browsers support the [Text Fragment](https://wicg.github.io/scroll-to-text-fragment/) syntax: `#:~:text=...` which allows deep linking to arbitrary text ranges. We MUST avoid colliding with this mechanism.
 
@@ -89,13 +89,13 @@ Colon-separated IDs are neutral for assistive tech. Ensure:
 - The element for each fragment (especially the full multi-segment form) is focusable or associated with a landmark / heading.
 - Interactive mode switches (tabs, language toggles) reflect active state via appropriate roles and `aria-*` attributes.
 
-## HTML `id` Safety
+## HTML `id` safety
 
 Standards summary:
 
-- **HTML** - `id` must be unique and free of whitespace; `:` is allowed.
-- **URL + fragment matching** - Browsers compare the fragment string to element IDs verbatim; no special meaning is assigned to `:`.
-- **RFC 3986** - Fragment grammar allows `:`; no internal semantics are imposed.
+- **HTML**: `id` must be unique and free of whitespace; `:` is allowed.
+- **URL + fragment matching**: Browsers compare the fragment string to element IDs verbatim; no special meaning is assigned to `:`.
+- **RFC 3986**: Fragment grammar allows `:`; no internal semantics are imposed.
 
 Practical rules:
 
@@ -139,7 +139,7 @@ Migration strategy (if delimiter ever changes):
 2. Optionally translate old delimiter to new and retry.
 3. Fallback to primary segment only.
 
-## Implementation (Conceptual)
+## Implementation (conceptual)
 
 1. If the fragment contains `:~:text=`, separate the prefix (hierarchy) from the text fragment suffix; ignore the suffix for hierarchy parsing.
 2. Split the (possibly shortened) fragment into ordered segments.
@@ -148,7 +148,7 @@ Migration strategy (if delimiter ever changes):
 5. Apply UI state inferred from remaining segments.
 6. Record history only on primary changes.
 
-## Future Considerations
+## Future considerations
 
 - Range targeting (for example, `component:lines-10-20`) would need a clearly documented pattern.
 - Structured JSON-in-fragment rejected (verbosity, readability).
@@ -169,10 +169,10 @@ If you add a new semantic layer (new segment meaning), update this document and 
 
 ## References
 
-- [HTML Living Standard - `id` attribute](https://html.spec.whatwg.org/multipage/dom.html#the-id-attribute)
-- [URL Standard - fragment component definition](https://url.spec.whatwg.org/#concept-url-fragment)
-- [RFC 3986 - Section 2.2 Reserved Characters](https://datatracker.ietf.org/doc/html/rfc3986#section-2.2)
-- [RFC 3986 - Section 3.5 Fragment](https://datatracker.ietf.org/doc/html/rfc3986#section-3.5)
-- [RFC 3986 - Appendix A (ABNF / pchar)](https://datatracker.ietf.org/doc/html/rfc3986#appendix-A)
-- [MDN - Fragment identifiers](https://developer.mozilla.org/docs/Web/URI/Fragment)
-- [MDN - CSS identifier escaping](https://developer.mozilla.org/docs/Web/CSS/Identifier#escaping)
+- [HTML Living Standard: `id` attribute](https://html.spec.whatwg.org/multipage/dom.html#the-id-attribute)
+- [URL Standard: fragment component definition](https://url.spec.whatwg.org/#concept-url-fragment)
+- [RFC 3986: Section 2.2 Reserved Characters](https://datatracker.ietf.org/doc/html/rfc3986#section-2.2)
+- [RFC 3986: Section 3.5 Fragment](https://datatracker.ietf.org/doc/html/rfc3986#section-3.5)
+- [RFC 3986: Appendix A (ABNF / pchar)](https://datatracker.ietf.org/doc/html/rfc3986#appendix-A)
+- [MDN: Fragment identifiers](https://developer.mozilla.org/docs/Web/URI/Fragment)
+- [MDN: CSS identifier escaping](https://developer.mozilla.org/docs/Web/CSS/Identifier#escaping)

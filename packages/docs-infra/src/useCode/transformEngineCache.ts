@@ -44,7 +44,7 @@ export function loadTransformEngine(
 /**
  * Eagerly resolves and caches the applier so the next transform swap (and the
  * first transform-bearing block's first render) build synchronously instead of
- * flashing un-transformed files. Fire-and-forget — fails open. Pass the provider's
+ * flashing un-transformed files. Fire-and-forget: fails open. Pass the provider's
  * `transformEngineLoader` to share its page-wide deduplication.
  */
 export async function preloadTransformEngine(loader?: TransformEngineLoader): Promise<void> {

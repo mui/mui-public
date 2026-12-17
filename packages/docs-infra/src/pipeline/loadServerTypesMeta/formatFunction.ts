@@ -37,7 +37,7 @@ export type FunctionTypeMeta = {
    * say "Properties" instead of "Parameters".
    */
   expandedProperties?: Record<string, FormattedProperty>;
-  /** Return value - either plain text string or object with properties (like hook return values) */
+  /** Return value: either plain text string or object with properties (like hook return values) */
   returnValue: Record<string, FormattedProperty> | string;
   /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
@@ -50,7 +50,7 @@ export type FunctionTypeMeta = {
 export interface FormatFunctionOptions {
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

@@ -41,7 +41,7 @@
 
 ## Enhance Code Emphasis
 
-The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines in code examples by marking them with a `data-hl` attribute. This allows you to highlight important code patterns or call attention to specific sections in demos using simple comment annotations.
+The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines in code examples by marking them with a `data-hl` attribute. This lets you highlight important code patterns or call attention to specific sections in demos using simple comment annotations.
 
 <details>
 
@@ -50,55 +50,55 @@ The `enhanceCodeEmphasis` source enhancer adds visual emphasis to specific lines
 - Keywords: @highlight, @focus, collapsible, frames, padding, data-hl
 - Sections:
   - Features
-  - Basic Usage
-  - Comment Patterns
-    - Single Line Emphasis
-    - Single Line with Description
-    - Strong Emphasis
-    - Multi-line Emphasis
-    - Multi-line with Description
-    - Text Highlighting
-    - Multiple Text Highlighting
-  - Comment Syntax
-    - Supported Formats
-    - Description Format
-    - Displaying Comments in Documentation
+  - Basic usage
+  - Comment patterns
+    - Single line emphasis
+    - Single line with description
+    - Strong emphasis
+    - Multi-line emphasis
+    - Multi-line with description
+    - Text highlighting
+    - Multiple text highlighting
+  - Comment syntax
+    - Supported formats
+    - Description format
+    - Displaying comments in documentation
   - Configuration
-    - Adding to Source Enhancers
-    - Comment Prefix
-  - Advanced Patterns
-    - Multiple Single Lines
-    - Nested Multi-line Blocks
-    - Mixed Single and Multi-line
-  - Frame Reframing
-    - How It Works
-    - Frame Data Attributes
-    - Configurable Padding
-    - Per-Directive Padding with `@padding N`
-    - Per-Directive Focus Max with `@min N`
-    - Collapsing to Nothing with `oversizedFocus: 'hide'`
-    - The `@focus` Directive
-    - Standalone `@focus` (Focus Without Highlight)
-    - Styling Frame Types
-    - Indent Shifting
-    - Collapsible Code Block
-  - Styling Emphasized Lines
-    - Frame-Level Highlighting
-    - Line-Level Highlighting
-    - Showing Descriptions
-  - Best Practices
-    - Be Specific
-    - Use Descriptions
-    - Group Related Lines
-    - Match Comment Style
+    - Adding to source enhancers
+    - Comment prefix
+  - Advanced patterns
+    - Multiple single lines
+    - Nested multi-line blocks
+    - Mixed single and multi-line
+  - Frame reframing
+    - How it works
+    - Frame data attributes
+    - Configurable padding
+    - Per-directive padding with `@padding N`
+    - Per-directive focus max with `@min N`
+    - Collapsing to nothing with `oversizedFocus: 'hide'`
+    - The `@focus` directive
+    - Standalone `@focus` (focus without highlight)
+    - Styling frame types
+    - Indent shifting
+    - Collapsible code block
+  - Styling emphasized lines
+    - Frame-level highlighting
+    - Line-level highlighting
+    - Showing descriptions
+  - Best practices
+    - Be specific
+    - Use descriptions
+    - Group related lines
+    - Match comment style
   - Troubleshooting
-    - Lines Not Being Emphasized
-    - Unmatched Multi-line Pairs
-    - Wrong Lines Emphasized
-  - Implementation Details
-    - HAST Structure
-    - Data Attributes
-    - Stack-Based Pairing
+    - Lines not being emphasized
+    - Unmatched multi-line pairs
+    - Wrong lines emphasized
+  - Implementation details
+    - HAST structure
+    - Data attributes
+    - Stack-based pairing
   - Types
   - Related
 - Exports:
@@ -123,30 +123,30 @@ A rehype plugin that improves the visual appearance of inline `<code>` elements 
 - Keywords: inline code, tag wrapping, di-ht, di-jt, token reclassification
 - Sections:
   - Overview
-    - Wrapper Classes
-    - Key Features
+    - Wrapper classes
+    - Key features
   - Installation
   - Usage
-    - Basic Usage
+    - Basic usage
     - With transformHtmlCodeInline
-  - Transformation Examples
-    - HTML Entity Tags (pl-ent → di-ht)
-    - JSX Component Tags (pl-c1 → di-jt)
-    - Closing Tags
-    - Multiple Consecutive Tags
-    - Tags with Attributes
-  - How It Works
-    - Pattern Matching
-    - Processing Flow
-    - Queue-Based Processing
-  - Edge Cases
-    - Self-Closing Tags
-    - Code Blocks
-    - Missing Brackets
-    - Token Reclassification
-    - Built-in Type Enhancement (TypeScript only)
-  - Why This Enhancement?
-  - Plugin Order
+  - Transformation examples
+    - HTML entity tags (pl-ent → di-ht)
+    - JSX component tags (pl-c1 → di-jt)
+    - Closing tags
+    - Multiple consecutive tags
+    - Tags with attributes
+  - How it works
+    - Pattern matching
+    - Processing flow
+    - Queue-based processing
+  - Edge cases
+    - Self-closing tags
+    - Code blocks
+    - Missing brackets
+    - Token reclassification
+    - Built-in type enhancement (TypeScript only)
+  - Why this enhancement?
+  - Plugin order
   - Types
   - Related
 - Exports:
@@ -166,116 +166,116 @@ A rehype plugin that transforms code identifiers into clickable links, allowing 
 
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Installation
   - Usage
-    - Basic Usage
-    - With Type Documentation
-    - typeRefComponent Option
-    - externalLinks Option
-  - Transformation Examples
-    - Single Type Name (pl-en)
-    - Single Type Name (pl-c1)
-    - Dotted Chain
-    - Three-Part Chain
-    - Nested Structure (Code Blocks)
-    - Multiple Matches
-  - How It Works
-    - Pattern Matching
-    - Processing Flow
-    - Link Map
-  - Edge Cases
-    - Non-Matching Types
-    - Case Sensitivity
-    - Partial Chain Matches
-    - Non-Dot Separators
-  - Plugin Order
-  - Advanced — Language Awareness
-    - What Each Capability Controls
-  - Advanced — Property Linking
-    - Definitions vs References
-    - Enabling Property Linking
-    - Owner Detection
-    - Property Linking Examples
-      - Type Definition (Definition Site)
-      - Object Literal — Function Call (Reference Site)
-      - JSX Attributes (Reference Site)
-      - CSS Property Values
-      - Deep Nesting
-    - Property Anchor Format
-    - Named Parameter Anchors
-    - typePropRefComponent Option
-    - Implementation Details
-  - Advanced — Parameter Linking
-    - Parameter Definitions vs References
-    - Enabling Parameter Linking
-    - Arrow Confirmation
-    - Parameter Linking Examples
-      - Callback Type Definition (Definition Site)
-      - Type Annotation (Reference Site)
-      - Positional Fallback
-      - Function Declaration (Reference Site)
-      - Callback Property (Deep Nesting)
-    - Parameter Anchor Format
-    - Destructuring Parameters
-    - typeParamRefComponent Option
-    - Feature Gating
-  - Advanced — Scope Linking
-    - Scope Analysis Pass
-    - Design Principles
-    - Enabling Scope Linking
-    - Binding Sources
-    - Scoping Rules
-    - Scope Linking Examples
-      - Function Parameter
-      - Const Variable
-      - Destructured Parameter
-      - Closure — Inner Function Resolves Outer Param
-      - Arrow Function Body
-    - Positional Callback Inference
-    - What Stays Unlinked
-    - Feature Interaction
-  - Advanced — Value Tracking
-    - Value Capture
-    - Enabling Value Tracking
-    - Supported Value Types
-    - Value Tracking Examples
-      - Simple String Const
-      - Object Literal with Dot Access
-      - Array Literal
-      - Array with Variable Composition
-      - Scalar Expression Evaluation
-      - Template Literals
-    - Interaction with Type Bindings
-    - Only `const` Is Tracked
-    - Deferred Binding And Statement Boundaries
-    - typeValueRefComponent Option
-    - What Stays Untracked
-    - Value Tracking Feature Interaction
-  - Advanced — Module Import Linking
-    - Enabling Module Import Linking
-    - Import Processing
-    - Supported Import Forms
-      - Named Imports
-      - Aliased Named Imports
-      - `{ default as X }` Imports
-      - Default Imports
-      - Namespace Imports
-      - Dynamic Imports
-      - Side-Effect Imports
+    - Basic usage
+    - With type documentation
+    - typeRefComponent option
+    - externalLinks option
+  - Transformation examples
+    - Single type name (pl-en)
+    - Single type name (pl-c1)
+    - Dotted chain
+    - Three-part chain
+    - Nested structure (code blocks)
+    - Multiple matches
+  - How it works
+    - Pattern matching
+    - Processing flow
+    - Link map
+  - Edge cases
+    - Non-matching types
+    - Case sensitivity
+    - Partial chain matches
+    - Non-dot separators
+  - Plugin order
+  - Advanced: language awareness
+    - What each capability controls
+  - Advanced: property linking
+    - Definitions vs references
+    - Enabling property linking
+    - Owner detection
+    - Property linking examples
+      - Type definition (definition site)
+      - Object literal: function call (reference site)
+      - JSX attributes (reference site)
+      - CSS property values
+      - Deep nesting
+    - Property anchor format
+    - Named parameter anchors
+    - typePropRefComponent option
+    - Implementation details
+  - Advanced: parameter linking
+    - Parameter definitions vs references
+    - Enabling parameter linking
+    - Arrow confirmation
+    - Parameter linking examples
+      - Callback type definition (definition site)
+      - Type annotation (reference site)
+      - Positional fallback
+      - Function declaration (reference site)
+      - Callback property (deep nesting)
+    - Parameter anchor format
+    - Destructuring parameters
+    - typeParamRefComponent option
+    - Feature gating
+  - Advanced: scope linking
+    - Scope analysis pass
+    - Design principles
+    - Enabling scope linking
+    - Binding sources
+    - Scoping rules
+    - Scope linking examples
+      - Function parameter
+      - Const variable
+      - Destructured parameter
+      - Closure: inner function resolves outer param
+      - Arrow function body
+    - Positional callback inference
+    - What stays unlinked
+    - Feature interaction
+  - Advanced: value tracking
+    - Value capture
+    - Enabling value tracking
+    - Supported value types
+    - Value tracking examples
+      - Simple string const
+      - Object literal with dot access
+      - Array literal
+      - Array with variable composition
+      - Scalar expression evaluation
+      - Template literals
+    - Interaction with type bindings
+    - Only `const` is tracked
+    - Deferred binding and statement boundaries
+    - typeValueRefComponent option
+    - What stays untracked
+    - Value tracking feature interaction
+  - Advanced: module import linking
+    - Enabling module import linking
+    - Import processing
+    - Supported import forms
+      - Named imports
+      - Aliased named imports
+      - `{ default as X }` imports
+      - Default imports
+      - Namespace imports
+      - Dynamic imports
+      - Side-effect imports
       - CSS `@import`
-    - ModuleLinkMapEntry Shape
-    - Unresolved Import Annotation
-    - Code-Level Import Summary
-    - Platform Scoping
-    - Module Import Feature Interaction
-  - Advanced — Export Parsing
-    - Export `id` Anchors
-    - Supported Export Forms
-    - Code-Level Export Summary
-  - Integration with Type Documentation
-    - Automatic Anchor Map Generation
-    - Type Slug Property
+    - ModuleLinkMapEntry shape
+    - Unresolved import annotation
+    - Code-level import summary
+    - Platform scoping
+    - Module import feature interaction
+  - Advanced: export parsing
+    - Export `id` anchors
+    - Supported export forms
+    - Code-level export summary
+  - Integration with type documentation
+    - Automatic anchor map generation
+    - Type slug property
   - Types
   - Related
 - Exports:
@@ -305,8 +305,8 @@ The `hastUtils` module provides utilities for converting between HAST (Hypertext
     - `hastToJsx`
     - `stringOrHastToJsx`
     - `stringOrHastToString`
-  - Additional Types
-  - When to Use
+  - Additional types
+  - When to use
 - Exports:
   - buildDictionary
     - Parameters: textContent
@@ -361,14 +361,14 @@ An ESLint rule that automatically inserts `@focus` comments around the preview s
 
 - Sections:
   - Overview
-    - Key Features
-  - Installation & Usage
+    - Key features
+  - Installation & usage
     - With `wrapReturn`
-  - How It Works
+  - How it works
     - 1\. Wrapper elements
     - 2\. Non-wrapper returns
     - 3\. Function body highlighting
-  - Named Export Detection
+  - Named export detection
   - Types
 - Types: lintJavascriptDemoFocus
 
@@ -378,7 +378,7 @@ An ESLint rule that automatically inserts `@focus` comments around the preview s
 
 ## Load Isomorphic Code Source
 
-The `createLoadIsomorphicCodeSource` factory builds a [`LoadSource`](../load-isomorphic-code-variant/page.mdx) function from two injected primitives — `fetchSource` and `resolveImports` — making it the platform-independent core for loading and analyzing JavaScript/TypeScript/CSS source files.
+The `createLoadIsomorphicCodeSource` factory builds a [`LoadSource`](../load-isomorphic-code-variant/page.mdx) function from two injected primitives, `fetchSource` and `resolveImports`, making it the platform-independent core for loading and analyzing JavaScript/TypeScript/CSS source files.
 
 <details>
 
@@ -388,25 +388,25 @@ The `createLoadIsomorphicCodeSource` factory builds a [`LoadSource`](../load-iso
 - Sections:
   - Features
   - Usage
-  - Injection Points
+  - Injection points
     - `fetchSource`
     - `resolveImports`
-  - Import Storage Modes
+  - Import storage modes
     - `'flat'` (default)
     - `'canonical'`
     - `'import'`
     - Choosing a mode
-  - Return Value
-  - Comment Processing
+  - Return value
+  - Comment processing
     - `removeCommentsWithPrefix`
     - `notableCommentsPrefix`
-  - How It Works
+  - How it works
   - Examples
     - Browser loader against an HTTP source tree
-    - Loading a JavaScript File
-    - Loading with External Dependencies
+    - Loading a JavaScript file
+    - Loading with external dependencies
     - Wrapping with a cache
-  - When to Use
+  - When to use
   - Types
   - Related
 - Exports:
@@ -428,36 +428,36 @@ The `loadIsomorphicCodeVariant` module provides utilities for loading, processin
 
 - Keywords: variant loading, extraFiles, transforms, deltas, globalsCode, fallback
 - Sections:
-  - Basic Usage
-    - Loading a Code Variant
-  - Common Patterns
-    - Loading with Extra Files
-    - Loading with Global Dependencies
-    - Parsing Code for Display
-    - Enhancing Parsed Code
-    - Flattening for File Systems
-    - Checking Data Availability
-  - Advanced Usage
-    - Loading Fallback Data
-    - Applying Transforms
-    - Merging Metadata Files
-    - Examining Variant Structure
-  - How It Works
-    - Loading Pipeline
-    - Source Enhancement Pipeline
-    - Extra Files Resolution
-    - Transform Generation
+  - Basic usage
+    - Loading a code variant
+  - Common patterns
+    - Loading with extra files
+    - Loading with global dependencies
+    - Parsing code for display
+    - Enhancing parsed code
+    - Flattening for file systems
+    - Checking data availability
+  - Advanced usage
+    - Loading fallback data
+    - Applying transforms
+    - Merging metadata files
+    - Examining variant structure
+  - How it works
+    - Loading pipeline
+    - Source enhancement pipeline
+    - Extra files resolution
+    - Transform generation
       - Comments and line shifting
       - Styling the collapsed-lines placeholder
-    - Metadata Positioning
-  - When to Use
-  - Performance Considerations
-    - Parallel Loading
+    - Metadata positioning
+  - When to use
+  - Performance considerations
+    - Parallel loading
     - Caching
-    - Circular Dependency Detection
-    - Output Formats
-  - Error Handling
-    - Common Errors
+    - Circular dependency detection
+    - Output formats
+  - Error handling
+    - Common errors
   - Types
     - `loadIsomorphicCodeVariant`
     - `loadCodeFallback`
@@ -474,7 +474,7 @@ The `loadIsomorphicCodeVariant` module provides utilities for loading, processin
     - `applyCodeTransforms`
     - `applyCodeTransformsWithComments`
     - `addPathsToVariant`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - addPathsToVariant
@@ -524,40 +524,40 @@ The precompute loader is a webpack/Turbopack loader that enables build-time opti
 - Keywords: webpack loader, turbopack, precompute, build-time, createDemo
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Configuration
-    - Recommended: withDocsInfra Plugin
-    - Manual Next.js Setup
-    - File Structure
+    - Recommended: withDocsInfra plugin
+    - Manual Next.js setup
+    - File structure
   - Usage
-    - Basic Demo File
-    - Multiple Variants
+    - Basic demo file
+    - Multiple variants
     - Options
-      - Per-Demo Comment Extraction
-    - Custom Factory Functions
-  - Processing Pipeline
-    - 1\. Parse Factory Call
-    - 2\. Resolve File Paths
-    - 3\. Process Variants
-    - 4\. Inserts Precompute Value
-  - Output Structure
-  - Loader Options
+      - Per-demo comment extraction
+    - Custom factory functions
+  - Processing pipeline
+    - 1\. Parse factory call
+    - 2\. Resolve file paths
+    - 3\. Process variants
+    - 4\. Inserts precompute value
+  - Output structure
+  - Loader options
     - Deferred source loading
-    - Comment Extraction Options
-    - Output Format Options
-    - Performance Options
-  - Error Handling
-    - Single Factory Function per File
-    - Missing Files
-    - Invalid Function Signature
+    - Comment extraction options
+    - Output format options
+    - Performance options
+  - Error handling
+    - Single factory function per file
+    - Missing files
+    - Invalid function signature
   - Benefits
-    - Build-time Optimization
-    - Developer Experience
+    - Build-time optimization
+    - Developer experience
     - Performance
-  - Best Practices
-    - File Organization
-    - Dependency Management
-    - Configuration Tips
+  - Best practices
+    - File organization
+    - Dependency management
+    - Configuration tips
   - Types
   - Related
 - Exports:
@@ -579,37 +579,37 @@ The precomputed code client loader is a webpack/Turbopack loader that enables bu
 - Keywords: externals, demo client, webpack loader, live editing, createDemoClient
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Configuration
-    - Recommended: withDocsInfra Plugin
-    - Manual Next.js Setup
-    - File Structure
+    - Recommended: withDocsInfra plugin
+    - Manual Next.js setup
+    - File structure
   - Usage
-    - Basic Demo Client File
-    - With Options
-    - Multiple Variants
-    - Custom Client Factory Functions
-  - Processing Pipeline
-    - 1\. Parse Factory Call
-    - 2\. Resolve Variant Paths
-    - 3\. Collect Externals
-    - 4\. Inject Externals
-  - Output Structure
-    - Externals Format
-  - Error Handling
-    - Single Client Factory Function per File
-    - Missing Variant Files
-    - Server-Only Imports
-    - Invalid Function Signature
-    - Skip Precompute
+    - Basic demo client file
+    - With options
+    - Multiple variants
+    - Custom client factory functions
+  - Processing pipeline
+    - 1\. Parse factory call
+    - 2\. Resolve variant paths
+    - 3\. Collect externals
+    - 4\. Inject externals
+  - Output structure
+    - Externals format
+  - Error handling
+    - Single client factory function per file
+    - Missing variant files
+    - Server-only imports
+    - Invalid function signature
+    - Skip precompute
   - Benefits
-    - Build-time Externals Resolution
-    - Live Editing Support
+    - Build-time externals resolution
+    - Live editing support
     - Performance
-  - Best Practices
-    - File Organization
-    - Client Factory Design
-    - Configuration Tips
+  - Best practices
+    - File organization
+    - Client factory design
+    - Configuration tips
   - Types
   - Related
 - Exports:
@@ -630,42 +630,42 @@ The precomputed sitemap loader is a webpack/Turbopack loader that processes mark
 
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Configuration
-    - Recommended: withDocsInfra Plugin
-    - Manual Next.js Setup
-    - File Structure
+    - Recommended: withDocsInfra plugin
+    - Manual Next.js setup
+    - File structure
   - Usage
-    - Basic Sitemap File
-    - Skip Precomputation
-  - Processing Pipeline
-    - 1\. Parse Factory Call
-    - 2\. Extract Path Metadata
-    - 3\. Parse Markdown Files
-    - 4\. Optimize Data
-    - 5\. Generate Schema
-    - 6\. Replace Factory Call
-  - Output Structure
-  - Orama Integration
-  - Path-Based Metadata
-    - Path Segment to Title
-    - URL Prefix Generation
+    - Basic sitemap file
+    - Skip precomputation
+  - Processing pipeline
+    - 1\. Parse factory call
+    - 2\. Extract path metadata
+    - 3\. Parse Markdown files
+    - 4\. Optimize data
+    - 5\. Generate schema
+    - 6\. Replace factory call
+  - Output structure
+  - Orama integration
+  - Path-based metadata
+    - Path segment to title
+    - URL prefix generation
   - Benefits
-    - Build-Time Processing
-    - Search Optimization
-    - Hot Reload Support
-  - Best Practices
-    - File Organization
-    - Metadata Quality
+    - Build-time processing
+    - Search optimization
+    - Hot reload support
+  - Best practices
+    - File organization
+    - Metadata quality
     - Performance
-  - Performance Tracking
-    - Build-Time Optimization
-    - Bundle Size Reduction
-    - Performance Logging
-  - Error Handling
-    - Missing Files
-    - Parse Errors
-    - Single Factory Function
+  - Performance tracking
+    - Build-time optimization
+    - Bundle size reduction
+    - Performance logging
+  - Error handling
+    - Missing files
+    - Parse errors
+    - Single factory function
   - Related
 
 </details>
@@ -682,25 +682,25 @@ The precomputed types loader is a webpack/Turbopack loader that automatically ge
 
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Usage
-    - Basic Types File
-    - Using Types in Pages
-    - Multiple Components
-    - Skipping Precomputation
+    - Basic types file
+    - Using types in pages
+    - Multiple components
+    - Skipping precomputation
   - Configuration
-    - Recommended: withDocsInfra Plugin
-    - Manual Next.js Setup
-    - File Structure
-  - Options Reference
-    - Loader Options
+    - Recommended: withDocsInfra plugin
+    - Manual Next.js setup
+    - File structure
+  - Options reference
+    - Loader options
   - Types
-  - Processing Pipeline
-    - 1\. Parse Factory Call
+  - Processing pipeline
+    - 1\. Parse factory call
     - 2\. Delegate to loadServerTypes
-    - 3\. Insert Precompute Value
-    - 4\. Rewrite Component Imports
-    - 5\. Track Dependencies
+    - 3\. Insert precompute value
+    - 4\. Rewrite component imports
+    - 5\. Track dependencies
   - Related
 - Exports:
   - default
@@ -721,16 +721,16 @@ The `loadServerCodeMeta` utility parses demo files to extract variant informatio
 
 - Keywords: loadCodeMeta, variants, demo parsing, path resolution
 - Sections:
-  - Basic Usage
-  - Common Patterns
-    - Single Variant Demo
-    - Multiple Variants Demo
-    - Named Exports
-  - Advanced Usage
-    - Custom Implementation
+  - Basic usage
+  - Common patterns
+    - Single variant demo
+    - Multiple variants demo
+    - Named exports
+  - Advanced usage
+    - Custom implementation
     - Integration with CodeHighlighter
-  - How It Works
-  - When to Use
+  - How it works
+  - When to use
   - Types
   - Related
 - Exports:
@@ -765,10 +765,10 @@ The `loadServerCodeSource` utility reads source files from the local filesystem 
 - Keywords: loadSource, filesystem, module resolution, fs
 - Sections:
   - Usage
-  - What This Wrapper Adds
+  - What this wrapper adds
     - `fetchSource`: Node.js `fs/promises`
     - `resolveImports`: filesystem-backed module resolution
-  - When to Use
+  - When to use
   - Types
   - Related
 - Exports:
@@ -790,25 +790,25 @@ The `loadServerPageIndex` utility reads a markdown file and extracts page metada
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
-  - Common Patterns
-    - Loading a Single Page Index
-    - With Custom Root Context
-  - Path Processing
-    - Path Segment to Title
-    - URL Prefix Generation
-    - Filtered Path Segments
-  - Data Optimization
-    - Stripped Fields
-    - Normalized Fields
-    - Example Output
+  - Basic usage
+  - Common patterns
+    - Loading a single page index
+    - With custom root context
+  - Path processing
+    - Path segment to title
+    - URL prefix generation
+    - Filtered path segments
+  - Data optimization
+    - Stripped fields
+    - Normalized fields
+    - Example output
   - Types
     - `loadServerPageIndex`
     - `createLoadServerPageIndex`
     - `extractPrefixAndTitle`
     - `pathSegmentToTitle`
     - `stripTitleMarkdown`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - createLoadServerPageIndex
@@ -842,18 +842,18 @@ The `loadServerSitemap` utility parses sitemap index files to load page metadata
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
-  - Common Patterns
-    - Loading from Sitemap Index
-  - Advanced Usage
-    - Custom Implementation
-    - Integration with Search
-  - Comparison: Build-Time vs Runtime
+  - Basic usage
+  - Common patterns
+    - Loading from sitemap index
+  - Advanced usage
+    - Custom implementation
+    - Integration with search
+  - Comparison: build-time vs runtime
   - Types
     - `loadServerSitemap`
     - `createLoadServerSitemap`
     - `createSitemapSchema`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - createLoadServerSitemap
@@ -880,22 +880,22 @@ A server-side function for loading and processing TypeScript types with syntax h
 - Sections:
   - Overview
   - Usage
-    - Default: Load from existing types.md
-    - With sync: Extract and regenerate types.md
-  - When to Use
+    - Default: load from existing types.md
+    - With sync: extract and regenerate types.md
+  - When to use
     - Use `loadServerTypes` when
     - Use `syncTypes` directly when
     - Use `loadServerTypesText` directly when
   - Performance
     - With `sync: false` (default)
     - With `sync: true`
-    - Highlighting Overhead
-  - Processing Pipeline
+    - Highlighting overhead
+  - Processing pipeline
     - 1\. Load type data
     - 2\. Compute slugs
     - 3\. Apply highlightTypes
     - 4\. Apply highlightTypesMeta
-      - Hiding JSDoc Comments
+      - Hiding JSDoc comments
     - 5\. Build anchorMap
   - Related
   - Types
@@ -919,30 +919,30 @@ The core server-side function for loading and formatting TypeScript type metadat
 - Sections:
   - Overview
   - Usage
-    - Basic Usage
-    - Multiple Variants
-    - Filtering Descriptions
-    - Filtering External Types
-  - Comparison with Related Functions
+    - Basic usage
+    - Multiple variants
+    - Filtering descriptions
+    - Filtering external types
+  - Comparison with related functions
   - Performance
-    - First Request
-    - Subsequent Requests
-    - Multi-Process Improvement
-  - Processing Pipeline
-    - 1\. Load TypeScript Configuration
-    - 2\. Resolve Library Source Files
-    - 3\. Process Types in Worker
-      - Constant Groups
-    - 4\. Build Type Compatibility Map
-    - 5\. Format Types
-    - 6\. Group by Component
-    - 7\. Deduplicate and Normalize
-    - 8\. Detect Re-exports
-    - 9\. Organize by Export
-  - Worker Architecture
-    - Main Thread Responsibilities
-    - Worker Thread Responsibilities
-    - Socket-Based IPC
+    - First request
+    - Subsequent requests
+    - Multi-process improvement
+  - Processing pipeline
+    - 1\. Load TypeScript configuration
+    - 2\. Resolve library source files
+    - 3\. Process types in worker
+      - Constant groups
+    - 4\. Build type compatibility map
+    - 5\. Format types
+    - 6\. Group by component
+    - 7\. Deduplicate and normalize
+    - 8\. Detect re-exports
+    - 9\. Organize by export
+  - Worker architecture
+    - Main thread responsibilities
+    - Worker thread responsibilities
+    - Socket-based IPC
   - Types
   - Related
 - Exports:
@@ -956,7 +956,7 @@ The core server-side function for loading and formatting TypeScript type metadat
 
 ## Load Server Types Text
 
-A function for parsing `types.md` files back into structured type metadata. This is the reverse operation of [`syncTypes`](../sync-types/page.mdx) — it reads markdown and reconstructs organized type exports.
+A function for parsing `types.md` files back into structured type metadata. This is the reverse operation of [`syncTypes`](../sync-types/page.mdx): it reads markdown and reconstructs organized type exports.
 
 <details>
 
@@ -965,12 +965,12 @@ A function for parsing `types.md` files back into structured type metadata. This
 - Sections:
   - Overview
   - Usage
-  - Markdown Format
-    - Type Sections
-    - Type Detection
+  - Markdown format
+    - Type sections
+    - Type detection
     - Tables
-    - External Types
-    - Embedded Metadata
+    - External types
+    - Embedded metadata
   - Types
   - Related
 - Exports:
@@ -993,7 +993,7 @@ The loader utilities provide a comprehensive set of functions for resolving, par
 - Sections:
   - Overview
   - Architecture
-  - Core Functions
+  - Core functions
     - parseImportsAndComments
     - resolveModulePath
     - resolveModulePaths
@@ -1006,21 +1006,21 @@ The loader utilities provide a comprehensive set of functions for resolving, par
     - rewriteImports
     - rewriteImportsToNull
     - removeImports
-  - Path Conversion Utilities
+  - Path conversion utilities
     - fileUrlToPortablePath
     - portablePathToFileUrl
-  - Language Detection Utilities
+  - Language detection utilities
     - getLanguageFromExtension
     - normalizeLanguage
     - languageMap / languageAliasMap
-  - Module Detection
+  - Module detection
     - isJavaScriptModule
-  - Complete Pipeline Example
-  - Type Definitions
-    - Extension Constants
-  - Performance Optimizations
-    - Filesystem Access Optimization
-  - Error Handling
+  - Complete pipeline example
+  - Type definitions
+    - Extension constants
+  - Performance optimizations
+    - Filesystem access optimization
+  - Error handling
   - Testing
 - Exports:
   - DirectoryReader
@@ -1082,19 +1082,19 @@ The `parseCreateFactoryCall` utility is a generic source-code parser for `create
 <summary>Outline</summary>
 
 - Sections:
-  - Basic Usage
-  - Common Patterns
+  - Basic usage
+  - Common patterns
     - Single component shorthand
     - Named exports
     - Factory options
     - Fetching demos from a remote source
     - Replacing precomputed values
-  - How It Works
+  - How it works
   - Types
     - `parseCreateFactoryCall`
     - `parseAllCreateFactoryCalls`
     - `replacePrecomputeValue`
-  - Additional Types
+  - Additional types
 - Exports:
   - parseAllCreateFactoryCalls
     - Parameters: code, filePath, parseOptions
@@ -1118,27 +1118,27 @@ The `parseSource` utility parses source code into HAST (Hypertext Abstract Synta
 
 - Keywords: starry night, syntax highlighting, grammars, HAST, TextMate
 - Sections:
-  - Basic Usage
-  - Common Patterns
-    - Highlighting Different Languages
-    - Processing Multiple Files
-    - Unsupported File Types
-  - Advanced Usage
-    - Global Instance Pattern
+  - Basic usage
+  - Common patterns
+    - Highlighting different languages
+    - Processing multiple files
+    - Unsupported file types
+  - Advanced usage
+    - Global instance pattern
     - Integration with Code Highlighter
-  - How It Works
-    - Syntax Token Classes
-  - Supported Languages
-  - Error Handling
-    - Uninitialized Parser
-    - Empty Content
-  - When to Use
+  - How it works
+    - Syntax token classes
+  - Supported languages
+  - Error handling
+    - Uninitialized parser
+    - Empty content
+  - When to use
   - Types
     - `createParseSource`
     - `parseSource`
     - `getGrammarFromLanguage`
     - `registerGrammars`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - createParseSource
@@ -1169,13 +1169,13 @@ The `syncPageIndex` function automatically maintains index pages by extracting m
 
 - Sections:
   - Overview
-  - Basic Usage
-  - Common Patterns
-    - Batch Updates
-    - Recursive Parent Updates
-    - Include/Exclude Patterns
-    - CI Validation Mode
-  - Generated Index Format
+  - Basic usage
+  - Common patterns
+    - Batch updates
+    - Recursive parent updates
+    - Include/exclude patterns
+    - CI validation mode
+  - Generated index format
   - Extra Metadata
     - Ordering
     - Tags
@@ -1215,12 +1215,12 @@ The server-side function for synchronizing TypeScript type documentation to disk
 - Sections:
   - Overview
   - Usage
-    - Basic Usage
-  - TypesMeta Structure
-  - Processing Pipeline
-    - 1\. Load and Format Types
-    - 2\. Generate and Write Markdown
-    - 3\. Update Parent Index (Optional)
+    - Basic usage
+  - TypesMeta structure
+  - Processing pipeline
+    - 1\. Load and format types
+    - 2\. Generate and write Markdown
+    - 3\. Update parent index (optional)
   - Related
   - Types
 - Exports:
@@ -1243,25 +1243,25 @@ A rehype plugin that transforms `<pre>` elements containing `<code>` blocks into
 - Keywords: precompute, code blocks, rehype plugin, variants, data-precompute
 - Sections:
   - Overview
-  - Key Features
-  - Installation & Usage
-  - Optional Configuration
+  - Key features
+  - Installation & usage
+  - Optional configuration
     - Collapse to empty (`collapseToEmpty`)
     - Start expanded (`initialExpanded`)
     - With Next.js and MDX
-  - Input Examples
-    - Single Code Block
-    - Multiple Code Variants
-    - Custom Filenames
-    - Code Block Transformations
+  - Input examples
+    - Single code block
+    - Multiple code variants
+    - Custom filenames
+    - Code block transformations
   - Output
-  - Data Attributes
-    - Reserved Attributes (handled internally)
-    - Custom Attributes (passed to content component)
-  - Variant Naming
-  - Supported Languages
+  - Data attributes
+    - Reserved attributes (handled internally)
+    - Custom attributes (passed to content component)
+  - Variant naming
+  - Supported languages
   - Integration with transformMarkdownCode
-    - Complete Example
+    - Complete example
   - Performance
   - Related
 
@@ -1280,45 +1280,45 @@ A rehype plugin that applies lightweight syntax highlighting to inline `<code>` 
 - Keywords: inline highlighting, type expressions, highlighting prefix, data-inline
 - Sections:
   - Overview
-    - Key Features
+    - Key features
   - Installation
   - Usage
-    - Basic Usage
-    - With Highlighting Prefix
+    - Basic usage
+    - With highlighting prefix
   - Configuration
     - Options
-    - Automatic Initialization
-    - Supported Languages
-  - How It Works
-    - Processing Pipeline
-    - Prefix Removal Algorithm
+    - Automatic initialization
+    - Supported languages
+  - How it works
+    - Processing pipeline
+    - Prefix removal algorithm
   - Examples
-    - Simple Type Expression
-    - Union Type
-    - Type with Context Prefix
-    - Function Type
-  - Use Cases
-    - Type Documentation
-    - HTML Tables
-    - Generated API Documentation
+    - Simple type expression
+    - Union type
+    - Type with context prefix
+    - Function type
+  - Use cases
+    - Type documentation
+    - HTML tables
+    - Generated API documentation
   - Architecture
-    - Lazy Singleton Pattern
-    - Prefix Handling
-  - Performance Considerations
-    - Initialization Cost
-    - Processing Cost
+    - Lazy singleton pattern
+    - Prefix handling
+  - Performance considerations
+    - Initialization cost
+    - Processing cost
   - Comparison with transformHtmlCodeBlock
-  - Best Practices
-    - 1\. Use Appropriate Prefixes
-    - 2\. Specify Language
-    - 3\. Keep Code Inline
+  - Best practices
+    - 1\. Use appropriate prefixes
+    - 2\. Specify language
+    - 3\. Keep code inline
   - Troubleshooting
-    - Code Not Highlighting
-    - Prefix Not Removed
-    - Unexpected Highlighting
+    - Code not highlighting
+    - Prefix not removed
+    - Unexpected highlighting
   - Types
   - Related
-  - See Also
+  - See also
 - Exports:
   - default
     - Parameters: options
@@ -1338,14 +1338,14 @@ The `transformMarkdownBlockquoteCallouts` plugin is a Remark plugin that enables
 
 - Sections:
   - Features
-  - Supported Callout Types
-    - Default Colors
+  - Supported callout types
+    - Default colors
   - Example
-    - How to Write a Callout in Markdown
-    - Live Callout Examples
+    - How to write a callout in Markdown
+    - Live callout examples
   - Usage
   - Integration
-  - Best Practices
+  - Best practices
   - Related
 
 </details>
@@ -1363,45 +1363,45 @@ A remark plugin that transforms markdown code blocks into HTML structures with e
 - Keywords: code blocks, variants, remark plugin, fenced code, inline code
 - Sections:
   - Overview
-  - Key Features
-  - Installation & Usage
+  - Key features
+  - Installation & usage
     - With Next.js and MDX
   - Configuration
-  - Syntax Examples
-    - Individual Code Blocks with Options
-    - Basic Variants (variant=name)
-    - Labeled Variants (variant-type=name)
-    - Different Languages
-    - Custom Properties
-    - Inline Code Language Hints
-  - Plugin Behavior
-    - Individual Code Block Processing
-    - Grouping Rules
-    - Label Extraction (variant-type only)
-    - Language Support
+  - Syntax examples
+    - Individual code blocks with options
+    - Basic variants (variant=name)
+    - Labeled variants (variant-type=name)
+    - Different languages
+    - Custom properties
+    - Inline code language hints
+  - Plugin behavior
+    - Individual code block processing
+    - Grouping rules
+    - Label extraction (variant-type only)
+    - Language support
   - Integration with transformHtmlCodeBlock
-    - Complete Pipeline Example
-  - Common Use Cases
-    - Individual Code Enhancement
-    - Package Manager Examples
-    - Framework Comparisons
-    - Configuration Files
-    - API Examples
+    - Complete pipeline example
+  - Common use cases
+    - Individual code enhancement
+    - Package manager examples
+    - Framework comparisons
+    - Configuration files
+    - API examples
   - Troubleshooting
-    - Individual Code Blocks Not Processing
-    - Code Blocks Not Grouping
-    - Labels Not Working
-    - Missing Language Classes
-  - Technical Details
-    - HTML Structure
-    - Data Attributes
+    - Individual code blocks not processing
+    - Code blocks not grouping
+    - Labels not working
+    - Missing language classes
+  - Technical details
+    - HTML structure
+    - Data attributes
     - Performance
-  - Implementation Details
-    - AST Transformation
-    - Language Detection
-    - Metadata Parsing
-  - Error Handling
-  - Performance Considerations
+  - Implementation details
+    - AST transformation
+    - Language detection
+    - Metadata parsing
+  - Error handling
+  - Performance considerations
   - Types
   - Related
 - Types: TransformMarkdownCodeOptions, default
@@ -1420,30 +1420,30 @@ A remark plugin that automatically cleans up meta links ("[See Demo]", "[See Set
 
 - Sections:
   - Overview
-  - Key Features
-  - Installation & Usage
+  - Key features
+  - Installation & usage
     - With docs-infra
-  - Syntax Examples
-    - Basic Demo Component Cleanup
-    - Demo Component with Properties
-    - Horizontal Rule Only Cleanup
-    - Types Component Cleanup
-    - Setup Link Cleanup
-  - Component Detection
-    - Demo.Title Exclusion
-  - Plugin Behavior
-    - Processing Rules
-    - Element Matching
-    - Content Preservation
-  - Common Use Cases
-    - Documentation Cleanup
-    - Migration from External Demos
-    - Streamlined Reading Experience
+  - Syntax examples
+    - Basic Demo component cleanup
+    - Demo component with properties
+    - Horizontal rule only cleanup
+    - Types component cleanup
+    - Setup link cleanup
+  - Component detection
+    - Demo.Title exclusion
+  - Plugin behavior
+    - Processing rules
+    - Element matching
+    - Content preservation
+  - Common use cases
+    - Documentation cleanup
+    - Migration from external demos
+    - Streamlined reading experience
   - Configuration
   - Troubleshooting
-    - Links Not Being Removed
-    - Components Not Detected
-    - Unexpected Content Removal
+    - Links not being removed
+    - Components not detected
+    - Unexpected content removal
 
 </details>
 
@@ -1460,31 +1460,31 @@ A remark plugin that extracts metadata from MDX files and optionally updates par
 - Keywords: remark, plugin, metadata, extraction, mdx, documentation, index-generation, nextjs
 - Sections:
   - Overview
-  - Key Features
-  - Installation & Usage
+  - Key features
+  - Installation & usage
     - With Next.js and MDX
-    - With withDocsInfra Plugin
+    - With withDocsInfra plugin
   - Configuration
     - titleSuffix
     - extractToIndex
-    - Automatic Sitemap Data Injection
-  - Basic Example
-  - Common Patterns
-    - Recommended: Content-First Approach
-    - Adding Keywords and Open Graph
-    - Open Graph Example
-    - The `Metadata` Type
-    - Section Navigation
-  - Best Practices
-    - File Organization
-    - Heading Structure
-    - Metadata Export
-    - Index Management
-  - Index Generation
-    - Directory Structure
-    - Generated Index Format
-    - Index Wrapper Component
-    - Index Features
+    - Automatic sitemap data injection
+  - Basic example
+  - Common patterns
+    - Recommended: content-first approach
+    - Adding keywords and Open Graph
+    - Open Graph example
+    - The `Metadata` type
+    - Section navigation
+  - Best practices
+    - File organization
+    - Heading structure
+    - Metadata export
+    - Index management
+  - Index generation
+    - Directory structure
+    - Generated index format
+    - Index wrapper component
+    - Index features
     - Tags
     - Automatic Alphabetical Sorting
     - Web-Native Navigation
@@ -1525,24 +1525,24 @@ The `transformMarkdownRelativePaths` plugin is a Remark plugin that automaticall
 
 - Sections:
   - Features
-  - How It Works
-    - URL Transformations
-  - Best Practices for Linking
-    - Use Relative Links with page.mdx
-    - Advanced Example with Fragments
-    - Directory Structure Examples
-    - Why This Approach Works
+  - How it works
+    - URL transformations
+  - Best practices for linking
+    - Use relative links with page.mdx
+    - Advanced example with fragments
+    - Directory structure examples
+    - Why this approach works
   - Integration
-    - Automatic with Next.js Plugin
-    - Manual Integration
-  - Advanced Usage
-    - With Query Parameters and Fragments
-    - Nested Directory Navigation
+    - Automatic with Next.js plugin
+    - Manual integration
+  - Advanced usage
+    - With query parameters and fragments
+    - Nested directory navigation
   - Configuration
   - Examples
-    - Component Cross-References
-    - Function Documentation Links
-    - Index Page Navigation
+    - Component cross-references
+    - Function documentation links
+    - Index page navigation
   - Benefits
   - Related
 
@@ -1561,18 +1561,18 @@ The `transformTypescriptToJavascript` utility transforms TypeScript/TSX code int
 - Sections:
   - Features
   - Usage
-  - Transformer Configuration
-  - Advanced Configuration
-  - How It Works
+  - Transformer configuration
+  - Advanced configuration
+  - How it works
     - Line preservation and source comments
-  - Supported Features
-    - TypeScript Constructs Removed
-    - Preserved Features
-  - File Extension Mapping
-  - Example Transformations
-  - When to Use
+  - Supported features
+    - TypeScript constructs removed
+    - Preserved features
+  - File extension mapping
+  - Example transformations
+  - When to use
   - Related
-  - Implementation Notes
+  - Implementation notes
 
 </details>
 
@@ -1588,29 +1588,29 @@ The `withDocsInfra` function is a Next.js configuration plugin that sets up webp
 
 - Sections:
   - Features
-  - Basic Usage
-  - Advanced Configuration
-  - Default Configurations
-    - Page Extensions
-    - Demo File Patterns
-  - MDX Integration
-    - Controlling Index Generation
-  - Default MDX Plugins
-    - Remark Plugins (Markdown processing)
-    - Rehype Plugins (HTML processing)
-    - Code Emphasis Configuration
-  - Example: Custom Demo Structure
-  - Auto-generating Demo `client.ts` Files
-  - Auto-generating Demo `page.tsx` Files
-  - How It Works
-  - Integration Example
-  - Automatic Index Generation
-  - When to Use
+  - Basic usage
+  - Advanced configuration
+  - Default configurations
+    - Page extensions
+    - Demo file patterns
+  - MDX integration
+    - Controlling index generation
+  - Default MDX plugins
+    - Remark plugins (Markdown processing)
+    - Rehype plugins (HTML processing)
+    - Code emphasis configuration
+  - Example: custom demo structure
+  - Auto-generating demo `client.ts` files
+  - Auto-generating demo `page.tsx` files
+  - How it works
+  - Integration example
+  - Automatic index generation
+  - When to use
   - Types
     - `withDocsInfra`
     - `getDocsInfraMdxOptions`
     - `withDeploymentConfig`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - getDocsInfraMdxOptions

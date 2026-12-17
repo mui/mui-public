@@ -23,7 +23,7 @@ export function useSpeculativeGrammarPreload({
 }: {
   /** Grammar scopes the block needs (should be memoized by the caller). */
   scopes: string[];
-  /** Whether the block will highlight client-side (or live-edit). */
+  /** Whether the block highlights client-side (or live-edit). */
   enabled: boolean;
 }): void {
   React.useEffect(() => {

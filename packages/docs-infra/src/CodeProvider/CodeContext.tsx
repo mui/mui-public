@@ -74,7 +74,7 @@ export interface CodeContext {
    * after the worker has initialized.
    */
   parseSourceAsync?: ParseSourceAsync;
-  /** Source transformers for code transformation (e.g., TypeScript to JavaScript) */
+  /** Source transformers for code transformation (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /**
    * Explicit source enhancers for modifying parsed HAST. When omitted, the
@@ -108,7 +108,7 @@ export interface CodeContext {
   /** Lazily loads the transform-delta computer (pulls jsondiffpatch). */
   computeHastDeltasLoader?: ComputeHastDeltasLoader;
   /**
-   * Lazily loads the client-side transform applier (`createTransformedFiles` —
+   * Lazily loads the client-side transform applier (`createTransformedFiles`:
    * the `applyCodeTransform` path, which pulls `jsondiffpatch`). `useTransformManagement`
    * consumes it (warm-cached so transform swaps stay synchronous once loaded);
    * `CodeHighlighter` preloads it when it detects a block has transforms, so a

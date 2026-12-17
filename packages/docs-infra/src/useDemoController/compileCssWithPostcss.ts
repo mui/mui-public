@@ -46,7 +46,7 @@ const lowerModernCss = [
  *
  * This module statically imports the WHOLE CSS toolchain (postcss + autoprefixer +
  * the ICSS Modules plugins), so it is loaded behind ONE dynamic `import()` from the
- * light `compileCssModule` shell — the bundler then emits a single `compileCss`
+ * light `compileCssModule` shell: the bundler then emits a single `compileCss`
  * chunk instead of a separate chunk per npm package. None of this enters the main
  * bundle; it is paid for only when a demo first compiles CSS.
  *
@@ -76,7 +76,7 @@ export async function compileCssModuleWithPostcss(
   return { css: result.root.toString(), exports: icssExports, imports: icssImports };
 }
 
-/** The PostCSS implementation behind `prefixCss` — {@link lowerModernCss} + autoprefix, no scoping. */
+/** The PostCSS implementation behind `prefixCss`: {@link lowerModernCss} + autoprefix, no scoping. */
 export async function prefixCssWithPostcss(source: string, fileName?: string): Promise<string> {
   const result = await postcss([...lowerModernCss, autoprefix]).process(source, { from: fileName });
   return result.css;

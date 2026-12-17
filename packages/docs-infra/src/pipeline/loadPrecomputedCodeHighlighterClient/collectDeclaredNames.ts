@@ -8,7 +8,7 @@
  *
  * This is intentionally a lightweight regex-based scan rather than a full
  * parser: we only need to gather identifier names well enough to avoid
- * collisions; over-collecting (e.g. matching a name inside a comment) is
+ * collisions; over-collecting (for example matching a name inside a comment) is
  * harmless because it just causes the new import to be aliased.
  */
 export function collectDeclaredNames(source: string): Set<string> {

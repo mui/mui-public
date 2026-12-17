@@ -54,7 +54,7 @@ type HighlightedClassProperty = {
   see?: HastField;
   /** Syntax-highlighted type as HAST */
   type: HastField;
-  /** Short simplified type for table display (e.g., "Union", "function") */
+  /** Short simplified type for table display (for example, "Union", "function") */
   shortType?: HastField;
   /** Default value with syntax highlighting as HAST */
   default?: HastField;
@@ -212,7 +212,7 @@ type HighlightedParameter = {
   see?: HastField;
   /** Syntax-highlighted type as HAST */
   type: HastField;
-  /** Short simplified type for table display (e.g., "Union", "function") */
+  /** Short simplified type for table display (for example, "Union", "function") */
   shortType?: HastField;
   /** Default value with syntax highlighting as HAST */
   default?: HastField;
@@ -247,7 +247,7 @@ type HighlightedProperty = {
   see?: HastField;
   /** Syntax-highlighted type as HAST */
   type: HastField;
-  /** Short simplified type for table display (e.g., "Union", "function") */
+  /** Short simplified type for table display (for example, "Union", "function") */
   shortType?: HastField;
   /** Default value with syntax highlighting as HAST */
   default?: HastField;
@@ -282,7 +282,7 @@ type HighlightedRawTypeMeta = {
    * Highlighted properties extracted from the type.
    * JSDoc comments are extracted from the formattedCode via `extractTypeProps`
    * and added here with syntax-highlighted HAST fields.
-   * Property paths use dot-notation for nested objects (e.g., `appearance.theme`).
+   * Property paths use dot-notation for nested objects (for example, `appearance.theme`).
    */
   properties?: Record<string, HighlightedProperty>;
   /** Plain text version of description for markdown generation */
@@ -314,9 +314,9 @@ type HighlightedTypesMeta = (
   | { type: 'raw'; data: HighlightedRawTypeMeta }
 ) & {
   name: string;
-  /** The anchor slug for linking to this type (e.g., "trigger" or "trigger.state") */
+  /** The anchor slug for linking to this type (for example, "trigger" or "trigger.state") */
   slug?: string;
-  /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootProps") */
+  /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootProps") */
   aliases?: string[];
 };
 ```
@@ -368,7 +368,7 @@ type LoadServerTypesOptions = {
   performanceLogging?: boolean;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, will call syncPageIndex to update the parent directory's page.mdx
+   * When provided, calls syncPageIndex to update the parent directory's page.mdx
    * with props, dataAttributes, and cssVariables extracted from the component types.
    *
    * These options are passed through to syncPageIndex.
@@ -386,10 +386,10 @@ type LoadServerTypesOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
+   * When not provided, ALL qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior for most projects.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    * @example undefined // Collect all qualifying external types (recommended)
    * @example '^(Orientation|Alignment|Side)$' // Only include specific types
    */
@@ -431,7 +431,7 @@ type LoadServerTypesResult = {
   variantOnlyAdditionalTypes: Record<string, HighlightedTypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
    * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;

@@ -5,13 +5,13 @@ import { rewriteImports } from '../pipeline/loaderUtils/rewriteImports';
  * Rewrites a source's relative imports (`./x`, `../x`) to absolute specifiers
  * under the scope-import prefix, resolving each against the importing file's
  * own directory. This lets every extra file be registered under a single absolute
- * key that resolves regardless of where the file lives — e.g. `dir/file.ts`
+ * key that resolves regardless of where the file lives: for example `dir/file.ts`
  * importing `../root` becomes `<prefix>root`, and `root.ts` importing `./dir/file`
  * becomes `<prefix>dir/file`. External (bare) specifiers are left untouched.
  *
  * Only needed when extra files span subdirectories; flat demos resolve fine with
  * their plain `./name` specifiers and should skip this. `fileName` is the file's
- * path within the demo (e.g. `dir/file.ts`); the main source lives at the root.
+ * path within the demo (for example `dir/file.ts`); the main source lives at the root.
  */
 export function absolutizeImports(
   source: string,

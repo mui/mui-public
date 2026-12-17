@@ -68,12 +68,12 @@ type DocsInfraMdxOptions = {
    * Whether to automatically extract page metadata (title, description, headings) from MDX files
    * and maintain an index in the parent directory's page.mdx file.
    *
-   * Index files themselves (e.g., pattern/page.mdx) are automatically excluded from extraction.
+   * Index files themselves (for example, pattern/page.mdx) are automatically excluded from extraction.
    *
    * Can be:
-   * - `false` - Disabled
+   * - `false`: Disabled
    * - `true` - Enabled with default filter: `{ include: ['app', 'src/app'], exclude: [] }`
-   * - `{ include: string[], exclude: string[] }` - Enabled with custom path filters
+   * - `{ include: string[], exclude: string[] }`: Enabled with custom path filters
    * @default true
    */
   extractToIndex?: boolean | { include: string[]; exclude: string[] };
@@ -151,8 +151,8 @@ type WithDocsInfraOptions = {
    */
   clientDemoPathPattern?: string;
   /**
-   * Additional demo loader patterns for both Turbopack and Webpack.
-   * Each pattern will use the appropriate code highlighter loaders.
+   * Additional demo loader patterns for both Turbopack and webpack.
+   * Each pattern uses the appropriate code highlighter loaders.
    */
   additionalDemoPatterns?: { index?: string[]; client?: string[] };
   /** Additional Turbopack rules to merge with the default docs-infra rules. */
@@ -163,8 +163,8 @@ type WithDocsInfraOptions = {
    * `createDemoClient` from this path, and that the demo's `create*` factory call
    * receives a `ClientProvider` entry in its meta object.
    *
-   * Bare specifiers (e.g. `'@/functions/createDemoClient'`) are written into the
-   * generated `client.ts` verbatim. Relative specifiers (e.g. `'./createDemoClient'`,
+   * Bare specifiers (for example `'@/functions/createDemoClient'`) are written into the
+   * generated `client.ts` verbatim. Relative specifiers (for example `'./createDemoClient'`,
    * `'../createDemoClient'`) are resolved against the directory containing
    * `next.config.{js,mjs,ts}` and rewritten to be relative to each generated
    * `client.ts` so the same module is imported regardless of demo depth.
@@ -178,7 +178,7 @@ type WithDocsInfraOptions = {
    * the demo as the route's default export, so each demo is browsable on its own page.
    *
    * The demo's export name is read from the `create*` factory call in `index.ts`, so the
-   * generated page imports the exact export (e.g. `import { DemoButton } from '.';`).
+   * generated page imports the exact export (for example `import { DemoButton } from '.';`).
    *
    * Existing `page.tsx`/`page.ts` files are never overwritten.
    */
@@ -187,22 +187,22 @@ type WithDocsInfraOptions = {
   performance?: { logging: boolean; notableMs?: number; showWrapperMeasures?: boolean };
   /**
    * Defer AST parsing option for code highlighter output.
-   * 'gzip' - Default, outputs gzipped HAST for best performance.
-   * 'json' - Outputs JSON HAST, requires client-side parsing.
-   * 'none' - Outputs raw HAST, requires client-side parsing and is largest size.
+   * 'gzip': Default, outputs gzipped HAST for best performance.
+   * 'json': Outputs JSON HAST, requires client-side parsing.
+   * 'none': Outputs raw HAST, requires client-side parsing and is largest size.
    * @default 'gzip'
    */
   deferCodeParsing?: 'gzip' | 'json' | 'none';
   /**
    * Prefixes for comments that should be stripped from the source output.
-   * Comments starting with these prefixes will be removed from the returned source.
+   * Comments starting with these prefixes are removed from the returned source.
    * They can still be collected via `notableCommentsPrefix`.
    * @example ['@highlight', '@internal']
    */
   removeCommentsWithPrefix?: string[];
   /**
    * Prefixes for notable comments that should be collected and included in the result.
-   * Comments starting with these prefixes will be returned in the `comments` field,
+   * Comments starting with these prefixes are returned in the `comments` field,
    * which can be used by sourceEnhancers to modify the highlighted output.
    * @example ['@highlight', '@focus']
    */
@@ -222,12 +222,12 @@ type WithDocsInfraOptions = {
    * so that TypeScript variants also produce a JavaScript counterpart at build time.
    *
    * Defaults to `false` because the transform is comparatively expensive;
-   * enable it when the rendered demos should expose both TS and JS sources.
+   * enable it when the rendered demos should expose both TypeScript and JavaScript sources.
    */
   transformTypescriptToJavascript?: boolean;
   /**
    * Name of the index file to update when syncing types metadata to parent indexes.
-   * The types loader will call syncPageIndex to update the parent directory's index
+   * The types loader calls syncPageIndex to update the parent directory's index
    * with props, dataAttributes, and cssVariables extracted from component types.
    * @default 'page.mdx'
    */
@@ -245,7 +245,7 @@ type WithDocsInfraOptions = {
    * Each array defines the order in which items should appear. Items not in the array
    * are placed at the position of the `__EVERYTHING_ELSE__` marker, sorted alphabetically.
    *
-   * All fields are optional — unspecified fields use the built-in defaults.
+   * All fields are optional: unspecified fields use the built-in defaults.
    */
   ordering?: OrderingConfig;
   /**

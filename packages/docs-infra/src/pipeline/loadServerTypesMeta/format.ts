@@ -31,7 +31,7 @@ export type DescriptionReplacement = {
   pattern: string;
   /** Replacement string (supports regex replacement syntax like $1) */
   replacement: string;
-  /** Regex flags (e.g. 'g', 'm', 'gm'). Defaults to no flags. */
+  /** Regex flags (for example 'g', 'm', 'gm'). Defaults to no flags. */
   flags?: string;
 };
 
@@ -197,7 +197,7 @@ export function formatSeeTags(values: (string | undefined)[]): string | undefine
 /**
  * Formats an array of type arguments into a type parameter declaration string.
  *
- * Only includes entries that are `TypeParameterNode`s (i.e., actual type parameters
+ * Only includes entries that are `TypeParameterNode`s (that is, actual type parameters
  * like `T`, not concrete type arguments like `string`). Each parameter is formatted
  * with its constraint and default value when present.
  *
@@ -297,14 +297,14 @@ function ensureExampleFenced(exampleText: string): string {
 export type FormatInlineTypeOptions = {
   /**
    * Maximum line width before union types in shortType fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * When a union type exceeds this width, it is formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
   shortTypeUnionPrintWidth?: number;
   /**
    * Maximum line width before union types in defaultValue fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * When a union type exceeds this width, it is formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
@@ -324,7 +324,7 @@ export type FormatInlineTypeOptions = {
  *
  * @param type - The type string to format
  * @param typeName - Optional type name to use in the declaration. If provided and the type
- *                   is multi-line, the `type Name = ...` prefix will be preserved.
+ *                   is multi-line, the `type Name = ...` prefix is preserved.
  * @param printWidth - Optional maximum line width for Prettier formatting (default: 100)
  * @returns The formatted type string
  */
@@ -439,7 +439,7 @@ export interface FormatPropertiesOptions {
   exportNames: string[];
   typeNameMap: Record<string, string>;
   isComponentContext?: boolean;
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;
@@ -565,7 +565,7 @@ export async function formatProperties(
 export interface FormatParametersOptions {
   exportNames: string[];
   typeNameMap: Record<string, string>;
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

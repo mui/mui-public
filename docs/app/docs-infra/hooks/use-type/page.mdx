@@ -19,7 +19,7 @@ useTypeProp("Root", "className") — looks up a single property by type and name
 TypeRef / TypePropRef component — renders interactive popover
 ```
 
-### Key Features
+### Key features
 
 - **Single type lookup**: Retrieve processed type metadata by name via `useType`
 - **Single property lookup**: Retrieve a processed property by type and prop name via `useTypeProp`
@@ -31,7 +31,7 @@ TypeRef / TypePropRef component — renders interactive popover
 
 ## Usage
 
-### Basic Usage
+### Basic usage
 
 ```tsx
 'use client';
@@ -67,7 +67,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 }
 ```
 
-### Building a TypeRef Component
+### Building a TypeRef component
 
 A common use case is building a `TypeRef` component that renders an interactive popover when a user clicks on a type name in a code block. The `typeRefComponent` option in [`abstractCreateTypes`](../../factories/abstract-create-types/page.mdx) causes the [`enhanceCodeTypes`](../../pipeline/enhance-code-types/page.mdx) plugin to emit custom elements instead of plain `<a>` tags, which are then resolved to your `TypeRef` component.
 
@@ -104,11 +104,11 @@ function TypeRef({ href, name, className, children }) {
 }
 ```
 
-> **Important:** The popover content must not be rendered into the DOM while closed. Type documentation often contains code blocks with nested `TypeRef` elements — if each one eagerly renders its own popover content, it creates an infinite render loop. Use a portal (like `Popover.Portal` above) or conditionally render the content only when the popover is open.
+> **Important:** The popover content must not be rendered into the DOM while closed. Type documentation often contains code blocks with nested `TypeRef` elements: if each one eagerly renders its own popover content, it creates an infinite render loop. Use a portal (like `Popover.Portal` above) or conditionally render the content only when the popover is open.
 
-See [Enhance Code Types — typeRefComponent](../../pipeline/enhance-code-types/page.mdx#typerefcomponent-option) and [Abstract Create Types — typeRefComponent](../../factories/abstract-create-types/page.mdx#typerefcomponent) for how to wire this up.
+See [Enhance Code Types: typeRefComponent](../../pipeline/enhance-code-types/page.mdx#typerefcomponent-option) and [Abstract Create Types: typeRefComponent](../../factories/abstract-create-types/page.mdx#typerefcomponent) for how to wire this up.
 
-### Looking Up a Property with useTypeProp
+### Looking up a property with useTypeProp
 
 The `useTypeProp` hook looks up a single property from a registered type. This is useful for building `TypePropRef` components that show property details in a popover:
 
@@ -147,12 +147,12 @@ The `useTypeProp` hook returns `TypePropData` containing the `EnhancedProperty` 
 
 A client component that collects type data from all `useTypes()` calls within its subtree.
 
-### How It Works
+### How it works
 
 1. `TypesDataProvider` holds a `Map<string, TypeData>` for types and a `Map<string, TypePropData>` for properties
 2. Each `useTypes()` call registers its types via `registerTypes` and their properties via `registerTypeProps`
 3. Types are registered under both the namespaced name (for example, `Accordion.Root.Props`) and any aliases (for example, the flat export name `AccordionRootProps`)
-4. Properties are registered under composite keys like `"Root:className"` — the type name and property name joined by `:`
+4. Properties are registered under composite keys like `"Root:className"`: the type name and property name joined by `:`
 5. The callbacks compare incoming entries against existing data and only update state when something changed (preventing infinite loops)
 6. `useType(name)` reads from the types map; `useTypeProp(typeName, propName)` reads from the properties map
 
@@ -182,7 +182,7 @@ import { TypesUseType, TypesUseTypeAdditional } from './types';
 
 <TypesUseType.useTypesDataContext />
 
-## Additional Types
+## Additional types
 
 <TypesUseTypeAdditional />
 

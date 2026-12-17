@@ -17,7 +17,7 @@ export interface CodeHighlighterChunkProps {
   preloaded?: Code;
   /**
    * Every variant is already highlighted (or `CodeHighlighter` is in controlled
-   * editing mode) - render the client content directly, no loading.
+   * editing mode): render the client content directly, no loading.
    */
   controlled: boolean;
   /**
@@ -68,7 +68,7 @@ type BuildCodeHighlighterChunkPropsInput<T extends {}> = Pick<
  *
  * Pure and synchronous (mirrors `maybeCodeInitialData`), so the same inputs decide
  * identically on the server and the client's first render. Expects `code` already
- * normalized (e.g. a string child folded into a `Default` variant).
+ * normalized (for example a string child folded into a `Default` variant).
  */
 export function buildCodeHighlighterChunkProps<T extends {} = {}>(
   props: BuildCodeHighlighterChunkPropsInput<T>,

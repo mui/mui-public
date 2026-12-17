@@ -127,7 +127,7 @@ type ReturnValue = Promise<string>;
 FNV-1a 32-bit hash of a Uint8Array.
 
 Used to detect dictionary mismatches between compression and decompression.
-This is NOT cryptographic — it catches programming errors (wrong
+This is NOT cryptographic: it catches programming errors (wrong
 `textContent` passed), not adversarial tampering.
 
 Returns 4 bytes in big-endian order.
@@ -152,7 +152,7 @@ Decompress a base64-encoded DEFLATE payload that was compressed with
 When `textContent` is provided, the first 4 bytes of the decoded payload
 are treated as a dictionary checksum. If the checksum does not match the
 dictionary built from `textContent`, a `HastDictionaryMismatchError` is
-thrown — this prevents silently rendering corrupted data.
+thrown: this prevents silently rendering corrupted data.
 
 When `textContent` is omitted, only the static dictionary is used for
 decompression and no checksum verification is performed.
@@ -198,7 +198,7 @@ Decompress a base64-encoded DEFLATE payload that was compressed with
 When `textContent` is provided, the first 4 bytes of the decoded payload
 are treated as a dictionary checksum. If the checksum does not match the
 dictionary built from `textContent`, a `HastDictionaryMismatchError` is
-thrown — this prevents silently rendering corrupted data.
+thrown: this prevents silently rendering corrupted data.
 
 When `textContent` is omitted, only the static dictionary is used for
 decompression and no checksum verification is performed.
@@ -240,9 +240,9 @@ type ReturnValue = Promise<string>;
 
 Derive the lightweight per-frame fallback nodes from a frame's child spans.
 
-Runs [`stripHighlightingSpans`](#striphighlightingspans) over the frame's children — unwrapping
+Runs [`stripHighlightingSpans`](#striphighlightingspans) over the frame's children, unwrapping
 syntax-highlight spans while preserving `.collapse` placeholders and merging
-adjacent text — and returns the resulting nodes. This is the canonical way to
+adjacent text, and returns the resulting nodes. This is the canonical way to
 produce a frame's `data.fallback` from its live hast: a frame with no collapse
 collapses to a single text node (matching `addLineGutters`), while a collapsed
 frame keeps its placeholder so the fallback render's height stays in sync with
@@ -431,7 +431,7 @@ Shared dictionary for DEFLATE compression of HAST JSON.
 Contains byte sequences that frequently appear in JSON-serialized HAST trees
 (syntax-highlighted TypeScript type documentation). The dictionary is
 embedded in both the server build and the client bundle, so it must stay
-small — currently \~3 KB uncompressed.
+small: currently \~3 KB uncompressed.
 
 ```typescript
 type HAST_DICTIONARY = Uint8Array<ArrayBuffer>;

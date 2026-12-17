@@ -20,22 +20,22 @@ function RenderNull(): null {
  * routes via `resolveChunkRender`, so one component covers build, server,
  * and client loading, and server or client rendering:
  *
- * - **content** (preloaded/controlled) - renders `ChunkContent` directly, so
+ * - **content** (preloaded/controlled): renders `ChunkContent` directly, so
  *   build-precomputed data lands in the server HTML. `ChunkContent` may be a
  *   server OR client component here.
- * - **server-loader / server-initial** - renders the server `ChunkServerLoader`
+ * - **server-loader / server-initial**: renders the server `ChunkServerLoader`
  *   under a Suspense boundary (server `Loader`/`InitialLoader` or a server-side
  *   `data`-mode load), so content loads and renders on the server and streams
  *   in. Requires a server (RSC) render context; supports server-component content.
- * - **client modes** (async/initial/null) - delegates to the `'use client'`
+ * - **client modes** (async/initial/null): delegates to the `'use client'`
  *   {@link CoordinatedLazyClient}, which loads on the client and swaps the
  *   fallback to content. `ChunkContent` here must be a client component.
  *
  * The client-mode branch hands the (function-bearing) `config` to a `'use client'`
- * component, so a client-loaded chunk must render inside a client subtree - call
+ * component, so a client-loaded chunk must render inside a client subtree: call
  * `createCoordinatedLazy` from a client module, or wrap it in a client provider
  * (for example, `abstractCreateStream`'s `ClientProvider`). Server-loaded and
- * preloaded/precomputed chunks have no such constraint - they render entirely on
+ * preloaded/precomputed chunks have no such constraint: they render entirely on
  * the server path.
  *
  * The user's generic props `T` flow through to both components; `data` (type

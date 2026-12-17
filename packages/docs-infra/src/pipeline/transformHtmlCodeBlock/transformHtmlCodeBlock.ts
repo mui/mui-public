@@ -51,14 +51,14 @@ export type TransformHtmlCodeBlockOptions = {
    * Render-time default for "collapse to empty": when `true`, every authored code
    * block collapses to an empty window (hidden until expanded) unless the block
    * sets its own flag (` ```ts collapseToEmpty ` to force it, ` ```ts collapseToEmpty=false `
-   * to opt out). Runtime-only — the precomputed HAST is unchanged.
+   * to opt out). Runtime-only: the precomputed HAST is unchanged.
    * @default false
    */
   collapseToEmpty?: boolean;
   /**
    * Render-time default for "initial expanded": when `true`, every authored code
    * block starts expanded unless the block sets its own flag
-   * (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `). Runtime-only —
+   * (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `). Runtime-only:
    * the precomputed HAST is unchanged.
    * @default false
    */

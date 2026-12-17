@@ -34,7 +34,7 @@ export const COLLAPSED_VISIBLE_FRAME_TYPES: ReadonlySet<string> = new Set(
  *
  * `collapseToEmpty` is a render-time option (it never touches the precomputed
  * HAST) that makes a collapsible code block render with an *empty* collapsed
- * window — the whole block is hidden until the reader expands it. It works by
+ * window: the whole block is hidden until the reader expands it. It works by
  * demoting every collapsed-visible frame type to a hidden equivalent so the
  * existing collapse CSS (which only shows {@link COLLAPSED_VISIBLE_FRAME_TYPES}
  * while collapsed) hides everything:
@@ -47,7 +47,7 @@ export const COLLAPSED_VISIBLE_FRAME_TYPES: ReadonlySet<string> = new Set(
  * `highlighted` so the highlight styling is still present once the block is
  * expanded. Padding frames carry no styling, so they become `normal`.
  *
- * Frame types that are already hidden (or non-region, e.g. `comment`) are
+ * Frame types that are already hidden (or non-region, for example `comment`) are
  * returned unchanged. Returns the input untouched when `collapseToEmpty` is false.
  *
  * @param frameType - The frame's `data-frame-type` (may be `undefined` for `normal`)
@@ -83,7 +83,7 @@ export function resolveCollapsedFrameType(
  *
  * Shared by the runtime rule in `useCode/Pre.tsx` and the server-side
  * highlighted-visible fallback builder, so the frames highlighted on the first
- * paint match exactly. Isomorphic — reads only precomputed HAST attributes.
+ * paint match exactly. Isomorphic: reads only precomputed HAST attributes.
  */
 export function getInitialVisibleFrames(
   hast: HastRoot | null,

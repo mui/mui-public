@@ -14,7 +14,7 @@ The loader processes demo files that use the `createDemo` factory pattern, autom
 > [!NOTE]
 > The loader works with any `create*` function, not just `createDemo`. You could have `app/components/my-component/snippets/example/index.ts` with `createSnippet()`, or any other factory function that follows the same pattern.
 
-### Key Features
+### Key features
 
 - **Build-time syntax highlighting**: Uses [Starry Night](https://github.com/wooorm/starry-night) for syntax highlighting during compilation
 - **TypeScript transformation**: Automatically converts TypeScript examples to JavaScript variants
@@ -26,7 +26,7 @@ The loader processes demo files that use the `createDemo` factory pattern, autom
 
 ## Configuration
 
-### Recommended: withDocsInfra Plugin
+### Recommended: withDocsInfra plugin
 
 The easiest way to configure this loader is with the [`withDocsInfra`](../with-docs-infra/page.mdx) Next.js plugin:
 
@@ -46,7 +46,7 @@ export default withDocsInfra({
 });
 ```
 
-### Manual Next.js Setup
+### Manual Next.js setup
 
 If you need manual control, add the loader directly to your `next.config.mjs`:
 
@@ -90,7 +90,7 @@ const nextConfig = {
 };
 ```
 
-### File Structure
+### File structure
 
 The loader expects files with `create*` factory functions following this pattern:
 
@@ -119,7 +119,7 @@ app/
 
 ## Usage
 
-### Basic Demo File
+### Basic demo file
 
 Create an `index.ts` file with the factory pattern:
 
@@ -130,7 +130,7 @@ import { Example } from './Example';
 export const BasicDemo = createDemo(import.meta.url, Example);
 ```
 
-### Multiple Variants
+### Multiple variants
 
 The loader handles multiple code variants automatically:
 
@@ -158,7 +158,7 @@ export const MultiVariantDemo = createDemoWithVariants(
 );
 ```
 
-#### Per-Demo Comment Extraction
+#### Per-demo comment extraction
 
 You can configure comment extraction options per-demo, which override the global [loader options](#comment-extraction-options):
 
@@ -174,9 +174,9 @@ export const HighlightDemo = createDemo(import.meta.url, Example, {
 });
 ```
 
-This is useful when different demos need different comment handling—for example, one demo might use `@focus` comments while another uses `@section` comments for different visual treatments.
+This is useful when different demos need different comment handling: for example, one demo might use `@focus` comments while another uses `@section` comments for different visual treatments.
 
-### Custom Factory Functions
+### Custom factory functions
 
 The loader works with any `create*` function. To use custom factory functions like `createSnippet()`, extend your configuration:
 
@@ -208,26 +208,26 @@ export const ComponentSnippet = createSnippet(import.meta.url, Example);
 
 ---
 
-## Processing Pipeline
+## Processing pipeline
 
 The loader follows these steps to precompute your code examples:
 
-### 1. Parse Factory Call
+### 1. Parse factory call
 
 Finds your `create*` function call and extracts the variants and options.
 
-### 2. Resolve File Paths
+### 2. Resolve file paths
 
 Converts relative imports to absolute file paths for each variant.
 
-### 3. Process Variants
+### 3. Process variants
 
 - Loads each variant file and its dependencies
 - Applies syntax highlighting using [Starry Night](https://github.com/wooorm/starry-night)
 - Converts TypeScript to JavaScript when needed
 - Tracks all files for hot reloading
 
-### 4. Inserts Precompute Value
+### 4. Inserts precompute value
 
 Inserts `precompute` into your source with the processed data.
 
@@ -253,7 +253,7 @@ export const Demo = createDemo(
 
 ---
 
-## Output Structure
+## Output structure
 
 The loader injects a `precompute` value shaped like the
 [`Code`](../../components/code-highlighter#code) type from
@@ -280,7 +280,7 @@ manifest of available transform names.
 
 ---
 
-## Loader Options
+## Loader options
 
 The loader accepts configuration options when used with webpack:
 
@@ -351,11 +351,11 @@ Fetching from a separate asset origin requires CORS and a CSP `connect-src` poli
 that permits that origin. Successful requests are shared across mounts; failed requests
 can be retried. A source or imported-helper change produces a new content hash.
 
-### Comment Extraction Options
+### Comment extraction options
 
 These options control how comments are extracted from source files and made available to [`sourceEnhancers`](../../hooks/use-code/page.mdx#source-enhancers):
 
-- **`notableCommentsPrefix`**: Array of prefixes for comments that should be collected and included in the result. Comments starting with these prefixes will be available in the `comments` field passed to enhancers.
+- **`notableCommentsPrefix`**: Array of prefixes for comments that should be collected and included in the result. Comments starting with these prefixes are available in the `comments` field passed to enhancers.
 
 - **`removeCommentsWithPrefix`**: Array of prefixes for comments that should be stripped from the displayed source. These comments can still be collected via `notableCommentsPrefix`.
 
@@ -381,13 +381,13 @@ const normal = 'not highlighted';
 // which can then add visual highlighting to that line
 ```
 
-### Output Format Options
+### Output format options
 
 - **`'hast'`**: Raw HAST objects (largest, fastest to parse)
 - **`'hastJson'`**: JSON-stringified HAST (smaller, needs parsing)
 - **`'hastCompressed'`**: DEFLATE-compressed JSON with a shared dictionary (smallest, needs decompression)
 
-### Performance Options
+### Performance options
 
 - **`logging`**: Enable performance logging during builds
 - **`notableMs`**: Threshold in milliseconds for logging slow operations
@@ -395,9 +395,9 @@ const normal = 'not highlighted';
 
 ---
 
-## Error Handling
+## Error handling
 
-### Single Factory Function per File
+### Single factory function per file
 
 Only one `create*` function call is allowed per file:
 
@@ -414,11 +414,11 @@ export const Demo1 = createDemo(/* ... */);
 export const Demo2 = createDemo(/* ... */);
 ```
 
-### Missing Files
+### Missing files
 
 If a variant file cannot be found, the loader fails the build with an error naming the variant and the file URL. Failing early at build time prevents shipping demos with missing sources.
 
-### Invalid Function Signature
+### Invalid function signature
 
 Your `create*` function must follow this pattern:
 
@@ -442,13 +442,13 @@ createDemoWithVariants(
 
 ## Benefits
 
-### Build-time Optimization
+### Build-time optimization
 
 - Syntax highlighting computed once during build
 - No runtime parsing or processing overhead
 - Smaller client bundles (no syntax highlighting libraries)
 
-### Developer Experience
+### Developer experience
 
 - Automatic TypeScript to JavaScript conversion
 - Hot reloading tracks all dependencies
@@ -462,23 +462,23 @@ createDemoWithVariants(
 
 ---
 
-## Best Practices
+## Best practices
 
-### File Organization
+### File organization
 
 - Keep demo files focused and single-purpose
 - Use descriptive variant names (`TypeScript`, `JavaScript`, `CSS`)
 - Organize related demos in subdirectories
 
-### Dependency Management
+### Dependency management
 
 - Prefer relative imports for demo files
 - Keep dependency trees shallow when possible
 - Use meaningful file names for better debugging
 
-### Configuration Tips
+### Configuration tips
 
-- Keep dependency trees shallow — recursive file resolution is capped at a depth of 5
+- Keep dependency trees shallow: recursive file resolution is capped at a depth of 5
 - Use specific file patterns in Turbopack rules
 - Test builds with various demo complexity levels
 
@@ -496,10 +496,10 @@ import { TypesLoadPrecomputedCodeHighlighter } from './types';
 
 ## Related
 
-- [`loadPrecomputedCodeHighlighterClient`](../load-precomputed-code-highlighter-client/page.mdx) - Companion loader that precomputes externals for demo client files
-- [`withDocsInfra`](../with-docs-infra/page.mdx) - Next.js plugin that configures this loader automatically
-- [`loadServerCodeSource`](../load-server-code-source/page.mdx) - The source loader used during compilation
-- [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx) - Implements the `createDemo` factory this loader processes
+- [`loadPrecomputedCodeHighlighterClient`](../load-precomputed-code-highlighter-client/page.mdx): Companion loader that precomputes externals for demo client files
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Next.js plugin that configures this loader automatically
+- [`loadServerCodeSource`](../load-server-code-source/page.mdx): The source loader used during compilation
+- [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx): Implements the `createDemo` factory this loader processes
 
 export const metadata =
   /** @type {import('@mui/internal-docs-infra/createSitemap/types').NextMetadata} */ ({

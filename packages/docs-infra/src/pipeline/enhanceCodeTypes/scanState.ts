@@ -2,7 +2,7 @@ import type { Element, ElementContent } from 'hast';
 import { toKebabCase } from '../loaderUtils/toKebabCase';
 
 /**
- * A proven binding in a scope — links a variable name to its type origin.
+ * A proven binding in a scope: links a variable name to its type origin.
  * Discriminated on `refKind` so that each variant carries exactly the
  * metadata needed to produce the correct link element.
  */
@@ -35,15 +35,15 @@ export type ScopeBinding =
  * Entry in the moduleLinkMap configuration.
  */
 export interface ModuleLinkMapEntry {
-  /** The page URL for this module (e.g., '/docs-infra/pipeline/enhanceCodeTypes'). */
+  /** The page URL for this module (for example, '/docs-infra/pipeline/enhanceCodeTypes'). */
   href: string;
   /** Per-module override for the anchor slug used by default/namespace imports. */
   defaultSlug?: string;
-  /** The kind of the default export, when known (e.g., 'function', 'class', 'object'). */
+  /** The kind of the default export, when known (for example, 'function', 'class', 'object'). */
   defaultKind?: ResolvedExportKind;
   /**
    * Structured properties for the default export when `defaultKind` is `'object'`.
-   * Keys are property names; values are the literal type strings (e.g., `"'.root'"`).
+   * Keys are property names; values are the literal type strings (for example, `"'.root'"`).
    */
   defaultProperties?: Record<string, string>;
   /** Maps exported names to their slug and optional title. */
@@ -125,7 +125,7 @@ export interface Scope {
  * Tracks which type/function/component owns the current block of properties.
  */
 export interface OwnerContext {
-  /** The owner identifier, e.g., "User", "createUser[0]", "Card[0]" */
+  /** The owner identifier, for example, "User", "createUser[0]", "Card[0]" */
   name: string;
   /** The anchor href from the linkMap for this owner */
   anchorHref: string;
@@ -140,7 +140,7 @@ export interface OwnerContext {
   /** Parameter index for function calls (0-indexed). Only used for func-call and jsx kinds. */
   paramIndex: number;
   /**
-   * Optional param-specific anchor href from the linkMap (e.g., linkMap["makeItem[0]"]).
+   * Optional param-specific anchor href from the linkMap (for example, linkMap["makeItem[0]"]).
    * When set, prop hrefs use this as the base instead of index-based formatting.
    */
   paramAnchorHref: string | null;
@@ -179,7 +179,7 @@ export interface ScanState {
   } | null;
   /** Persisted type def info for multi-brace type definitions (unions, intersections) */
   typeDefPersist: { name: string; anchorHref: string } | null;
-  /** Paren depth tracking for type def expressions (e.g., `type X = ( | {...} | {...} ) & {...}`) */
+  /** Paren depth tracking for type def expressions (for example, `type X = ( | {...} | {...} ) & {...}`) */
   typeDefParenDepth: number;
   /** Pending CSS property name for owner context (set after a linked pl-c1 span in CSS) */
   pendingCssProperty: { name: string; anchorHref: string } | null;
@@ -201,7 +201,7 @@ export interface ScanState {
   /**
    * Set when `(` follows `=>` while expectingFunctionBody is true.
    * Indicates the arrow has an expression body with a paren-wrapped object literal
-   * `=> ({...})` — the `{` should push a block scope, not a function scope.
+   * `=> ({...})`: the `{` should push a block scope, not a function scope.
    */
   expressionArrowBody: boolean;
   /**
@@ -231,7 +231,7 @@ export interface ScanState {
     /** Tentative key from a span-tokenized identifier, awaiting `:` confirmation. */
     pendingSpanKey: string | null;
     braceDepth: number;
-    /** True when a shorthand property (no `:` value) was seen — the shape is incomplete. */
+    /** True when a shorthand property (no `:` value) was seen: the shape is incomplete. */
     hasUnresolvedKeys: boolean;
   } | null;
   /**
@@ -275,7 +275,7 @@ export interface ScanState {
     targetChildren: ElementContent[] | null;
     /**
      * Index into the child array where the expression value nodes end (exclusive).
-     * Set when a non-expression element (e.g. comment span) follows the last
+     * Set when a non-expression element (for example comment span) follows the last
      * expression token. When unset (-1), wrapping extends to the end of the array.
      */
     endChildIndex: number;
@@ -302,11 +302,11 @@ export interface ScanState {
     varName: string;
     elements: string[];
     bracketDepth: number;
-    /** True when a `...` spread was just seen — the next identifier will be resolved and inlined. */
+    /** True when a `...` spread was just seen: the next identifier is resolved and inlined. */
     pendingSpread: boolean;
   } | null;
   /**
-   * Active function-parameter context. Set when inside a parenthesised parameter
+   * Active function-parameter context. Set when inside a parenthesized parameter
    * list of a known owner (type def arrow, annotation arrow, function decl, or
    * callback property in deep mode). `pl-v` spans inside this context are treated
    * as function parameters rather than object properties.
@@ -334,12 +334,12 @@ export interface ScanState {
     lastParamName: string | null;
     /** Flat destructured names accumulated inside `{ }` in the param list */
     destructuredNames: string[];
-    /** True when a `:` is seen inside destructuring braces — indicates rename or nesting, bail out of prop-ref bindings */
+    /** True when a `:` is seen inside destructuring braces: indicates rename or nesting, bail out of prop-ref bindings */
     sawColonInDestructuring: boolean;
     /** Pending scope bindings collected from this function's params, flushed into the function scope on `{` */
     pendingScopeBindings: Map<string, ScopeBinding>;
   } | null;
-  /** Set after seeing pl-k("import") keyword — JS import statement in progress */
+  /** Set after seeing pl-k("import") keyword: JavaScript import statement in progress */
   sawJsImportKeyword: boolean;
   /** Collected named import identifiers: { localName, exportedName } */
   pendingImportNames: Array<{ localName: string; exportedName: string }>;
@@ -347,7 +347,7 @@ export interface ScanState {
   pendingDefaultImport: string | null;
   /** Namespace import name (`import * as X`) */
   pendingNamespaceImport: string | null;
-  /** True when `as` keyword seen inside import — next pl-c1 is alias */
+  /** True when `as` keyword seen inside import: next pl-c1 is alias */
   importSawAs: boolean;
   /** Set after seeing `from` keyword while import is active */
   sawFromKeyword: boolean;
@@ -378,17 +378,17 @@ export interface ScanState {
   } | null;
   /** True when non-string content is detected inside `import(...)`, preventing link creation */
   dynamicImportIsComputed: boolean;
-  /** Set after seeing CSS `@import` keyword — CSS import statement in progress */
+  /** Set after seeing CSS `@import` keyword: CSS import statement in progress */
   sawCssImportKeyword: boolean;
   /** Resolved imports collected during the scan, keyed by module specifier */
   resolvedImports: Map<string, ResolvedImport>;
   /** Unresolved module specifiers that didn't match moduleLinkMap */
   unresolvedImports: Set<string>;
-  /** Set after seeing pl-k("export") keyword — JS export statement in progress */
+  /** Set after seeing pl-k("export") keyword: JavaScript export statement in progress */
   sawExportKeyword: boolean;
   /** Set after seeing pl-k("default") following an export keyword */
   sawExportDefaultKeyword: boolean;
-  /** The export kind keyword seen after `export` (e.g., "function", "const", "type") */
+  /** The export kind keyword seen after `export` (for example, "function", "const", "type") */
   pendingExportKind: ResolvedExport['kind'] | null;
   /** The export keyword node, for adding `id` attribute once the export name is known */
   pendingExportKeywordNode: Element | null;
@@ -396,7 +396,7 @@ export interface ScanState {
   pendingExportNames: Array<{ localName: string; exportedName: string; node: Element }>;
   /** True when inside the `{ }` block of a named export */
   inExportBraces: boolean;
-  /** True when `as` keyword seen inside export — next identifier is the external name */
+  /** True when `as` keyword seen inside export: next identifier is the external name */
   exportSawAs: boolean;
   /** Resolved exports collected during the scan */
   resolvedExports: ResolvedExport[];
@@ -404,10 +404,10 @@ export interface ScanState {
   cssModuleExports: Map<string, string>;
   /** Index into resolvedExports of the last recorded variable export awaiting type resolution */
   pendingExportTypeIndex: number | null;
-  /** Index into resolvedExports of the last recorded variable export awaiting kind refinement (e.g. arrow → function) */
+  /** Index into resolvedExports of the last recorded variable export awaiting kind refinement (for example arrow → function) */
   pendingExportKindIndex: number | null;
   /** Tracks parenthesis nesting depth since pendingExportKindIndex was set.
-   *  Only an `=>` at depth 0 should refine the export kind — arrows inside
+   *  Only an `=>` at depth 0 should refine the export kind: arrows inside
    *  function calls (depth > 0) belong to nested expressions. */
   exportKindParenDepth: number;
   /** For multi-declarator exports (`export const a = 1, b = 2`), remembers the
@@ -515,8 +515,8 @@ export function currentOwner(state: ScanState): OwnerContext | null {
 
 /**
  * Builds the property href for the given owner and property path.
- * - If a named param anchor exists (e.g., `makeItem[0]` → `#make-item:props`):
- *   uses `paramAnchorHref:propPath` (e.g., `#make-item:props:label`)
+ * - If a named param anchor exists (for example, `makeItem[0]` → `#make-item:props`):
+ *   uses `paramAnchorHref:propPath` (for example, `#make-item:props:label`)
  * - For type-def/type-annotation: `#anchor:prop-path`
  * - For func-call/jsx param 0: `#anchor::prop-path` (zero omitted)
  * - For func-call param N: `#anchor:N:prop-path`
@@ -635,9 +635,9 @@ export function recordObjectValueBinding(state: ScanState): void {
  * Formats the elements as `[elem1, elem2, ...]` and clears pendingArrayValue.
  */
 /**
- * Clears all JS import-related parsing state.
+ * Clears all JavaScript import-related parsing state.
  * Used after an import statement is fully consumed, or when we discover the
- * `import` keyword was not actually an import statement (e.g. `import.meta`).
+ * `import` keyword was not actually an import statement (for example `import.meta`).
  */
 export function resetImportState(state: ScanState): void {
   state.sawJsImportKeyword = false;
@@ -651,7 +651,7 @@ export function resetImportState(state: ScanState): void {
 }
 
 /**
- * Clears all JS export-related parsing state.
+ * Clears all JavaScript export-related parsing state.
  * Used after an export statement is fully consumed.
  */
 export function resetExportState(state: ScanState): void {

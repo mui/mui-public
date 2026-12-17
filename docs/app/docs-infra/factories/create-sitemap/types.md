@@ -62,7 +62,7 @@ Maps a Next.js route group to the human-editable heading its pages are listed un
 
 ```typescript
 type PageIndexSection = {
-  /** The route group this section collects (e.g. `(components)`). */
+  /** The route group this section collects (for example `(components)`). */
   group: string;
   /** The (human-editable) heading text shown for the section. */
   title: string;
@@ -111,7 +111,7 @@ type SitemapPage = {
   index?: boolean;
   /**
    * The title of the route-group section this page is listed under in a grouped index
-   * (e.g. `Components`), resolved from the page's route group. `null` for a page in a flat
+   * (for example `Components`), resolved from the page's route group. `null` for a page in a flat
    * index or with no route group, so the field is always present. Useful for
    * grouping/faceting search results.
    */

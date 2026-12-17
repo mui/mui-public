@@ -47,7 +47,7 @@ TypesTable component renders
 
 Types are built using [`@mui/internal-typescript-api-extractor`](https://github.com/mui/mui-public/tree/master/packages/typescript-api-extractor) and formatted with syntax highlighting at build time.
 
-### Context Registration
+### Context registration
 
 When rendered inside a [`TypesDataProvider`](../use-type/page.mdx), `useTypes` automatically registers each type (main + additional) into a shared context via `useEffect`. This enables:
 
@@ -56,9 +56,9 @@ When rendered inside a [`TypesDataProvider`](../use-type/page.mdx), `useTypes` a
 
 Types are registered under their namespaced name (for example, `Accordion.Item.ChangeEventDetails`) and also under any aliases (for example, the flat export name `AccordionItemChangeEventDetails`). Both names resolve to the same type data, making lookups work regardless of which naming convention is used.
 
-The registration is additive and deduplicates — if the same type data is registered again, no state update occurs.
+The registration is additive and deduplicates: if the same type data is registered again, no state update occurs.
 
-## Basic Usage
+## Basic usage
 
 import { DemoUseTypesBasic } from './demos/basic';
 
@@ -166,7 +166,7 @@ This demo shows how to document TypeScript classes with constructors, methods, a
 
 [See Demo](./demos/class/)
 
-### How Inherited Type Rewriting Works
+### How inherited type rewriting works
 
 When you re-export components from a base namespace (for example, `Dialog` → `AlertDialog`), the type system automatically rewrites type references to use the canonical namespace. This is powered by two mechanisms:
 
@@ -191,11 +191,11 @@ The type compatibility map is built once per `syncTypes` call and applied to all
 
 ---
 
-## Type Conversion
+## Type conversion
 
 Types are converted from HAST to React elements during component creation, not at runtime:
 
-### Formatted Types (Build-time)
+### Formatted types (build-time)
 
 From the webpack loader, stored as precomputed data:
 
@@ -209,7 +209,7 @@ interface FormattedProperty {
 }
 ```
 
-### Enhanced Types (Component Creation)
+### Enhanced types (component creation)
 
 During the first render, `typesToJsx` converts HAST to React (memoized for performance):
 

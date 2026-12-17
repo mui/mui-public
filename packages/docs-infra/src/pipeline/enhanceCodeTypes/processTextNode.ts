@@ -837,7 +837,7 @@ export function processTextNode(
 }
 
 /**
- * Converts a raw literal string (e.g., `'hello'`, `42`) into an expression token.
+ * Converts a raw literal string (for example, `'hello'`, `42`) into an expression token.
  */
 export function tokenFromLiteral(value: string): { kind: 'number' | 'string'; value: string } {
   if (/^-?\d/.test(value)) {

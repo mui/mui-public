@@ -8,7 +8,7 @@ import type { FileCacheRef } from './types';
  *
  * Best-effort by design: a missing file, an unreadable file, malformed JSON, or a
  * hash mismatch all resolve to `null` (a cache miss) rather than throwing, so a
- * stale or corrupt cache can never break a build — it is simply recomputed.
+ * stale or corrupt cache can never break a build: it is simply recomputed.
  *
  * To overlap the cache read with reading the source file, use {@link loadFileCacheEntry}
  * directly and compare the hash yourself.

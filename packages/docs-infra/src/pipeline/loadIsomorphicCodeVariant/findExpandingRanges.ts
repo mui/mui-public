@@ -2,13 +2,13 @@ import type { SourceComments } from '../../CodeHighlighter/types';
 
 /**
  * Sentinel substrings a transformer puts into its returned `comments`
- * map to mark newly-added lines. The markers are metadata only — they
+ * map to mark newly-added lines. The markers are metadata only: they
  * never appear in the rendered source text.
  * Detection is substring-based so callers can decorate them however
- * reads best alongside any neighbouring comments
- * (e.g. `'// @expanding-start (api key)'`).
+ * reads best alongside any neighboring comments
+ * (for example `'// @expanding-start (api key)'`).
  *
- * Two flavours:
+ * Two flavors:
  * - `@expanding-start` / `@expanding-end` delimit a contiguous,
  *   multi-line range (inclusive on both ends).
  * - `@expanding` on its own marks a single added line — equivalent
@@ -73,8 +73,8 @@ function collectLineNumbers(comments: SourceComments): number[] {
  * range. For ranges, the first `@expanding-start` opens a range and
  * the next `@expanding-end` closes it. Unpaired range markers (a
  * start with no matching end, or an end with no preceding start) are
- * silently dropped — the most likely cause is a transformer
- * mid-iteration and the safe behaviour is "no animation for that
+ * silently dropped: the most likely cause is a transformer
+ * mid-iteration and the safe behavior is "no animation for that
  * fragment" rather than either crashing or treating an unbounded
  * region. Nested or overlapping ranges are not supported; a second
  * `@expanding-start` before the previous one is closed replaces the

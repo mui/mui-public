@@ -21,7 +21,7 @@ HAST (Hypertext Abstract Syntax Tree) is a specification for representing HTML a
 
 Using HAST as an intermediate format provides several critical benefits for documentation infrastructure:
 
-### Build-time Optimization
+### Build-time optimization
 
 Syntax highlighting is computed once during compilation, not on every page load or request. This means:
 
@@ -29,7 +29,7 @@ Syntax highlighting is computed once during compilation, not on every page load 
 - Highlighting results are cached and reused across builds
 - Users receive pre-processed, ready-to-render content
 
-### Zero Runtime Overhead
+### Zero runtime overhead
 
 No parsing or highlighting libraries are needed in the client bundle or server runtime:
 
@@ -41,7 +41,7 @@ No parsing or highlighting libraries are needed in the client bundle or server r
 > [!NOTE]
 > While server-side highlighting (for example, with React Server Components) can offload work from the client, it still requires processing on every request. Build-time HAST generation eliminates this overhead entirely by computing highlighting once and caching the results.
 
-### Framework Agnostic
+### Framework agnostic
 
 HAST can be converted to any framework's component format:
 
@@ -49,7 +49,7 @@ HAST can be converted to any framework's component format:
 - Vue, Svelte, or other frameworks with appropriate converters
 - Enables sharing documentation infrastructure across different tech stacks
 
-### Customizable Rendering
+### Customizable rendering
 
 Unlike plain HTML strings, HAST can be converted to actual React components with custom handlers:
 
@@ -60,7 +60,7 @@ Unlike plain HTML strings, HAST can be converted to actual React components with
 
 This is not possible with plain HTML strings, which can only be rendered via `dangerouslySetInnerHTML` without component-level control.
 
-### Rich Plugin Ecosystem
+### Rich plugin ecosystem
 
 HAST is part of the [unified](https://unifiedjs.com/) ecosystem, which provides a vast collection of plugins for transforming content:
 
@@ -70,9 +70,9 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem, which provides 
 - **Community ecosystem**: Hundreds of existing plugins available
 - **Runtime transformations**: Easily transform HAST at runtime without reparsing HTML or using regex
 
-This plugin architecture allows you to build sophisticated content processing pipelines without writing transform logic from scratch. Since HAST is already a structured tree, you can traverse and modify it directly without the overhead of parsing HTML strings or the fragility of regex replacements.
+This plugin architecture lets you build sophisticated content processing pipelines without writing transform logic from scratch. Since HAST is already a structured tree, you can traverse and modify it directly without the overhead of parsing HTML strings or the fragility of regex replacements.
 
-### Efficient Caching
+### Efficient caching
 
 webpack can cache HAST as JSON between builds:
 
@@ -82,7 +82,7 @@ webpack can cache HAST as JSON between builds:
 
 ---
 
-## Data Flow
+## Data flow
 
 The typical flow of data through the HAST pipeline:
 
@@ -165,7 +165,7 @@ Here's what a simple HAST structure looks like for highlighted code:
 
 This represents: `const x` with syntax highlighting classes applied.
 
-### Security Considerations
+### Security considerations
 
 When working with HAST from untrusted sources (for example, JSON from external APIs or user-generated content), sanitize the HAST tree before converting it to React components:
 
@@ -188,7 +188,7 @@ The [`hast-util-sanitize`](https://github.com/syntax-tree/hast-util-sanitize) pa
 
 ---
 
-## Key Functions
+## Key functions
 
 ### Creating HAST
 
@@ -220,7 +220,7 @@ HAST transformers follow a naming convention based on which AST they operate on:
 
 ### Enhancing HAST
 
-Enhancers are rehype plugins that add visual annotations to an existing HAST tree **without changing its plain text output**. They may add wrapper elements, CSS class names, `data-*` attributes, or metadata — but must never modify or remove text nodes.
+Enhancers are rehype plugins that add visual annotations to an existing HAST tree **without changing its plain text output**. They may add wrapper elements, CSS class names, `data-*` attributes, or metadata, but must never modify or remove text nodes.
 
 This constraint prevents layout shift: during initial render, the browser shows a plain text version of the code. When the enhanced HAST replaces it, the text must remain identical so the swap is seamless.
 
@@ -245,11 +245,11 @@ Enhancers are used in two contexts:
 
 ---
 
-## Usage in This Package
+## Usage in this package
 
 HAST is used extensively throughout the docs-infra package:
 
-### Code Highlighting
+### Code highlighting
 
 The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component works with HAST:
 
@@ -257,7 +257,7 @@ The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component wo
 - HAST is stored in the bundle as JSON
 - At runtime, HAST is converted to React components
 
-### Type Documentation
+### Type documentation
 
 The [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loader:
 
@@ -268,11 +268,11 @@ The [`loadPrecomputedTypes`](../../pipeline/load-precomputed-types/page.mdx) loa
 
 ---
 
-## Performance Benefits
+## Performance benefits
 
 Using HAST provides measurable performance improvements over both client-side and server-side highlighting:
 
-### Build Time
+### Build time
 
 - **First build**: Slightly slower due to parsing and highlighting
 - **Incremental builds**: Fast due to caching (only changed files reprocessed)
@@ -311,7 +311,7 @@ For a documentation site with 100 code examples:
 
 ---
 
-## Related Specifications
+## Related specifications
 
 HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 
@@ -321,9 +321,9 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 
 ---
 
-## Best Practices
+## Best practices
 
-### When to Use HAST
+### When to use HAST
 
 **Build-time HAST is ideal for:**
 
@@ -359,9 +359,9 @@ HAST is part of the [unified](https://unifiedjs.com/) ecosystem:
 - Combine approaches based on content type and requirements
 
 > [!TIP]
-> The choice isn't binary - you can use different approaches for different types of content in the same application. For example, use build-time HAST for documentation pages while using server-side rendering for user-generated content sections.
+> The choice isn't binary: you can use different approaches for different types of content in the same application. For example, use build-time HAST for documentation pages while using server-side rendering for user-generated content sections.
 
-### Runtime Enhancement Examples
+### Runtime enhancement examples
 
 You can still customize precomputed HAST at render-time on the server or client without reparsing HTML or using regex.
 

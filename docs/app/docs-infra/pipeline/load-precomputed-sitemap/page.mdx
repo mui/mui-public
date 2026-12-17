@@ -14,7 +14,7 @@ The loader processes [`createSitemap`](../../factories/create-sitemap/page.mdx) 
 > [!TIP]
 > This loader is designed to work with the [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) plugin which extracts metadata from MDX files.
 
-### Key Features
+### Key features
 
 - **Build-time metadata extraction**: Parses markdown files during compilation to extract titles, descriptions, and sections
 - **Automatic flattening**: Converts nested sitemap structure into flat page arrays for search indexing
@@ -27,7 +27,7 @@ The loader processes [`createSitemap`](../../factories/create-sitemap/page.mdx) 
 
 ## Configuration
 
-### Recommended: withDocsInfra Plugin
+### Recommended: withDocsInfra plugin
 
 The easiest way to configure this loader is with the [`withDocsInfra`](../with-docs-infra/page.mdx) Next.js plugin:
 
@@ -42,7 +42,7 @@ export default withDocsInfra({
 });
 ```
 
-### Manual Next.js Setup
+### Manual Next.js setup
 
 If you need manual control, add the loader directly to your `next.config.mjs`:
 
@@ -70,7 +70,7 @@ const nextConfig = {
 };
 ```
 
-### File Structure
+### File structure
 
 The loader expects a sitemap index file that imports markdown pages:
 
@@ -89,7 +89,7 @@ app/
 
 ## Usage
 
-### Basic Sitemap File
+### Basic sitemap file
 
 Create an `index.ts` file using the `createSitemap` factory:
 
@@ -104,7 +104,7 @@ export const sitemap = createSitemap(import.meta.url, {
 });
 ```
 
-### Skip Precomputation
+### Skip precomputation
 
 You can disable precomputation for development or testing:
 
@@ -121,22 +121,22 @@ export const sitemap = createSitemap(
 
 ---
 
-## Processing Pipeline
+## Processing pipeline
 
 The loader follows these steps to generate sitemap data:
 
-### 1. Parse Factory Call
+### 1. Parse factory call
 
 Finds the `createSitemap` function call and extracts imported markdown files.
 
-### 2. Extract Path Metadata
+### 2. Extract path metadata
 
 Generates section titles and URL prefixes from file paths:
 
 - `/app/docs-infra/components/page.mdx` → `{ title: "Docs Infra Components", prefix: "/docs-infra/components/" }`
 - `/app/docs-infra/functions/page.mdx` → `{ title: "Docs Infra Functions", prefix: "/docs-infra/functions/" }`
 
-### 3. Parse Markdown Files
+### 3. Parse Markdown files
 
 Reads each markdown file in parallel and extracts metadata using `markdownToMetadata`:
 
@@ -145,7 +145,7 @@ Reads each markdown file in parallel and extracts metadata using `markdownToMeta
 - Keywords
 - Image data for social sharing
 
-### 4. Optimize Data
+### 4. Optimize data
 
 Strips unnecessary fields to reduce bundle size:
 
@@ -153,7 +153,7 @@ Strips unnecessary fields to reduce bundle size:
 - Recursively removes `titleMarkdown` from section hierarchies
 - Sets empty `children` to `undefined`
 
-### 5. Generate Schema
+### 5. Generate schema
 
 Creates an Orama-compatible search schema:
 
@@ -172,13 +172,13 @@ Creates an Orama-compatible search schema:
 }
 ```
 
-### 6. Replace Factory Call
+### 6. Replace factory call
 
 Inserts the precomputed data structure with schema into the source code.
 
 ---
 
-## Output Structure
+## Output structure
 
 The loader generates a structured data format:
 
@@ -221,7 +221,7 @@ The loader generates a structured data format:
 
 ---
 
-## Orama Integration
+## Orama integration
 
 The precomputed data is designed to work seamlessly with Orama search:
 
@@ -253,11 +253,11 @@ const results = await search(searchIndex, { term: 'code' });
 
 ---
 
-## Path-Based Metadata
+## Path-based metadata
 
 The loader automatically generates metadata from file paths:
 
-### Path Segment to Title
+### Path segment to title
 
 Converts kebab-case path segments to Title Case:
 
@@ -265,7 +265,7 @@ Converts kebab-case path segments to Title Case:
 - `code-highlighter` → `"Code Highlighter"`
 - `abstract-create-demo` → `"Abstract Create Demo"`
 
-### URL Prefix Generation
+### URL prefix generation
 
 Generates URL prefixes from the directory structure:
 
@@ -281,19 +281,19 @@ Route groups (parentheses) are automatically removed:
 
 ## Benefits
 
-### Build-Time Processing
+### Build-time processing
 
 - Metadata extracted once during build
 - No runtime parsing overhead
 - Smaller client bundles
 
-### Search Optimization
+### Search optimization
 
 - Pre-structured data for Orama
 - Flat page arrays for efficient indexing
 - Schema provided for type safety
 
-### Hot Reload Support
+### Hot reload support
 
 - All markdown files tracked as dependencies
 - Automatic rebuilds on content changes
@@ -301,15 +301,15 @@ Route groups (parentheses) are automatically removed:
 
 ---
 
-## Best Practices
+## Best practices
 
-### File Organization
+### File organization
 
 - Keep sitemap index at `app/sitemap/index.ts` for consistency
 - Import all documentation pages that should be searchable
 - Use descriptive import names matching section structure
 
-### Metadata Quality
+### Metadata quality
 
 - Write clear, concise page descriptions
 - Include relevant keywords for search
@@ -323,23 +323,23 @@ Route groups (parentheses) are automatically removed:
 
 ---
 
-## Performance Tracking
+## Performance tracking
 
 The loader includes performance tracking for optimization:
 
-### Build-Time Optimization
+### Build-time optimization
 
 - **Parallel processing**: Reads and parses multiple markdown files simultaneously
 - **Dependency caching**: webpack/Turbopack cache based on file contents
 - **Incremental builds**: Only reprocesses changed markdown files
 
-### Bundle Size Reduction
+### Bundle size reduction
 
 - Strips `descriptionMarkdown` AST nodes (can be 50%+ of metadata size)
 - Removes `titleMarkdown` from section hierarchies
 - Converts empty `children: {}` to `children: undefined`
 
-### Performance Logging
+### Performance logging
 
 Enable performance logging in your loader configuration:
 
@@ -354,17 +354,17 @@ Enable performance logging in your loader configuration:
 
 ---
 
-## Error Handling
+## Error handling
 
-### Missing Files
+### Missing files
 
 If a markdown file cannot be found, the loader logs a warning and continues processing other files.
 
-### Parse Errors
+### Parse errors
 
 If markdown parsing fails, the loader logs the error and skips that file while processing others.
 
-### Single Factory Function
+### Single factory function
 
 Only one `createSitemap` call is allowed per file:
 
@@ -381,8 +381,8 @@ export const sitemap2 = createSitemap(import.meta.url, { ... });
 
 ## Related
 
-- [`createSitemap`](../../factories/create-sitemap/page.mdx) - Factory function for defining sitemaps
-- [`loadServerSitemap`](../load-server-sitemap/page.mdx) - Runtime sitemap loading from index files
-- [`loadServerPageIndex`](../load-server-page-index/page.mdx) - Loads individual page metadata at runtime
-- [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx) - Extracts metadata from MDX files
-- [`withDocsInfra`](../with-docs-infra/page.mdx) - Configures all docs infrastructure loaders
+- [`createSitemap`](../../factories/create-sitemap/page.mdx): Factory function for defining sitemaps
+- [`loadServerSitemap`](../load-server-sitemap/page.mdx): Runtime sitemap loading from index files
+- [`loadServerPageIndex`](../load-server-page-index/page.mdx): Loads individual page metadata at runtime
+- [`transformMarkdownMetadata`](../transform-markdown-metadata/page.mdx): Extracts metadata from MDX files
+- [`withDocsInfra`](../with-docs-infra/page.mdx): Configures all docs infrastructure loaders

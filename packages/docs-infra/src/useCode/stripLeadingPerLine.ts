@@ -6,11 +6,11 @@
  *
  * Each helper takes two budgets:
  *
- * - `firstLineCount` — the budget for the first line. Typically
+ * - `firstLineCount`: the budget for the first line. Typically
  *   `max(0, gutterWidth - selectionStartColumn)` so a selection that
  *   begins mid-gutter only loses the gutter portion still inside the
  *   selection.
- * - `restCount` — the budget for every line after a `\n`, normally the
+ * - `restCount`: the budget for every line after a `\n`, normally the
  *   full gutter width.
  */
 

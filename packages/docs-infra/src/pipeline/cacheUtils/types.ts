@@ -2,12 +2,12 @@
  * Reference to a single cache entry on disk.
  *
  * The entry is stored at `{cacheDir}/{namespace}/{cacheKey}.json`. `cacheKey` may
- * contain `/` separators to nest entries (e.g. `utilities/parsing`).
+ * contain `/` separators to nest entries (for example `utilities/parsing`).
  */
 export interface FileCacheRef {
   /** Root cache directory. Relative paths resolve against the current working directory. */
   cacheDir: string;
-  /** Subdirectory grouping related entries (e.g. `pages-index`). */
+  /** Subdirectory grouping related entries (for example `pages-index`). */
   namespace: string;
   /** Entry key, used as the file name without extension. May contain `/` for nesting. */
   cacheKey: string;

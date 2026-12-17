@@ -8,7 +8,7 @@ import { pageSettleGate } from '../useCoordinated/pageSettleGate';
 
 /**
  * Lazily import a component and render it once its chunk has loaded, reporting
- * readiness to the settle gate - so the page can coordinate the swap and a
+ * readiness to the settle gate, so the page can coordinate the swap and a
  * `StreamController` can reflect it in `loading`.
  *
  * The import runs in an effect (not `React.lazy` + Suspense) on purpose: the swap
@@ -21,7 +21,7 @@ import { pageSettleGate } from '../useCoordinated/pageSettleGate';
  * The import factory is captured once (via lazy `useState`), so an inline
  * `content={() => import('./X')}` doesn't restart the import every render. While
  * the module loads, the explicit `fallback` (or, if none, the coordinating swap's
- * fallback from {@link CoordinatedContentContext}) is shown - so the same
+ * fallback from {@link CoordinatedContentContext}) is shown, so the same
  * placeholder keeps covering the load, with no empty flash.
  */
 export function LazyContent<T extends {} = {}>({

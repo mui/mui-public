@@ -5,9 +5,9 @@ type Grammar = Parameters<typeof createStarryNight>[0][number];
 
 /**
  * Asynchronously parses source code into a HAST tree, typically off the main
- * thread (e.g. via a Web Worker). Used during live typing so the UI thread
+ * thread (for example via a Web Worker). Used during live typing so the UI thread
  * stays responsive. Accepts an `AbortSignal` so a stale request can be
- * cancelled when newer keystrokes arrive.
+ * canceled when newer keystrokes arrive.
  *
  * Internal: not exported as part of the public API. Consumers wire up async
  * parsing by passing a worker URL to `CodeProvider`; the produced client
@@ -41,7 +41,7 @@ export interface ParseSourceWorkerClient {
    * Send the (heavy) grammar payload to the worker. Idempotent: subsequent
    * calls return the same promise. Must be awaited (or composed via
    * `parseSourceAsync`, which awaits it implicitly) before parse requests
-   * will be processed.
+   * are processed.
    */
   init(grammars: Grammar[]): Promise<void>;
   /**

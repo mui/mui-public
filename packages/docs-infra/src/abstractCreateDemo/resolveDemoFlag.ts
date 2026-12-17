@@ -1,8 +1,8 @@
 /** A single cascade layer for a demo on/off flag pair (instance or meta). */
 export type DemoFlagLayer = {
-  /** The "turn on" value at this layer (e.g. `collapseToEmpty`, `initialExpanded`). */
+  /** The "turn on" value at this layer (for example `collapseToEmpty`, `initialExpanded`). */
   on?: boolean;
-  /** The "force off" override at this layer (e.g. `showCollapsedFocus`, `initialCollapsed`). */
+  /** The "force off" override at this layer (for example `showCollapsedFocus`, `initialCollapsed`). */
   off?: boolean;
 };
 
@@ -16,7 +16,7 @@ export type DemoFlagLayer = {
  *   - `collapseToEmpty` (on) / `showCollapsedFocus` (off)
  *   - `initialExpanded` (on) / `initialCollapsed` (off)
  *
- * Internal helper — not part of the public `abstractCreateDemo` surface.
+ * Internal helper: not part of the public `abstractCreateDemo` surface.
  */
 export function resolveDemoFlag(
   layers: Array<DemoFlagLayer | undefined>,

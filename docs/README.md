@@ -1,4 +1,4 @@
-# MUI Infra Docs
+# MUI Infra docs
 
 This package contains the documentation for the MUI Infra project, which is responsible for the infrastructure and tooling used in the various MUI documentation sites and libraries.
 
@@ -6,6 +6,6 @@ This package contains the documentation for the MUI Infra project, which is resp
 
 [Read in Browser](https://mui-internal.netlify.app/)
 
-For the most immersive experience, we recommend opening this documentation in VS Code, starting with this README and working deeper into the documentation by navigating through the links provided (ctrl + click). You should have [the MDX extension](https://marketplace.visualstudio.com/items?itemName=unifiedjs.vscode-mdx) installed to view the documentation properly.
+For the most immersive experience, we recommend opening this documentation in VS Code, starting with this README and working deeper into the documentation by navigating through the links provided (<kbd>Ctrl</kbd>+click). You should have [the MDX extension](https://marketplace.visualstudio.com/items?itemName=unifiedjs.vscode-mdx) installed to view the documentation properly.
 
 To see demos live, run `pnpm run dev` and open <http://localhost:3000/>

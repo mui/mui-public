@@ -24,10 +24,10 @@ The `abstractCreateDemo` function helps you create structured demo factories tha
 - Sections:
   - Overview
     - Keep the preview mounted
-  - Factory Function Requirements
+  - Factory function requirements
   - Implementation
-  - Global Dependencies
-    - Loader Configuration
+  - Global dependencies
+    - Loader configuration
   - Types
   - Related
 - Exports:
@@ -52,15 +52,15 @@ The `createSitemap` factory function defines sitemap data for documentation site
 
 - Sections:
   - Overview
-  - Runtime Loading
-  - File Structure
+  - Runtime loading
+  - File structure
   - Types
   - Configuration
-    - Skip Precomputation
-    - webpack Loader Setup
-  - Integration with Search
-  - Populating the Sitemap
-    - Customizing Index Entries
+    - Skip precomputation
+    - webpack loader setup
+  - Integration with search
+  - Populating the sitemap
+    - Customizing index entries
   - Related
 - Exports:
   - createSitemap
@@ -83,29 +83,29 @@ The `abstractCreateTypes` function helps you create structured type documentatio
   - Overview
   - Implementation
   - Usage
-    - Single Component
-    - Multiple Components
-    - Displaying Additional Types
-    - Variant-Only Groups (Types-Only Modules)
-    - Customizing Type Rendering
+    - Single component
+    - Multiple components
+    - Displaying additional types
+    - Variant-only groups (types-only modules)
+    - Customizing type rendering
   - Enhancers
   - highlightAt
-  - Build Integration
+  - Build integration
   - typeRefComponent
-  - External Type Links
+  - External type links
   - typePropRefComponent
   - linkProps
   - linkParams
   - linkScope
   - typeParamRefComponent
-  - Factory Function Signatures
-  - Advanced: Custom HOC Logic
-    - Custom Factory with TypeScript Generics
+  - Factory function signatures
+  - Advanced: custom HOC logic
+    - Custom factory with TypeScript generics
   - Types
     - `abstractCreateTypes`
     - `createTypesFactory`
     - `createMultipleTypesFactory`
-  - Additional Types
+  - Additional types
   - Related
 - Exports:
   - abstractCreateTypes
@@ -130,14 +130,14 @@ The `abstractCreateDemoClient` function helps you create client-side demo provid
 
 - Sections:
   - Overview
-  - When to Use Demo Clients
-  - Factory Function Requirements
+  - When to use demo clients
+  - Factory function requirements
   - Implementation
-  - Usage Pattern
-  - Client Provider Features
-  - Externals Context
-  - Best Practices
-  - Example: Complete Live Demo Setup
+  - Usage pattern
+  - Client provider features
+  - Externals context
+  - Best practices
+  - Example: complete live demo setup
   - Types
   - Related
 - Exports:
@@ -162,9 +162,9 @@ The `createDemoData` utility creates structured demo metadata and component data
 - Sections:
   - Features
   - Usage
-    - Global Demo Data Structure
-      - Global Variant Matching
-  - When to Use
+    - Global demo data structure
+      - Global variant matching
+  - When to use
   - Types
   - Related
 - Exports:
@@ -184,7 +184,7 @@ The `createDemoData` utility creates structured demo metadata and component data
 
 ## Abstract Create Stream
 
-`abstractCreateStream` is the factory behind chunked content, mirroring [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx). Bind the chunk config once with `createStreamFactory`, then call the resulting `createStream(url, meta)` per chunk — the [Built Factories](../../patterns/built-factories/page.mdx) pattern applied to the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) layer.
+`abstractCreateStream` is the factory behind chunked content, mirroring [`abstractCreateDemo`](../../factories/abstract-create-demo/page.mdx). Bind the chunk config once with `createStreamFactory`, then call the resulting `createStream(url, meta)` per chunk: the [Built Factories](../../patterns/built-factories/page.mdx) pattern applied to the [Coordinated Lazy](../../components/coordinated-lazy/page.mdx) layer.
 
 <details>
 

@@ -1,9 +1,9 @@
-# File Navigation
+# File navigation
 
 A consistent file structure makes it easy to find what you need.
 The patterns below apply across the repository.
 
-## Quick Reference
+## Quick reference
 
 | What you need      | Pattern                                          | Search shortcut        |
 | :----------------- | :----------------------------------------------- | :--------------------- |
@@ -18,7 +18,7 @@ The patterns below apply across the repository.
 | Demos              | `docs/app/**/demos/*/index.ts`                   | `/component-name/demo` |
 | Tests              | `packages/*/src/*/*.test.ts`                     | `/functionName.te`     |
 
-All search shortcuts are designed for `Ctrl/Cmd + P` (quick open).
+All search shortcuts are designed for <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>P</kbd> on macOS) (quick open).
 Prefix your query with a leading `/` to match only exact directory names
 and avoid collisions with similarly named files.
 For example, searching `/Dialog` avoids results for `AlertDialog` or `useDialog`.
@@ -28,28 +28,28 @@ The trailing character in each shortcut targets the start of the filename:
 `/component-name/p` matches `page.mdx` inside that directory.
 This keeps results precise with minimal typing.
 
-## Source Files
+## Source files
 
-### Export Definitions
+### Export definitions
 
 > `packages/*/src/*/index.ts`
 
 Each entrypoint has an index file that defines exactly what is publicly exported.
 In most cases there should be a single re-export: `export * from './functionName';`
 
-### Function Source
+### Function source
 
 > `packages/*/src/functionName/functionName.ts`
 
 Functions use camelCase.
 
-### Component Source
+### Component source
 
 > `packages/*/src/ComponentName/ComponentName.tsx`
 
 Components use PascalCase to differentiate them from plain functions.
 
-### Hook Source
+### Hook source
 
 > `packages/*/src/useHookName/useHookName.ts`
 
@@ -58,7 +58,7 @@ Hooks use camelCase with a `use` prefix.
 For all source files, only public API should be exported from the main file.
 Internal helpers belong in separate files within the same directory.
 
-## Documentation Files
+## Documentation files
 
 Documentation paths use kebab-case to produce readable URLs.
 
@@ -70,13 +70,13 @@ Every documentation topic has a `page.mdx` entry.
 See [Page Metadata](#page-metadata) for how titles and descriptions
 are extracted from these files.
 
-### Page Index
+### Page index
 
 > `docs/app/*/page.mdx`
 
 A page index lists all pages within a group (for example, `components`, `hooks`).
 
-### Type Reference
+### Type reference
 
 > `docs/app/**/types.md`
 
@@ -84,7 +84,7 @@ The `types.md` file provides a human-optimized view of the component's API
 instead of relying on IDE tooling or reading source directly.
 It appears before `types.ts` in search results because `.md` sorts before `.ts` alphabetically.
 
-### Type Config
+### Type config
 
 > `docs/app/**/types.ts`
 
@@ -110,12 +110,12 @@ Test files live next to the source they cover. For example,
 
 To find tests for a given module, search `/functionName.te`.
 
-## Page Metadata
+## Page metadata
 
 Page titles and descriptions are derived automatically from the content:
 
-- **Title** - extracted from the first `# h1` heading.
-- **Description** - extracted from the first paragraph immediately after the h1.
+- **Title**: extracted from the first `# h1` heading.
+- **Description**: extracted from the first paragraph immediately after the h1.
 
 At build time, `transformMarkdownMetadata` reads these and generates a
 `metadata` export. You can override or extend this by adding an explicit
@@ -131,10 +131,10 @@ export const metadata = {
 Manually supplied fields take precedence; anything omitted is still
 auto-filled from the page content.
 
-## Following Imports
+## Following imports
 
 All documentation files lead inward through imports and links, just like navigating a website.
-Use search to find a starting point, then `Ctrl/Cmd + Click` on an import or link to go deeper.
+Use search to find a starting point, then <kbd>Ctrl</kbd>+click (<kbd>Cmd</kbd>+click on macOS) on an import or link to go deeper.
 
 For example, searching `/dialog/p` opens the Dialog page, which leads to:
 
@@ -143,7 +143,7 @@ For example, searching `/dialog/p` opens the Dialog page, which leads to:
 - **Source**: `../../src/Dialog/Dialog.tsx` (imported in `types.ts`)
 - **Related pages**: `../alert-dialog/page.mdx` (linked from the page)
 
-### Navigating Without Prior Knowledge
+### Navigating without prior knowledge
 
 When starting from scratch, follow the import chain from the root:
 
@@ -163,7 +163,7 @@ When starting from scratch, follow the import chain from the root:
                     └── ./demos/basic/UseDialogBasic.tsx
 ```
 
-## Related Conventions
+## Related conventions
 
-- [Markdown First](../markdown-first/page.mdx) - why every page should work as static markdown.
-- [Fragment Delimiters](../fragment-delimiters/page.mdx) - URL fragment hierarchy using `:`.
+- [Markdown First](../markdown-first/page.mdx): why every page should work as static markdown.
+- [Fragment Delimiters](../fragment-delimiters/page.mdx): URL fragment hierarchy using `:`.

@@ -9,20 +9,20 @@ export type { StreamSource, StreamUrlsResult } from '../CoordinatedLazy/types';
 /** Options for `useStreamController`. */
 export interface UseStreamControllerOptions {
   /**
-   * Total number of chunks that will register. The controller stays `loading`
-   * until that many have registered and all have settled - **known-count**
+   * Total number of chunks that register. The controller stays `loading`
+   * until that many have registered and all have settled: **known-count**
    * completion. Use when the chunk count is known up front.
    */
   knownCount?: number;
   /**
    * Hold the controller `loading` for an unknown-count stream until `markLast`
-   * is called - **last-chunk** completion. Ignored when `knownCount` is set.
+   * is called: **last-chunk** completion. Ignored when `knownCount` is set.
    * Use for a streaming loader that pushes chunks over time and signals the end
    * when its generator returns.
    */
   streaming?: boolean;
   /**
-   * Coordination channel forwarded to chunks for cross-instance commits (e.g.
+   * Coordination channel forwarded to chunks for cross-instance commits (for example
    * a later page-wide change landing together). `null` opts out.
    */
   channelKey?: string | null;
@@ -42,7 +42,7 @@ export interface UseStreamControllerResult {
   loading: boolean;
   /** The controller's settle gate (also provided as the ambient gate). */
   gate: SettleGate;
-  /** Mark the last chunk as arrived - terminal for a streaming controller. */
+  /** Mark the last chunk as arrived: terminal for a streaming controller. */
   markLast: () => void;
   /** Declare/adjust the total chunk count (known-count completion). */
   setKnownCount: (count: number) => void;

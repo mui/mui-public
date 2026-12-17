@@ -55,7 +55,7 @@ export function generateClientFileContent(requireClient: string): string {
  * Returns the import specifier to use inside an auto-generated `client.ts` for
  * a given requirement.
  *
- * - Bare specifiers (e.g. `@/foo`, `package/x`) pass through unchanged.
+ * - Bare specifiers (for example `@/foo`, `package/x`) pass through unchanged.
  * - Relative specifiers (`./foo`, `../foo`) are resolved against `configDir`
  *   and rewritten to be relative to `clientDir`, ensuring the generated file
  *   imports the same module regardless of how deep it sits in the workspace.

@@ -8,7 +8,7 @@ import type { FileCacheRef } from './types';
  * writers running from the same project root agree on the location. `cacheKey` may contain `/`
  * separators, which become nested directories.
  *
- * Fails fast if a `namespace`/`cacheKey` segment (e.g. a `..`) would escape the cache directory,
+ * Fails fast if a `namespace`/`cacheKey` segment (for example a `..`) would escape the cache directory,
  * so a malformed route can never read or write outside `{cacheDir}`.
  */
 export function resolveCachePath({ cacheDir, namespace, cacheKey }: FileCacheRef): string {

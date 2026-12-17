@@ -11,15 +11,15 @@ uses `@focus` to select the collapsed preview.
 
 Supports six patterns:
 
-1. **Single line emphasis** - `@highlight` emphasizes its line.
-2. **Multiline emphasis** - `@highlight-start` and `@highlight-end`
+1. **Single line emphasis**: `@highlight` emphasizes its line.
+2. **Multiline emphasis**: `@highlight-start` and `@highlight-end`
    emphasize the lines between them.
-3. **Multiline with description** - add a quoted description after
+3. **Multiline with description**: add a quoted description after
    `@highlight-start`.
-4. **Text highlight** - `@highlight-text "Heading 1"` emphasizes matching text.
-5. **Focused highlight** - combine `@highlight` with `@focus` to emphasize a line
+4. **Text highlight**: `@highlight-text "Heading 1"` emphasizes matching text.
+5. **Focused highlight**: combine `@highlight` with `@focus` to emphasize a line
    and select it for the collapsed preview.
-6. **Focus only** - `@focus-start` and `@focus-end` select preview lines
+6. **Focus only**: `@focus-start` and `@focus-end` select preview lines
    without emphasizing them.
 
 Frames are restructured with `data-frame-type` attributes for focused and highlighted
@@ -65,7 +65,7 @@ type ReturnValue = HastRoot | Promise<HastRoot>;
 ### EMPHASIS_COMMENT_PREFIX
 
 The prefix used to identify emphasis comments in source code.
-Comments starting with this prefix will be processed for emphasis.
+Comments starting with this prefix are processed for emphasis.
 
 ```typescript
 type EMPHASIS_COMMENT_PREFIX = '@highlight';
@@ -129,7 +129,7 @@ type EnhanceCodeEmphasisOptions = {
   /**
    * How to handle a focused region that exceeds `focusFramesMaxSize`.
    *
-   * - `'truncate'` (default) — keep the first `focusFramesMaxSize` lines visible
+   * - `'truncate'` (default): keep the first `focusFramesMaxSize` lines visible
    *   as a window and hide the overflow.
    * - `'hide'` — produce no visible-window frame at all: the block collapses to
    *   nothing (`focusedLines === 0`) while staying `collapsible`, so the collapsed
@@ -145,7 +145,7 @@ type EnhanceCodeEmphasisOptions = {
    * When `true`, throws an error if a `@highlight-text` match has to be
    * fragmented across element boundaries (producing `data-hl-part` spans).
    * Wrapping multiple complete elements in a single `data-hl` span is still
-   * allowed — only boundary-straddling matches are rejected.
+   * allowed: only boundary-straddling matches are rejected.
    */
   strictHighlightText?: boolean;
   /**
@@ -168,7 +168,7 @@ type EnhanceCodeEmphasisOptions = {
 ### FOCUS_COMMENT_PREFIX
 
 The prefix used to identify focus-only comments in source code.
-Comments starting with this prefix will mark the region as focused without highlighting.
+Comments starting with this prefix mark the region as focused without highlighting.
 
 ```typescript
 type FOCUS_COMMENT_PREFIX = '@focus';
@@ -198,8 +198,8 @@ type FrameRange = {
   regionIndex?: number;
   /**
    * Present on frames created by splitting an oversized region via `focusFramesMaxSize`.
-   * - `'visible'` — the focused window kept visible when collapsed.
-   * - `'hidden'`  — the overflow portion hidden when collapsed.
+   * - `'visible'`: the focused window kept visible when collapsed.
+   * - `'hidden'`: the overflow portion hidden when collapsed.
    */
   truncated?: 'visible' | 'hidden';
   /** Marks the frame an explicit `@focus` selects for the collapsed preview. */

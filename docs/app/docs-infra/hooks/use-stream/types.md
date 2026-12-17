@@ -11,10 +11,10 @@ each chunk lands. Isomorphic: the client (`useStream`) iterates it and
 `setState`s each snapshot for progressive reveal; the server awaits it to
 completion for non-incremental modes.
 
-- `'data'` - one `load`, one terminal snapshot.
-- `'urls'` - `loadUrls`, then `loadChunk` per URL, one snapshot each; the
+- `'data'`: one `load`, one terminal snapshot.
+- `'urls'`: `loadUrls`, then `loadChunk` per URL, one snapshot each; the
   final URL is the last chunk unless `loadUrls` returned `lastChunk: false`.
-- `'stream'` - runs the generator (which pushes into the array and yields),
+- `'stream'`: runs the generator (which pushes into the array and yields),
   surfacing a snapshot per yield, then a terminal snapshot on return.
 
 Stops early (without a terminal snapshot) if `signal` aborts.
@@ -41,11 +41,11 @@ the returned `Controller`; each chunk registers its swap with the controller,
 and the list's completion (`markLast`) plus those swaps drive `loading`.
 
 The controller runs in `streaming` mode, so it stays `loading` until the list
-finishes streaming - at which point the chunks present can settle it.
+finishes streaming, at which point the chunks present can settle it.
 
 `refresh()` (and the opt-in `revalidateOnIdle`) re-stream the list in the
 background and swap the result in atomically when it completes, without a
-loading flash — the current list stays visible the whole time.
+loading flash: the current list stays visible the whole time.
 
 **useStream Parameters:**
 
@@ -63,10 +63,10 @@ type ReturnValue = UseStreamResult<P>;
 
 Scope a group of chunks so the page can tell when they have all loaded.
 
-Returns a `Controller` provider to wrap the chunks in - it supplies the
+Returns a `Controller` provider to wrap the chunks in (it supplies the
 controller's gate as the ambient gate (via `CoordinatedGateContext`), so
 chunks rendered inside register their swap with it through `CoordinatedLazy`
-without a `gate` prop - and a reactive `loading` flag that stays `true` until
+without a `gate` prop) and a reactive `loading` flag that stays `true` until
 every registered chunk settles. Completion resolves via the gate's
 **known-count** (`knownCount`) or **last-chunk** (`streaming` + `markLast`)
 signals; with neither, it opens as soon as the chunks present in the initial
@@ -106,11 +106,11 @@ Where a chunk's data comes from - a **discriminated union** on `mode`, so
 each strategy is strongly typed with no overloads or runtime return-type
 sniffing:
 
-- `'data'` - load the chunk's data directly (optionally with a quick
+- `'data'`: load the chunk's data directly (optionally with a quick
   `initial` value first).
-- `'urls'` - split into per-chunk URLs (`loadUrls`), then load each URL's
+- `'urls'`: split into per-chunk URLs (`loadUrls`), then load each URL's
   data (`loadChunk`); supports an initial pass.
-- `'stream'` - push chunks into the passed array over time and `yield` after
+- `'stream'`: push chunks into the passed array over time and `yield` after
   each, for progressive reveal (the generator's return is the last-chunk
   signal).
 
@@ -151,20 +151,20 @@ Options for `useStreamController`.
 ```typescript
 type UseStreamControllerOptions = {
   /**
-   * Total number of chunks that will register. The controller stays `loading`
-   * until that many have registered and all have settled - **known-count**
+   * Total number of chunks that register. The controller stays `loading`
+   * until that many have registered and all have settled: **known-count**
    * completion. Use when the chunk count is known up front.
    */
   knownCount?: number;
   /**
    * Hold the controller `loading` for an unknown-count stream until `markLast`
-   * is called - **last-chunk** completion. Ignored when `knownCount` is set.
+   * is called: **last-chunk** completion. Ignored when `knownCount` is set.
    * Use for a streaming loader that pushes chunks over time and signals the end
    * when its generator returns.
    */
   streaming?: boolean;
   /**
-   * Coordination channel forwarded to chunks for cross-instance commits (e.g.
+   * Coordination channel forwarded to chunks for cross-instance commits (for example
    * a later page-wide change landing together). `null` opts out.
    */
   channelKey?: string | null;
@@ -189,7 +189,7 @@ type UseStreamControllerResult = {
   loading: boolean;
   /** The controller's settle gate (also provided as the ambient gate). */
   gate: SettleGate;
-  /** Mark the last chunk as arrived - terminal for a streaming controller. */
+  /** Mark the last chunk as arrived: terminal for a streaming controller. */
   markLast: () => void;
   /** Declare/adjust the total chunk count (known-count completion). */
   setKnownCount: (count: number) => void;

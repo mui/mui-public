@@ -8,9 +8,9 @@ import type { Code, VariantCode } from '../../CodeHighlighter/types';
  * before they reach the client.
  */
 export type UrlPrefix = {
-  /** URL prefix to strip (e.g. `file:///path/to/project/`). */
+  /** URL prefix to strip (for example `file:///path/to/project/`). */
   from: string;
-  /** Replacement URL prefix (e.g. `https://github.com/owner/repo/tree/main/`). */
+  /** Replacement URL prefix (for example `https://github.com/owner/repo/tree/main/`). */
   to: string;
 };
 
@@ -88,7 +88,7 @@ export function applyUrlPrefixToCode(code: Code, urlPrefix: UrlPrefix): Code {
 /**
  * Rewrites `Code` entries in a `globalsCode`-style array via
  * `applyUrlPrefixToCode`. String entries are left untouched: they represent
- * unresolved URLs that still need to be loaded by the server (e.g. via
+ * unresolved URLs that still need to be loaded by the server (for example via
  * `loadCodeMeta`), which expects the original `file://` URL it can read from
  * disk. The resulting loaded `Code` is rewritten downstream.
  */

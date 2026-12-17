@@ -19,7 +19,7 @@ import { transform } from 'sucrase';
  * preserving line numbers so source maps and diff tooling stay aligned.
  *
  * @param code - The source code string to transform.
- * @param filename - The name of the file (e.g. "foo.ts" or "Foo.tsx").
+ * @param filename - The name of the file (for example "foo.ts" or "Foo.tsx").
  *                   Determines whether TSX/JSX parsing is enabled.
  * @returns The transformed code with TypeScript syntax removed.
  */

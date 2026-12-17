@@ -17,13 +17,13 @@ import { isComponentType, isObjectType } from './typeGuards';
 /**
  * Props to re-include for a single externally declared type. Either a list of
  * prop names, or an object that additionally pins the package the type must be
- * declared in — use the object form when another installed package could
+ * declared in: use the object form when another installed package could
  * declare a type with the same name.
  */
 export type InheritedExternalPropsEntry =
   | string[]
   | {
-      /** Name of the package the type must be declared in (e.g. `@base-ui/react`). */
+      /** Name of the package the type must be declared in (for example `@base-ui/react`). */
       from: string;
       props: string[];
     };

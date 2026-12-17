@@ -57,7 +57,7 @@ export type TypesMeta =
       type: 'class';
       name: string;
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootState") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootState") */
       aliases?: string[];
       data: ClassTypeMeta;
     }
@@ -65,7 +65,7 @@ export type TypesMeta =
       type: 'component';
       name: string;
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootProps") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootProps") */
       aliases?: string[];
       data: ComponentTypeMeta;
     }
@@ -89,7 +89,7 @@ export type TypesMeta =
       type: 'raw';
       name: string;
       slug?: string;
-      /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootState") */
+      /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootState") */
       aliases?: string[];
       data: RawTypeMeta;
     };
@@ -120,10 +120,10 @@ export interface LoadServerTypesMetaOptions {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
+   * When not provided, ALL qualifying named union types (unions of literals) are
    * collected automatically. This is the recommended behavior for most projects.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    *
    * @example undefined // Collect all qualifying external types (recommended)
    * @example '^(Orientation|Alignment|Side)$' // Only include specific types
@@ -154,7 +154,7 @@ export interface LoadServerTypesMetaResult extends OrganizeTypesResult<TypesMeta
   /**
    * External types discovered during formatting.
    * These are types referenced in props/params that are not publicly exported,
-   * but whose definitions are useful for documentation (e.g., union types).
+   * but whose definitions are useful for documentation (for example, union types).
    * Map from type name to its definition string.
    */
   externalTypes: Record<string, string>;

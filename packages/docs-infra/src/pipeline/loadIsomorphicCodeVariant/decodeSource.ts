@@ -10,8 +10,8 @@ import { decodeHastSource } from './decodeHastSource';
  * read the source as text (`stringOrHastToString`) or inspect / transform the
  * HAST tree directly without handling a DEFLATE dictionary.
  *
- * Decoding reuses the shared `decodeHastSource` cache — so a source already
- * decoded for rendering is not inflated again — then returns a
+ * Decoding reuses the shared `decodeHastSource` cache, so a source already
+ * decoded for rendering is not inflated again, then returns a
  * `structuredClone` of the tree. The clone matters: `decodeHastSource` hands
  * back a read-only tree shared with the live render, and the result here is
  * handed to user code (the `transformVariant` hook), which must be able to

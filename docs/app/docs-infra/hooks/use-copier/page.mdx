@@ -5,7 +5,7 @@ The `useCopier` hook provides robust clipboard copy functionality with success s
 > [!NOTE]
 > When using [`CodeHighlighter`](../../components/code-highlighter/page.mdx), the [`useCode`](../use-code/page.mdx) and [`useDemo`](../use-demo/page.mdx) hooks already provide built-in copy functionality, so `useCopier` is not needed.
 
-## Basic Usage
+## Basic usage
 
 import { DemoUseCopierTextInputCopy } from './demos/text-input-copy';
 
@@ -17,9 +17,9 @@ A simple example showing how to copy text from an input field.
 
 [See Demo](./demos/text-input-copy/)
 
-## Advanced Usage
+## Advanced usage
 
-### Dynamic Content
+### Dynamic content
 
 ```tsx
 import { useCopier } from '@mui/internal-docs-infra/useCopier';
@@ -35,7 +35,7 @@ function CodeBlockCopy({ getCode }: { getCode: () => string }) {
 }
 ```
 
-### With Error Handling
+### With error handling
 
 ```tsx
 import { useCopier } from '@mui/internal-docs-infra/useCopier';
@@ -58,7 +58,7 @@ function CopyWithFeedback({ content }: { content: string }) {
 }
 ```
 
-### With Custom Analytics
+### With custom analytics
 
 ```tsx
 import { useCopier } from '@mui/internal-docs-infra/useCopier';
@@ -99,7 +99,7 @@ import { TypesUseCopier } from './types';
 
 ---
 
-## How It Works
+## How it works
 
 1. **Content Resolution**: When `copy` is called, resolves content from string or function
 2. **Clipboard API**: Writes the content with `navigator.clipboard.writeText()`
@@ -107,7 +107,7 @@ import { TypesUseCopier } from './types';
 4. **Timeout Management**: Automatically resets success state after configured timeout
 5. **Cleanup**: Clears timeouts to prevent memory leaks
 
-## State Management
+## State management
 
 The hook manages internal state for copy feedback:
 
@@ -117,7 +117,7 @@ The hook manages internal state for copy feedback:
 - **After timeout**: State resets to `false`
 - **On error**: State remains `false` but error callback is fired
 
-## Error Handling
+## Error handling
 
 Copy operations can fail for various reasons:
 
@@ -129,19 +129,19 @@ The hook provides the `onError` callback to handle these cases gracefully.
 
 ---
 
-## When to Use
+## When to use
 
-- **Code blocks** - Copy source code, commands, or configurations
-- **Documentation** - Copy API endpoints, package names, or examples
-- **Interactive demos** - Copy generated output or current state
-- **Forms** - Copy generated URLs, tokens, or formatted data
+- **Code blocks**: Copy source code, commands, or configurations
+- **Documentation**: Copy API endpoints, package names, or examples
+- **Interactive demos**: Copy generated output or current state
+- **Forms**: Copy generated URLs, tokens, or formatted data
 - **Any UI element** - That benefits from copy-to-clipboard functionality
 
-## Browser Support
+## Browser support
 
 Uses the [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText), which is available in all modern browsers.
 It requires a secure context (HTTPS or `localhost`), so copying fails over plain HTTP and calls `onError`.
 
 ## Related
 
-- [`CodeHighlighter`](../../components/code-highlighter/page.mdx) - Often used together for code copy functionality
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): Often used together for code copy functionality
