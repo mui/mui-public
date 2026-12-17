@@ -175,11 +175,44 @@ function parseArgument(argument) {
   return { argument, type: 'unknown' };
 }
 
+/**
+ * Whether the line's text before a marker has left code for a comment. A comment start inside a
+ * string, as in `"// TODO [2020-01-01]: …"`, is string text.
+ */
+function inComment(before) {
+  if (/^\s*[*#]/.test(before)) {
+    return true;
+  }
+
+  let quote = null;
+  for (let index = 0; index < before.length; index += 1) {
+    const char = before[index];
+
+    if (quote) {
+      if (char === '\\') {
+        index += 1;
+      } else if (char === quote) {
+        quote = null;
+      }
+    } else if (
+      /^(?:\/\/|\/\*|<!--)/.test(before.slice(index)) ||
+      (char === '#' && /\s/.test(before[index - 1]))
+    ) {
+      return true;
+    } else if ('\'"`'.includes(char)) {
+      quote = char;
+    }
+  }
+
+  return false;
+}
+
 /** The first marker on the line that starts a comment, or undefined. */
 function todoMarker(text) {
-  return [...text.matchAll(TODO_MARKER)].find(({ index }) =>
-    MARKER_PREFIX.test(text.slice(0, index)),
-  );
+  return [...text.matchAll(TODO_MARKER)].find(({ index }) => {
+    const before = text.slice(0, index);
+    return MARKER_PREFIX.test(before) && inComment(before);
+  });
 }
 
 /** The bracket arguments of a `TODO [<arguments>]` comment that starts on the line, or null. */
@@ -195,18 +228,31 @@ function parseTodo(text) {
     : null;
 }
 
+const LOWER_BOUND =
+  /^(?:\^|~|>=|=)?v?(\d+)(?:\.(\d+|[x*]))?(?:\.(\d+|[x*]))?(-[\w.-]+)?(?:\+[\w.-]+)?$/i;
+const UPPER_BOUND = /^<=?v?\d/;
+
+/**
+ * The lower bound of one `||` alternative, or null when it can't be read simply. Upper bounds after
+ * it, as in `>=18 <21`, and the end of a hyphen range don't change it; a second lower bound, as in
+ * `>=14 <18 >=16`, would.
+ */
+function lowerBound(alternative) {
+  const [lower = '', ...rest] = alternative
+    .replace(/\s+-\s+.*$/, '')
+    .replace(/([<>]=?|=|\^|~)\s+/g, '$1')
+    .trim()
+    .split(/\s+/);
+
+  return rest.every((comparator) => UPPER_BOUND.test(comparator)) ? LOWER_BOUND.exec(lower) : null;
+}
+
 /**
  * The lowest `major.minor.patch` a version or simple range allows, or null when it can't be read
  * simply, such as `catalog:`, `workspace:*` or `*`.
  */
 function lowestVersion(range) {
-  const versions = String(range)
-    .split('||')
-    .map((part) =>
-      /^\s*(?:\^|~|>=|=)?\s*v?(\d+)(?:\.(\d+|[x*]))?(?:\.(\d+|[x*]))?(-[\w.-]+)?(?:\+[\w.-]+)?(?:\s|$)/i.exec(
-        part,
-      ),
-    );
+  const versions = String(range).split('||').map(lowerBound);
 
   if (versions.some((version) => !version)) {
     return null;

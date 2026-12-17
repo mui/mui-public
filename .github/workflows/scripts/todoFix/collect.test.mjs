@@ -7,12 +7,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const COLLECTOR = path.join(import.meta.dirname, 'collect.mjs');
 
 /**
- * Stands in for the GitHub CLI, the collector's only external: no open pull requests or tracking
- * issue, and each linked issue or pull request answered from `FAKE_GH_LINKS`.
+ * Stands in for the GitHub CLI, the collector's only external: the App's open pull requests from
+ * `FAKE_GH_PULLS`, no tracking issue, and each linked issue or pull request from `FAKE_GH_LINKS`.
  */
 const FAKE_GH = `#!/usr/bin/env node
 const args = process.argv.slice(2);
-if (args[0] === 'pr' || args[0] === 'issue') {
+if (args[0] === 'pr') {
+  process.stdout.write(process.env.FAKE_GH_PULLS);
+} else if (args[0] === 'issue') {
   process.stdout.write('[]');
 } else if (args[0] === 'api' && args[1] === 'graphql') {
   const links = JSON.parse(process.env.FAKE_GH_LINKS);
@@ -55,11 +57,32 @@ const MERGED_PULL_REQUEST = {
   mergedAt: '2026-02-01T00:00:00Z',
 };
 
+const WORKFLOW_MARKER = '<!-- gh-aw-workflow-call-id: acme/app/todo-fix-workflow -->';
+
+const OPEN_PULLS = [
+  {
+    number: 11,
+    url: 'https://github.com/acme/app/pull/11',
+    body: `Removes the shim.\n\nWorkaround key: \`acme/lib#6\`\n\n${WORKFLOW_MARKER}`,
+  },
+  {
+    number: 12,
+    url: 'https://github.com/acme/app/pull/12',
+    body: `The key line was edited away.\n\n${WORKFLOW_MARKER}`,
+  },
+  {
+    number: 13,
+    url: 'https://github.com/acme/app/pull/13',
+    body: 'Opened by another workflow of the App.\n\nWorkaround key: `acme/lib#1`',
+  },
+];
+
 const LINKS = {
   'acme/lib#1': FINISHED_ISSUE,
   'acme/lib#2': OPEN_ISSUE,
   'acme/lib#3': FINISHED_ISSUE,
   'acme/lib#4': FINISHED_ISSUE,
+  'acme/lib#6': FINISHED_ISSUE,
   'acme/app#5': MERGED_PULL_REQUEST,
 };
 
@@ -140,6 +163,9 @@ const FILES = {
     '// TODO: [next@>=16] bracket after the colon',
     '// eslint-disable-next-line no-console -- TODO [next@>=16]: after a lint directive',
     "const label = 'TODO [next@>=16]: inside a string';",
+    'const help = "// TODO [2000-01-01]: comment-like double-quoted string";',
+    'const tip = `/* TODO [2000-01-01]: comment-like template literal */`;',
+    "const url = 'https://example.com'; // TODO [2000-01-01]: comment after a string with slashes",
   ].join('\n'),
   'src/free-form.js': [
     '// TODO: remove this shim once acme/lib#4 is fixed',
@@ -152,6 +178,18 @@ const FILES = {
     '// TODO [>=1]: nested package version met',
   ].join('\n'),
   '.github/ci.yml': '# TODO [2000-01-01]: report-only date',
+  'src/open.js': '// TODO [acme/lib#6]: already in an open pull request',
+  'packages/compound/package.json': JSON.stringify({
+    name: 'compound',
+    engines: { node: '>=14 <18 >=16' },
+    dependencies: { bounded: '>=18.0.0 <21', hyphen: '1.2.3 - 2' },
+  }),
+  'packages/compound/index.js': [
+    '// TODO [engine:node@>=16]: range with a second lower bound',
+    '// TODO [bounded@>=18]: range with an upper bound',
+    '// TODO [bounded@>=19]: range with an upper bound unmet',
+    '// TODO [hyphen@>=1.2]: hyphen range',
+  ].join('\n'),
 };
 
 let root;
@@ -184,12 +222,13 @@ function collect() {
       ...process.env,
       PATH: `${bin}${path.delimiter}${process.env.PATH}`,
       FAKE_GH_LINKS: JSON.stringify(LINKS),
+      FAKE_GH_PULLS: JSON.stringify(OPEN_PULLS),
       GH_TOKEN: 'test',
       GITHUB_REPOSITORY: 'acme/app',
       WORKFLOW_ID: 'todo-fix-workflow',
       ISSUE_TITLE: '[code-infra] Workarounds blocked on upstream',
       MAX_PRS: '5',
-      MAX_OPEN_PRS: '10',
+      MAX_OPEN_PRS: '6',
       OUT_FILE: outFile,
     },
   });
@@ -295,6 +334,16 @@ describe('bracket versions and dependencies', () => {
     expect(checkOf('nested package version met')).toBe('collector');
   });
 
+  it('reads a range with an upper bound from its lower bound', () => {
+    expect(checkOf('range with an upper bound')).toBe('collector');
+    expect(checkOf('range with an upper bound unmet')).toBe('skipped');
+    expect(checkOf('hyphen range')).toBe('collector');
+  });
+
+  it('hands a range with a second lower bound to the agent', () => {
+    expect(checkOf('range with a second lower bound')).toBe('agent');
+  });
+
   it('hands ranges it cannot read simply to the agent', () => {
     expect(checkOf('catalog range')).toBe('agent');
     expect(checkOf('workspace range')).toBe('agent');
@@ -356,6 +405,12 @@ describe('bracket comment forms', () => {
     expect(checkOf('bracket after the colon')).toBe('skipped');
     expect(checkOf('after a lint directive')).toBe('skipped');
     expect(checkOf('inside a string')).toBe('skipped');
+    expect(checkOf('comment-like double-quoted string')).toBe('skipped');
+    expect(checkOf('comment-like template literal')).toBe('skipped');
+  });
+
+  it('reads a comment after a string that contains slashes', () => {
+    expect(checkOf('comment after a string with slashes')).toBe('collector');
   });
 
   it('keeps comments in report-only files apart', () => {
@@ -368,5 +423,24 @@ describe('free-form comments', () => {
     expect(checkOf('remove this shim once acme/lib#4')).toBe('skipped');
     expect(checkOf('Workaround for https://github.com/acme/lib/issues/4')).toBe('skipped');
     expect(checkOf('TODO v9: remove the deprecated prop')).toBe('skipped');
+  });
+});
+
+describe('open pull requests', () => {
+  it('leaves out an item whose key is in an open pull request of this workflow', () => {
+    expect(checkOf('already in an open pull request')).toBe('skipped');
+    expect(output.skipped.inOpenPullRequest).toBe(1);
+  });
+
+  it("lists only this workflow's open pull requests, with their keys", () => {
+    expect(output.openPullRequests).toEqual([
+      { number: 11, url: 'https://github.com/acme/app/pull/11', key: 'acme/lib#6' },
+      { number: 12, url: 'https://github.com/acme/app/pull/12', key: null },
+    ]);
+  });
+
+  it('counts the slots left under the open pull request limit', () => {
+    // MAX_OPEN_PRS 6 minus 2 open is below MAX_PRS 5.
+    expect(output.prSlots).toBe(4);
   });
 });
