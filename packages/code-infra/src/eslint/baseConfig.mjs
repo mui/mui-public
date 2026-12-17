@@ -38,7 +38,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
- * @param {boolean} [params.todoConditions] - Whether to require a condition in TODO comments, `TODO [<condition>]: <what to do>`, and report the ones whose condition is met. Defaults to `false`.
+ * @param {boolean} [params.todoConditions] - Whether to report TODO comments whose condition is met, like `TODO [next@>=16]: …`. Defaults to `false`.
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
  * @param {boolean} [params.markdown] - @deprecated Markdown/MDX linting is enabled by default; this option no longer needs to be passed. To skip markdown linting, use eslint ignore patterns for the relevant files.
  * @returns {import('eslint').Linter.Config[]}
@@ -169,18 +169,7 @@ export function createBaseConfig({
           // that registers its own instance of the plugin.
           plugins: { unicorn: unicornPlugin },
           rules: {
-            'mui/todo-condition': 'error',
-            'unicorn/expiring-todo-comments': [
-              'error',
-              {
-                terms: ['todo', 'fixme', 'xxx', 'hack'],
-                // `false` rejects the conditions that only `mui/todo-condition` knows, like issue
-                // links, and prose that mentions a term.
-                allowWarningComments: true,
-                // Dates would make lint start failing without a change in the repository.
-                checkDates: false,
-              },
-            ],
+            'unicorn/expiring-todo-comments': 'error',
           },
         }
       : [],

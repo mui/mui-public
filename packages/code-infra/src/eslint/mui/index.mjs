@@ -15,7 +15,6 @@ import flattenParentheses from './rules/flatten-parentheses.mjs';
 import noPresentationRole from './rules/no-presentation-role.mjs';
 import noFloatingCleanup from './rules/no-floating-cleanup.mjs';
 import noConstructorAssignedField from './rules/no-constructor-assigned-field.mjs';
-import todoCondition from './rules/todo-condition.mjs';
 
 /** @type {import('eslint').ESLint.Plugin} */
 const muiPlugin = {
@@ -42,7 +41,6 @@ const muiPlugin = {
     'no-presentation-role': noPresentationRole,
     'no-floating-cleanup': /** @type {any} */ (noFloatingCleanup),
     'no-constructor-assigned-field': /** @type {any} */ (noConstructorAssignedField),
-    'todo-condition': todoCondition,
   },
 };
 
