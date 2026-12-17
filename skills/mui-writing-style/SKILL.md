@@ -13,7 +13,8 @@ and, for docs pages and public JSDoc, the
 In mui-public they're in `.github/`. The repository's own instructions win where they differ.
 
 Be lenient. Text that roughly follows the guides is fine as it is, even where you'd word it
-differently. Change only what a reader would notice as wrong, and only the words that are wrong.
-Never reflow, reorder, or rephrase around them. When unsure, leave it.
+differently. Change only what clearly breaks a rule in the guides, the kind of break a reader
+would notice, and only the words that break it. Never reflow, reorder, or rephrase around them.
+When unsure, leave it.
 
 List anything you'd want a person to look at instead of changing it. Don't commit.

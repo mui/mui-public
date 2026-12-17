@@ -90,7 +90,7 @@ For example, ask the agent to "Use mui-renovate-triage to review the open Renova
 
 ### Writing style
 
-Use [mui-writing-style](./skills/mui-writing-style/SKILL.md) to check prose against the [writing style](./.github/writing-style.md) and the [docs authoring guide](./.github/docs-authoring.md). It's lenient: it fixes only what a reader would notice as wrong, and lists the rest for a person.
+Use [mui-writing-style](./skills/mui-writing-style/SKILL.md) to check prose against the [writing style](./.github/writing-style.md) and the [docs authoring guide](./.github/docs-authoring.md). It's lenient: it fixes only clear breaks of the guides' rules that a reader would notice, and lists the rest for a person.
 
 ## Agentic workflows
 
