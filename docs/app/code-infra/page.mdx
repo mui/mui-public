@@ -39,7 +39,7 @@ Set `todoConditions: true` to report TODO and FIXME comments without a condition
 createBaseConfig({ baseDirectory: import.meta.dirname, todoConditions: true });
 ```
 
-It applies to every file type that the config lints and that has comments: JavaScript, TypeScript, JSONC, JSON5 and MDX. It turns on [`unicorn/expiring-todo-comments`](https://github.com/sindresorhus/eslint-plugin-unicorn/blob/main/docs/rules/expiring-todo-comments.md) and registers `eslint-plugin-unicorn` as `unicorn`, so don't register another copy of the plugin in the same config.
+It applies to every file type that the config lints and that has comments: JavaScript, TypeScript, JSONC, JSON5 and MDX.
 
 Write `TODO [<condition>]: <what to do>`. `FIXME` works the same way. A comma means that any condition is enough.
 
