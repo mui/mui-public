@@ -395,6 +395,12 @@ describe('bracket comment forms', () => {
     );
   });
 
+  it('stops the message at the start of the next comment', () => {
+    expect(candidateWith('after code').comments[0].text).toBe(
+      'const value = 1; // TODO [2000-01-01]: after code',
+    );
+  });
+
   it('reads the bracket on the first line of a block comment', () => {
     expect(checkOf('block comment unmet')).toBe('skipped');
   });

@@ -53,6 +53,9 @@ const EXCLUDES = [
   '**/CONTRIBUTING.md',
   '**/SECURITY.md',
   '**/CODE_OF_CONDUCT.md',
+  // This collector's own tests hold `TODO [<condition>]` comments as fixture strings, which read as
+  // real comments: a quote before `//` isn't detected.
+  '.github/workflows/scripts/todoFix/**',
 ];
 
 /**
@@ -61,9 +64,12 @@ const EXCLUDES = [
  */
 const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
 
-/** A comment's message often continues on its next lines. */
+/**
+ * A comment's message often continues on its next lines. A line that opens a comment, such as a
+ * JSDoc block after the TODO, starts a new one.
+ */
 const MAX_COMMENT_LINES = 4;
-const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/)|<!--|\{?\/\*)\s?/;
+const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/))\s?/;
 
 /** `git grep -P` pattern for the lines {@link findItems} looks at: a marker followed by a bracket. */
 const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
