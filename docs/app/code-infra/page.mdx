@@ -20,6 +20,79 @@ npm install @mui/internal-code-infra
 
 TODO
 
+## ESLint
+
+`createBaseConfig` is the ESLint config that MUI repositories share. It needs ESLint 10.4 or later:
+
+```js title="eslint.config.mjs"
+import { defineConfig } from 'eslint/config';
+import { createBaseConfig } from '@mui/internal-code-infra/eslint';
+
+export default defineConfig(createBaseConfig({ baseDirectory: import.meta.dirname }));
+```
+
+### TODO conditions
+
+Set `todoConditions: true` to require every TODO comment in JavaScript and TypeScript files to state when it can be resolved. It's off by default.
+
+```js title="eslint.config.mjs"
+createBaseConfig({ baseDirectory: import.meta.dirname, todoConditions: true });
+```
+
+The option turns on two rules as errors:
+
+- `mui/todo-condition` reports a comment whose condition is missing, empty or malformed. It only checks the format.
+- `unicorn/expiring-todo-comments` reports a comment once its condition is met.
+
+The option registers `eslint-plugin-unicorn` as `unicorn`. Don't register another copy of it in the same config.
+
+#### Syntax
+
+Write `TODO [<condition>]: <what to do>`. `FIXME`, `XXX` and `HACK` work the same way.
+
+| Condition                   | Example                                                           | Checked by                             |
+| :-------------------------- | :---------------------------------------------------------------- | :------------------------------------- |
+| Node.js version             | `TODO [engine:node@>=24]: …`                                      | Lint                                   |
+| Minimum peer version        | `TODO [peer:react@>=20]: …`                                       | Lint                                   |
+| Dependency version          | `TODO [next@>=16]: …`                                             | Lint                                   |
+| Dependency added or removed | `TODO [+foo]: …`, `TODO [-foo]: …`                                | Lint                                   |
+| This package's version      | `TODO [>=9]: …`                                                   | Lint                                   |
+| Date                        | `TODO [2027-01-01]: …`                                            | Nothing, unless you set `checkDates`   |
+| Issue or PR finished        | `TODO [acme/lib#17]: …`, `#17` for this repository, or a full URL | Not lint, which makes no network calls |
+| Anything else checkable     | `TODO [when: all index files are migrated]: …`                    | A person                               |
+
+- A comma means that any condition is enough: `TODO [next@>=16, acme/lib#17]: …`.
+- `&` between issue links means that all of them are needed: `TODO [acme/lib#17 & acme/lib#18]: …`.
+- An author goes before the bracket: `TODO @alice [acme/lib#17]: …` or `TODO(alice) [acme/lib#17]: …`.
+- Versions compare with `>=` or `>` only, without spaces.
+- Keep the marker, the condition and the colon on one line, at the start of the comment or of one of its lines. Markers elsewhere, such as after a lint directive, aren't checked for a condition.
+- Markers in lowercase count when they are written like one, such as `todo:` or `@todo`. Prose such as "Hack to align the grid" is ignored.
+
+#### Limits of the version checks
+
+- Conditions are about the nearest `package.json`. In a monorepo that is the package the file is in, not the root, so `[>=9]` is the version of that package and `[next@>=16]` its own dependency.
+- A version condition on a package that isn't in its `dependencies` or `devDependencies` is accepted, but never reported. For `peer:`, the package has to be in `peerDependencies`. A typo in the name has the same effect.
+- A version condition on a `catalog:` dependency is reported as unsupported right away. Use an issue link or `when:` for those. `[+foo]` and `[-foo]` do work.
+- A peer condition is met once the lowest supported version matches: `[peer:react@>=20]` isn't met by `^19 || ^20`.
+- Dates are accepted but not checked, so that lint doesn't start failing on its own. To check them, set the options of `unicorn/expiring-todo-comments` in your own config. ESLint replaces rule options instead of merging them, so repeat `terms: ['todo', 'fixme', 'xxx', 'hack']` next to `checkDates: true`.
+
+#### Migrate a repository
+
+1. Set `todoConditions: true`.
+2. Run `eslint --fix`. It adds the condition when the comment leaves no doubt about it, and never drops what the comment says:
+
+   | Before                                                    | After                                                                                 |
+   | :-------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+   | `TODO: remove once acme/lib#17 is fixed`                  | `TODO [acme/lib#17]: remove once acme/lib#17 is fixed`                                |
+   | `TODO: remove once acme/lib#17 and acme/lib#18 are fixed` | `TODO [acme/lib#17 & acme/lib#18]: remove once acme/lib#17 and acme/lib#18 are fixed` |
+   | `TODO: remove once acme/lib#17 or acme/lib#18 is fixed`   | `TODO [acme/lib#17, acme/lib#18]: remove once acme/lib#17 or acme/lib#18 is fixed`    |
+   | `TODO v9: remove this`                                    | `TODO [>=9]: remove this`                                                             |
+
+   A version is only converted when the nearest `package.json` has a version that is at most one major behind it.
+
+3. Review the diff. A version that the package has already reached is reported immediately: resolve the TODO, or give it a new condition.
+4. Add a condition to the comments that are left. Most of them state it in prose, such as "once Node 24 is the minimum supported version", which becomes `[engine:node@>=24]`. Delete the ones that nobody can name a condition for, or turn them into an issue and link it.
+
 ## Changelog data
 
 `fetchChangelogData` collects what happened in a release as plain data: the release, its changes and its packages. Turn it into a changelog with code in your own repository:

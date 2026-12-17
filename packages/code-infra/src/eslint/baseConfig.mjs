@@ -10,6 +10,7 @@ import reactPlugin from 'eslint-plugin-react';
 import * as mdx from 'eslint-plugin-mdx';
 import { configs as reactCompilerPluginConfigs } from 'eslint-plugin-react-compiler';
 import reactHooks from 'eslint-plugin-react-hooks';
+import unicornPlugin from 'eslint-plugin-unicorn';
 import globals from 'globals';
 import * as path from 'node:path';
 import * as tseslint from 'typescript-eslint';
@@ -37,6 +38,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
+ * @param {boolean} [params.todoConditions] - Whether to require a condition in TODO comments, `TODO [<condition>]: <what to do>`, and report the ones whose condition is met. Defaults to `false`.
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
  * @param {boolean} [params.markdown] - @deprecated Markdown/MDX linting is enabled by default; this option no longer needs to be passed. To skip markdown linting, use eslint ignore patterns for the relevant files.
  * @returns {import('eslint').Linter.Config[]}
@@ -45,6 +47,7 @@ export function createBaseConfig({
   enableReactCompiler = false,
   consistentTypeImports = true,
   materialUi = false,
+  todoConditions = false,
   markdown = true,
   baseDirectory = process.cwd(),
 } = {}) {
@@ -158,6 +161,29 @@ export function createBaseConfig({
         },
       ]),
     },
+    todoConditions
+      ? {
+          name: 'TODO conditions',
+          files: [`**/*${EXTENSION_TS}`],
+          // Registered with the option only, so that upgrading can't conflict with a repository
+          // that registers its own instance of the plugin.
+          plugins: { unicorn: unicornPlugin },
+          rules: {
+            'mui/todo-condition': 'error',
+            'unicorn/expiring-todo-comments': [
+              'error',
+              {
+                terms: ['todo', 'fixme', 'xxx', 'hack'],
+                // `false` rejects the conditions that only `mui/todo-condition` knows, like issue
+                // links, and prose that mentions a term.
+                allowWarningComments: true,
+                // Dates would make lint start failing without a change in the repository.
+                checkDates: false,
+              },
+            ],
+          },
+        }
+      : [],
     {
       name: 'ESM JS files',
       files: ['**/*.mjs'],
