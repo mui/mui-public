@@ -20,6 +20,7 @@ import * as Errors from './errors';
  * decision actually routes here. The prepared loading `fallback`/`residualFallbacks`
  * ride through the user props.
  */
+// eslint-disable-next-line docs-infra-conventions/named-exports -- The lazy loader consumes this module through its default export.
 export default async function CodeSourceLoader(
   props: CodeHighlighterChunkContentProps,
 ): Promise<React.ReactElement> {

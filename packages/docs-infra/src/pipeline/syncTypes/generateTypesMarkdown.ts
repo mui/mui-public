@@ -18,8 +18,8 @@ function stripTrailingUndefined(typeText: string): string {
 
 /**
  * Parse a markdown string into an AST
- * @param {string} markdown - Markdown string to parse
- * @returns {Object} The root content node of the parsed AST
+ * @param markdown - Markdown string to parse
+ * @returns The root content node of the parsed AST
  */
 function parseMarkdown(markdown: string): RootContent[] {
   // Parse markdown into an AST

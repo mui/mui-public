@@ -48,6 +48,7 @@ export interface TransformHtmlCodeInlineOptions {
  * @param options - Configuration options for the plugin
  * @returns A unified transformer function
  */
+// eslint-disable-next-line docs-infra-conventions/named-exports -- Preserve the existing public default export for consumers.
 export default function transformHtmlCodeInline(options: TransformHtmlCodeInlineOptions = {}) {
   const { includePreElements = false } = options;
 

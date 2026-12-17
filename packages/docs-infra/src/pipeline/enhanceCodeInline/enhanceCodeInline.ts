@@ -347,6 +347,7 @@ function enhanceBuiltInTypes(children: ElementContent[]): void {
  *
  * @returns A unified transformer function
  */
+// eslint-disable-next-line docs-infra-conventions/named-exports -- Preserve the existing public default export for consumers.
 export default function enhanceCodeInline() {
   return (tree: HastRoot) => {
     visit(tree, 'element', (node: Element, _index, parent) => {

@@ -21,7 +21,7 @@ Follow additional instructions when working in the `@mui/internal-docs-infra` (`
 - **4.4** For types follow the [recommended structure](/docs/app/docs-infra/pipeline/load-precomputed-types/page.mdx).
 - **4.5** When looking for documentation, start at the `/README.md` and follow links inward.
 - **4.6** Avoid "breaking the 3rd wall" in code comments and documentation by referring to the instructions provided when working in this repository. Instead, focus on clear, concise explanations of the code itself.
-- **4.7** When writing code comments, use JSDoc style comments for all functions, but type definitions should be in TypeScript types. Avoid using JSDoc `@typedef` and `@param` tags for types. Use them only for descriptions.
+- **4.7** Use JSDoc comments for functions.
 - **4.8** Use progressive disclosure in documentation. Start with simple, common use cases and gradually introduce complexity. Structure docs so readers can stop at their desired depth of understanding. Place advanced sections (like architecture details or performance tuning) at the end of the document after practical content. Follow this pattern: basic usage → configuration → common patterns → reference material → advanced features → implementation details.
 
 ## File Organization & Structure
@@ -46,11 +46,6 @@ Follow additional instructions when working in the `@mui/internal-docs-infra` (`
 
 - **7.1** Write type-safe code. Avoid using `any` or `unknown` unless absolutely necessary. Prefer using `unknown` over `any` and always narrow `unknown` to a specific type as soon as possible. Avoid using `as` type assertions except when working with well-known browser APIs or when you have verified the type through runtime checks. Prefer type guards, type predicates, and proper type narrowing over assertions. User-facing exports should have as strong of typing as possible.
 - **7.2** Use `async/await` for asynchronous code. Avoid using `.then()` and `.catch()`.
-- **7.3** Use `import { ... } from '...'` syntax for imports. Avoid using `require()`.
-- **7.4** Use ES modules and `import`/`export` syntax.
-- **7.5** When importing from React, always use namespace imports: `import * as React from 'react'`. Access React exports via the namespace (for example, `React.Suspense`, `React.useState`). Do not use named imports like `import { Suspense } from 'react'`.
-- **7.6** This package is ESM only. Do not add any CJS code.
-- **7.7** Avoid using default exports unless that API is required by another package (for example, webpack). Use named exports for all functions, types, and constants.
 - **7.8** Always try to parallelize asynchronous operations using `Promise.all()` or similar techniques. If the result of an async operation is not needed for subsequent operations, it should be started as early as possible and awaited later.
 - **7.9** When parsing long strings, avoid looping through the entire file more than once.
 - **7.10** Use streaming APIs when working with large files to reduce memory usage.
