@@ -10,6 +10,75 @@ This is stored in the `docs` top-level directory.
 
 [Read in Browser](https://mui-internal.netlify.app/code-infra)
 
+## Base UI utility lint rules
+
+Pass `baseUiUtils: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
+enable the `mui` rules for realm-sensitive DOM APIs, shadow DOM traversal, global
+timers, and React layout effects. The preset applies to package source under
+`packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
+service needs a tsconfig that includes the linted source files.
+
+The `mui/no-event-target` rule recommends `getTarget(event)` for native DOM
+events to recover the original target across shadow roots. If you intentionally
+need the retargeted value, use a targeted ESLint exemption.
+
+ESLint can fix direct React layout-effect calls when the React import has
+another use and the utility import can be added or reused safely.
+
+When a utility implements one of the recommended APIs, an inline prehydration
+script runs before imports are available, or a shared scheduler intentionally
+outlives a component, disable only the applicable rule at the call site and
+explain why the native behavior is needed.
+
+```ts
+// eslint-disable-next-line mui/no-global-timers -- This shared scheduler outlives individual components.
+setTimeout(flushQueue, 0);
+```
+
+### Use a lint-only DOM deprecation overlay
+
+To use `@typescript-eslint/no-deprecated` for `closest`, `contains`, and
+`activeElement`, add an `eslint-env.d.ts` file at the repository root with the
+following import. Include this file only in the ESLint TypeScript project.
+
+```ts
+import '@mui/internal-code-infra/eslint/base-ui-dom-deprecations';
+```
+
+Create a lint-only `tsconfig.eslint.json` that extends the compiler options used
+by your package source. Include the overlay import and every source file the
+preset lints. Adjust the source patterns and inherited exclusions for your
+repository. Enable `allowJs` if the preset lints JavaScript sources.
+
+```json
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "allowJs": true },
+  "include": ["eslint-env.d.ts", "packages/*/src/**/*"],
+  "exclude": ["**/*.test.*", "**/*.spec.*"]
+}
+```
+
+Point the preset at that config. The project path is relative to
+`baseDirectory`.
+
+```js
+import { createBaseConfig } from '@mui/internal-code-infra/eslint';
+
+export default createBaseConfig({
+  baseDirectory: import.meta.dirname,
+  baseUiUtils: true,
+  baseUiUtilsProject: './tsconfig.eslint.json',
+});
+```
+
+In this mode, `no-deprecated` replaces the three native member rules. It also
+reports other deprecated APIs and can flag method references as well as calls.
+Update targeted exemptions for intentional uses of these members to
+`@typescript-eslint/no-deprecated`. The realm, timer, constructor, event target, and React
+rules continue to use their own checks. Keep the overlay out of build and
+editor tsconfigs to scope the deprecation annotations to linting.
+
 ## Publishing packages
 
 1. Go to the publish action -
