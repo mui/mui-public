@@ -63,7 +63,7 @@ describe('transformMarkdownMetaLinks', () => {
       expect(ast.children[1].type).toBe('heading');
     });
 
-    it('should remove meta links in any letter case', () => {
+    it('should remove meta links case-insensitively', () => {
       const markdown = `
 <DemoCodeHighlighter />
 
