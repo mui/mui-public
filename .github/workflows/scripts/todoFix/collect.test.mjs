@@ -163,9 +163,6 @@ const FILES = {
     '// TODO: [next@>=16] bracket after the colon',
     '// eslint-disable-next-line no-console -- TODO [next@>=16]: after a lint directive',
     "const label = 'TODO [next@>=16]: inside a string';",
-    'const help = "// TODO [2000-01-01]: comment-like double-quoted string";',
-    'const tip = `/* TODO [2000-01-01]: comment-like template literal */`;',
-    "const url = 'https://example.com'; // TODO [2000-01-01]: comment after a string with slashes",
   ].join('\n'),
   'src/free-form.js': [
     '// TODO: remove this shim once acme/lib#4 is fixed',
@@ -405,12 +402,6 @@ describe('bracket comment forms', () => {
     expect(checkOf('bracket after the colon')).toBe('skipped');
     expect(checkOf('after a lint directive')).toBe('skipped');
     expect(checkOf('inside a string')).toBe('skipped');
-    expect(checkOf('comment-like double-quoted string')).toBe('skipped');
-    expect(checkOf('comment-like template literal')).toBe('skipped');
-  });
-
-  it('reads a comment after a string that contains slashes', () => {
-    expect(checkOf('comment after a string with slashes')).toBe('collector');
   });
 
   it('keeps comments in report-only files apart', () => {

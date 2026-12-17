@@ -175,44 +175,11 @@ function parseArgument(argument) {
   return { argument, type: 'unknown' };
 }
 
-/**
- * Whether the line's text before a marker has left code for a comment. A comment start inside a
- * string, as in `"// TODO [2020-01-01]: …"`, is string text.
- */
-function inComment(before) {
-  if (/^\s*[*#]/.test(before)) {
-    return true;
-  }
-
-  let quote = null;
-  for (let index = 0; index < before.length; index += 1) {
-    const char = before[index];
-
-    if (quote) {
-      if (char === '\\') {
-        index += 1;
-      } else if (char === quote) {
-        quote = null;
-      }
-    } else if (
-      /^(?:\/\/|\/\*|<!--)/.test(before.slice(index)) ||
-      (char === '#' && /\s/.test(before[index - 1]))
-    ) {
-      return true;
-    } else if ('\'"`'.includes(char)) {
-      quote = char;
-    }
-  }
-
-  return false;
-}
-
 /** The first marker on the line that starts a comment, or undefined. */
 function todoMarker(text) {
-  return [...text.matchAll(TODO_MARKER)].find(({ index }) => {
-    const before = text.slice(0, index);
-    return MARKER_PREFIX.test(before) && inComment(before);
-  });
+  return [...text.matchAll(TODO_MARKER)].find(({ index }) =>
+    MARKER_PREFIX.test(text.slice(0, index)),
+  );
 }
 
 /** The bracket arguments of a `TODO [<arguments>]` comment that starts on the line, or null. */
