@@ -1,3 +1,4 @@
+import type * as React from 'react';
 import type { Root, RootData } from 'hast';
 import type { Delta } from 'jsondiffpatch';
 import type { FallbackNode, CompressedFallback } from './fallbackFormat';

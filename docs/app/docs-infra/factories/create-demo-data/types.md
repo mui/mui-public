@@ -132,9 +132,7 @@ type DemoGlobalData = {
 ### DemoGlobalProvider
 
 ```typescript
-type DemoGlobalProvider =
-  | React.ComponentClass<{ children: React.ReactNode }, any>
-  | React.FunctionComponent<{ children: React.ReactNode }>;
+type DemoGlobalProvider = React.ComponentType<{ children: React.ReactNode }>;
 ```
 
 ## External Type Links

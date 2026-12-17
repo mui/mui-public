@@ -1,3 +1,4 @@
+import type * as React from 'react';
 import type { Code } from '../CodeHighlighter/types';
 
 export type CreateDemoDataMeta = {
