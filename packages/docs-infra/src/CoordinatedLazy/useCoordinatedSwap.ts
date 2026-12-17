@@ -16,7 +16,7 @@ import { pageSettleGate } from '../useCoordinated/pageSettleGate';
  * `CodeHighlighterClient`. Decides whether to show the fallback or the content,
  * owns the force-mount-once behavior, collects data hoisted up from the
  * fallback, suppresses nested-fallback flicker, and registers with a settle
- * gate so the page can coordinate when every initial swap has landed.
+ * gate so the page can coordinate when every initial swap has completed.
  *
  * `showFallback` is the generalization of `isFallbackRendered`:
  * ```ts

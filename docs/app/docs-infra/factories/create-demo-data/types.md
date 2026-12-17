@@ -8,7 +8,7 @@
 
 Creates demo data for displaying code examples with syntax highlighting.
 Returns a data object containing demo metadata and components instead of a complete demo component.
-Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
+Note: we recommend using `abstractCreateDemo` to create a complete demo component rather than only demo data.
 
 **Parameters:**
 
@@ -29,7 +29,7 @@ type ReturnValue = DemoData<React.ComponentType<any>>;
 Creates demo data for displaying code examples with syntax highlighting.
 A variant is a different implementation style of the same component.
 Returns a data object containing demo metadata and components instead of a complete demo component.
-Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
+Note: we recommend using `abstractCreateDemo` to create a complete demo component rather than only demo data.
 
 **Parameters:**
 

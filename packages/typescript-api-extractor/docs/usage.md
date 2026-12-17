@@ -7,7 +7,7 @@ data you get back, see the [output format](./output-format.md).
 ## Parsing a project
 
 `loadConfig` reads a `tsconfig.json` and returns the compiler options and file
-list. Create a single program from them and reuse it for every file - the
+list. Create a single program from them and reuse it for every file: the
 program owns the type checker and the compiler caches, so sharing it is much
 faster than parsing files one by one.
 
@@ -69,7 +69,7 @@ to a bare object. Returning `undefined` falls back to
 `depth` counts every type on the resolution stack, while `propertyDepth` counts
 only the property (and index signature) values traversed to reach the object. A
 `propertyDepth` of `0` means the object is the export's own type or something
-reached from it through composition alone - aliases, unions, intersections, and
+reached from it through composition alone: aliases, unions, intersections, and
 the parameter and return types of its call signatures. The default rule applies
 the property-count limit only above that, so a large component prop list is
 reported in full while its individual props stay bounded.

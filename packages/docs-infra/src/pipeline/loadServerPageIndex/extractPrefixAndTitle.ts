@@ -15,7 +15,7 @@ export function pathSegmentToTitle(segment: string): string {
 }
 
 /**
- * Recursively removes titleMarkdown fields from a heading hierarchy
+ * Recursively removes `titleMarkdown` fields from a heading hierarchy
  */
 export function stripTitleMarkdown(hierarchy: HeadingHierarchy): Record<string, SitemapSection> {
   const result: Record<string, SitemapSection> = {};

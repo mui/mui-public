@@ -6,7 +6,7 @@
 
 ### loadServerTypesText
 
-Load and parse a types.md file into TypesMeta\[].
+Load and parse a types.md file into `TypesMeta[]`.
 
 **Parameters:**
 
@@ -44,8 +44,8 @@ type LoadServerTypesTextCacheOptions = {
 
 ### TypesSourceData
 
-Common data returned by both syncTypes and loadServerTypesText.
-This is the shared contract consumed by loadServerTypes.
+Common data returned by both `syncTypes` and `loadServerTypesText`.
+This is the shared contract consumed by `loadServerTypes`.
 
 ```typescript
 type TypesSourceData = {
@@ -74,7 +74,7 @@ type TypesSourceData = {
   variantOnlyAdditionalTypes: Record<string, TypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
    * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;

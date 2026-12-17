@@ -24,16 +24,16 @@ export type UseCodeOpts = {
   initialVariant?: string;
   initialTransform?: string;
   /**
-   * Controls hash removal behavior when user interacts with file tabs:
+   * Controls hash removal behavior when your users interact with file tabs:
    * - 'remove-hash': Remove entire hash (default)
    * - 'remove-filename': Remove only filename, keep variant in hash
    */
   fileHashMode?: 'remove-hash' | 'remove-filename';
   /**
-   * Controls when to save hash variant to localStorage:
+   * Controls when to save hash variant to `localStorage`:
    * - 'on-load': Save immediately when page loads with hash
-   * - 'on-interaction': Save only when user clicks a tab (default)
-   * - 'never': Never save hash variant to localStorage
+   * - 'on-interaction': Save only when your users click a tab (default)
+   * - 'never': Never save hash variant to `localStorage`
    */
   saveHashVariantToLocalStorage?: 'on-load' | 'on-interaction' | 'never';
   /**
@@ -43,16 +43,16 @@ export type UseCodeOpts = {
    */
   sourceEnhancers?: SourceEnhancers;
   /**
-   * Disables editing of the code block even when a CodeControllerContext is present.
+   * Disables editing of the code block even when a `CodeControllerContext` is present.
    */
   disabled?: boolean;
   /**
-   * Called when the code block is asked to expand its collapsed window — most
+   * Called when the code block is asked to expand its collapsed window, most
    * importantly from the editor itself, when the caret navigates past the
-   * visible region (e.g. `ArrowUp` at the top of a collapsed block). Fires
+   * visible region (for example, `ArrowUp` at the top of a collapsed block). Fires
    * synchronously, *before* the expansion re-renders, so a host can capture the
-   * still-collapsed layout and engage a scroll anchor (e.g. `useCodeWindow`'s
-   * `anchorScroll('expand')`) — matching the timing of a click on the expand
+   * still-collapsed layout and engage a scroll anchor (for example, `useCodeWindow`'s
+   * `anchorScroll('expand')`), matching the timing of a click on the expand
    * toggle. Without this, keyboard-driven expansion would jump the viewport
    * instead of smoothly anchoring it.
    */
@@ -105,7 +105,7 @@ export interface UseCodeResult<T extends {} = {}> {
   selectedFileUrl: string | undefined;
   /**
    * Slug for the currently selected file. Always derived from the canonical
-   * (original) file name — transforms are a view preference and do not
+   * (original) file name, because transforms are a view preference and do not
    * produce separate slugs. Useful for building permalinks (for example, `#${slug}`)
    * that survive transform changes.
    */
@@ -128,7 +128,7 @@ export interface UseCodeResult<T extends {} = {}> {
   hasControlledEdits: boolean;
   /**
    * Whether edit mode is currently on. `true` by default; starts `false` when the block
-   * opts in via `initialDisabled` — per demo through the `createDemo` `meta`, or across a
+   * opts in via `initialDisabled`: per demo through the `createDemo` `meta`, or across a
    * factory's demos through `createDemoFactory`. While `false` the block renders
    * read-only and the live-editing engine is not even warmed; flip it with
    * {@link setEditable}. Independent of `editActivation`, which governs *when* the engine
@@ -136,9 +136,9 @@ export interface UseCodeResult<T extends {} = {}> {
    */
   editable: boolean;
   /**
-   * Turns edit mode on or off. `undefined` when the block can't be edited at all — no
-   * `CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled` — so
-   * a toggle button can render only when this is defined. Toggling off keeps the
+   * Turns edit mode on or off. `undefined` when the block can't be edited at all (no
+   * `CodeControllerContext` with `setCode` in scope, or editing is hard-`disabled`).
+   * A toggle button can render only when this is defined. Toggling off keeps the
    * reader's edits (use {@link reset} to discard them).
    */
   setEditable?: (editable: boolean) => void;
@@ -152,7 +152,7 @@ export interface UseCodeResult<T extends {} = {}> {
   /**
    * Clears the entire controlled code state back to `undefined`, discarding
    * user edits across **all variants and files** owned by the surrounding
-   * `CodeControllerContext` (not just the currently selected file or
+   * `CodeControllerContext` (not only the currently selected file or
    * variant). Only available when a `CodeControllerContext` with `setCode`
    * is in scope and editing is not disabled.
    */
@@ -160,7 +160,7 @@ export interface UseCodeResult<T extends {} = {}> {
   /**
    * Re-fetches the block's data on the client by re-running the full variant
    * loader, then swaps in the fresh result while keeping the current highlighted
-   * output visible until the new tree lands (stale-while-revalidate). Invalidates
+   * output visible until the new tree is ready (stale-while-revalidate). Invalidates
    * the pre-parsed HAST cache. `undefined` (or a no-op) for a block with no `url`
    * to re-fetch from, or with no `CodeProvider` in scope.
    */

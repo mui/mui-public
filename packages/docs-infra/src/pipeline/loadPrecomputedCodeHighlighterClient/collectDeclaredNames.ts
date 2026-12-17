@@ -4,12 +4,12 @@
  * declarations).
  *
  * The result is used to seed conflict-resolution when injecting additional
- * imports so that we never shadow an existing binding.
+ * imports so that they never shadow an existing binding.
  *
  * This is intentionally a lightweight regex-based scan rather than a full
- * parser: we only need to gather identifier names well enough to avoid
- * collisions; over-collecting (e.g. matching a name inside a comment) is
- * harmless because it just causes the new import to be aliased.
+ * parser: it only needs to gather identifier names well enough to avoid
+ * collisions; over-collecting (for example, matching a name inside a comment) is
+ * harmless because it only causes the new import to be aliased.
  */
 export function collectDeclaredNames(source: string): Set<string> {
   const names = new Set<string>();

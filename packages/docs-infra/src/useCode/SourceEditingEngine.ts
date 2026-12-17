@@ -481,7 +481,7 @@ function materializeTransformDeltas(
 
 /**
  * Rewrites a file entry into the language of `transformKey`, so an edit made in
- * that view lands on text in the same language. The transform keeps its file
+ * that view applies to text in the same language. The transform keeps its file
  * name and loses its delta: the delta maps the original language and would
  * patch the edited text a second time.
  */

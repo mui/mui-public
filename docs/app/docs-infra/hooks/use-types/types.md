@@ -131,9 +131,9 @@ type EnhancedFunctionTypeMeta = {
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
   name: string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain text version of `returnValue` for markdown generation (when `returnValue` is string) */
   returnValueText?: string;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain text version of `returnValueDescription` for markdown generation */
   returnValueDescriptionText?: string;
   /** Original type name when return value was expanded from a named type reference */
   returnValueTypeName?: string;
@@ -178,9 +178,9 @@ type EnhancedHookTypeMeta = {
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
   name: string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain text version of `returnValue` for markdown generation (when `returnValue` is string) */
   returnValueText?: string;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain text version of `returnValueDescription` for markdown generation */
   returnValueDescriptionText?: string;
   /** Original type name when return value was expanded from a named type reference */
   returnValueTypeName?: string;

@@ -1,6 +1,6 @@
 # Validate
 
-The `validate` command ensures that committed files match the expected output. It processes all `page.mdx` files to verify parent indexes are up-to-date, all `types.ts` files to ensure generated `types.md` documentation is current, and — when `withDocsInfra` is configured with `requireDemoClient` or `requireDemoPage` — ensures every demo `index.ts` has a sibling `client.ts` wired through `ClientProvider` and/or a sibling `page.tsx` that renders the demo as its own route.
+The `validate` command ensures that committed files match the expected output. It processes all `page.mdx` files to verify that parent indexes are up to date, and all `types.ts` files to ensure that generated `types.md` documentation is current. When `withDocsInfra` is configured with `requireDemoClient` or `requireDemoPage`, it also ensures every demo `index.ts` has a sibling `client.ts` wired through `ClientProvider`, a sibling `page.tsx` that renders the demo as its own route, or both.
 
 ## Usage
 
@@ -20,12 +20,12 @@ pnpm docs-infra validate [paths...]
 | :------------------------ | :-------- | :------------------------- | :---------------------------------------------- |
 | `--command`               | `string`  | `pnpm docs-infra validate` | Command to suggest when indexes are out of date |
 | `--useVisibleDescription` | `boolean` | `false`                    | Use first visible paragraph as description      |
-| `--indexes`               | `boolean` | `false`                    | Only validate page.mdx index files              |
-| `--types`                 | `boolean` | `false`                    | Only validate types.ts files                    |
+| `--indexes`               | `boolean` | `false`                    | Only validate `page.mdx` index files            |
+| `--types`                 | `boolean` | `false`                    | Only validate `types.ts` files                  |
 
 ## Examples
 
-### Validate All Indexes
+### Validate all indexes
 
 ```bash
 pnpm docs-infra validate
@@ -33,7 +33,7 @@ pnpm docs-infra validate
 
 Processes all `page.mdx` files in `src/app/` and `app/` directories.
 
-### Validate Specific Sections
+### Validate specific sections
 
 ```bash
 pnpm docs-infra validate docs-infra/components docs-infra/functions
@@ -41,7 +41,7 @@ pnpm docs-infra validate docs-infra/components docs-infra/functions
 
 Only validates indexes under the specified paths.
 
-### Use Visible Description
+### Use visible description
 
 ```bash
 pnpm docs-infra validate --useVisibleDescription
@@ -49,7 +49,7 @@ pnpm docs-infra validate --useVisibleDescription
 
 Uses the first visible paragraph in each page as the description, instead of the meta tag.
 
-### Validate Only Indexes
+### Validate only indexes
 
 ```bash
 pnpm docs-infra validate --indexes
@@ -57,7 +57,7 @@ pnpm docs-infra validate --indexes
 
 Only processes `page.mdx` files, skipping types validation.
 
-### Validate Only Types
+### Validate only types
 
 ```bash
 pnpm docs-infra validate --types
@@ -67,41 +67,41 @@ Only processes `types.ts` files, skipping index validation.
 
 ---
 
-## How It Works
+## How it works
 
-### Index Validation
+### Index validation
 
 1. **Find Files**: Searches for all `page.mdx` files in the app directories
 2. **Process Metadata**: Runs each file through the unified pipeline with `transformMarkdownMetadata`
 3. **Check Indexes**: Compares generated metadata against existing index files
 4. **Report Results**: Lists which indexes were updated and their paths
 
-### Types Validation
+### Types validation
 
 1. **Find Files**: Searches for all `types.ts` files in the app directories
 2. **Parse Factory Calls**: Extracts `createTypesMeta` calls from each file
 3. **Sync Types**: Runs [`syncTypes`](../../pipeline/sync-types/page.mdx) to regenerate type documentation
 4. **Report Results**: Lists which `types.md` files were updated
 
-### Demo Client Validation
+### Demo client validation
 
 When [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) is configured with a `requireDemoClient` import specifier, the command also:
 
 1. **Find Demos**: Walks every demo `index.ts` matched by a configured demo loader rule (the default `./app/**/demos/*/index.ts` pattern plus any `additionalDemoPatterns.index` entries).
-2. **Ensure `client.ts`**: Creates a sibling `client.ts` when missing, importing `createDemoClient` from the configured specifier. Bare specifiers are written verbatim; relative specifiers are resolved against the directory containing `next.config.{js,mjs,ts}` and rewritten to be relative to each generated `client.ts`. Existing `client.ts` files are never overwritten.
+2. **Ensure `client.ts`**: Creates a sibling `client.ts` when missing, importing `createDemoClient` from the configured specifier. It writes bare specifiers verbatim. It resolves relative specifiers against the directory containing `next.config.{js,mjs,ts}` and rewrites them relative to each generated `client.ts`. It never overwrites existing `client.ts` files.
 3. **Patch `index.ts`**: Adds `import ClientProvider from './client';` and threads `ClientProvider` into the `create*` factory call's meta object when missing.
 4. **Report Results**: Lists every `client.ts` and `index.ts` that was created or modified.
 
-### Demo Page Validation
+### Demo page validation
 
 When [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) is configured with `requireDemoPage: true`, the command also:
 
 1. **Find Demos**: Walks every demo `index.ts` matched by a configured demo loader rule (the default `./app/**/demos/*/index.ts` pattern plus any `additionalDemoPatterns.index` entries).
 2. **Read the Export Name**: Parses the `create*` factory call in `index.ts` to find the demo's named export (for example, `DemoButton`), reusing the same parser the code highlighter loader uses to resolve variants.
-3. **Ensure `page.tsx`**: Creates a sibling `page.tsx` when neither a `page.tsx` nor a `page.ts` exists, rendering the demo from a `Page` component as the route's default export so the demo is browsable on its own page. Existing pages are never overwritten.
+3. **Ensure `page.tsx`**: Creates a sibling `page.tsx` when neither a `page.tsx` nor a `page.ts` exists. Its default export is a `Page` component that renders the demo on its own route. It never overwrites existing pages.
 4. **Report Results**: Lists every `page.tsx` that was created.
 
-### CI Mode
+### CI mode
 
 In CI environments (`CI=true`), the command exits with error code `1` if any files changed, suggesting the command to run locally.
 
@@ -109,7 +109,7 @@ In CI environments (`CI=true`), the command exits with error code `1` if any fil
 
 ## Output
 
-### When All Files Are Current
+### When all files are current
 
 ```text
 Validating committed files match expected output...
@@ -123,7 +123,7 @@ No files needed updating
 ✓ 0 files updated in 1.23s [indexes: 0.85s, types: 0.38s]
 ```
 
-### When Files Need Updates
+### When files need updates
 
 ```text
 Validating committed files match expected output...
@@ -144,7 +144,7 @@ Total: 3 files updated
 ✓ 3 files updated in 1.45s [indexes: 0.92s, types: 0.53s]
 ```
 
-### CI Failure
+### CI failure
 
 When running in CI (`CI=true`) and files are out of date:
 
@@ -170,7 +170,7 @@ Exit code: `1`
 
 ---
 
-## Marker Files
+## Marker files
 
 The command uses marker files to track which indexes were updated:
 
@@ -180,7 +180,7 @@ The command uses marker files to track which indexes were updated:
 
 ---
 
-## Integration with transformMarkdownMetadata
+## Integration with `transformMarkdownMetadata`
 
 The validate command uses the [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) plugin internally:
 
@@ -204,8 +204,8 @@ const processor = unified()
 
 ## Related
 
-- [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx) - Remark plugin for metadata extraction
-- [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx) - Function that performs the actual index updates
-- [`syncTypes`](../../pipeline/sync-types/page.mdx) - Function that generates type documentation
-- [`createSitemap`](../../factories/create-sitemap/page.mdx) - Uses extracted metadata for search
-- [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx) - Provides the `requireDemoClient` and `requireDemoPage` options that enable auto-generated demo `client.ts` and `page.tsx` files
+- [`transformMarkdownMetadata`](../../pipeline/transform-markdown-metadata/page.mdx): Remark plugin for metadata extraction
+- [`syncPageIndex`](../../pipeline/sync-page-index/page.mdx): Function that performs the actual index updates
+- [`syncTypes`](../../pipeline/sync-types/page.mdx): Function that generates type documentation
+- [`createSitemap`](../../factories/create-sitemap/page.mdx): Uses extracted metadata for search
+- [`withDocsInfra`](../../pipeline/with-docs-infra/page.mdx): Provides the `requireDemoClient` and `requireDemoPage` options that enable auto-generated demo `client.ts` and `page.tsx` files

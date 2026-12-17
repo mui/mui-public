@@ -4,11 +4,11 @@ import type { SourceComments } from './types';
  * Merges two `SourceComments` maps by concatenating entries per line.
  *
  * Both maps are keyed by line number. The function does not interpret
- * keys — it only matches them by value — so 0-indexed and 1-indexed
+ * keys (it only matches them by value). As a result, 0-indexed and 1-indexed
  * conventions are both supported, but **both inputs must use the same
  * convention**. The repository's `SourceTransformer` contract supplies
  * 1-indexed line numbers; if you build `mine` by hand, match the
- * upstream indexing of `input` or your markers will land on the wrong
+ * upstream indexing of `input` or your markers end up on the wrong
  * lines.
  *
  * In non-production builds a heuristic dev warning is emitted when the
@@ -17,7 +17,7 @@ import type { SourceComments } from './types';
  * production builds.
  *
  * For any line present in either map, the resulting entry is
- * `[...input[line] ?? [], ...mine[line] ?? []]` — `input` markers come
+ * `[...input[line] ?? [], ...mine[line] ?? []]`: `input` markers come
  * first, the transformer's own markers (`mine`) are appended.
  *
  * Returns `undefined` when the merge would produce no entries (both

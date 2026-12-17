@@ -1,6 +1,6 @@
 # @mui/internal-babel-plugin-resolve-imports
 
-A babel plugin that resolves import specifiers that are created under the Node.js resolution algorithm to specifiers that adhere to ESM resolution algorithm.
+A Babel plugin that resolves import specifiers that are created under the Node.js resolution algorithm to specifiers that adhere to the ESM resolution algorithm.
 
 See https://nodejs.org/docs/v20.16.0/api/esm.html#mandatory-file-extensions
 
@@ -28,6 +28,6 @@ export * from './Accordion/index.js';
 import MoreHorizIcon from '../internal/svg-icons/MoreHoriz.js';
 ```
 
-## options
+## Options
 
-- `outExtension`: The extension to use when writing the output. Careful: if not specified, this plugin does not replace extensions at all, your bundles will likely be broken. We left this optional to allow for using this plugin together with the aliasing to source that we do everywhere. That way we can keep it in the pipeline even when not strictly necessary.
+- `outExtension`: The extension to use when writing the output. Careful: if not specified, this plugin does not replace extensions at all, and your bundles are likely broken. We left this optional to allow for using this plugin together with the aliasing to source that we do everywhere. That way we can keep it in the pipeline even when not strictly necessary.

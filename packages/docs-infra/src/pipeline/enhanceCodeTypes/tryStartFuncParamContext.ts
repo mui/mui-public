@@ -9,11 +9,11 @@ import { hasArrowAfterParens } from './arrowDetection';
  * Returns the context if a known owner is detected, otherwise null.
  *
  * Contexts detected (in priority order):
- * 1. Type def arrow: `type Cb = (`  — definition site (confirmed by `=>` lookahead)
- * 2. Type annotation arrow: `const cb: Type = (`  — reference site (confirmed by `=>` lookahead)
- * 3. Function declaration: `function name(`  — reference site (links via linkMap)
- * 4. Deep callback property: inside owner, `{ callback: (`  — inherits owner context
- * 5. Deep callback via brace-nested prop path: `{ func: {(` or JSX `func={(`  — inherits owner context
+ * 1. Type def arrow: `type Cb = (`, definition site (confirmed by `=>` lookahead)
+ * 2. Type annotation arrow: `const cb: Type = (`, reference site (confirmed by `=>` lookahead)
+ * 3. Function declaration: `function name(`, reference site (links via linkMap)
+ * 4. Deep callback property: inside owner, `{ callback: (`, inherits owner context
+ * 5. Deep callback via brace-nested prop path: `{ func: {(` or JSX `func={(`, inherits owner context
  */
 export function tryStartFuncParamContext(
   state: ScanState,
@@ -226,7 +226,7 @@ export function tryStartFuncParamContext(
 /**
  * Flushes an unannotated function parameter as a positional scope binding.
  * When a param has no type annotation but the funcParamContext has a known owner
- * (e.g. from a pendingFuncCall), creates a 'param' binding using positional
+ * (for example, from a pendingFuncCall), creates a 'param' binding using positional
  * notation like `callFunction[0][0]`.
  */
 export function flushUnannotatedParam(

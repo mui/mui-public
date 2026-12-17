@@ -7,8 +7,8 @@
 ### TypesDataProvider
 
 Provider that collects type data from all `useTypes()` calls within its subtree.
-This enables `useType(name)` to look up individual type data anywhere in the tree,
-and `useTypeProp(typeName, propName)` to look up individual properties.
+This lets `useType(name)` look up individual type data anywhere in the tree,
+and `useTypeProp(typeName, propName)` look up individual properties.
 
 **TypesDataProvider Props:**
 
@@ -108,9 +108,9 @@ type TypePropRefProps = {
   id?: string;
   /** The anchor href (when this is a reference to the definition) */
   href?: string;
-  /** The owner type name (e.g., "Root", "Trigger") */
+  /** The owner type name (for example, "Root", "Trigger") */
   name: string;
-  /** The property path (e.g., "className", "open") */
+  /** The property path (for example, "className", "open") */
   prop: string;
   /** Optional CSS class name(s) inherited from syntax highlighting */
   className?: string;
@@ -127,7 +127,7 @@ Props passed to the custom `typeRefComponent` element.
 type TypeRefProps = {
   /** The anchor href for the type documentation */
   href: string;
-  /** The matched identifier name (e.g., "Trigger", "Accordion.Trigger") */
+  /** The matched identifier name (for example, "Trigger", "Accordion.Trigger") */
   name: string;
   /** Optional CSS class name(s) inherited from the syntax highlighting span */
   className?: string;

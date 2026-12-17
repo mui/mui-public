@@ -32,18 +32,18 @@ export type HookTypeMeta = {
    */
   expandedProperties?: Record<string, FormattedProperty>;
   returnValue: Record<string, FormattedProperty> | string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain text version of `returnValue` for markdown generation (when `returnValue` is string) */
   returnValueText?: string;
   /** Description of the return value (parsed markdown as HAST) */
   returnValueDescription?: HastRoot;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain text version of `returnValueDescription` for markdown generation */
   returnValueDescriptionText?: string;
 };
 
 export interface FormatHookOptions {
   /** Pattern/replacement pairs to apply to descriptions */
   descriptionReplacements?: DescriptionReplacement[];
-  /** Options for inline type formatting (e.g., unionPrintWidth) */
+  /** Options for inline type formatting (for example, unionPrintWidth) */
   formatting?: FormatInlineTypeOptions;
   /** Collector for external types discovered during formatting */
   externalTypes?: ExternalTypesCollector;

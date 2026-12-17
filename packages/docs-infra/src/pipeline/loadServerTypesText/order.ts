@@ -12,9 +12,9 @@ export type OrderingConfig = {
   dataAttributes?: string[];
   /** Order of component props in documentation output */
   props?: string[];
-  /** Order of namespace member parts (e.g., Root, Trigger, Item) */
+  /** Order of namespace member parts (for example, Root, Trigger, Item) */
   namespaceParts?: string[];
-  /** Order of type suffixes (e.g., Props, State, DataAttributes) */
+  /** Order of type suffixes (for example, Props, State, DataAttributes) */
   typeSuffixes?: string[];
 };
 

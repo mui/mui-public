@@ -44,13 +44,13 @@ export type TypesJsxOptions = {
    */
   DetailedTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
-   * Optional pre component for shortType code blocks.
-   * Rendered inside phrasing content (e.g. a table trigger), so it should emit
+   * Optional pre component for `shortType` code blocks.
+   * Rendered inside phrasing content (for example, a table trigger), so it should emit
    * inline markup. Falls back to `TypePre` when not provided.
    */
   ShortTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
-   * Optional code component for shortType fields.
+   * Optional code component for `shortType` fields.
    * Falls back to `components.code` when not provided.
    */
   ShortTypeCode?: React.ComponentType<{ children?: React.ReactNode; className?: string }>;
@@ -70,12 +70,12 @@ export type TypesJsxOptions = {
    */
   enhancers?: PluggableList;
   /**
-   * Rehype plugins to run on inline HAST fields (shortType and default).
+   * Rehype plugins to run on inline HAST fields (`shortType` and default).
    * Applied instead of the full enhancers for these compact fields.
    */
   enhancersInline?: PluggableList;
   /**
-   * Controls when expensive detailedType and formattedCode HAST fields are
+   * Controls when expensive `detailedType` and `formattedCode` HAST fields are
    * converted to fully-highlighted JSX.
    * - `'init'`: convert immediately during SSG
    * - `'hydration'`: server-render a links-only fallback, highlight on client mount

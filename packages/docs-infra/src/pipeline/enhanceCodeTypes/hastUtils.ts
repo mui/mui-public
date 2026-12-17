@@ -25,7 +25,7 @@ export function propPathToString(propPath: string[], propName: string): string {
 /**
  * Checks if an element is a linkable span (pl-c1 or pl-en).
  * In CSS contexts, pl-v (CSS variables) and pl-e (class selectors) are also linkable.
- * Only spans are considered linkable - not anchors we've already created.
+ * Only spans are considered linkable, not anchors the enhancer already created.
  */
 export function isLinkableSpan(element: Element, lang?: LanguageCapabilities): boolean {
   if (isConstantSpan(element) || isEntityNameSpan(element)) {

@@ -223,7 +223,7 @@ export function createSyntheticDirectories(count: number): string[] {
  * This combines maxSourceBackNavigation from files with additional levels from metadataPrefix.
  *
  * @param files - Record of extraFiles to analyze for source back navigation
- * @param metadataPrefix - Optional prefix path (e.g., 'src/', 'src/app/') that adds additional back navigation levels
+ * @param metadataPrefix - Optional prefix path (for example, 'src/', 'src/app/') that adds additional back navigation levels
  * @returns A string of '../' patterns representing the back navigation needed
  *
  * @example

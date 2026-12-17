@@ -13,8 +13,8 @@ import {
 import type { OrderingConfig } from './order';
 
 /**
- * Common data returned by both syncTypes and loadServerTypesText.
- * This is the shared contract consumed by loadServerTypes.
+ * Common data returned by both `syncTypes` and `loadServerTypesText`.
+ * This is the shared contract consumed by `loadServerTypes`.
  */
 export interface TypesSourceData extends OrganizeTypesResult<TypesMeta> {
   /** External types discovered in the file */
@@ -46,7 +46,7 @@ export interface LoadServerTypesTextCacheOptions {
 }
 
 /**
- * Load and parse a types.md file into TypesMeta[].
+ * Load and parse a types.md file into `TypesMeta[]`.
  *
  * @param fileUrl - file:// URL to the types.md file
  * @param ordering - optional ordering config that affects how types are sorted

@@ -4,11 +4,11 @@ All useful content should be represented in the HTML without JavaScript.
 This ensures crawlers, screen readers, and users on slow connections
 can access documentation content immediately.
 
-This convention works together with [Markdown First](../markdown-first/page.mdx):
-markdown provides a readable source format, and semantic HTML ensures the
+This convention works together with [Markdown first](../markdown-first/page.mdx):
+Markdown provides a readable source format, and semantic HTML ensures the
 rendered output is equally accessible to both humans and machines.
 
-## Code Blocks
+## Code blocks
 
 The [`CodeHighlighter`](../../components/code-highlighter/page.mdx) component
 first renders plain text inside standard `<pre><code>` elements,
@@ -23,20 +23,20 @@ replaces it with rich syntax-highlighted markup.
   highlighting markup, there is plenty of space to include every file
   and variant from a demo as plain text.
 
-The fallback content is what search engines and AI bots see in the
-initial HTML, making it crucial for SEO and content discovery.
+Search engines and AI bots see the fallback content in the
+initial HTML, which makes it important for SEO and content discovery.
 [`fallbackUsesExtraFiles`](../../components/code-highlighter/page.mdx#demo-fallback-all-files)
 includes all extra files from the selected variant, and
 [`fallbackUsesAllVariants`](../../components/code-highlighter/page.mdx#demo-fallback-all-variants)
-includes all implementation approaches (CSS Modules, Tailwind, etc.)
-in the initial HTML for comprehensive automated indexing.
+includes all implementation approaches (such as CSS Modules and Tailwind CSS)
+in the initial HTML for automated indexing.
 
 [HAST enhancers](../../patterns/hast/page.mdx) add visual annotations
 (wrapper elements, CSS classes, `data-*` attributes) without changing
-the plain text output, so the swap from plain text to highlighted code
-is seamless.
+the plain text output, so the text stays the same when highlighted code
+replaces it.
 
-## Type Tables
+## Type tables
 
 All exported types should be accessible in the initial HTML.
 The [`useTypes`](../../hooks/use-types/page.mdx) hook and its companion
@@ -54,7 +54,7 @@ into a shared context, but the underlying markup uses semantic elements:
   in a [`TypesDataProvider`](../../hooks/use-type/page.mdx), the
   `TypeRef` component falls back to a plain link rather than an interactive popover.
 
-## Testing by Disabling JavaScript
+## Testing by disabling JavaScript
 
 If your site functions at a basic level without JavaScript,
 it's a good indication that crawlers have access to all the same information.
@@ -67,6 +67,6 @@ Try disabling JavaScript in the browser and verifying that:
 
 ## Related
 
-- [Markdown First](../markdown-first/page.mdx) — the source-format counterpart to this convention
-- [CodeHighlighter](../../components/code-highlighter/page.mdx) — the component that implements progressive code rendering
-- [HAST](../../patterns/hast/page.mdx) — the intermediate format that preserves semantic structure
+- [Markdown first](../markdown-first/page.mdx): the source-format counterpart to this convention
+- [`CodeHighlighter`](../../components/code-highlighter/page.mdx): the component that implements progressive code rendering
+- [HAST](../../patterns/hast/page.mdx): the intermediate format that preserves semantic structure

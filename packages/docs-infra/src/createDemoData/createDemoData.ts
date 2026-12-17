@@ -6,7 +6,7 @@ import type { CreateDemoDataMeta, DemoData, DemoGlobalData, DemoGlobalProvider }
  * Creates demo data for displaying code examples with syntax highlighting.
  * A variant is a different implementation style of the same component.
  * Returns a data object containing demo metadata and components instead of a complete demo component.
- * Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
+ * Note: we recommend using `abstractCreateDemo` to create a complete demo component rather than only demo data.
  * @param url Depends on `import.meta.url` to determine the source file location.
  * @param variants The variants of the component to be rendered in the demo.
  * @param meta Additional meta for the demo.
@@ -52,7 +52,7 @@ export function createDemoDataWithVariants<
 /**
  * Creates demo data for displaying code examples with syntax highlighting.
  * Returns a data object containing demo metadata and components instead of a complete demo component.
- * Note: It is recommended to use abstractCreateDemo to create a complete demo component rather than just demo data.
+ * Note: we recommend using `abstractCreateDemo` to create a complete demo component rather than only demo data.
  * @param url Depends on `import.meta.url` to determine the source file location.
  * @param component The component to be rendered in the demo.
  * @param meta Additional meta for the demo.

@@ -48,7 +48,7 @@ const transformEngineLoaderEager: TransformEngineLoader = () =>
  * client-side state or dynamic content loading.
  *
  * The heavy functions are bundled eagerly here, so they resolve instantly with
- * no fetch - best when a layout will definitely render code. To keep them out of
+ * no fetch, which is best when a layout definitely renders code. To keep them out of
  * the initial bundle (loaded on demand, deduped across the page), use
  * `CodeProviderLazy` instead.
  */
@@ -59,7 +59,7 @@ export function CodeProvider({
   loadSource,
   sourceEnhancers,
 }: {
-  /** Child components that will have access to the code handling context */
+  /** Child components that have access to the code handling context */
   children: React.ReactNode;
   /** Function to load code metadata from a URL */
   loadCodeMeta?: LoadCodeMeta;

@@ -6,13 +6,13 @@
 
 ### createLoadServerPageIndex
 
-Creates a loadServerPageIndex function with custom options.
+Creates a `loadServerPageIndex` function with custom options.
 
-This factory function creates a LoadServerPageIndex implementation that:
+This factory function creates a `LoadServerPageIndex` implementation that:
 
 1. Reads the markdown file from the provided file path
 2. Returns a cached `SitemapSectionData` when `cacheDir` is set and the markdown is unchanged
-3. Otherwise parses the markdown to extract metadata using markdownToMetadata
+3. Otherwise parses the markdown to extract metadata using `markdownToMetadata`
 4. Enriches the metadata with prefix and title derived from the file path
 5. Pre-populates the cache (when `cacheDir` is set) for the next cold read
 
@@ -24,7 +24,7 @@ This factory function creates a LoadServerPageIndex implementation that:
 
 **Return Value:**
 
-LoadServerPageIndex function that takes a file path and returns Promise\<SitemapSectionData | null>
+`LoadServerPageIndex` function that takes a file path and returns `Promise<SitemapSectionData | null>`
 
 ```tsx
 type ReturnValue = LoadServerPageIndex;
@@ -77,7 +77,7 @@ for example, "/path/to/app/docs-infra/components/page.mdx" -> { prefix: "/docs-i
 
 ### loadServerPageIndex
 
-Default loadServerPageIndex function that loads page index data from a markdown file.
+Default `loadServerPageIndex` function that loads page index data from a markdown file.
 This function uses process.cwd() as the root context for resolving relative paths.
 
 **Parameters:**
@@ -146,7 +146,7 @@ type ReturnValue = string;
 
 ### stripTitleMarkdown
 
-Recursively removes titleMarkdown fields from a heading hierarchy
+Recursively removes `titleMarkdown` fields from a heading hierarchy
 
 **Parameters:**
 
@@ -164,7 +164,7 @@ type ReturnValue = Record<string, SitemapSection>;
 
 ### CreateLoadServerPageIndexOptions
 
-Options for creating a loadServerPageIndex function
+Options for creating a `loadServerPageIndex` function
 
 ```typescript
 type CreateLoadServerPageIndexOptions = {

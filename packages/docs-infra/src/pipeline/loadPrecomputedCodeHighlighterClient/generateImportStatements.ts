@@ -57,7 +57,7 @@ function generateUniqueImportName(
 
 /**
  * Generates import statements from externals without creating a provider
- * Returns just the import lines needed to bring in the dependencies
+ * Returns only the import lines needed to bring in the dependencies
  */
 export function generateImportStatements(externals: Externals): string[] {
   const moduleImports: Record<

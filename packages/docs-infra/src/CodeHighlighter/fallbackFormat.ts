@@ -15,17 +15,17 @@ import { isFrameSpan } from '../pipeline/parseSource/isFrameSpan';
  * A `FallbackNode` is either:
  * - a plain string (text node), or
  * - a variable-length tuple whose meaning is determined by length:
- *   - `[tagName, children]`                                – no class, no props
- *   - `[tagName, className, children]`                     – has class, no props
- *   - `[tagName, className, properties, children]`         – has class and props
- *   - `[tagName, className, properties, children, extra]`  – full
+ *   - `[tagName, children]`: no class, no props
+ *   - `[tagName, className, children]`: has class, no props
+ *   - `[tagName, className, properties, children]`: has class and props
+ *   - `[tagName, className, properties, children, extra]`: full
  *
  * Where:
- *   - `tagName`    – HTML element name (e.g. `'span'`, `'a'`)
- *   - `className`  – space-joined class string
- *   - `properties` – remaining HTML properties (without `className`)
- *   - `children`   – a single text string **or** an array of child `FallbackNode`s
- *   - `extra`      – optional bag for anything else (data attributes, etc.)
+ *   - `tagName`: HTML element name (for example, `'span'`, `'a'`)
+ *   - `className`: space-joined class string
+ *   - `properties`: remaining HTML properties (without `className`)
+ *   - `children`: a single text string **or** an array of child `FallbackNode`s
+ *   - `extra`: optional bag for anything else (data attributes, etc.)
  *
  * This eliminates the repeated `type`, `tagName`, `properties`, `children`,
  * and `value` keys that make raw HAST costly in RSC payloads.
@@ -41,8 +41,8 @@ export type FallbackNode = string | FallbackElement;
  * extra variants when it shows a single variant). Those residual fallbacks
  * exist only as the DEFLATE dictionary for decompressing `hastCompressed`, so
  * shipping them as plain `FallbackNode[]` text would be dead weight in the
- * initial payload. They are compressed standalone — no preset text dictionary,
- * so the blob is self-contained — and decompressed back to `FallbackNode[]`
+ * initial payload. They are compressed standalone (no preset text dictionary,
+ * so the blob is self-contained) and decompressed back to `FallbackNode[]`
  * (via `decompressFallback`) only when the full content swaps in.
  */
 export type CompressedFallback = { fallbackCompressed: string };
@@ -229,9 +229,9 @@ function framePlainText(frame: HastElement): string {
  * `redistributeRootFallback`).
  *
  * The frame's `data-lined` attribute is dropped (line spans don't exist in the
- * fallback) while other frame attributes (e.g. `data-frame-type`) are kept so
+ * fallback) while other frame attributes (for example, `data-frame-type`) are kept so
  * the fallback's layout matches the highlighted render. Non-frame top-level
- * nodes (e.g. whitespace text between frames) are preserved in place.
+ * nodes (for example, whitespace text between frames) are preserved in place.
  */
 export function buildRootFallback(root: HastRoot): FallbackNode[] {
   const syntheticChildren: RootContent[] = [];
@@ -265,7 +265,7 @@ function isFrameFallbackNode(node: FallbackNode): node is FallbackElement {
 }
 
 /**
- * Whether a compact `fallback` already carries highlighting — i.e. at least one frame
+ * Whether a compact `fallback` already carries highlighting: at least one frame
  * keeps nested token spans (array children) instead of flat plain text. True exactly for
  * the promoted {@link promoteCriticalFallback} form; a plain {@link buildRootFallback} has
  * a string child on every frame. `<Pre>` uses this to defer the decompressing decode ONLY
@@ -286,8 +286,8 @@ export function fallbackIsHighlighted(fallback: FallbackNode[]): boolean {
 /**
  * The **sparse** highlighted-visible fallback: a map from frame index to the
  * highlighted `FallbackNode` for ONLY the frames visible on the initial collapsed
- * render (`visibleFrames`). Off-screen frames are omitted — they flatten to exactly
- * {@link buildRootFallback}'s plain output, so storing them would just duplicate
+ * render (`visibleFrames`). Off-screen frames are omitted: they flatten to exactly
+ * {@link buildRootFallback}'s plain output, so storing them would duplicate
  * `fallback` in the precompute. {@link promoteCriticalFallback} splices these back
  * over the plain fallback for `highlightAfter: 'init'` (paint highlighted on the first
  * render, zero decompression). Frame indices count `span.frame` children only,
@@ -329,7 +329,7 @@ export function buildCriticalFallback(
  * replacing each visible frame (matched by index in document order) with its
  * highlighted node. The result is the full highlighted-visible fallback; its text is
  * byte-identical to `fallback` (the highlight spans only wrap the same characters), so
- * it stays a valid DEFLATE dictionary — asserted by tests. Returns a new array; the
+ * it stays a valid DEFLATE dictionary (asserted by tests). Returns a new array; the
  * input is not mutated.
  */
 export function promoteCriticalFallback(
@@ -353,7 +353,7 @@ export function promoteCriticalFallback(
  * corresponding fallback frame's text nodes (as HAST, not the compact form).
  *
  * Frames align 1:1 by position because the root fallback and the decoded HAST
- * are both derived from the same final tree. Non-frame fallback entries (e.g.
+ * are both derived from the same final tree. Non-frame fallback entries (for example,
  * inter-frame whitespace) advance the cursor without being assigned. Mutates
  * `root` in place and returns it.
  */
@@ -413,7 +413,7 @@ function fallbackFrameType(frame: FallbackElement): string | undefined {
 
 /**
  * Reduce a root fallback to the frames visible while the code block is
- * collapsed — the contiguous focused window (`padding-top`, `highlighted` /
+ * collapsed: the contiguous focused window (`padding-top`, `highlighted` /
  * `focus`, `padding-bottom`). Inter-frame nodes inside that window are kept so
  * the slice renders with the same spacing as the full fallback.
  *
@@ -427,7 +427,7 @@ function fallbackFrameType(frame: FallbackElement): string | undefined {
  * array is returned. Mirrors the runtime rule in `Pre.tsx`.
  *
  * Used by `fallbackCollapsed` to paint only the on-screen lines while the
- * file's full fallback rides along compressed (see the prop-compression
+ * file's full fallback is sent compressed (see the prop-compression
  * pattern's "Splitting the Fallback by Visibility").
  */
 export function collapsedVisibleFallback(

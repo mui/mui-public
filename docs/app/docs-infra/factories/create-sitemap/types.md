@@ -39,7 +39,7 @@ type Audience = 'private' | 'introductory' | 'intermediate' | 'advanced' | 'busi
 Page metadata type extending Next.js `Metadata`.
 
 Adds the `audience` field under `other` using the WHATWG MetaExtensions `audience` meta name.
-All standard Next.js metadata fields (title, description, openGraph, etc.) remain available.
+All standard Next.js metadata fields (title, description, `openGraph`, etc.) remain available.
 
 ```typescript
 type NextMetadata = Metadata & { other?: { [key: string]: unknown; audience?: Audience } };
@@ -62,7 +62,7 @@ Maps a Next.js route group to the human-editable heading its pages are listed un
 
 ```typescript
 type PageIndexSection = {
-  /** The route group this section collects (e.g. `(components)`). */
+  /** The route group this section collects (for example, `(components)`). */
   group: string;
   /** The (human-editable) heading text shown for the section. */
   title: string;
@@ -111,7 +111,7 @@ type SitemapPage = {
   index?: boolean;
   /**
    * The title of the route-group section this page is listed under in a grouped index
-   * (e.g. `Components`), resolved from the page's route group. `null` for a page in a flat
+   * (for example, `Components`), resolved from the page's route group. `null` for a page in a flat
    * index or with no route group, so the field is always present. Useful for
    * grouping/faceting search results.
    */

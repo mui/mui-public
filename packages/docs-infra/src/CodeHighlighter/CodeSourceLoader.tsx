@@ -18,7 +18,7 @@ import * as Errors from './errors';
  * `CodeHighlighterClient` with the loaded `Code`. Dynamically imported by
  * `CodeHighlighterChunk`, so it (and the pipeline) only reach the bundle when the
  * decision actually routes here. The prepared loading `fallback`/`residualFallbacks`
- * ride through the user props.
+ * pass through your props.
  */
 export default async function CodeSourceLoader(
   props: CodeHighlighterChunkContentProps,

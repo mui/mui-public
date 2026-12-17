@@ -55,7 +55,7 @@ export class SocketServer {
   /**
    * Request queue to serialize processTypes calls.
    * The TypeScript language service is a singleton that uses setRootFiles()
-   * on each call — concurrent requests would thrash the program cache.
+   * on each call; concurrent requests would thrash the program cache.
    */
   private requestQueue: Promise<void> = Promise.resolve();
 

@@ -16,7 +16,7 @@ const transformPref = '_docs_transform_pref';
  * @param name - Variant/transform name(s). Arrays are sorted and joined to form the storage key.
  *   Single-element arrays disable persistence (no choice to remember).
  * @param initializer - Initial value or function returning initial value
- * @returns A tuple of [preference, setPreference] for reading and updating the preference
+ * @returns A tuple of `[preference, setPreference]` for reading and updating the preference
  */
 export function usePreference(
   type: 'variant' | 'transform',

@@ -44,7 +44,7 @@ function countLeadingSpaces(element: Element): number {
  * the indent level.
  *
  * @param lineElements - Array of HAST line elements to analyze
- * @returns The shared indent level (e.g., 2 for 4 leading spaces with 2-space indent)
+ * @returns The shared indent level (for example, 2 for 4 leading spaces with 2-space indent)
  */
 export function calculateFrameIndent(lineElements: Element[]): number {
   let minLeadingSpaces = Infinity;

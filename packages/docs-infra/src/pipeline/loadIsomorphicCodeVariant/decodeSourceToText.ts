@@ -11,7 +11,7 @@ import { decodeHastSource } from './decodeHastSource';
  * String sources are returned unchanged and need no `fallback`. For an encoded
  * source, `fallback` supplies the DEFLATE dictionary required to decode a
  * `hastCompressed` payload (the file's compact fallback text); omitting it for
- * such a payload surfaces a descriptive error from `decodeHastSource` rather
+ * such a payload throws a descriptive error from `decodeHastSource` rather
  * than a cryptic inflate failure.
  *
  * `null` / `undefined` sources resolve to an empty string so callers can treat

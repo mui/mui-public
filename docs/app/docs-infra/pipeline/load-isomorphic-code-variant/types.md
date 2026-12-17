@@ -111,8 +111,8 @@ binds the built-in `decodeHastSource`.
 
 ### enhanceCode
 
-Async function to enhance parsed code variants and their extraFiles.
-Applies sourceEnhancers to HAST nodes, using comments stored in the variant.
+Async function to enhance parsed code variants and their `extraFiles`.
+Applies `sourceEnhancers` to HAST nodes, using comments stored in the variant.
 
 **Parameters:**
 
@@ -145,7 +145,7 @@ type ReturnValue = PathContext;
 
 ### extractCodeMetadata
 
-Extract metadata files from a variant, scoping them according to metadataPrefix
+Extract metadata files from a variant, scoping them according to `metadataPrefix`
 
 **Parameters:**
 
@@ -164,9 +164,9 @@ An object with the cleaned variant and extracted metadata
 
 ### flattenCodeVariant
 
-Flatten a VariantCode into a flat files structure
+Flatten a `VariantCode` into a flat files structure
 Resolves relative paths and handles metadata file scoping
-Uses addPathsToVariant for path resolution logic
+Uses `addPathsToVariant` for path resolution logic
 
 **Parameters:**
 
@@ -184,7 +184,7 @@ type ReturnValue = FlattenedFiles;
 
 Determines if all code variants are fully loaded and ready to render the complete content component.
 
-This function validates that we have all necessary data to transition from fallback/loading state
+This function validates that all necessary data is available to transition from fallback/loading state
 to the full interactive code highlighter. It checks both main files and extra files for all variants.
 
 Used primarily to determine when to show the full Content component instead of ContentLoading
@@ -230,7 +230,7 @@ type ReturnValue = Promise<FallbackVariants>;
 ### loadIsomorphicCodeVariant
 
 Loads a variant with support for recursive extra file loading.
-The loadSource function can now return extraFiles that will be loaded recursively.
+The `loadSource` function can return `extraFiles` that are loaded recursively.
 Supports both relative and absolute paths for extra files.
 Uses Promise.all for efficient parallel loading of extra files.
 
@@ -251,39 +251,39 @@ type ReturnValue = Promise<{ code: VariantCode; dependencies: string[]; external
 
 ### maybeCodeInitialData
 
-Type guard function that determines if we have sufficient data to render a code highlighter
-component immediately, or if we need to start loading data first.
+Type guard function that determines if there is sufficient data to render a code highlighter
+component immediately, or if loading data has to start first.
 
-This function acts as a validation layer to ensure we have the minimal required data
+This function acts as a validation layer to ensure the minimal required data is available
 to render either a fallback state or the actual code content, helping to prevent
 rendering errors and provide better user experience.
 
-**Usage Contexts**
+**Usage contexts**
 
 This function is used in two main scenarios:
 
-1. **Server-side rendering (CodeHighlighter)**: Determines if we can render with initial
-   source content immediately, or if we need to load fallback data via `CodeInitialSourceLoader`
+1. **Server-side rendering (`CodeHighlighter`)**: Determines if it can render with initial
+   source content immediately, or if it needs to load fallback data via `CodeInitialSourceLoader`
 
 2. **Client-side hydration (CodeHighlighterClient)**: Within `useInitialData` hook to determine
-   if we should trigger loading effects or if we can render with available data
+   whether to trigger loading effects or to render with available data
 
-**Decision Flow**
+**Decision flow**
 
 The function checks data availability in this order:
 
 1. Code object exists and contains the requested variant
 2. All required variants are available (if `needsAllVariants` is true)
-3. Requested file exists (main file or in extraFiles)
+3. Requested file exists (main file or in `extraFiles`)
 4. All extra files are loaded (if `needsAllFiles` is true)
 5. Source content is properly highlighted (if `needsHighlight` is true)
 
-**Synchronous vs Asynchronous Behavior**
+**Synchronous vs asynchronous behavior**
 
-This function operates **synchronously** and only validates existing data - it never triggers
+This function operates **synchronously** and only validates existing data: it never triggers
 any loading operations. This design is crucial for performance and rendering strategies:
 
-- **Synchronous validation** allows immediate decisions about rendering paths without async overhead
+- **Synchronous validation** lets callers decide on a rendering path immediately, without async overhead
 - **Enables build-time optimization**: When code is precomputed (for example, via build-time processing),
   this function can immediately return `initialData`, avoiding async components entirely
 - **Separates concerns**: Data validation is separate from data loading, making the codebase
@@ -297,12 +297,12 @@ asynchronous loading operations (for example, `loadCodeFallback`, `CodeInitialSo
 | Parameter         | Type       | Default | Description                                                                                                                                                                                                                                            |
 | :---------------- | :--------- | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | variants          | `string[]` | -       | Array of all available variant names for this code block (for example, `['javascript', 'typescript']`)                                                                                                                                                 |
-| variant           | `string`   | -       | The specific variant we want to display (must exist in variants array)                                                                                                                                                                                 |
+| variant           | `string`   | -       | The specific variant to display (must exist in variants array)                                                                                                                                                                                         |
 | code?             | `Code`     | -       | The code object containing all variant data (may be undefined if not loaded)                                                                                                                                                                           |
 | fileName?         | `string`   | -       | Optional specific file to display. Resolution logic: When it matches `variantCode.fileName`, uses the main variant sourceWhen it doesn't match, looks for the file in `variantCode.extraFiles`When undefined, defaults to the main file of the variant |
 | needsHighlight?   | `boolean`  | -       | Whether the code needs to be syntax highlighted (source must be highlighted object, not string)                                                                                                                                                        |
-| needsAllFiles?    | `boolean`  | -       | Whether all extra files must be loaded before rendering (checks that all extraFiles have source content)                                                                                                                                               |
-| needsAllVariants? | `boolean`  | -       | Whether all variants must be available before rendering (validates using hasAllVariants)                                                                                                                                                               |
+| needsAllFiles?    | `boolean`  | -       | Whether all extra files must be loaded before rendering (checks that all `extraFiles` have source content)                                                                                                                                             |
+| needsAllVariants? | `boolean`  | -       | Whether all variants must be available before rendering (validates using `hasAllVariants`)                                                                                                                                                             |
 
 **Return Value:**
 
@@ -311,7 +311,7 @@ Object with either:
 - `initialData: false` with a `reason` string explaining why data is insufficient for rendering
 - `initialData: object` containing the validated data ready for immediate rendering, including:
 - `code`: The full code object
-- `initialFilename`: The resolved filename (may be undefined if variant has no fileName)
+- `initialFilename`: The resolved filename (may be undefined if variant has no `fileName`)
 - `initialSource`: The source content for the requested file
 - `initialExtraFiles`: Extra files associated with the variant (if any)
 
@@ -338,8 +338,8 @@ type ReturnValue = VariantCode;
 
 ### parseCode
 
-Pure function to parse code variants and their extraFiles.
-Converts string sources to HAST nodes and handles hastJson parsing.
+Pure function to parse code variants and their `extraFiles`.
+Converts string sources to HAST nodes and handles `hastJson` parsing.
 
 **Parameters:**
 

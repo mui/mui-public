@@ -246,7 +246,7 @@ export function list(
 }
 
 /**
- * Create a comment node. Comment text will not be rendered in HTML output.
+ * Create a comment node. Comment text is not rendered in HTML output.
  * @param value - Comment text
  * @returns A comment node
  */
@@ -277,7 +277,7 @@ export function link(url: string, children: Child | Child[], title?: string): Ph
 
 /**
  * Create a raw HTML node. Content passes through without escaping.
- * Use sparingly - only when you need to prevent character escaping.
+ * Use sparingly: only when you need to prevent character escaping.
  * @param value - Raw HTML/text content
  * @returns An HTML node
  */

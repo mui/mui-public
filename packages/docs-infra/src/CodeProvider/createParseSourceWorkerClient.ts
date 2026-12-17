@@ -5,9 +5,9 @@ type Grammar = Parameters<typeof createStarryNight>[0][number];
 
 /**
  * Asynchronously parses source code into a HAST tree, typically off the main
- * thread (e.g. via a Web Worker). Used during live typing so the UI thread
+ * thread (for example, via a Web Worker). Used during live typing so the UI thread
  * stays responsive. Accepts an `AbortSignal` so a stale request can be
- * cancelled when newer keystrokes arrive.
+ * canceled when newer keystrokes arrive.
  *
  * Internal: not exported as part of the public API. Consumers wire up async
  * parsing by passing a worker URL to `CodeProvider`; the produced client
@@ -41,7 +41,7 @@ export interface ParseSourceWorkerClient {
    * Send the (heavy) grammar payload to the worker. Idempotent: subsequent
    * calls return the same promise. Must be awaited (or composed via
    * `parseSourceAsync`, which awaits it implicitly) before parse requests
-   * will be processed.
+   * are processed.
    */
   init(grammars: Grammar[]): Promise<void>;
   /**
@@ -69,7 +69,7 @@ export interface ParseSourceWorkerClient {
  *
  * If the worker dies unexpectedly (a load/parse failure, or a message that fails
  * to deserialize), every in-flight parse request and pending `init`/`register`
- * handshake is rejected and the client latches `dead`, so a crash surfaces as a
+ * handshake is rejected and the client latches `dead`, so a crash appears as a
  * rejected promise (which the consumer already handles like an abort, falling back
  * to the synchronous highlighter) rather than a request that hangs forever.
  */

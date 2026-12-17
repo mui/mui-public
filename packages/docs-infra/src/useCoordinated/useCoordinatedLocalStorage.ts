@@ -8,9 +8,9 @@ import type { UseCoordinatedExtras, UseCoordinatedOptions } from './useCoordinat
  * `useLocalStorageState` + coordination in one call. Cross-tab sync
  * happens via the underlying storage events; the coordinator handles
  * within-tab peers (sibling demos on the same page) so their visible
- * value flips land in a single layout pass.
+ * value flips apply in a single layout pass.
  *
- * @param storageKey - localStorage key, or `null` to disable storage
+ * @param storageKey - `localStorage` key, or `null` to disable storage
  *   (falls back to regular `useState` semantics).
  * @param initializer - Initial value, identical to
  *   `useLocalStorageState`.

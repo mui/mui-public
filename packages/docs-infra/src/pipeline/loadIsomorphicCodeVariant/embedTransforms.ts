@@ -2,20 +2,20 @@ import type { HastRoot, Transforms } from '../../CodeHighlighter/types';
 
 /**
  * Splits a `Transforms` map (as produced by `diffHast`, which always
- * carries deltas for entries that change the source — rename-only
+ * carries deltas for entries that change the source; rename-only
  * entries pass through with no delta) into the variant-level `manifest`
- * (no `delta`) and the `embedded` map that should ride inside
+ * (no `delta`) and the `embedded` map that should be stored inside
  * `source.data.transforms`.
  *
- * Entries with a meaningful delta land in both the manifest (with
+ * Entries with a meaningful delta go into both the manifest (with
  * `hasDelta: true`) and the embedded map. Rename-only entries (no
- * delta but a renamed `fileName`) land only in the manifest with
+ * delta but a renamed `fileName`) go only into the manifest with
  * `hasDelta` omitted or `false`; consumers use this flag to hide the
- * transform toggle while still applying the rename when the user has
+ * transform toggle while still applying the rename when your users have
  * the matching transform preference selected. Entries with neither a
  * delta nor a rename are dropped from both.
  *
- * Returns `undefined` when no entry survived — callers should treat that
+ * Returns `undefined` when no entry survived; callers should treat that
  * as "no transforms to record".
  *
  * This is the single source of truth for the manifest / embedded split;
@@ -77,7 +77,7 @@ export function splitTransformsForEmbed(
 }
 
 /**
- * Embeds `embedded` transforms inside `root.data.transforms` so they ride
+ * Embeds `embedded` transforms inside `root.data.transforms` so they travel
  * along inside the (possibly later compressed) hast payload and stay out
  * of the variant-level wire shape that ends up in HTML / module graph.
  */

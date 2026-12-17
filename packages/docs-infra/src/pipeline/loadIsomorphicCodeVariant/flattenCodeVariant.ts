@@ -18,9 +18,9 @@ export interface FlattenedFiles {
 }
 
 /**
- * Flatten a VariantCode into a flat files structure
+ * Flatten a `VariantCode` into a flat files structure
  * Resolves relative paths and handles metadata file scoping
- * Uses addPathsToVariant for path resolution logic
+ * Uses `addPathsToVariant` for path resolution logic
  */
 export function flattenCodeVariant(variant: VariantCode): FlattenedFiles {
   const result: FlattenedFiles = {};

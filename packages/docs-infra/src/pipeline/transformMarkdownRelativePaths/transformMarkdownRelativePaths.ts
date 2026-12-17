@@ -18,7 +18,7 @@ import { stripRouteGroupSegments } from '../loaderUtils/stripRouteGroups';
  * - ./code-highlighter/page.mdx -> /components/code-highlighter (when processed from /components/page.mdx)
  * - ../code-highlighter/page.tsx -> /code-highlighter (when processed from /components/button/page.mdx)
  * - /(public)/components/page.tsx -> /components
- * This allows URLs to resolve when reading in VSCode and Github
+ * This lets URLs resolve when reading in VS Code and GitHub
  */
 export const transformMarkdownRelativePaths: Plugin = () => {
   return (tree, file) => {

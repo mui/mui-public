@@ -105,7 +105,7 @@ export function rewriteImportsToNull(
 
 /**
  * Removes entire import statements for the specified import paths.
- * This removes the full import line, not just the path.
+ * This removes the full import line, not only the path.
  *
  * @param source - The source code to process
  * @param importPathsToRemove - Set of import paths whose entire import statements should be removed

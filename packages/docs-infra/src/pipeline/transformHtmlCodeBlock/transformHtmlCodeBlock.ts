@@ -51,14 +51,14 @@ export type TransformHtmlCodeBlockOptions = {
    * Render-time default for "collapse to empty": when `true`, every authored code
    * block collapses to an empty window (hidden until expanded) unless the block
    * sets its own flag (` ```ts collapseToEmpty ` to force it, ` ```ts collapseToEmpty=false `
-   * to opt out). Runtime-only — the precomputed HAST is unchanged.
+   * to opt out). Runtime-only: the precomputed HAST is unchanged.
    * @default false
    */
   collapseToEmpty?: boolean;
   /**
    * Render-time default for "initial expanded": when `true`, every authored code
    * block starts expanded unless the block sets its own flag
-   * (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `). Runtime-only —
+   * (` ```ts initialExpanded ` / ` ```ts initialExpanded=false `). Runtime-only:
    * the precomputed HAST is unchanged.
    * @default false
    */
@@ -326,13 +326,13 @@ function extractFromDl(dl: Element): ExtractedFile[] {
 }
 
 /**
- * Rehype plugin that transforms semantic HTML code structures to use loadIsomorphicCodeVariant
+ * Rehype plugin that transforms semantic HTML code structures to use `loadIsomorphicCodeVariant`
  *
  * This plugin:
  * 1. Finds section and dl elements in the HTML AST
  * 2. Extracts code elements from the semantic structure (figure/dl/dd/pre/code)
  * 3. Creates variants from multiple code elements or single Default variant
- * 4. Uses loadIsomorphicCodeVariant to process each variant
+ * 4. Uses `loadIsomorphicCodeVariant` to process each variant
  * 5. Stores the combined precompute data on the root element
  * 6. Clears all code element contents and replaces with error message
  */

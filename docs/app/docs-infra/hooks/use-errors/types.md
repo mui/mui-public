@@ -7,7 +7,7 @@
 ### useErrors
 
 Provides access to error state in an isomorphic error handling system.
-Implements the Props Context Layering pattern to work seamlessly across
+Implements the Props Context Layering pattern to work across
 server and client boundaries.
 
 **useErrors Parameters:**

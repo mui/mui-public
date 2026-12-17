@@ -21,7 +21,7 @@ export const extensionMap: Record<string, string> = {
 
 /**
  * Maps simplified language names back to grammar scope names.
- * Used when `language` prop is provided instead of fileName.
+ * Used when `language` prop is provided instead of `fileName`.
  */
 export const languageToGrammarMap: Record<string, string> = {
   diff: 'source.diff',
@@ -61,7 +61,7 @@ export function getGrammarFromLanguage(language: string): string | undefined {
  * never disagree.
  *
  * @param fileName - File name used to detect language via its extension
- * @param language - Optional explicit language override (e.g., 'tsx', 'css')
+ * @param language - Optional explicit language override (for example, 'tsx', 'css')
  * @returns The grammar scope, or undefined for unsupported / unknown inputs
  */
 export function resolveGrammarScope(fileName?: string, language?: string): string | undefined {
@@ -82,7 +82,7 @@ export function resolveGrammarScope(fileName?: string, language?: string): strin
  * Normalizes a user-supplied list (the `preloadGrammars` provider prop) to
  * grammar scope names, accepting either language names (`'tsx'`, `'typescript'`)
  * or scope names (`'source.tsx'`) and de-duplicating. Entries that match neither
- * are passed through as-is, so an unrecognized scope is simply ignored
+ * are passed through as-is, so an unrecognized scope is ignored
  * downstream (it has no loader) rather than throwing.
  */
 export function normalizeToScopes(entries: string[]): string[] {

@@ -23,7 +23,7 @@ function isSourceLoaded(code: { source?: VariantSource }, needsHighlight?: boole
 /**
  * Determines if all code variants are fully loaded and ready to render the complete content component.
  *
- * This function validates that we have all necessary data to transition from fallback/loading state
+ * This function validates that all necessary data is available to transition from fallback/loading state
  * to the full interactive code highlighter. It checks both main files and extra files for all variants.
  *
  * Used primarily to determine when to show the full Content component instead of ContentLoading

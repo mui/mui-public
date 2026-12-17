@@ -8,4 +8,4 @@ This is stored in the `docs` top-level directory.
 
 [Read in Markdown](../../docs/app/docs-infra/page.mdx)
 
-[Read in Browser](https://mui-internal.netlify.app/docs-infra)
+[Read in browser](https://mui-internal.netlify.app/docs-infra)

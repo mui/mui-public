@@ -7,7 +7,7 @@
 ### streamChunks
 
 Drive any [`StreamSource`](#streamsource) `mode` and yield an accumulating snapshot after
-each chunk lands. Isomorphic: the client (`useStream`) iterates it and
+each chunk arrives. Isomorphic: the client (`useStream`) iterates it and
 `setState`s each snapshot for progressive reveal; the server awaits it to
 completion for non-incremental modes.
 
@@ -41,11 +41,11 @@ the returned `Controller`; each chunk registers its swap with the controller,
 and the list's completion (`markLast`) plus those swaps drive `loading`.
 
 The controller runs in `streaming` mode, so it stays `loading` until the list
-finishes streaming - at which point the chunks present can settle it.
+finishes streaming, at which point the chunks present can settle it.
 
 `refresh()` (and the opt-in `revalidateOnIdle`) re-stream the list in the
 background and swap the result in atomically when it completes, without a
-loading flash — the current list stays visible the whole time.
+loading flash: the current list stays visible the whole time.
 
 **useStream Parameters:**
 
@@ -63,10 +63,10 @@ type ReturnValue = UseStreamResult<P>;
 
 Scope a group of chunks so the page can tell when they have all loaded.
 
-Returns a `Controller` provider to wrap the chunks in - it supplies the
+Returns a `Controller` provider to wrap the chunks in. It supplies the
 controller's gate as the ambient gate (via `CoordinatedGateContext`), so
 chunks rendered inside register their swap with it through `CoordinatedLazy`
-without a `gate` prop - and a reactive `loading` flag that stays `true` until
+without a `gate` prop. It also returns a reactive `loading` flag that stays `true` until
 every registered chunk settles. Completion resolves via the gate's
 **known-count** (`knownCount`) or **last-chunk** (`streaming` + `markLast`)
 signals; with neither, it opens as soon as the chunks present in the initial
@@ -89,7 +89,7 @@ type ReturnValue = UseStreamControllerResult;
 
 ### ChunkSnapshot
 
-A snapshot emitted by [`streamChunks`](#streamchunks) after each chunk lands.
+A snapshot emitted by [`streamChunks`](#streamchunks) after each chunk arrives.
 
 ```typescript
 type ChunkSnapshot<P> = {
@@ -102,7 +102,7 @@ type ChunkSnapshot<P> = {
 
 ### StreamSource
 
-Where a chunk's data comes from - a **discriminated union** on `mode`, so
+Where a chunk's data comes from: a **discriminated union** on `mode`, so
 each strategy is strongly typed with no overloads or runtime return-type
 sniffing:
 
@@ -151,21 +151,21 @@ Options for `useStreamController`.
 ```typescript
 type UseStreamControllerOptions = {
   /**
-   * Total number of chunks that will register. The controller stays `loading`
-   * until that many have registered and all have settled - **known-count**
+   * Total number of chunks that register. The controller stays `loading`
+   * until that many have registered and all have settled: **known-count**
    * completion. Use when the chunk count is known up front.
    */
   knownCount?: number;
   /**
    * Hold the controller `loading` for an unknown-count stream until `markLast`
-   * is called - **last-chunk** completion. Ignored when `knownCount` is set.
+   * is called: **last-chunk** completion. Ignored when `knownCount` is set.
    * Use for a streaming loader that pushes chunks over time and signals the end
    * when its generator returns.
    */
   streaming?: boolean;
   /**
-   * Coordination channel forwarded to chunks for cross-instance commits (e.g.
-   * a later page-wide change landing together). `null` opts out.
+   * Coordination channel forwarded to chunks for cross-instance commits (for example,
+   * a later page-wide change committing together). `null` opts out.
    */
   channelKey?: string | null;
   /** Override the gate's safety timeout (ms). */
@@ -189,7 +189,7 @@ type UseStreamControllerResult = {
   loading: boolean;
   /** The controller's settle gate (also provided as the ambient gate). */
   gate: SettleGate;
-  /** Mark the last chunk as arrived - terminal for a streaming controller. */
+  /** Mark the last chunk as arrived: terminal for a streaming controller. */
   markLast: () => void;
   /** Declare/adjust the total chunk count (known-count completion). */
   setKnownCount: (count: number) => void;

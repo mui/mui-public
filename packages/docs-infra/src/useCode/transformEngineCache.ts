@@ -27,7 +27,7 @@ export function peekTransformEngine(): CreateTransformedFiles | undefined {
 /**
  * Resolves the applier (from the warm cache, else via the loader) and caches it.
  * Returns the cached value synchronously when warm. Rejects if the load fails;
- * callers decide whether to surface or swallow that.
+ * callers decide whether to rethrow or ignore that.
  */
 export function loadTransformEngine(
   loader?: TransformEngineLoader,
@@ -44,7 +44,7 @@ export function loadTransformEngine(
 /**
  * Eagerly resolves and caches the applier so the next transform swap (and the
  * first transform-bearing block's first render) build synchronously instead of
- * flashing un-transformed files. Fire-and-forget — fails open. Pass the provider's
+ * flashing un-transformed files. Fire-and-forget: fails open. Pass the provider's
  * `transformEngineLoader` to share its page-wide deduplication.
  */
 export async function preloadTransformEngine(loader?: TransformEngineLoader): Promise<void> {

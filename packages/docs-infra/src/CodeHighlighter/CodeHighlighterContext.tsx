@@ -5,7 +5,7 @@ import type { Selection } from '../CodeControllerContext';
 
 /**
  * One cached pre-parsed file. Stored per-fileName: each new write replaces
- * any previous entry for that file. The `source` string is the cache key —
+ * any previous entry for that file. The `source` string is the cache key:
  * `parseControlledCode` only reuses `hast` when the controlled-code source
  * is byte-identical, which guarantees the cached HAST matches the input
  * that produced it.
@@ -27,7 +27,7 @@ export interface CodeHighlighterContextType {
   components?: Record<string, React.ReactNode>;
   /**
    * Current runtime error message per variant key (or `null` when the variant
-   * rendered cleanly), bridged from the controller context. Surfaced through
+   * rendered cleanly), bridged from the controller context. Exposed through
    * `useDemo().error`.
    */
   errors?: Record<string, string | null>;
@@ -47,14 +47,14 @@ export interface CodeHighlighterContextType {
    * sync `parseCode` pass has resolved, so consumers like `<Pre>`
    * can render the published `code` as highlighted HAST. While
    * `false` they should render the un-highlighted fallback (plain
-   * text) — the published `code` may still contain precomputed HAST
+   * text); the published `code` may still contain precomputed HAST
    * left over from SSR, so without this gate non-`init` demos would
    * render highlighted spans on the first paint and defeat the
    * deferred-highlighting trigger.
    *
    * Distinct from `deferHighlight`, which is the narrower
    * "highlight pass is actively in flight" signal consumed by
-   * barrier gates (e.g. `useTransformManagement.awaitHighlight`)
+   * barrier gates (for example, `useTransformManagement.awaitHighlight`)
    * that must not block when no work is queued.
    */
   highlightReady?: boolean;
@@ -62,9 +62,9 @@ export interface CodeHighlighterContextType {
    * Echo of the `highlightAfter` prop on the surrounding
    * `CodeHighlighter` / `CodeHighlighterClient`. Consumers such as
    * `useCode` use this to skip transient highlighting-suppression
-   * gates that only matter when highlighting is asynchronous — in
+   * gates that only matter when highlighting is asynchronous: in
    * `'init'` mode the precomputed HAST already carries the highlight
-   * spans, so those gates would just cause a visible flash of
+   * spans, so those gates would cause a visible flash of
    * unhighlighted content during variant swaps.
    */
   highlightAfter?: 'init' | 'hydration' | 'idle';
@@ -84,9 +84,9 @@ export interface CodeHighlighterContextType {
   onEditingActivated?: () => void;
   /**
    * Re-runs the full variant loader on the client and swaps in fresh data,
-   * keeping the current highlighted output visible until the new tree lands
+   * keeping the current highlighted output visible until the new tree is ready
    * (stale-while-revalidate). Invalidates the pre-parsed HAST cache. A no-op for
-   * a block with no `url` to re-fetch from. Surfaced through `useCode`/`useDemo`.
+   * a block with no `url` to re-fetch from. Exposed through `useCode`/`useDemo`.
    */
   refresh?: () => void;
   /**
