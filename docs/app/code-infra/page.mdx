@@ -33,7 +33,7 @@ export default defineConfig(createBaseConfig({ baseDirectory: import.meta.dirnam
 
 ### TODO conditions
 
-Set `todoConditions: true` to report TODO and FIXME comments without a condition, and the ones whose condition is met. It's off by default. `XXX` isn't checked, because it is mostly a placeholder, as in `export { XXX }`.
+Set `todoConditions: true` to report TODO comments whose condition is met. It's off by default. A TODO without a condition, such as an idea, is accepted.
 
 ```js title="eslint.config.mjs"
 createBaseConfig({ baseDirectory: import.meta.dirname, todoConditions: true });
@@ -41,7 +41,7 @@ createBaseConfig({ baseDirectory: import.meta.dirname, todoConditions: true });
 
 It applies to every file type that the config lints and that has comments: JavaScript, TypeScript, JSONC, JSON5 and MDX.
 
-Write `TODO [<condition>]: <what to do>`. `FIXME` works the same way. A comma means that any condition is enough.
+Write `TODO [<condition>]: <what to do>`. `FIXME` and `XXX` work the same way. A comma means that any condition is enough.
 
 | Condition                   | Example                                                            | Checked by |
 | :-------------------------- | :----------------------------------------------------------------- | :--------- |
@@ -53,11 +53,10 @@ Write `TODO [<condition>]: <what to do>`. `FIXME` works the same way. A comma me
 | Issue or pull request       | `TODO [acme/lib#17]: …`, or `TODO [#17]: …` in the same repository | A person   |
 | Anything else checkable     | `TODO [when: all index files are migrated]: …`                     | A person   |
 
-Lint never reports an issue link or a `when:` condition as met, so a person has to check them. Several links are separated by `, `, as in `[acme/lib#17, #18]`. Next to a version, as in `[next@>=16, acme/lib#17]`, lint still reports the version once it is met.
+Lint never reports an issue link or a `when:` condition as met, so a person has to check them. The same goes for any other text in the brackets that the rule doesn't recognize. Next to a version, as in `[next@>=16, acme/lib#17]`, lint still reports the version once it is met.
 
 The rule has limits to know about:
 
-- A comment that mentions TODO or FIXME anywhere is reported, not only one that starts with it, such as `// fixable: 'code', TODO` or `// @ts-expect-error TODO: …`. Move the marker to the start of the comment, or reword it.
 - HTML comments in `.md` files aren't checked, nor are files that the config doesn't lint, such as CSS and YAML.
 - Dates, such as `TODO [2027-01-01]: …`, are only checked when you set the `checkDates` option of the rule.
 - Conditions are about the nearest `package.json`. In a monorepo that is the package the file is in, not the root.
@@ -65,19 +64,7 @@ The rule has limits to know about:
 - A version condition on a package that isn't in its `dependencies` or `devDependencies` is accepted, but never reported. For `peer:`, the package has to be in `peerDependencies`.
 - A version condition on a `catalog:` dependency is reported as unsupported right away. `[+foo]` and `[-foo]` do work.
 
-To migrate a repository:
-
-1. Set `todoConditions: true`.
-2. Add a condition to every TODO that has one, for example `TODO v9: remove this` becomes `TODO [>=9]: remove this`. A condition that is already met is reported right away.
-3. Record the TODOs that are only ideas, and have no condition, as suppressions:
-
-   ```bash
-   eslint . --suppress-rule unicorn/expiring-todo-comments
-   ```
-
-   Commit the `eslint-suppressions.json` that it writes, and exclude it from Prettier, for example in `.prettierignore`. ESLint counts suppressions per file, so a new TODO without a condition is still reported, together with the suppressed ones in the same file.
-
-4. After removing a suppressed TODO, run `eslint . --prune-suppressions`. Lint fails until the unused suppression is removed.
+To migrate a repository, turn the option on and add conditions to the TODOs that wait for something, for example `TODO v9: remove this` becomes `TODO [>=9]: remove this`. A condition that is already met is reported right away.
 
 ## Changelog data
 

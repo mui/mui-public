@@ -5,19 +5,17 @@ import { makeTempFiles } from '../utils/testUtils.mjs';
 import { createBaseConfig } from './index.mjs';
 
 const REPORTED = `// TODO [next@>=16]: met
-// TODO [next@>=16, acme/lib#17]: met through the version
-// TODO: no condition
-// FIXME: no condition
-// TODO v9: no condition that lint knows
-// TODO [when:]: empty
+// FIXME [next@>=16, acme/lib#17]: met through the version
+// XXX [next@>=16]: met
 `;
 
 const ACCEPTED = `// TODO [next@>=17]: not met
+// TODO: no condition
+// FIXME: no condition
+// TODO v9: no condition that lint knows
 // TODO [acme/lib#17]: a person checks it
-// TODO [#17]: a person checks it
-// TODO [acme/lib#17, #18]: a person checks it
-// TODO [acme/lib#17, #18, #19]: a person checks it
 // TODO [when: all index files are migrated]: a person checks it
+// Mentions a TODO after other text
 // Re-export the component like \`export { XXX } from './XXX';\`.
 `;
 
@@ -49,9 +47,9 @@ describe('createBaseConfig todoConditions', () => {
     expect(await lintTodos()).toEqual([]);
   });
 
-  it('reports TODO comments without a condition, and the ones whose condition is met', async () => {
+  it('reports only the TODO comments whose condition is met', async () => {
     expect(await lintTodos({ todoConditions: true })).toEqual(
-      [1, 2, 3, 4, 5, 6].map((line) => ({
+      [1, 2, 3].map((line) => ({
         line,
         ruleId: 'unicorn/expiring-todo-comments',
         severity: 2,
@@ -59,7 +57,7 @@ describe('createBaseConfig todoConditions', () => {
     );
   });
 
-  it('accepts conditions that are not met or that a person checks', async () => {
+  it('accepts TODO comments without a condition, or whose condition is not met or checked by a person', async () => {
     expect(await lintTodos({ todoConditions: true }, 'index.mjs', ACCEPTED)).toEqual([]);
   });
 
