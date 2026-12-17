@@ -175,6 +175,7 @@ const FILES = {
     '// TODO [>=1]: nested package version met',
   ].join('\n'),
   '.github/ci.yml': '# TODO [2000-01-01]: report-only date',
+  'docs/guide.md': "Don't remove this. <!-- TODO [2000-01-01]: HTML comment after prose -->",
   'src/open.js': '// TODO [acme/lib#6]: already in an open pull request',
   'packages/compound/package.json': JSON.stringify({
     name: 'compound',
@@ -402,6 +403,10 @@ describe('bracket comment forms', () => {
     expect(checkOf('bracket after the colon')).toBe('skipped');
     expect(checkOf('after a lint directive')).toBe('skipped');
     expect(checkOf('inside a string')).toBe('skipped');
+  });
+
+  it('reads an HTML comment after Markdown prose with an apostrophe', () => {
+    expect(checkOf('HTML comment after prose')).toBe('collector');
   });
 
   it('keeps comments in report-only files apart', () => {
