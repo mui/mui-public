@@ -65,11 +65,17 @@ const EXCLUDES = [
 const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
 
 /**
- * A comment's message often continues on its next lines. A line that opens a comment, such as a
- * JSDoc block after the TODO, starts a new one.
+ * A comment's message often continues on its next lines, in the same comment: `//` and `#` lines
+ * after their own kind, `*` lines inside an open block. A line that opens a comment, such as a JSDoc
+ * block after the TODO, starts a new one.
  */
 const MAX_COMMENT_LINES = 4;
-const COMMENT_LINE = /^\s*(?:\/\/|#|\*(?!\/))\s?/;
+const CONTINUATIONS = [
+  { opener: /\/\/\s*$/, line: /^\s*\/\/\s?/ },
+  { opener: /(?:^|\s)#\s*$/, line: /^\s*#\s?/ },
+  { opener: /(?:\/\*|^\s*\*)\s*$/, line: /^\s*\*(?!\/)\s?/ },
+];
+const COMMENT_END = /\*\/|-->/;
 
 /** `git grep -P` pattern for the lines {@link findItems} looks at: a marker followed by a bracket. */
 const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
@@ -371,17 +377,30 @@ function bracketState(conditions) {
 
 /** The comment's text from its marker, with the lines its message continues on. */
 function todoBlock(lines, line, todo) {
-  const parts = [lines[line - 1].slice(todo.index).trim()];
+  const text = lines[line - 1];
+  const parts = [text.slice(todo.index).trim()];
+  const before = text.slice(0, todo.index);
+  // A comment closed on the TODO's line, as in `/* TODO [+foo]: … */`, can't continue.
+  const continuationLine = COMMENT_END.test(text.slice(todo.index))
+    ? null
+    : CONTINUATIONS.find(({ opener }) => opener.test(before))?.line;
   let next = line;
 
   for (; next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
-    const continuation = COMMENT_LINE.exec(lines[next]);
+    const continuation = continuationLine?.exec(lines[next]);
 
     if (!continuation || todoMarker(lines[next])) {
       break;
     }
 
-    parts.push(lines[next].slice(continuation[0].length).trim());
+    const rest = lines[next].slice(continuation[0].length);
+    const end = rest.search(COMMENT_END);
+    parts.push((end === -1 ? rest : rest.slice(0, end)).trim());
+
+    if (end !== -1) {
+      next += 1;
+      break;
+    }
   }
 
   return { text: parts.join(' '), lastLine: next };

@@ -175,6 +175,12 @@ const FILES = {
     '// TODO [>=1]: nested package version met',
   ].join('\n'),
   '.github/ci.yml': '# TODO [2000-01-01]: report-only date',
+  'src/closed.js': [
+    '/* TODO [+foo]: closed block comment */',
+    '// Unrelated comment',
+    '// TODO [+foo]: line comment',
+    '# Python-style comment',
+  ].join('\n'),
   'docs/guide.md': "Don't remove this. <!-- TODO [2000-01-01]: HTML comment after prose -->",
   'src/open.js': '// TODO [acme/lib#6]: already in an open pull request',
   'packages/compound/package.json': JSON.stringify({
@@ -399,6 +405,13 @@ describe('bracket comment forms', () => {
     expect(candidateWith('after code').comments[0].text).toBe(
       'const value = 1; // TODO [2000-01-01]: after code',
     );
+  });
+
+  it('ends the message where its comment ends', () => {
+    expect(candidateWith('closed block comment').comments[0].text).toBe(
+      '/* TODO [+foo]: closed block comment */',
+    );
+    expect(candidateWith('line comment').comments[0].text).toBe('// TODO [+foo]: line comment');
   });
 
   it('reads the bracket on the first line of a block comment', () => {
