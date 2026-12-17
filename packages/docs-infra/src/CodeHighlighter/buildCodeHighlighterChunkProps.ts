@@ -63,12 +63,12 @@ type BuildCodeHighlighterChunkPropsInput<T extends {}> = Pick<
  * This replaces the bespoke `renderCodeHighlighter`/`renderWithInitialSource`
  * branching: the returned values drive `resolveChunkRender`, which picks between
  * rendering the client directly, loading the full content on the server, fetching
- * an initial on the server, or letting the client drive - the same five outcomes
+ * an initial on the server, or letting the client drive: the same five outcomes
  * `CodeHighlighter` chose by hand.
  *
  * Pure and synchronous (mirrors `maybeCodeInitialData`), so the same inputs decide
  * identically on the server and the client's first render. Expects `code` already
- * normalized (e.g. a string child folded into a `Default` variant).
+ * normalized (for example, a string child folded into a `Default` variant).
  */
 export function buildCodeHighlighterChunkProps<T extends {} = {}>(
   props: BuildCodeHighlighterChunkPropsInput<T>,

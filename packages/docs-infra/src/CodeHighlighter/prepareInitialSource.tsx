@@ -33,8 +33,8 @@ export interface PrepareInitialSourceOptions<T extends {}> extends CodeHighlight
    * Whether to DEFLATE-compress the consolidated residual fallbacks. This only
    * shrinks the server→client serialized payload, so it pays off only when the
    * result actually crosses that wire (a server render). On the client there is no
-   * wire — compressing here just to have `CodeHighlighterClient` decompress it right
-   * back is a wasted round-trip — so the isomorphic `CodeHighlighter` entry passes
+   * wire (compressing here only to have `CodeHighlighterClient` decompress it right
+   * back is a wasted round-trip), so the isomorphic `CodeHighlighter` entry passes
    * `typeof window === 'undefined'`. Defaults to `true` for the server-only loaders
    * (and tests) that always produce wire output; when `false`, the fallbacks stay
    * inline on `codeForClient`.
@@ -59,7 +59,7 @@ export interface PreparedInitialSource {
  * the rendered subset onto `ContentLoading` props, strips those fallback HASTs off
  * `Code`, and consolidates the rest into a compressed `residualFallbacks` blob the
  * client decodes against the rendered text. The render *decision* (client vs server
- * load, stream vs await) is the chunk's job; this is just the shared preparation
+ * load, stream vs await) is the chunk's job; this is only the shared preparation
  * used by the content path and the server loaders.
  */
 export function prepareInitialSource<T extends {}>(

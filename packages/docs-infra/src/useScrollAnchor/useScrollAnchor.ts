@@ -28,7 +28,7 @@ export type UseScrollAnchorResult<
    * stays at the same position.
    *
    * The session ends when any of the following happens:
-   * - The user interacts (wheel, touchmove, pointerdown, keydown).
+   * - Your user interacts (wheel, touchmove, pointerdown, keydown).
    * - `duration` ms (plus a small safety buffer) elapse.
    * - A new `anchorScroll` call starts.
    * - The hosting component unmounts.

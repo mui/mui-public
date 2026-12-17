@@ -74,7 +74,7 @@ export interface CodeContext {
    * after the worker has initialized.
    */
   parseSourceAsync?: ParseSourceAsync;
-  /** Source transformers for code transformation (e.g., TypeScript to JavaScript) */
+  /** Source transformers for code transformation (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
   /**
    * Explicit source enhancers for modifying parsed HAST. When omitted, the
@@ -88,9 +88,9 @@ export interface CodeContext {
   loadVariantMeta?: LoadVariantMeta;
   /** Function to load code metadata from a URL */
   loadCodeMeta?: LoadCodeMeta;
-  /** Heavy function: Parses code strings into HAST nodes (kept eager - small, on the sync parse path) */
+  /** Heavy function: Parses code strings into HAST nodes (kept eager: small, on the sync parse path) */
   parseCode?: ParseCodeFn;
-  /** Heavy function: Parses controlled code for editable demos (kept eager - sync parse path) */
+  /** Heavy function: Parses controlled code for editable demos (kept eager: sync parse path) */
   parseControlledCode?: ParseControlledCodeFn;
   /**
    * Lazily creates the live-editing worker (off-main-thread highlighter) and
@@ -108,7 +108,7 @@ export interface CodeContext {
   /** Lazily loads the transform-delta computer (pulls jsondiffpatch). */
   computeHastDeltasLoader?: ComputeHastDeltasLoader;
   /**
-   * Lazily loads the client-side transform applier (`createTransformedFiles` —
+   * Lazily loads the client-side transform applier (`createTransformedFiles`,
    * the `applyCodeTransform` path, which pulls `jsondiffpatch`). `useTransformManagement`
    * consumes it (warm-cached so transform swaps stay synchronous once loaded);
    * `CodeHighlighter` preloads it when it detects a block has transforms, so a

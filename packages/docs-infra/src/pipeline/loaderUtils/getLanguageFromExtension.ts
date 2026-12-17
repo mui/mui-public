@@ -19,7 +19,7 @@ export const languageMap: Record<string, string> = {
 
 /**
  * Maps language aliases to canonical language names.
- * Used to normalize short language names (for example, from className like 'language-js')
+ * Used to normalize short language names (for example, from `className` like 'language-js')
  * to their full names.
  */
 export const languageAliasMap: Record<string, string> = {

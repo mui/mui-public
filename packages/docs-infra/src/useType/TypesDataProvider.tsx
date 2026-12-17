@@ -6,8 +6,8 @@ import type { TypeData, TypePropData } from './TypesDataContext';
 
 /**
  * Provider that collects type data from all `useTypes()` calls within its subtree.
- * This enables `useType(name)` to look up individual type data anywhere in the tree,
- * and `useTypeProp(typeName, propName)` to look up individual properties.
+ * This lets `useType(name)` look up individual type data anywhere in the tree,
+ * and `useTypeProp(typeName, propName)` look up individual properties.
  */
 export function TypesDataProvider({ children }: { children: React.ReactNode }) {
   const [types, setTypes] = React.useState<Map<string, TypeData>>(() => new Map());

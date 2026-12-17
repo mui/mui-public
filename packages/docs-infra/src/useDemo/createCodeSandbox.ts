@@ -14,7 +14,7 @@ function compress(object: any): string {
 
 /**
  * Utility function for creating CodeSandbox demos
- * Returns the configuration that can be used with openWithForm
+ * Returns the configuration that can be used with `openWithForm`
  */
 export function createCodeSandbox({
   flattenedFiles,

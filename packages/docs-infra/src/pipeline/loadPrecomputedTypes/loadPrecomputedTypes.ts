@@ -39,8 +39,8 @@ export type LoaderOptions = {
   formatting?: FormatInlineTypeOptions;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, will call syncPageIndex to update the parent directory's page.mdx
-   * with props, dataAttributes, and cssVariables extracted from the component types.
+   * When provided, `syncPageIndex` is called to update the parent directory's page.mdx
+   * with props, `dataAttributes`, and `cssVariables` extracted from the component types.
    */
   updateParentIndex?: SyncPageIndexBaseOptions & {
     /**
@@ -54,10 +54,10 @@ export type LoaderOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
-   * collected automatically. This is the recommended behavior.
+   * When not provided, ALL qualifying named union types (unions of literals) are
+   * collected automatically. We recommend this behavior.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    * @example '^(Orientation|Side|Align)$'
    */
   externalTypesPattern?: string;
@@ -88,13 +88,13 @@ const functionName = 'Load Precomputed Types';
 /**
  * A webpack loader that processes types and precomputes meta.
  *
- * Finds createTypesMeta calls, loads and processes all component types,
+ * Finds `createTypesMeta` calls, loads and processes all component types,
  * then injects the precomputed type meta back into the source.
  *
- * Supports single component syntax: createTypesMeta(import.meta.url, Component)
- * And object syntax: createTypesMeta(import.meta.url, { Component1, Component2 })
+ * Supports single component syntax: `createTypesMeta(import.meta.url, Component)`
+ * And object syntax: `createTypesMeta(import.meta.url, { Component1, Component2 })`
  *
- * Automatically skips processing if skipPrecompute: true is set.
+ * Automatically skips processing if `skipPrecompute: true` is set.
  */
 export async function loadPrecomputedTypes(
   this: LoaderContext<LoaderOptions>,

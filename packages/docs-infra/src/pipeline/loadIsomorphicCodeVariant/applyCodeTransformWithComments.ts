@@ -202,7 +202,7 @@ function regenerateMissingFrameFallbacksInPlace(
  *   input wire shape. The serialized wire shapes are *not* re-emitted: every
  *   downstream reader in this package funnels through `decodeHastSource`,
  *   which accepts a live root directly, so re-stringifying / re-compressing
- *   here would just be undone by the next consumer (and would defeat the
+ *   here would be undone by the next consumer (and would defeat the
  *   shared decode cache, which is keyed on payload identity). Callers
  *   outside this package that need a serialized payload must re-encode
  *   the returned root themselves.

@@ -9,8 +9,8 @@ import type { ChunkRenderDecision, ChunkRenderInputs } from './types';
  *
  * - `isLoaded` -> the full content is in hand -> render it (not loading).
  * - `isInitial` -> the **initial paint is already in hand** (but not the full
- *   content). The initial is the fallback, so we never fetch another one; we
- *   load the full content behind it (a server loader: `Loader` or a data
+ *   content). The initial is the fallback, so another one is never fetched; the
+ *   full content loads behind it (a server loader: `Loader` or a data
  *   `source.load`), or, when there is none, render the content directly and let
  *   it own the client swap (`content-initial`).
  * - otherwise (no paint in hand at all) -> render a quick initial first on the
@@ -22,7 +22,7 @@ import type { ChunkRenderDecision, ChunkRenderInputs } from './types';
  * server flags), so a source never produces a client mode; `attempt-initial-client`
  * is reached only when no server provider applies, and it loads from a
  * `ChunkProvider` source on the client. `isLoaded` wins over everything; a quick
- * initial wins over the full load so the user sees something fast.
+ * initial wins over the full load so your users see something fast.
  */
 export function resolveChunkRender(inputs: ChunkRenderInputs): ChunkRenderDecision {
   const { isLoaded, isInitial, hasServerInitial, hasServerLoader } = inputs;

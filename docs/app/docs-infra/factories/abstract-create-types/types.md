@@ -68,88 +68,88 @@ type AbstractCreateTypesOptions<T extends {} = {}> = {
    * Required pre component for type code blocks.
    * Type signatures are not precomputed, so this has a different
    * contract from `components.pre`.
-   * Can be overridden by TypesTableMeta.TypePre.
+   * Can be overridden by `TypesTableMeta.TypePre`.
    */
   TypePre: React.ComponentType<{ children: React.ReactNode }>;
   /**
-   * Optional pre component for shortType code blocks.
+   * Optional pre component for `shortType` code blocks.
    * Falls back to `TypePre` when not provided.
-   * Can be overridden by TypesTableMeta.ShortTypePre.
+   * Can be overridden by `TypesTableMeta.ShortTypePre`.
    */
   ShortTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
    * Optional pre component for detailed type blocks.
    * Falls back to `TypePre` when not provided.
-   * Can be overridden by TypesTableMeta.DetailedTypePre.
+   * Can be overridden by `TypesTableMeta.DetailedTypePre`.
    */
   DetailedTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
-   * Optional code component for shortType fields.
+   * Optional code component for `shortType` fields.
    * Falls back to `components.code` when not provided.
-   * Can be overridden by TypesTableMeta.ShortTypeCode.
+   * Can be overridden by `TypesTableMeta.ShortTypeCode`.
    */
   ShortTypeCode?: React.ComponentType<{ children?: React.ReactNode; className?: string }>;
   /**
    * Optional code component for default value fields.
    * Falls back to `components.code` when not provided.
-   * Can be overridden by TypesTableMeta.DefaultCode.
+   * Can be overridden by `TypesTableMeta.DefaultCode`.
    */
   DefaultCode?: React.ComponentType<{ children?: React.ReactNode; className?: string }>;
   /**
    * Optional pre component for raw type formatted code blocks.
    * Falls back to `DetailedTypePre`, then `TypePre` when not provided.
-   * Can be overridden by TypesTableMeta.RawTypePre.
+   * Can be overridden by `TypesTableMeta.RawTypePre`.
    */
   RawTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
    * Rehype plugins to run on HAST before converting to JSX.
-   * Can be overridden by TypesTableMeta.enhancers.
+   * Can be overridden by `TypesTableMeta.enhancers`.
    * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all enhancers.
    */
   enhancers?: PluggableList;
   /**
-   * Rehype plugins to run on inline HAST fields (shortType and default).
-   * Can be overridden by TypesTableMeta.enhancersInline.
+   * Rehype plugins to run on inline HAST fields (`shortType` and default).
+   * Can be overridden by `TypesTableMeta.enhancersInline`.
    * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all inline enhancers.
    */
   enhancersInline?: PluggableList;
   /**
    * Custom component tag name to use instead of `<a>` for type reference links.
-   * When set, enhanceCodeTypes emits elements with this tag name,
+   * When set, `enhanceCodeTypes` emits elements with this tag name,
    * adding a `name` property (the matched identifier) alongside `href`.
-   * Can be overridden by TypesTableMeta.typeRefComponent.
+   * Can be overridden by `TypesTableMeta.typeRefComponent`.
    */
   typeRefComponent?: string;
   /**
    * Custom component tag name for property reference elements.
-   * Can be overridden by TypesTableMeta.typePropRefComponent.
+   * Can be overridden by `TypesTableMeta.typePropRefComponent`.
    */
   typePropRefComponent?: string;
   /**
    * Custom component tag name for function parameter reference elements.
-   * Can be overridden by TypesTableMeta.typeParamRefComponent.
+   * Can be overridden by `TypesTableMeta.typeParamRefComponent`.
    */
   typeParamRefComponent?: string;
   /**
-   * Opt-in property linking mode for enhanceCodeTypes.
-   * Can be overridden by TypesTableMeta.linkProps.
+   * Opt-in property linking mode for `enhanceCodeTypes`.
+   * Can be overridden by `TypesTableMeta.linkProps`.
    */
   linkProps?: 'shallow' | 'deep';
   /**
-   * Opt-in function parameter linking for enhanceCodeTypes.
-   * Can be overridden by TypesTableMeta.linkParams.
+   * Opt-in function parameter linking for `enhanceCodeTypes`.
+   * Can be overridden by `TypesTableMeta.linkParams`.
    */
   linkParams?: boolean;
   /**
-   * Opt-in scope-based variable linking for enhanceCodeTypes.
-   * Can be overridden by TypesTableMeta.linkScope.
+   * Opt-in scope-based variable linking for `enhanceCodeTypes`.
+   * Can be overridden by `TypesTableMeta.linkScope`.
    */
   linkScope?: boolean;
   /**
-   * Module import linking map for enhanceCodeTypes.
-   * Can be overridden by TypesTableMeta.moduleLinkMap.
+   * Module import linking map for `enhanceCodeTypes`.
+   * Can be overridden by `TypesTableMeta.moduleLinkMap`.
    */
   moduleLinkMap?: {
     js?: Record<string, ModuleLinkMapEntry>;
@@ -157,13 +157,13 @@ type AbstractCreateTypesOptions<T extends {} = {}> = {
   };
   /**
    * Default anchor slug for default/namespace imports.
-   * Can be overridden by TypesTableMeta.defaultImportSlug.
+   * Can be overridden by `TypesTableMeta.defaultImportSlug`.
    */
   defaultImportSlug?: string;
   /**
-   * Controls when expensive detailedType and formattedCode HAST fields are
+   * Controls when expensive `detailedType` and `formattedCode` HAST fields are
    * converted to fully-highlighted JSX.
-   * Can be overridden by TypesTableMeta.highlightAt.
+   * Can be overridden by `TypesTableMeta.highlightAt`.
    */
   highlightAt?: 'init' | 'hydration' | 'idle' | 'visible';
 };
@@ -181,9 +181,9 @@ type defaultOrdering = {
   dataAttributes: string[];
   /** Order of component props in documentation output */
   props: string[];
-  /** Order of namespace member parts (e.g., Root, Trigger, Item) */
+  /** Order of namespace member parts (for example, Root, Trigger, Item) */
   namespaceParts: string[];
-  /** Order of type suffixes (e.g., Props, State, DataAttributes) */
+  /** Order of type suffixes (for example, Props, State, DataAttributes) */
   typeSuffixes: string[];
 };
 ```
@@ -218,9 +218,9 @@ type OrderingConfig = {
   dataAttributes?: string[];
   /** Order of component props in documentation output */
   props?: string[];
-  /** Order of namespace member parts (e.g., Root, Trigger, Item) */
+  /** Order of namespace member parts (for example, Root, Trigger, Item) */
   namespaceParts?: string[];
-  /** Order of type suffixes (e.g., Props, State, DataAttributes) */
+  /** Order of type suffixes (for example, Props, State, DataAttributes) */
   typeSuffixes?: string[];
 };
 ```
@@ -244,7 +244,7 @@ type TypesTableMeta = {
   watchSourceDirectly?: boolean;
   /**
    * When true, excludes this component from the parent index page.
-   * The component types will still be processed, but won't be added to the index.
+   * The component types are still processed, but aren't added to the index.
    */
   excludeFromIndex?: boolean;
   components?: { pre?: React.ComponentType<{ 'data-precompute'?: string }> };
@@ -254,7 +254,7 @@ type TypesTableMeta = {
    */
   TypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
-   * Override pre component for shortType code blocks.
+   * Override pre component for `shortType` code blocks.
    * When set, overrides the factory-level ShortTypePre.
    */
   ShortTypePre?: React.ComponentType<{ children: React.ReactNode }>;
@@ -264,7 +264,7 @@ type TypesTableMeta = {
    */
   DetailedTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
-   * Override code component for shortType fields.
+   * Override code component for `shortType` fields.
    * When set, overrides the factory-level ShortTypeCode.
    */
   ShortTypeCode?: React.ComponentType<{ children?: React.ReactNode; className?: string }>;
@@ -280,29 +280,29 @@ type TypesTableMeta = {
   RawTypePre?: React.ComponentType<{ children: React.ReactNode }>;
   /**
    * Rehype plugins to run on HAST before converting to JSX.
-   * If set, completely overrides enhancers from AbstractCreateTypesOptions.
+   * If set, completely overrides enhancers from `AbstractCreateTypesOptions`.
    * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all enhancers.
    */
   enhancers?: PluggableList;
   /**
-   * Rehype plugins to run on inline HAST fields (shortType and default).
-   * If set, completely overrides enhancersInline from AbstractCreateTypesOptions.
+   * Rehype plugins to run on inline HAST fields (`shortType` and default).
+   * If set, completely overrides `enhancersInline` from `AbstractCreateTypesOptions`.
    * Defaults to `[enhanceCodeInline]` when undefined.
    * Pass an empty array to disable all inline enhancers.
    */
   enhancersInline?: PluggableList;
   /**
-   * Controls when expensive detailedType and formattedCode HAST fields are
+   * Controls when expensive `detailedType` and `formattedCode` HAST fields are
    * converted to fully-highlighted JSX.
-   * When set, overrides the factory-level highlightAt.
+   * When set, overrides the factory-level `highlightAt`.
    */
   highlightAt?: 'init' | 'hydration' | 'idle' | 'visible';
   /**
    * Custom component tag name to use instead of `<a>` for type reference links.
-   * When set, enhanceCodeTypes emits elements with this tag name,
+   * When set, `enhanceCodeTypes` emits elements with this tag name,
    * adding a `name` property (the matched identifier) alongside `href`.
-   * This enables interactive type popovers via a `TypeRef` component.
+   * This lets a `TypeRef` component render interactive type popovers.
    */
   typeRefComponent?: string;
   /**
@@ -320,25 +320,25 @@ type TypesTableMeta = {
    */
   typeParamRefComponent?: string;
   /**
-   * Opt-in property linking mode for enhanceCodeTypes.
+   * Opt-in property linking mode for `enhanceCodeTypes`.
    * - `'shallow'`: Link only top-level properties of known owners.
-   * - `'deep'`: Link nested properties with dotted paths (e.g., `address.street-name`).
+   * - `'deep'`: Link nested properties with dotted paths (for example, `address.street-name`).
    * - `undefined` (default): No property linking.
    */
   linkProps?: 'shallow' | 'deep';
   /**
-   * Opt-in function parameter linking for enhanceCodeTypes.
+   * Opt-in function parameter linking for `enhanceCodeTypes`.
    * When `true`, links function parameter names to documentation anchors.
    */
   linkParams?: boolean;
   /**
-   * Opt-in scope-based variable linking for enhanceCodeTypes.
+   * Opt-in scope-based variable linking for `enhanceCodeTypes`.
    * When `true`, links variable references to the type from their declaration
    * using single-pass scope tracking.
    */
   linkScope?: boolean;
   /**
-   * Module import linking map for enhanceCodeTypes.
+   * Module import linking map for `enhanceCodeTypes`.
    * Maps module specifiers to their documentation page and exports.
    */
   moduleLinkMap?: {

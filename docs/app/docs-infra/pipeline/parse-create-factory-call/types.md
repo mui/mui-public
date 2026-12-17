@@ -46,16 +46,16 @@ type ReturnValue = Promise<ParsedCreateFactory | null>;
 
 ### replacePrecomputeValue
 
-Adds or replaces precompute data in createDemo function calls.
+Adds or replaces precompute data in `createDemo` function calls.
 
 **Parameters:**
 
-| Parameter      | Type                                                                            | Default | Description                                                                  |
-| :------------- | :------------------------------------------------------------------------------ | :------ | :--------------------------------------------------------------------------- |
-| source         | `string`                                                                        | -       | The source code string containing createDemo calls                           |
-| precomputeData | `Record<string, any>`                                                           | -       | The data object to inject                                                    |
-| demoCallInfo?  | `ParsedCreateFactory`                                                           | -       | Information about the parsed demo call structure from parseCreateFactoryCall |
-| options?       | `{ passPrecomputeAsIs?: boolean; additionalOptions?: Record<string, unknown> }` | -       | Optional configuration                                                       |
+| Parameter      | Type                                                                            | Default | Description                                                                    |
+| :------------- | :------------------------------------------------------------------------------ | :------ | :----------------------------------------------------------------------------- |
+| source         | `string`                                                                        | -       | The source code string containing `createDemo` calls                           |
+| precomputeData | `Record<string, any>`                                                           | -       | The data object to inject                                                      |
+| demoCallInfo?  | `ParsedCreateFactory`                                                           | -       | Information about the parsed demo call structure from `parseCreateFactoryCall` |
+| options?       | `{ passPrecomputeAsIs?: boolean; additionalOptions?: Record<string, unknown> }` | -       | Optional configuration                                                         |
 
 **Return Value:**
 
@@ -111,10 +111,10 @@ type ParseOptions = {
   metadataOnly?: boolean;
   /**
    * The factory has no variants argument: its call shape is `create*(url, options?)`
-   * (e.g. `createStream`), so the argument after `url` is the options
+   * (for example, `createStream`), so the argument after `url` is the options
    * object rather than variants. Use this (with `replacePrecomputeValue`) to build
    * a precompute loader for a no-variants factory. Unlike `metadataOnly`, variant
-   * resolution is simply not applicable rather than intentionally skipped.
+   * resolution is not applicable rather than intentionally skipped.
    */
   noVariants?: boolean;
   allowExternalVariants?: boolean;

@@ -1,6 +1,6 @@
 import type { StreamSource } from './types';
 
-/** A snapshot emitted by {@link streamChunks} after each chunk lands. */
+/** A snapshot emitted by {@link streamChunks} after each chunk arrives. */
 export interface ChunkSnapshot<P> {
   /** All chunks loaded so far, in order. */
   chunks: P[];
@@ -10,7 +10,7 @@ export interface ChunkSnapshot<P> {
 
 /**
  * Drive any {@link StreamSource} `mode` and yield an accumulating snapshot after
- * each chunk lands. Isomorphic: the client (`useStream`) iterates it and
+ * each chunk arrives. Isomorphic: the client (`useStream`) iterates it and
  * `setState`s each snapshot for progressive reveal; the server awaits it to
  * completion for non-incremental modes.
  *

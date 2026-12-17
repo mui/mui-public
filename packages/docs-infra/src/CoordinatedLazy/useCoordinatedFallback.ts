@@ -6,7 +6,7 @@ import { CoordinatedFallbackContext } from './CoordinatedFallbackContext';
 
 /**
  * Called by a fallback (loading) component to optionally hoist data the full
- * content will need and to signal that it mounted. Returns the parent->fallback
+ * content needs and to signal that it mounted. Returns the parent->fallback
  * `data` and whether this fallback's `CoordinatedLazy` is nested inside an
  * outer, still-loading one. Generalizes `useCodeFallback`.
  *

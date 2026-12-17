@@ -5,9 +5,9 @@ import type { FallbackNode, CompressedFallback } from './fallbackFormat';
 export type Components = { [key: string]: React.ReactNode };
 
 type CodeMeta = {
-  /** Name of the file (e.g., 'Button.tsx') */
+  /** Name of the file (for example, 'Button.tsx') */
   fileName?: string;
-  /** Language for syntax highlighting (e.g., 'tsx', 'css'). When provided, fileName is not required. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, `fileName` is not required. */
   language?: string;
   /** Flattened path for the file */
   path?: string;
@@ -26,18 +26,18 @@ type CodeMeta = {
  * wipe lines (replacing them with empty strings) are handled automatically.
  *
  * `hasDelta` indicates whether the entry actually produced a code-level
- * difference. When `false` (or omitted), the entry is rename-only — it
+ * difference. When `false` (or omitted), the entry is rename-only: it
  * carries a renamed `fileName` (and optionally `comments`) but the
  * transformed source is structurally identical to the original. Rename-only
  * entries are excluded from `getAvailableTransforms` (so the toggle stays
  * hidden when nothing meaningful changes) but still apply the rename when
- * the user has the matching transform preference selected.
+ * your users have the matching transform preference selected.
  *
  * After serialization (`output: 'hastJson' | 'hastCompressed'`), the deltas
- * are moved inside the source's `HastRoot.data.transforms` so they ride
+ * are moved inside the source's `HastRoot.data.transforms` so they travel
  * along inside the compressed payload and never appear as plain JSON in the
  * rendered HTML or in the demo module graph. In that mode the variant-level
- * `transforms` field acts as a manifest — entries keep `fileName`,
+ * `transforms` field acts as a manifest: entries keep `fileName`,
  * `comments` (when set), and `hasDelta`, but `delta` is omitted. Consumers that need the
  * delta should look it up inside the decompressed `root.data.transforms`.
  */
@@ -80,7 +80,7 @@ export interface HastRoot extends Root {
     totalLines?: number;
     /**
      * Number of source lines visible inside the focused window when the code
-     * block is collapsed — the sum of frame sizes whose `data-frame-type` is
+     * block is collapsed: the sum of frame sizes whose `data-frame-type` is
      * `'highlighted'`, `'focus'`, `'padding-top'`, or `'padding-bottom'`.
      * Equals `totalLines` when no emphasis directives are present (the whole
      * source is the focused window). Set by `enhanceCodeEmphasis`.
@@ -123,7 +123,7 @@ export type VariantExtraFiles = {
         totalLines?: number;
         focusedLines?: number;
         collapsible?: boolean;
-        /** Language for syntax highlighting (e.g., 'tsx', 'css'). Derived from fileName extension if not provided. */
+        /** Language for syntax highlighting (for example, 'tsx', 'css'). Derived from `fileName` extension if not provided. */
         language?: string;
         /** Transformations that can be applied to this file */
         transforms?: Transforms;
@@ -135,7 +135,7 @@ export type VariantExtraFiles = {
         path?: string;
         /**
          * Path of this file relative to the variant's `url`. Set when the
-         * `extraFiles` key was rewritten (e.g., flattened) and no longer
+         * `extraFiles` key was rewritten (for example, flattened) and no longer
          * resolves to the file's URL on its own. Consumers derive the file
          * URL via `new URL(relativeUrl, variant.url)`. When omitted, the
          * `extraFiles` key itself resolves to the file URL against
@@ -171,8 +171,8 @@ export type VariantCode = CodeMeta & {
   /**
    * Staging-only highlighted-visible fallback, stored **sparsely**: a map from frame
    * index to the highlighted `FallbackNode` for ONLY the frames visible on the initial
-   * (collapsed, `collapseToEmpty: false`) render. Off-screen frames are omitted — they
-   * are byte-identical to `fallback`'s plain output, so storing them would just
+   * (collapsed, `collapseToEmpty: false`) render. Off-screen frames are omitted: they
+   * are byte-identical to `fallback`'s plain output, so storing them would
    * duplicate `fallback` in the precompute. Computed at load time (where the source is
    * still a live `HastRoot`, so no decompression) and carried in precomputed payloads
    * alongside `fallback`. Under `highlightAfter: 'init'` the server/client boundary
@@ -183,9 +183,9 @@ export type VariantCode = CodeMeta & {
    */
   fallbackCritical?: { [frameIndex: number]: FallbackNode };
   /**
-   * Line counts for this variant's main source — the same for the full (highlighted)
+   * Line counts for this variant's main source: the same for the full (highlighted)
    * source and its `fallback`, since they're the same file. `totalLines` is the whole
-   * file; `focusedLines` is the collapsed-window size. The loader surfaces them
+   * file; `focusedLines` is the collapsed-window size. The loader exposes them
    * with `collapsible` (notably for deferred plain-string sources, where the compact
    * `fallback` drops `root.data` and a string can't recompute the metadata) so
    * consumers can size and flag the `<code>` without re-deriving from counts.
@@ -195,7 +195,7 @@ export type VariantCode = CodeMeta & {
   collapsible?: boolean;
   /** Additional files associated with this variant */
   extraFiles?: VariantExtraFiles;
-  /** Prefix for metadata keys, e.g. /src */
+  /** Prefix for metadata keys, for example, /src */
   metadataPrefix?: string;
   /** External module dependencies */
   externals?: string[];
@@ -252,8 +252,8 @@ export type ControlledVariantCode = CodeMeta & {
   /**
    * The pre-edit build inputs, carried ONLY on the first edit of a variant (the
    * transition from precomputed to controlled). The live runner builds this as a
-   * baseline first — so a broken first edit has a good last-good render to fall
-   * back to — then swaps to the edited `source`. Read by `useVariantBuilds`;
+   * baseline first (so a broken first edit has a good last-good render to fall
+   * back to), then swaps to the edited `source`. Read by `useVariantBuilds`;
    * stripped on the next edit so it does not linger in the controlled state.
    */
   original?: Pick<ControlledVariantCode, 'source' | 'extraFiles'>;
@@ -268,7 +268,7 @@ type BaseContentProps = CodeIdentityProps &
   Pick<CodeContentProps, 'code' | 'components' | 'variantType'> & {
     /**
      * Render-time "collapse to empty": collapse the code block to an empty window so
-     * the whole block is hidden until the reader expands it. Runtime-only — it
+     * the whole block is hidden until the reader expands it. Runtime-only: it
      * never changes the precomputed HAST, only how it's rendered.
      */
     collapseToEmpty?: boolean;
@@ -281,7 +281,7 @@ type BaseContentProps = CodeIdentityProps &
     /**
      * Start an editable block read-only (a truthy value), leaving it to the
      * `editable` / `setEditable` toggle `useCode` returns to turn editing on.
-     * Runtime-only; lives on `contentProps` — the demo factory resolves a demo's
+     * Runtime-only; lives on `contentProps`, where the demo factory resolves a demo's
      * `initialDisabled` (instance prop → `meta` → `createDemoFactory` default) into it.
      * Distinct from the hard `disabled` opt, which forbids editing outright.
      */
@@ -300,8 +300,8 @@ export type Fallbacks = Record<string, FallbackNode[]>;
  * A framed fallback for one file: the compact `source` frames plus the file's
  * loading metadata (`totalLines` whole-file, `focusedLines` collapsed-window,
  * `collapsible` frame state). Carried per extra file so a `ContentLoading` can
- * render the full framed code — with the right collapsed window — for every
- * file/variant passed to the fallback, not just the displayed one. The main
+ * render the full framed code, with the right collapsed window, for every
+ * file/variant passed to the fallback, not only the displayed one. The main
  * file's equivalent metadata lives on the variant as top-level fields alongside
  * its top-level `source`.
  */
@@ -320,7 +320,7 @@ export type ContentLoadingVariant = {
   focusedLines?: number;
   collapsible?: boolean;
   /**
-   * Language hint for the rendered `source` (e.g. `'tsx'`, `'css'`). Derived
+   * Language hint for the rendered `source` (for example, `'tsx'`, `'css'`). Derived
    * from the variant's explicit `language` when set, otherwise from the
    * selected file name's extension. Consumers typically forward this as a
    * `language-{language}` class on the fallback `<code>` element so it picks
@@ -339,7 +339,7 @@ export type ContentLoadingProps<T extends {}> = BaseContentLoadingProps &
     components?: Record<string, React.ReactNode>;
     initialFilename?: string;
     /**
-     * Name of the variant currently selected for the fallback render — the
+     * Name of the variant currently selected for the fallback render: the
      * same key passed to `codeToFallbackProps` and used to look up
      * `component` / `components`. Consumers use this when labeling the main
      * variant in the fallback UI or when generating per-file slugs.
@@ -349,7 +349,7 @@ export type ContentLoadingProps<T extends {}> = BaseContentLoadingProps &
      * Set when the surrounding `CodeHighlighter` uses `fallbackCollapsed`: the
      * `source` here is only the collapsed window, and the hidden lines arrive
      * later with the full content. A `ContentLoading` should disable any expand
-     * control while this is true — expanding would reveal nothing until the
+     * control while this is true, because expanding would reveal nothing until the
      * full content swaps in. `useCodeFallback` re-exposes it as `collapsed`.
      */
     fallbackCollapsed?: boolean;
@@ -362,8 +362,8 @@ export type ContentLoadingProps<T extends {}> = BaseContentLoadingProps &
     collapseToEmpty?: boolean;
     /**
      * Whether the block starts expanded. The loading placeholder uses it to
-     * paint the full content (not just the collapsed window) when the hydrated
-     * block will start expanded.
+     * paint the full content (not only the collapsed window) when the hydrated
+     * block starts expanded.
      */
     initialExpanded?: boolean;
     // `totalLines` / `focusedLines` for the displayed (main) file are inherited from
@@ -400,7 +400,7 @@ export type LoadSource = (url: string) => Promise<{
  *   shifted automatically based on which source lines survived the transform.
  *
  *   Transformers that only **remove** lines should replace those lines with
- *   empty strings rather than dropping them — the empty lines collapse
+ *   empty strings rather than dropping them: the empty lines collapse
  *   automatically at runtime and the auto-shift correctly maps the
  *   surviving lines' comments. Only transformers that **add lines** or
  *   completely replace the file need to return an explicit `comments` map.
@@ -418,7 +418,7 @@ export type TransformSource = (
  *
  * @param source - The source code to parse and highlight
  * @param fileName - File name used to detect language via file extension
- * @param language - Optional explicit language override (e.g., 'tsx', 'css', 'typescript')
+ * @param language - Optional explicit language override (for example, 'tsx', 'css', 'typescript')
  */
 export type ParseSource = (source: string, fileName: string, language?: string) => HastRoot;
 
@@ -452,7 +452,7 @@ export interface SourceEnhancer {
   /**
    * Stable identifier for this enhancer. When set, the enhancer is recorded on
    * the HAST root as `data.appliedEnhancers` after it runs, and subsequent
-   * passes (e.g. on the client after a server-side run) skip it instead of
+   * passes (for example, on the client after a server-side run) skip it instead of
    * re-applying. Anonymous enhancers always run.
    */
   enhancerName?: string;
@@ -473,7 +473,7 @@ export interface LoadFileOptions {
   disableParsing?: boolean;
   /**
    * When parsing is skipped (`disableParsing`/deferred highlight) and the source
-   * stays a plain string, still derive a *framed* loading fallback from it —
+   * stays a plain string, still derive a *framed* loading fallback from it:
    * line-guttered plain-text HAST + enhancers → root fallback. Set by the loading
    * fallback loader so the un-highlighted initial paint is framed (rendered code
    * needs frames); left off for lazy variant loads that don't paint a fallback.
@@ -483,7 +483,7 @@ export interface LoadFileOptions {
   maxDepth?: number;
   /** Set of already loaded file URLs to prevent circular dependencies */
   loadedFiles?: Set<string>;
-  /** Side effects code to inject into extraFiles */
+  /** Side effects code to inject into `extraFiles` */
   globalsCode?: Array<VariantCode | string>;
   /** Output format for the loaded file
    * @default 'hast'
@@ -492,7 +492,7 @@ export interface LoadFileOptions {
   /**
    * Optional URL-prefix rewrite applied to the loaded variant's `url` and any
    * string-form `extraFiles` entries. Useful for translating local `file://`
-   * URLs (e.g. those returned by `loadServerCodeSource`) into hosted URLs (e.g.
+   * URLs (for example, those returned by `loadServerCodeSource`) into hosted URLs (for example,
    * `https://github.com/owner/repo/tree/<branch>/`) before they reach the
    * client.
    */
@@ -500,7 +500,7 @@ export interface LoadFileOptions {
 }
 
 /**
- * Options for the loadIsomorphicCodeVariant function, extending LoadFileOptions with required function dependencies
+ * Options for the `loadIsomorphicCodeVariant` function, extending `LoadFileOptions` with required function dependencies
  */
 export interface LoadVariantOptions
   extends
@@ -523,7 +523,7 @@ export interface LoadFallbackCodeOptions
   shouldHighlight?: boolean;
   /** Specific filename to initially display */
   initialFilename?: string;
-  /** Array of global code to include (overrides LoadFileOptions.globalsCode with different type) */
+  /** Array of global code to include (overrides `LoadFileOptions.globalsCode` with different type) */
   globalsCode?: Array<Code | string>;
 }
 
@@ -555,7 +555,7 @@ export interface CodeContentProps {
   variant?: string;
   /** Currently selected file name */
   fileName?: string;
-  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, fileName is not required for parsing. */
+  /** Language for syntax highlighting (for example, 'tsx', 'css'). When provided, `fileName` is not required for parsing. */
   language?: string;
   /** Default variant to show on first load */
   initialVariant?: string;
@@ -581,8 +581,8 @@ export interface CodeLoadingProps {
    * Paint only the collapsed window in the `ContentLoading` fallback and defer
    * each file's full fallback into the compressed payload. Shrinks the initial
    * HTML of a collapsed block to its on-screen lines, but removes the hidden
-   * lines from the server-rendered markup — so it is **only** appropriate for
-   * content that will not be crawled (authenticated or internal pages). See the
+   * lines from the server-rendered markup. It is **only** appropriate for
+   * content that is not crawled (authenticated or internal pages). See the
    * prop-compression pattern's "Splitting the Fallback by Visibility".
    * @default false
    */
@@ -594,7 +594,7 @@ export interface CodeLoadingProps {
    *   - `'eager'` (default): load it as soon as the block is editable, and let
    *     `CodeHighlighter` speculatively preload it on first render.
    *   - `'interaction'`: defer the load until the reader hovers, focuses, or
-   *     clicks the code, and suppress the speculative preload — so a block the
+   *     clicks the code, and suppress the speculative preload. A block the
    *     reader never engages does not fetch the editor chunk at all.
    *
    * Only meaningful for editable blocks (a `CodeControllerContext` exposing
@@ -684,7 +684,7 @@ export interface CodeClientRenderingProps {
 }
 
 /**
- * Base props containing essential properties shared across CodeHighlighter components and helper functions.
+ * Base props containing essential properties shared across `CodeHighlighter` components and helper functions.
  * This serves as the foundation for other CodeHighlighter-related interfaces.
  */
 export interface CodeHighlighterBaseProps<T extends {}>
@@ -697,7 +697,7 @@ export interface CodeHighlighterBaseProps<T extends {}>
   /**
    * Render-time "collapse to empty": collapse the code block to an empty window so
    * the whole block is hidden until expanded. Threaded into `contentProps` and
-   * consumed by `useCode`/`<Pre>`. Runtime-only — the precomputed HAST is
+   * consumed by `useCode`/`<Pre>`. Runtime-only: the precomputed HAST is
    * unchanged.
    */
   collapseToEmpty?: boolean;
@@ -714,7 +714,7 @@ export interface CodeHighlighterBaseProps<T extends {}>
 }
 
 /**
- * Props for the client-side CodeHighlighter component.
+ * Props for the client-side `CodeHighlighter` component.
  * Used when rendering happens in the browser with lazy loading and interactive features.
  */
 export interface CodeHighlighterClientProps
@@ -742,8 +742,8 @@ export interface CodeHighlighterClientProps
    * The variant/file fallbacks a `ContentLoading` component never renders,
    * consolidated into a single DEFLATE blob (see `compressResidualFallbacks`).
    * The rendered subset crosses plain on `ContentLoading` props; this carries
-   * everything else compressed. Decompressed once on the client — using the
-   * hoisted rendered text as its preset dictionary — and scattered back onto
+   * everything else compressed. Decompressed once on the client (using the
+   * hoisted rendered text as its preset dictionary) and scattered back onto
    * `Code` before the content decodes. Absent when there is no residual worth
    * compressing.
    */
@@ -751,9 +751,9 @@ export interface CodeHighlighterClientProps
 }
 
 /**
- * Main props for the CodeHighlighter component.
+ * Main props for the `CodeHighlighter` component.
  * Supports both build-time precomputation and runtime code loading with extensive customization options.
- * Generic type T allows for custom props to be passed to Content and ContentLoading components.
+ * Generic type `T` lets you pass custom props to `Content` and `ContentLoading` components.
  */
 export interface CodeHighlighterProps<T extends {}> extends CodeHighlighterBaseProps<T> {
   /** Component to show while code is being loaded or processed */

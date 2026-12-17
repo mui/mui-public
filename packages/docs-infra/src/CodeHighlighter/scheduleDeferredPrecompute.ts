@@ -12,8 +12,8 @@ const ENGAGE_EVENTS = ['pointerdown', 'focusin'];
 const INTENT_EVENTS = ['pointerover', ...ENGAGE_EVENTS];
 
 /**
- * Schedules deferred precompute off the critical path, unless the user engages first.
- * Under `trigger: 'interaction'` only hover, press or focus starts it.
+ * Schedules deferred precompute off the critical path, unless your users engage first.
+ * Under `trigger: 'interaction'` only hover, press, or focus starts it.
  */
 export function scheduleDeferredPrecompute({
   root,

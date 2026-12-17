@@ -5,7 +5,7 @@ import type { AbstractCreateStreamOptions, CreateStreamMeta } from './types';
 /**
  * Factory-factory for chunked objects, mirroring `abstractCreateDemo`. Binds the
  * chunk config and produces a component that renders the chunk with the build-
- * time `precompute` (from `meta`) injected as its preloaded data - so a
+ * time `precompute` (from `meta`) injected as its preloaded data. That way, a
  * precomputed chunk renders directly, and a non-precomputed one falls back to
  * the config's loaders.
  *

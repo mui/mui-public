@@ -10,7 +10,7 @@ import type { TypeData } from './TypesDataContext';
 export interface TypeRefProps {
   /** The anchor href for the type documentation */
   href: string;
-  /** The matched identifier name (e.g., "Trigger", "Accordion.Trigger") */
+  /** The matched identifier name (for example, "Trigger", "Accordion.Trigger") */
   name: string;
   /** Optional CSS class name(s) inherited from the syntax highlighting span */
   className?: string;

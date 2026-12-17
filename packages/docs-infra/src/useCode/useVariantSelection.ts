@@ -71,7 +71,7 @@ function resolveVariantKey(
 
 /**
  * Manages variant intent and retains the last ready variant while highlighting
- * catches up. Warm selections render in the same update as the user action.
+ * catches up. Warm selections render in the same update that selects them.
  */
 export function useVariantSelection({
   effectiveCode,

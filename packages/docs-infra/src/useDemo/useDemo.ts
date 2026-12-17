@@ -16,18 +16,24 @@ import { resolveActionVariant } from '../useCode/resolveActionVariant';
 import type { ResolvedActionVariant } from '../useCode/resolveActionVariant';
 
 /**
- * Demo templates use the exportVariant/exportVariantAsCra with flattenCodeVariant pattern:
+ * Demo templates use the `exportVariant`/`exportVariantAsCra` with `flattenCodeVariant` pattern:
  *
  * For StackBlitz:
+ *
+ * ```ts
  * const { exported: exportedVariant, entrypoint } = exportVariant(variantCode);
  * const flattenedFiles = flattenCodeVariant(exportedVariant);
  * createStackBlitzDemo({ title, description, flattenedFiles, useTypescript, initialFile: entrypoint })
+ * ```
  *
  * For CodeSandbox:
+ *
+ * ```ts
  * const { exported: craExport, entrypoint } = exportVariantAsCra(variantCode, { title, description, useTypescript });
  * const flattenedFiles = flattenCodeVariant(craExport);
  * createCodeSandboxDemo({ title, description, flattenedFiles, useTypescript, initialFile: entrypoint })
  * createCodeSandboxDemo({ title, description, flattenedFiles, useTypescript })
+ * ```
  */
 
 export type UseDemoOpts = UseCodeOpts & {

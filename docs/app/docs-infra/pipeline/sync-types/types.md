@@ -8,7 +8,7 @@
 
 Syncs types for a component/hook/function.
 
-- Loads and formats types via loadServerTypesMeta
+- Loads and formats types via `loadServerTypesMeta`
 - Generates markdown documentation
 - Writes markdown to disk
 - Updates parent index page (if configured)
@@ -54,10 +54,10 @@ type SyncTypesOptions = {
   performanceLogging?: boolean;
   /**
    * Options for updating the parent index page with component metadata.
-   * When provided, will call syncPageIndex to update the parent directory's page.mdx
-   * with props, dataAttributes, and cssVariables extracted from the component types.
+   * When provided, `syncPageIndex` is called to update the parent directory's page.mdx
+   * with props, `dataAttributes`, and `cssVariables` extracted from the component types.
    *
-   * These options are passed through to syncPageIndex.
+   * These options are passed through to `syncPageIndex`.
    */
   updateParentIndex?: {
     baseDir?: string;
@@ -72,10 +72,10 @@ type SyncTypesOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
-   * collected automatically. This is the recommended behavior for most projects.
+   * When not provided, ALL qualifying named union types (unions of literals) are
+   * collected automatically. We recommend this behavior for most projects.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    * @example undefined // Collect all qualifying external types (recommended)
    * @example '^(Orientation|Alignment|Side)$' // Only include specific types
    */
@@ -94,7 +94,7 @@ type SyncTypesOptions = {
   inheritedExternalProps?: InheritedExternalPropsConfig;
   /**
    * Directory for the sha256-validated JSON cache of the types pipeline. When set, after
-   * writing types.md syncTypes pre-populates `{cacheDir}/types-text/{route}.json` with the
+   * writing types.md `syncTypes` pre-populates `{cacheDir}/types-text/{route}.json` with the
    * parsed `TypesSourceData`, leaving it warm for the next cold `loadServerTypesText` read.
    * @default undefined (disabled)
    */

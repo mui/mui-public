@@ -148,15 +148,15 @@ export function Pre({
    * whole block is hidden until expanded. Demotes every collapsed-visible frame
    * type to its hidden equivalent (`focus`→`focus-unfocused`,
    * `highlighted`→`highlighted-unfocused`, `padding-*`→`normal`), forces the
-   * block collapsible, and reports `0` focused lines. Orthogonal to `expanded`
-   * — it only changes what the *collapsed* state shows, not whether the block
+   * block collapsible, and reports `0` focused lines. Orthogonal to `expanded`:
+   * it only changes what the *collapsed* state shows, not whether the block
    * starts expanded. The precomputed HAST is never mutated.
    */
   collapseToEmpty?: boolean;
   /**
    * Controls when the textarea editor loads for an editable block: `'eager'`
    * (default) loads it as soon as the block is editable; `'interaction'` defers
-   * the load until the user hovers/focuses/clicks the `<pre>`. Ignored when the
+   * the load until your users hover, focus, or click the `<pre>`. Ignored when the
    * block is not editable.
    */
   editActivation?: 'eager' | 'interaction';

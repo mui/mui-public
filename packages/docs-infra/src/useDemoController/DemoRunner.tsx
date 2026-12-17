@@ -22,13 +22,13 @@ export interface DemoRunnerProps {
   css?: string;
   /**
    * Called with the runner's current error message (or `null` when it renders
-   * cleanly). Lets the controller surface errors while the live preview keeps
+   * cleanly). Lets the controller report errors while the live preview keeps
    * showing the last good render.
    */
   onError?: (message: string | null) => void;
   /**
-   * Shown when the entry throws BEFORE any successful render (no last-good element to keep)
-   * — typically the host's build-time render, so a broken first edit shows the original
+   * Shown when the entry throws BEFORE any successful render (no last-good element to keep):
+   * typically the host's build-time render, so a broken first edit shows the original
    * instead of blanking. The host (`CodeHighlighterClient`) injects it per variant.
    */
   fallback?: React.ReactNode;

@@ -20,7 +20,7 @@ and automatic optimization for single-option scenarios.
 
 **usePreference Return Value:**
 
-A tuple of \[preference, setPreference] for reading and updating the preference
+A tuple of `[preference, setPreference]` for reading and updating the preference
 
 ```tsx
 type ReturnValue = UseStorageStateHookResult;

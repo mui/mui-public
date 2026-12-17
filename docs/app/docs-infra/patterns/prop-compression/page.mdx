@@ -1,4 +1,4 @@
-# Prop Compression
+# Prop compression
 
 **Purpose**: Reduce page weight and improve hydration performance when sending complex data structures from the server to the client.
 
@@ -6,10 +6,10 @@
 
 ---
 
-## The Problem
+## The problem
 
-When crossing server to client boundaries, sometimes we need large and complex
-data structures to be sent from the server to the client. When a page's props
+When crossing server to client boundaries, sometimes large and complex
+data structures need to be sent from the server to the client. When a page's props
 become too large, it can compound to create a page that exceeds a practical
 crawl budget (commonly treated as around 2MB of HTML by many teams).
 
@@ -18,7 +18,7 @@ information. In this project, code snippets are a useful example. At a basic
 level, you only need plain text to understand code. For human readers, syntax
 coloring can improve readability.
 
-Large code snippets can balloon the overall size of the page, simply based on
+Large code snippets can greatly increase the overall size of the page, based only on
 the number of `<span>` elements used to add color to the code. When the client
 needs access to that same semantic information, it has to be repeated at the
 end of the HTML, serialized.
@@ -29,17 +29,17 @@ and processed before the page can become interactive.
 When streaming back multiple large code blocks on a single page, uncompressed
 props also introduce head-of-line blocking. Every code block above the viewport
 must be fully parsed and hydrated before the last one can render. This is
-especially noticeable when a user navigates directly to a `#slug` targeting the
-last code block on the page - they have to wait for all preceding blocks to
+especially noticeable when one of your users navigates directly to a `#slug` targeting the
+last code block on the page: they have to wait for all preceding blocks to
 process first.
 
 ---
 
-## How It Works
+## How it works
 
-### 1. Send Plain Text in Initial HTML
+### 1. Send plain text in initial HTML
 
-We send the plain text variant of the code snippet in the initial HTML, safely escaped by React:
+The component sends the plain text variant of the code snippet in the initial HTML, safely escaped by React:
 
 ```html
 <pre><code class="language-javascript">
@@ -75,9 +75,9 @@ We send the plain text variant of the code snippet in the initial HTML, safely e
 
 _This HTML string is 1.33 KB._
 
-### 2. Serialize Minimal Props for Hydration
+### 2. Serialize minimal props for hydration
 
-Because this code lives inside a client component, we send the props in a
+Because this code lives inside a client component, the props are sent in a
 serialized format, such as a stringified JSON object:
 
 ```json
@@ -94,9 +94,9 @@ page hydrates immediately. This requires two copies of the plain text code in
 the HTML, doubling the cost for uncompressed HTML, but transfer-level
 compression substantially reduces the duplicate cost in practice.
 
-### 3. Defer Enhanced Data as Compressed Props
+### 3. Defer enhanced data as compressed props
 
-After streaming plain text, we can still deliver full syntax highlighting. The
+After streaming plain text, the page can still deliver full syntax highlighting. The
 highlighted code is represented as a HAST tree, a JSON-based AST where each
 span of color becomes a nested object:
 
@@ -180,27 +180,27 @@ For the `AlertDialog` hero demo, this HAST tree is 16.76 KB: 15.5× larger
 than the 1.08 KB plain text. A highlighted HTML string (the `<span>`-wrapped
 markup shown above) would be 4.79 KB.
 
-We compress the HAST with DEFLATE and defer parsing until the snippet enters
+The component compresses the HAST with DEFLATE and defers parsing until the snippet enters
 the viewport via an `IntersectionObserver`. The compressed payload is 0.97 KB
 (27% smaller than the escaped plain text HTML from Step 1, 80% smaller than
-the highlighted `<span>` markup). The compression library we use
+the highlighted `<span>` markup). The compression library
 [only adds 4 KB to the bundle](https://github.com/101arrowz/fflate#bundle-size-estimates) for async decompression.
 
-For better compression, we can optionally use a shared (preset) dictionary on
+For better compression, you can optionally use a shared (preset) dictionary on
 both server and client. This primes DEFLATE with repeated HAST patterns and
 common text so the deferred payload is smaller. In this example, the deferred
 payload drops from 0.97 KB to 0.82 KB (38% smaller than the escaped plain text
 HTML and 83% smaller than the highlighted `<span>` markup), as shown by the "Compressed with Dict" results
-below. See [Content-Aware Dictionary](#content-aware-dictionary) for details.
+below. See [Content-aware dictionary](#content-aware-dictionary) for details.
 
 This approach relies on the browser's built-in `JSON.parse` instead of shipping
 a separate HTML parser. This is simpler to reason about, has no parser bundle
 cost, and offers predictable behavior across clients.
 
-### 4. Highlight on Init (Optional)
+### 4. Highlight on init (optional)
 
 For above-the-fold code where deferred highlighting would cause a visible
-flash, we can skip deferral and decompress at hydration time instead. This
+flash, you can skip deferral and decompress at hydration time instead. This
 front-loads highlighting work into hydration but still benefits from the
 compressed payload. The hydration cost is still smaller than passing
 uncompressed HAST or HTML strings in props. This is how `highlightAt: 'init'`
@@ -208,11 +208,11 @@ works for the `CodeHighlighter` component.
 
 ---
 
-## Size Comparison
+## Size comparison
 
-### Small Snippet
+### Small snippet
 
-When testing the code for `console.log('Hello, world!')`, we see the following sizes for different approaches:
+When testing the code for `console.log('Hello, world!')`, the approaches produce the following sizes:
 
 | Scenario             | Initial HTML | Initial Props | Suspended Props | Total Weight | %    |
 | :------------------- | :----------- | :------------ | :-------------- | :----------- | :--- |
@@ -225,10 +225,10 @@ When testing the code for `console.log('Hello, world!')`, we see the following s
 
 Using HTML String in Props requires `dangerouslySetInnerHTML` to render, which
 can have security implications when content is untrusted. To add interactivity,
-we would either need to parse the HTML string or directly use browser APIs
+you would need to either parse the HTML string or directly use browser APIs
 outside of React.
 
-### Medium Snippet
+### Medium snippet
 
 For a more realistic example, consider the `AlertDialog` hero demo (27 lines
 of JSX). In the initial HTML, React escapes the plain text to 1.33 KB. The
@@ -253,7 +253,7 @@ further to 0.82 KB.
 For the medium snippet, decompression takes ~0.5 ms and HAST-to-JSX rendering
 takes ~0.84 ms, well under a single frame budget.
 
-### Very Large Snippet
+### Very large snippet
 
 With [a very large code snippet](../../components/code-highlighter/bench/page.tsx), the savings become significant:
 
@@ -280,19 +280,19 @@ style calculation.
 Decompression for this snippet takes around 10 ms (compared to ~0.5 ms
 for the medium snippet). With `highlightAt: 'idle'`, each snippet decompresses
 and renders as one task when it enters the viewport. Many small snippets on a
-page are no problem, but a single giant snippet could blow past the 50 ms
+page are no problem, but a single giant snippet could exceed the 50 ms
 long-task budget.
 
-If we want to highlight on init instead of deferring, we can still use compressed props to reduce the hydration payload.
-This delivers a 41% reduction in total weight (238 KB vs 406 KB) and a smaller initial hydration cost (35 KB vs 203 KB),
+To highlight on init instead of deferring, you can still use compressed props to reduce the hydration payload.
+This delivers a 41% reduction in total weight (238 KB versus 406 KB) and a smaller initial hydration cost (35 KB versus 203 KB),
 at the expense of front-loading all highlighting work into hydration instead of spreading it out during idle time.
-Ideally, this is only done for code that you know will be above the fold on first render.
+Ideally, this is only done for code that you know is above the fold on first render.
 This is how `highlightAt: 'init'` works for the `CodeHighlighter` component.
 
-### Streaming Comparison
+### Streaming comparison
 
 The size tables above show total weight, but the order in which bytes arrive
-matters just as much. Using the very large snippet as an example, here is how each
+matters as much. Using the very large snippet as an example, here is how each
 strategy streams data to the browser:
 
 **Compressed with Dict (lazy highlighting)**
@@ -307,7 +307,7 @@ Total: 131 KB. The server can stream the plain text HTML before highlighting
 even finishes. Syntax highlighting is CPU-bound work that takes time,
 especially for large snippets. By not blocking the response on highlighting,
 the browser receives and paints the plain text sooner, improving FCP.
-Hydration is fast because the props contain only plain text + a compressed
+Hydration is fast because the props contain only plain text and a compressed
 blob. Highlighting arrives later and is applied incrementally during idle time
 without blocking the main thread.
 
@@ -318,7 +318,7 @@ without blocking the main thread.
 | 1. Initial HTML | 203 KB     | Highlighted HTML renders, slower HTML parse + style calc |
 | 2. RSC payload  | 35 KB      | Hydration (decompress + render highlighted HAST)         |
 
-Total: 238 KB. The user sees highlighted code on first paint, but the initial
+Total: 238 KB. Your users see highlighted code on first paint, but the initial
 HTML is over 4× larger, which increases HTML parse time and style calculation. The
 hydration step must decompress and render the HAST synchronously before the
 component becomes interactive.
@@ -327,7 +327,7 @@ component becomes interactive.
 
 Lazy highlighting is the better default. It keeps initial HTML small, hydration
 fast, and total weight low. Highlight on Init is useful for code that is
-guaranteed to be above the fold on first render, so the user sees color
+guaranteed to be above the fold on first render, so your users see color
 immediately without a plain-text-to-highlighted flash.
 
 A hybrid approach combines both: use `highlightAt: 'init'` only for the
@@ -339,9 +339,9 @@ Highlight on Init to the visible surface area rather than the entire snippet.
 
 ---
 
-## Measured Impact
+## Measured impact
 
-### Core Web Vitals (Base UI Demos)
+### Core Web Vitals (Base UI demos)
 
 When this pattern was applied to the
 [Base UI docs](https://github.com/mui/base-ui/pull/2443), profiling showed
@@ -361,7 +361,7 @@ at zero because deferred highlighted payloads let pages enhance code blocks
 incrementally during idle time instead of front-loading all highlighting work
 into initial hydration.
 
-### Page Weight & Performance (Type Documentation)
+### Page weight & performance (type documentation)
 
 Before this pattern, type pages passed fully highlighted React nodes across the
 server-client boundary for every prop's type signature. Each highlighted
@@ -374,7 +374,7 @@ different profile than demos. Type pages contain many smaller highlighted
 fragments spread across dozens of props, so even modest per-prop savings
 compound quickly.
 
-#### Base UI Combobox
+#### Base UI combobox
 
 Decreases the page's uncompressed HTML size by 30%, bringing it below the
 practical 2 MB crawl-budget limit for search engine crawlers. The tradeoff is
@@ -398,7 +398,7 @@ calculation.
 | After  | 37ms        | 34ms           | 19ms               | = 90ms        |
 | Change | -19ms (34%) | -15ms (31%)    | -8ms (30%)         | = -42ms (29%) |
 
-#### docs-infra CodeHighlighter
+#### docs-infra `CodeHighlighter`
 
 For pages already well within the crawl budget, the pattern still provides a
 meaningful reduction in uncompressed HTML.
@@ -409,7 +409,7 @@ meaningful reduction in uncompressed HTML.
 
 ---
 
-## When Not to Use This Pattern
+## When not to use this pattern
 
 For very small snippets (for example, single-line inline code), the complexity
 of compression and decompression often outweighs the benefits. Reserve this
@@ -424,19 +424,19 @@ in the server-rendered markup.
 The same caution governs
 [splitting the fallback by visibility](#splitting-the-fallback-by-visibility):
 stripping a collapsed block's hidden lines out of the initial HTML removes them
-from what a crawler can read. Use it only for content that will not be crawled
+from what a crawler can read. Use it only for content that isn't crawled
 (authenticated or internal pages). The by-relevance residual split has no such
-restriction — it never removes anything the loading UI was going to paint.
+restriction: it never removes anything the loading UI would paint.
 
 ---
 
-## Implementation Details
+## Implementation details
 
-### Content-Aware Dictionary
+### Content-aware dictionary
 
 DEFLATE supports a **preset dictionary**: a buffer of bytes the compressor
 assumes was already sent to the decompressor. Backreferences into the
-dictionary compress repetitive content more efficiently than starting cold.
+dictionary compress repetitive content more efficiently than starting with an empty window.
 
 The static `HAST_DICTIONARY` (~3 KB) contains JSON structural patterns and
 class names that appear in every highlighted HAST tree. It is always included
@@ -459,7 +459,7 @@ inside text nodes, so the dictionary seeds backreferences for those repetitions.
   content produces the most valuable backreferences).
 - When `textContent` is omitted, only the static dictionary is used (opt-out).
 
-#### Checksum Verification
+#### Checksum verification
 
 When `textContent` is supplied at compression time, a 4-byte FNV-1a checksum
 of the final dictionary is embedded at the start of the compressed payload:
@@ -474,7 +474,7 @@ preventing silently rendered corrupted markup when the wrong text is passed.
 
 When `textContent` is omitted, no checksum is embedded and none is verified.
 
-#### Server → Client Data Flow
+#### Server → client data flow
 
 The text dictionary is derived from the links-only fallback rather than passed
 as a separate prop. On the server, `hastToJsxDeferred` builds a stripped
@@ -486,7 +486,7 @@ and used as the DEFLATE dictionary for compression.
 On the client, the same text extraction reconstructs the identical dictionary
 for decompression, so no duplicate text string crosses the boundary.
 
-#### Compact Fallback Format
+#### Compact fallback format
 
 The fallback HAST is a simple tree (only links and text after stripping
 highlighting spans), but raw HAST JSON is verbose. Every node carries
@@ -512,22 +512,22 @@ enhancers API), creating extra memory pressure from throwaway objects that
 must be garbage collected. That tradeoff is acceptable for the compact
 fallback, which is small and shallow, but not for the full highlighted tree.
 
-### Double Compression: Compressing the Fallback Itself
+### Double compression: compressing the fallback itself
 
 Prop compression already compresses the highlighted HAST. A second layer can
-compress the **fallback itself** — the parts of it not needed for the initial
+compress the **fallback itself**: the parts of it not needed for the initial
 paint. This _double compression_ comes in two forms:
 
-- **By relevance** — the files and variants the loading UI never renders (the
+- **By relevance**: the files and variants the loading UI never renders (the
   _residual fallback_, below).
-- **By visibility** — the lines hidden inside a collapsed block
+- **By visibility**: the lines hidden inside a collapsed block
   ([further below](#splitting-the-fallback-by-visibility)).
 
-Both share the property that makes them safe to lean on: **decompressing a
+Both share the property that makes them safe to use: **decompressing a
 fallback never blocks the first paint.** The visible content is already plain
-text in the initial HTML, so the deferred fallback can be decompressed lazily —
-on idle, when a tab is selected, or in chunks as the reader scrolls or expands —
-without ever holding up what's on screen.
+text in the initial HTML, so the deferred fallback can be decompressed lazily
+(on idle, when a tab is selected, or in chunks as the reader scrolls or expands)
+without ever delaying what's on screen.
 
 #### Compressing the residual (by relevance)
 
@@ -538,12 +538,12 @@ paints _everything_. It usually shows a single file (the selected tab) or a
 single variant, even when the block holds many files or variants.
 
 The files and variants the loading UI never paints are the **residual
-fallback**. They still have to cross the boundary — they are the decompression
-dictionary for their own `hastCompressed` source — but they are never rendered
-as text, so shipping them as plain `FallbackNode[]` is dead weight in the
+fallback**. They still have to cross the boundary (they are the decompression
+dictionary for their own `hastCompressed` source), but they are never rendered
+as text, so shipping them as plain `FallbackNode[]` only adds size to the
 initial payload.
 
-So we split the fallback by what the loading UI actually renders:
+So the fallback is split by what the loading UI actually renders:
 
 - **Rendered subset** (the selected file, or the selected variant's files) →
   stays plain `FallbackNode[]` and is handed to `ContentLoading` as
@@ -555,98 +555,98 @@ So we split the fallback by what the loading UI actually renders:
 The scope of the rendered subset is already known from the `fallbackUsesExtraFiles`
 and `fallbackUsesAllVariants` flags, the same signals that decide what gets
 hoisted to `ContentLoading` props. So "one file shown, the rest compressed" and
-"one variant shown, the rest compressed" fall out of the existing split.
+"one variant shown, the rest compressed" follow from the existing split.
 
 #### One blob, not one per file
 
 The residual is compressed as a single object rather than per file. The swap to
 full content already blocks on decompression, so one decompress of one blob
-beats _N_ independent decompresses — and, more importantly, a single DEFLATE
+is faster than _N_ independent decompresses. More importantly, a single DEFLATE
 stream backreferences **across** files and variants. Sibling files share
 imports and boilerplate; a TypeScript variant and its JavaScript sibling are
 nearly identical line-for-line. Compressing them together deduplicates all of
 that shared text, which a per-file blob cannot. On arrival the blob is
 decompressed once and its plain `FallbackNode[]` entries are scattered back onto
 the in-memory variants, so every consumer still reads a plain, co-located
-fallback — the consolidation is a wire-format detail, invisible downstream.
+fallback. The consolidation is a wire-format detail, invisible downstream.
 
 A small byte threshold skips compression entirely when the whole residual is
 tiny, where DEFLATE + base64 framing would only grow it.
 
 #### Why this matters for page weight
 
-The residual fallback never appears in the rendered HTML — the loading UI
-doesn't paint it — but it is still **serialized into the payload** as the decode
+The residual fallback never appears in the rendered HTML (the loading UI
+doesn't paint it), but it is still **serialized into the payload** as the decode
 dictionary. For a page of multi-file or multi-variant demos that is a large
 amount of plain text that the browser must parse before the page settles.
 Consolidating and compressing it can drastically cut the **uncompressed**
 payload size (the figure that counts against a crawl budget), and shrinks parse
 time on whichever path renders the block:
 
-- **HTML parse**, when the block is server-rendered — fewer bytes of serialized
+- **HTML parse**, when the block is server-rendered: fewer bytes of serialized
   props in the streamed HTML.
-- **JS parse**, when the block is rendered on the client from build-time
-  precomputed data — the residual ships as a compact blob instead of inline
+- **JavaScript parse**, when the block is rendered on the client from build-time
+  precomputed data: the residual ships as a compact blob instead of inline
   source in the module.
-- **JSON parse**, when the block is rendered on the client at runtime — only the
+- **JSON parse**, when the block is rendered on the client at runtime: only the
   rendered subset is parsed up front; the residual stays a single opaque string
   until the swap decompresses it.
 
-This keeps the **single-crossing invariant** intact — the fallback still crosses
-once — it just crosses partially compressed: plain for what paints now, one
+This keeps the **single-crossing invariant** intact. The fallback still crosses
+once, only partially compressed: plain for what paints now, one
 consolidated blob for what paints later.
 
-### Splitting the Fallback by Visibility
+### Splitting the fallback by visibility
 
-A collapsible code block initially shows only its focused window — the
-highlighted lines plus a little padding — and hides the rest behind a toggle.
+A collapsible code block initially shows only its focused window (the
+highlighted lines plus a little padding) and hides the rest behind a toggle.
 Yet the fallback shipped to `ContentLoading` still contains every line, so the
 initial HTML carries source the reader can't see until they expand.
 
-The `fallbackCollapsed` option trades that away. When set, the fallback painted
-by `ContentLoading` is stripped to just the visible frames, so a collapsed
+The `fallbackCollapsed` option removes those lines. When set, the fallback painted
+by `ContentLoading` is stripped to only the visible frames, so a collapsed
 block's initial HTML contains only what's on screen. The file's **full**
-fallback — every frame — moves into the compressed payload, where it serves the
+fallback (every frame) moves into the compressed payload, where it serves the
 same two purposes the residual fallback does: the DEFLATE dictionary that
 decodes the file's `hastCompressed` source, and the fallback for the expanded
 view once the reader toggles it open. Because the visible frames already painted
-from plain text, reconstructing the full fallback never blocks anything — it
+from plain text, reconstructing the full fallback never blocks anything: it
 decompresses on idle, or when the reader expands.
 
 This is the **by-visibility** half of double compression, and it stacks on top
 of the by-relevance residual: a tabbed, collapsed block ships only the focused
-window of the selected tab as plain text, and defers everything else — the rest
-of that tab and every other tab — into the compressed payload.
+window of the selected tab as plain text, and defers everything else (the rest
+of that tab and every other tab) into the compressed payload.
 
 Because the `ContentLoading` fallback only holds the visible window, its
-**expand control should be disabled** while it is showing — there is nothing to
+**expand control should be disabled** while it is showing, because there is nothing to
 expand to until the full content arrives. `useCodeFallback` returns
 `collapsed: true` for exactly this case, so the fallback can disable its toggle.
 The full content swap is gated on a successful decode (which uses the full
 fallback, decompressed from the blob), so the moment the interactive content
-takes over, expanding works immediately — no second wait.
+takes over, expanding works immediately, without a second wait.
 
-#### Only when the block will not be crawled
+#### Only when the block isn't crawled
 
-Unlike the residual split — which only compresses what `ContentLoading` already
-declined to paint, and so never removes anything from the server-rendered DOM —
+Unlike the residual split (which only compresses what `ContentLoading` already
+declined to paint, and so never removes anything from the server-rendered DOM),
 splitting by visibility **removes the hidden lines of the shown file from the
-crawlable HTML.** A search engine reading the server-rendered markup will see
+crawlable HTML.** A search engine reading the server-rendered markup sees
 only the focused window, not the full source.
 
-So `fallbackCollapsed` is appropriate only when the block will not be crawled:
+So `fallbackCollapsed` is appropriate only when the block isn't crawled:
 authenticated dashboards, internal tools, app UIs behind a login. For public
 documentation, keep the full fallback in the initial HTML (the default) so the
-complete source stays indexable — see
-[When Not to Use This Pattern](#when-not-to-use-this-pattern). The payoff where
+complete source stays indexable (see
+[When not to use this pattern](#when-not-to-use-this-pattern)). The benefit where
 it does apply is a smaller uncompressed initial HTML and lower parse cost (HTML
-when server-rendered, JS or JSON when client-rendered), since a deeply collapsed
+when server-rendered, JavaScript or JSON when client-rendered), since a deeply collapsed
 block can paint a handful of visible lines instead of the entire file up front.
 
-### Decompression & Rendering
+### Decompression & rendering
 
-After the component enters the viewport, we decompress and parse the JSON
-object to load a [HAST](../hast/) object into memory, then render it as JSX.
+After the component enters the viewport, it decompresses and parses the JSON
+object to load a [HAST](../hast/) object into memory, then renders it as JSX.
 Derived render output can be cached with a `WeakMap` keyed by HAST child
 arrays, so the lightweight compressed payload stays small until rendering is
 needed, while expanded render data can still be released when those objects are
@@ -656,18 +656,18 @@ structure stays resident for the lifetime of the module.
 
 For compression and decompression, this project uses [`fflate`](https://www.npmjs.com/package/fflate).
 
-We use the library
+The library
 [`hast-util-to-jsx-runtime`](https://github.com/syntax-tree/hast-util-to-jsx-runtime)
-to turn this HAST object into regular React components.
+turns this HAST object into regular React components.
 
-The HAST object is also very easy to manipulate using the `rehype` ecosystem,
-allowing customization based on user preferences or dynamic data. If HAST
+You can also manipulate the HAST object using the `rehype` ecosystem,
+for customization based on user preferences or dynamic data. If HAST
 originates from an untrusted source, sanitize it before rendering.
 
-### How Compressed Data Arrives
+### How compressed data arrives
 
 Compressed props need to be produced somewhere. The
-[Built Factories](../built-factories/page.mdx) pattern solves this: a
+[Built factories](../built-factories/page.mdx) pattern solves this: a
 build-time loader processes each factory call (`createDemo(import.meta.url,
 ...)`) and injects a `precompute` object containing the DEFLATE-compressed HAST.
 The
@@ -679,9 +679,9 @@ heavy highlighting or parsing libraries are shipped to the client. When
 precomputation isn't available (for example, dynamic routes), the same component falls
 back to server- or client-time processing.
 
-### Abstracting Complexity from Users
+### Abstracting complexity from users
 
-The [Props Context Layering](../props-context-layering/page.mdx) pattern keeps
+The [Props context layering](../props-context-layering/page.mdx) pattern keeps
 this compression logic out of consumer code. Props carry the precomputed
 compressed data from the server, and context provides client-side functions
 (like decompression) when the component hydrates. The loading structure looks
@@ -715,7 +715,7 @@ This is roughly how the [`CodeHighlighter`](../../components/code-highlighter/pa
 
 ---
 
-## Real-World Usage
+## Real-world usage
 
 This pattern is used throughout the docs-infra system:
 

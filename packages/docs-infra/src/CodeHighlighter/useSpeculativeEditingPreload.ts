@@ -7,16 +7,16 @@ import { ensureGrammars } from '../pipeline/parseSource/grammarCache';
 import { preloadCodeEditor } from '../useCode/codeEditorCache';
 
 /**
- * Warms ALL the live-editing dependencies a block needs — the textarea editor,
+ * Warms ALL the live-editing dependencies a block needs (the textarea editor,
  * per-language grammars, the emphasis
- * enhancer, and the off-main-thread worker — so they are in flight before the
- * user edits. Mirrors {@link useSpeculativeCodePreload}: detection is cheap and
+ * enhancer, and the off-main-thread worker), so they are in flight before your
+ * users edit. Mirrors {@link useSpeculativeCodePreload}: detection is cheap and
  * synchronous, the work runs in a mount/activation effect (never blocking first
  * paint), and each fetch is deduped page-wide with the eventual consumer.
  *
  * Timing follows `editActivation`:
  * - `'eager'` (default): warms on mount once the block is `enabled` (editable).
- * - `'interaction'`: warms only once the block is `activated` — the editor
+ * - `'interaction'`: warms only once the block is `activated`: the editor
  *   fires `onActivate` on first engagement (hover / focus / click), and
  *   `CodeHighlighter` flips `activated`. This is the single moment that kicks off
  *   every editing dependency, rather than each loading on its own trigger.

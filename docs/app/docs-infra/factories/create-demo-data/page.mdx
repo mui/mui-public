@@ -1,6 +1,6 @@
 # Create Demo Data
 
-The `createDemoData` utility creates structured demo metadata and component data for use with the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) system. It processes demo URLs, components, and metadata to create data objects that can be consumed by demo factories and code highlighting systems.
+The `createDemoData` utility creates structured demo metadata and component data for use with the [`CodeHighlighter`](../../components/code-highlighter/page.mdx) system. It processes demo URLs, components, and metadata to create data objects that demo factories and code highlighting systems consume.
 
 > [!TIP]
 > See the [Built Factories Pattern](../../patterns/built-factories/) for how factories derive identity from `import.meta.url` and how precomputed data flows into demos.
@@ -47,7 +47,7 @@ export const DemoDataTheme: DemoGlobalData = createDemoGlobalWithVariants(import
 });
 ```
 
-### Global Demo Data Structure
+### Global demo data structure
 
 Global demo data typically follows this file structure:
 
@@ -61,7 +61,7 @@ docs/src/demo-data/
 │   └── client.ts             # Client-side version (if needed)
 ```
 
-#### Global Variant Matching
+#### Global variant matching
 
 When globals are merged with demo code, the system follows these rules:
 
@@ -79,7 +79,7 @@ export const DemoDataTheme = createDemoGlobalWithVariants(import.meta.url, {
 export const DemoDataProvider = createDemoGlobal(import.meta.url, GlobalProvider);
 ```
 
-## When to Use
+## When to use
 
 - When building demo factories with [`abstractCreateDemo`](../abstract-create-demo/page.mdx)
 - When you need structured demo metadata for the docs-infra system

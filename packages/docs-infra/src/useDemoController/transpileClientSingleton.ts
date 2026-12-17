@@ -67,7 +67,7 @@ async function createTranspile(): Promise<Transpile> {
 /**
  * Returns the page-shared {@link Transpile}, creating the worker (or main-thread
  * fallback) on first call and reusing it thereafter. Call this from a browser
- * effect — never at module top level — so the worker is never constructed during
+ * effect, never at module top level, so the worker is never constructed during
  * SSR.
  */
 export function getTranspile(): Promise<Transpile> {

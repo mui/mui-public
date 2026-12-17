@@ -56,11 +56,11 @@ const TYPES_ENHANCED_CACHE_NAMESPACE = 'types-enhanced';
 
 export interface LoadServerTypesOptions extends SyncTypesOptions {
   /**
-   * When true, calls syncTypes to extract types from TypeScript source,
+   * When true, calls `syncTypes` to extract types from TypeScript source,
    * generate markdown, and write to disk before highlighting.
    *
    * When false, loads types from an existing types.md file using
-   * loadServerTypesText, skipping type extraction and markdown generation.
+   * `loadServerTypesText`, skipping type extraction and markdown generation.
    *
    * @default false
    */
@@ -69,10 +69,10 @@ export interface LoadServerTypesOptions extends SyncTypesOptions {
    * Controls the output format for HAST nodes in the result.
    *
    * - `'hast'`: Live HAST Root objects (default)
-   * - `'hastJson'`: JSON-serialized `{ hastJson: string }` wrappers — defers
+   * - `'hastJson'`: JSON-serialized `{ hastJson: string }` wrappers that defer
    *   tree allocation from module-evaluation time to render time
    * - `'hastCompressed'`: Dictionary-compressed + base64-encoded `{ hastCompressed: string }`
-   *   wrappers — smallest payload, decompressed with shared dictionary at render time
+   *   wrappers: smallest payload, decompressed with shared dictionary at render time
    *
    * @default 'hast'
    */
@@ -93,7 +93,7 @@ export interface LoadServerTypesResult {
   variantOnlyAdditionalTypes: Record<string, HighlightedTypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+   * Used for namespace imports (for example, `* as Types`) to filter `additionalTypes`
    * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
@@ -121,14 +121,14 @@ export interface LoadServerTypesResult {
  *
  * This function:
  * 1. Either syncs types from source (sync: true) or loads from existing types.md (sync: false)
- * 2. Applies syntax highlighting to markdown content via highlightTypes
- * 3. Highlights type fields with HAST via highlightTypesMeta
+ * 2. Applies syntax highlighting to markdown content via `highlightTypes`
+ * 3. Highlights type fields with HAST via `highlightTypesMeta`
  *
  * The pipeline is:
- * - sync: true: syncTypes extracts types, formats to plain text, generates markdown
- * - sync: false: loadServerTypesText reads and parses an existing types.md file
- * - highlightTypes: highlights markdown code blocks, builds highlightedExports map
- * - highlightTypesMeta: converts type text to HAST, derives shortType/detailedType
+ * - sync: true: `syncTypes` extracts types, formats to plain text, generates markdown
+ * - sync: false: `loadServerTypesText` reads and parses an existing types.md file
+ * - `highlightTypes`: highlights markdown code blocks, builds `highlightedExports` map
+ * - `highlightTypesMeta`: converts type text to HAST, derives `shortType`/`detailedType`
  */
 export async function loadServerTypes(
   options: LoadServerTypesOptions,

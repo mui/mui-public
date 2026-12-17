@@ -16,14 +16,14 @@ import {
  */
 interface MergeMetadataOptions {
   /**
-   * Optional prefix indicating where source files will be placed.
-   * When provided, metadata files will be positioned relative to this prefix
-   * PLUS the existing maxSourceBackNavigation from the variant structure.
+   * Optional prefix indicating where source files are placed.
+   * When provided, metadata files are positioned relative to this prefix
+   * PLUS the existing `maxSourceBackNavigation` from the variant structure.
    *
-   * Examples (assuming maxSourceBackNavigation = 2):
-   * - 'src/' -> metadata goes to '../../../' (maxSourceBackNavigation + 1 for src/)
-   * - 'src/app/' -> metadata goes to '../../../../' (maxSourceBackNavigation + 2 for src/app/)
-   * - undefined -> uses only maxSourceBackNavigation (for client merging)
+   * Examples (assuming `maxSourceBackNavigation` = 2):
+   * - 'src/' -> metadata goes to '../../../' (`maxSourceBackNavigation` + 1 for src/)
+   * - 'src/app/' -> metadata goes to '../../../../' (`maxSourceBackNavigation` + 2 for src/app/)
+   * - undefined -> uses only `maxSourceBackNavigation` (for client merging)
    */
   metadataPrefix?: string;
 }
@@ -37,7 +37,7 @@ interface MergeMetadataOptions {
  * @returns A variant with all metadata files properly positioned
  */
 /**
- * Extract metadata files from a variant, scoping them according to metadataPrefix
+ * Extract metadata files from a variant, scoping them according to `metadataPrefix`
  *
  * @param variant - The variant containing mixed source and metadata files
  * @returns An object with the cleaned variant and extracted metadata

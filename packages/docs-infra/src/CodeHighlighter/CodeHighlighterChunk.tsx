@@ -12,11 +12,11 @@ import { CodeHighlighterClient } from './CodeHighlighterClient';
 import { ContentFrameProvider } from './useContentFrame';
 
 /**
- * The user props the CodeHighlighter chunk threads to its content + loaders. It
+ * The props the CodeHighlighter chunk threads to its content + loaders. It
  * carries the isomorphic CodeHighlighter props plus the values prepared up front:
  * the rendered loading `fallback`, the compressed `residualFallbacks`, and the
- * resolved `initialVariant`. The content generic is erased here (`{}`); the user's
- * real content props ride through `Content`/`contentProps` and are rebuilt by
+ * resolved `initialVariant`. The content generic is erased here (`{}`); your
+ * real content props pass through `Content`/`contentProps` and are rebuilt by
  * `createClientProps`.
  */
 export interface CodeHighlighterChunkUserProps extends CodeHighlighterBaseProps<{}> {

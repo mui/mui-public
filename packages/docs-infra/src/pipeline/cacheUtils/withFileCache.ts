@@ -13,11 +13,11 @@ const DEBUG = Boolean(process.env.DOCS_INFRA_CACHE_DEBUG);
 export interface FileCacheTask<TOrigin, TData> {
   /** The cache entry to use, or `undefined` to bypass the cache entirely. */
   ref: FileCacheRef | undefined;
-  /** Fetches the origin (e.g. reads the source file). Runs concurrently with the cache read. */
+  /** Fetches the origin (for example, reads the source file). Runs concurrently with the cache read. */
   readOrigin: () => Promise<TOrigin> | TOrigin;
   /**
-   * Derives the string whose sha256 validates the cache from the origin — e.g. the file content,
-   * or the content combined with the options that affect the result. May differ from what the
+   * Derives the string whose sha256 validates the cache from the origin (for example, the file content,
+   * or the content combined with the options that affect the result). May differ from what the
    * processor consumes.
    */
   getCacheContent: (origin: TOrigin) => string;
@@ -33,10 +33,10 @@ export interface FileCacheTask<TOrigin, TData> {
  * 2. On a hash match, return the cached data and skip the processor.
  * 3. On a miss (or with no `ref`), run the processor and return its result.
  *
- * A rejection from `readOrigin`/`getCacheContent` surfaces to the caller; the in-flight cache read
+ * A rejection from `readOrigin`/`getCacheContent` propagates to the caller; the in-flight cache read
  * is abandoned safely because {@link loadFileCacheEntry} never rejects. Populating the cache is
- * **best-effort** — a write failure (e.g. an unwritable cache dir) is swallowed (logged under
- * DEBUG) and the freshly computed result is returned regardless, so a cache hiccup never fails the
+ * **best-effort**: a write failure (for example, an unwritable cache dir) is swallowed (logged under
+ * DEBUG) and the freshly computed result is returned regardless, so a cache failure never fails the
  * caller or drops its output. The explicit build/validate writers (syncPageIndex/syncTypes) call
  * {@link saveFileCache} directly and stay fail-fast.
  */

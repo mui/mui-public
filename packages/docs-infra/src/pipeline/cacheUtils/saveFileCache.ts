@@ -11,11 +11,11 @@ let tempCounter = 0;
  * Writes a precomputed cache entry (`{ hash, data }`) atomically (temp file + rename) so a
  * concurrent reader never observes a half-written file. Creates the cache directory tree as needed.
  *
- * Fails fast: any filesystem error propagates so a misconfigured cache directory surfaces loudly at
- * build time. Callers that treat the write as best-effort (e.g. {@link withFileCache}) catch it.
+ * Fails fast: any filesystem error propagates so a misconfigured cache directory fails loudly at
+ * build time. Callers that treat the write as best-effort (for example, {@link withFileCache}) catch it.
  *
  * Use this (rather than {@link saveFileCache}) when the hash is already known, so the (possibly
- * large) hash-input string does not have to be retained just to be re-hashed here.
+ * large) hash-input string does not have to be retained only to be re-hashed here.
  */
 export async function saveFileCacheEntry<T>(
   ref: FileCacheRef,

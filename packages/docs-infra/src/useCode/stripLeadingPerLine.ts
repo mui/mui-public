@@ -2,15 +2,15 @@
  * Per-line leading-whitespace utilities. Useful when copying text out
  * of a region whose first `N` columns are visually clipped (an indent
  * gutter, a line-number column, etc.) so the clipboard payload matches
- * what the user sees rather than including the hidden prefix.
+ * what your users see rather than including the hidden prefix.
  *
  * Each helper takes two budgets:
  *
- * - `firstLineCount` — the budget for the first line. Typically
+ * - `firstLineCount`: the budget for the first line. Typically
  *   `max(0, gutterWidth - selectionStartColumn)` so a selection that
  *   begins mid-gutter only loses the gutter portion still inside the
  *   selection.
- * - `restCount` — the budget for every line after a `\n`, normally the
+ * - `restCount`: the budget for every line after a `\n`, normally the
  *   full gutter width.
  */
 

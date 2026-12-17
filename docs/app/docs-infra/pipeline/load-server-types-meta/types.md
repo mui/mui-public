@@ -16,7 +16,7 @@ This function handles:
 - Formatting component, hook, function, and raw types
 - Collecting external types referenced in props/params
 
-The result can be used by syncTypes for markdown generation or by other consumers.
+The result can be used by `syncTypes` for markdown generation or by other consumers.
 
 **Parameters:**
 
@@ -76,7 +76,7 @@ type DescriptionReplacement = {
   pattern: string;
   /** Replacement string (supports regex replacement syntax like $1) */
   replacement: string;
-  /** Regex flags (e.g. 'g', 'm', 'gm'). Defaults to no flags. */
+  /** Regex flags (for example, 'g', 'm', 'gm'). Defaults to no flags. */
   flags?: string;
 };
 ```
@@ -88,15 +88,15 @@ Options for formatting inline types as HAST.
 ```typescript
 type FormatInlineTypeOptions = {
   /**
-   * Maximum line width before union types in shortType fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * Maximum line width before union types in `shortType` fields are split across multiple lines.
+   * When a union type exceeds this width, it is formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
   shortTypeUnionPrintWidth?: number;
   /**
-   * Maximum line width before union types in defaultValue fields are split across multiple lines.
-   * When a union type exceeds this width, it will be formatted with each
+   * Maximum line width before union types in `defaultValue` fields are split across multiple lines.
+   * When a union type exceeds this width, it is formatted with each
    * member on a separate line with leading pipe characters.
    * @default 40
    */
@@ -131,8 +131,8 @@ type FormattedEnumMember = {
 
 Formatted parameter metadata for functions and hooks.
 
-Type highlighting is deferred to the loadServerTypes stage via
-highlightTypesMeta() after highlightTypes().
+Type highlighting is deferred to the `loadServerTypes` stage via
+`highlightTypesMeta()` after `highlightTypes()`.
 
 ```typescript
 type FormattedParameter = {
@@ -163,8 +163,8 @@ type FormattedParameter = {
 
 Formatted property metadata with plain text types and parsed markdown descriptions.
 
-Type highlighting (type → HAST, shortType, detailedType) is deferred to
-the loadServerTypes stage via highlightTypesMeta() after highlightTypes().
+Type highlighting (type → HAST, `shortType`, `detailedType`) is deferred to
+the `loadServerTypes` stage via `highlightTypesMeta()` after `highlightTypes()`.
 
 ```typescript
 type FormattedProperty = {
@@ -205,13 +205,13 @@ type FunctionTypeMeta = {
    * say "Properties" instead of "Parameters".
    */
   expandedProperties?: Record<string, FormattedProperty>;
-  /** Return value - either plain text string or object with properties (like hook return values) */
+  /** Return value: either plain text string or object with properties (like hook return values) */
   returnValue: Record<string, FormattedProperty> | string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain text version of `returnValue` for markdown generation (when `returnValue` is string) */
   returnValueText?: string;
   /** Description of the return value (parsed markdown as HAST) */
   returnValueDescription?: HastRoot;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain text version of `returnValueDescription` for markdown generation */
   returnValueDescriptionText?: string;
 };
 ```
@@ -233,11 +233,11 @@ type HookTypeMeta = {
    */
   expandedProperties?: Record<string, FormattedProperty>;
   returnValue: Record<string, FormattedProperty> | string;
-  /** Plain text version of returnValue for markdown generation (when returnValue is string) */
+  /** Plain text version of `returnValue` for markdown generation (when `returnValue` is string) */
   returnValueText?: string;
   /** Description of the return value (parsed markdown as HAST) */
   returnValueDescription?: HastRoot;
-  /** Plain text version of returnValueDescription for markdown generation */
+  /** Plain text version of `returnValueDescription` for markdown generation */
   returnValueDescriptionText?: string;
 };
 ```
@@ -269,10 +269,10 @@ type LoadServerTypesMetaOptions = {
    * External types are named union types (like `Orientation = 'horizontal' | 'vertical'`)
    * that are referenced in props but not exported from the component's module.
    *
-   * When not provided, ALL qualifying named union types (unions of literals) will be
-   * collected automatically. This is the recommended behavior for most projects.
+   * When not provided, ALL qualifying named union types (unions of literals) are
+   * collected automatically. We recommend this behavior for most projects.
    *
-   * When provided, only external types whose names match this pattern will be collected.
+   * When provided, only external types whose names match this pattern are collected.
    * @example undefined // Collect all qualifying external types (recommended)
    * @example '^(Orientation|Alignment|Side)$' // Only include specific types
    */
@@ -305,7 +305,7 @@ type LoadServerTypesMetaResult = {
   /**
    * External types discovered during formatting.
    * These are types referenced in props/params that are not publicly exported,
-   * but whose definitions are useful for documentation (e.g., union types).
+   * but whose definitions are useful for documentation (for example, union types).
    * Map from type name to its definition string.
    */
   externalTypes: Record<string, string>;
@@ -328,7 +328,7 @@ type LoadServerTypesMetaResult = {
   variantOnlyAdditionalTypes: Record<string, TypesMeta[]>;
   /**
    * Maps variant names to the type names that originated from that variant.
-   * Used for namespace imports (e.g., `* as Types`) to filter additionalTypes
+   * Used for namespace imports (for example, `* as Types`) to filter additionalTypes
    * to only show types from that specific module.
    */
   variantTypeNames: Record<string, string[]>;
@@ -351,8 +351,8 @@ type RawTypeMeta = {
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
   /**
-   * The formatted type declaration as plain text (e.g., "type ButtonProps = { ... }").
-   * Will be highlighted to HAST in loadServerTypes.
+   * The formatted type declaration as plain text (for example, "type ButtonProps = { ... }").
+   * Highlighted to HAST in `loadServerTypes`.
    */
   formattedCode: string;
   /**
@@ -383,9 +383,9 @@ Information about a re-exported type.
 
 ```typescript
 type ReExportInfo = {
-  /** Display name of the component (e.g., "Trigger" from "Accordion.Trigger") */
+  /** Display name of the component (for example, "Trigger" from "Accordion.Trigger") */
   name: string;
-  /** Anchor slug for linking (e.g., "#trigger") */
+  /** Anchor slug for linking (for example, "#trigger") */
   slug: string;
   /** What kind of type this re-exports */
   suffix: 'props';
@@ -404,7 +404,7 @@ type TypesMeta = (
 ) & {
   name: string;
   slug?: string;
-  /** Alternative names this type can be looked up by (e.g., flat export name like "AccordionRootState") */
+  /** Alternative names this type can be looked up by (for example, flat export name like "AccordionRootState") */
   aliases?: string[];
 };
 ```

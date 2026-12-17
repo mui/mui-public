@@ -10,7 +10,7 @@ export interface LanguageCapabilities {
   /** Whether JSX `<Component prop={}>` syntax is recognized. */
   supportsJsx: boolean;
   /**
-   * Which platform semantics apply: `'js'` for function calls / JS patterns,
+   * Which platform semantics apply: `'js'` for function calls / JavaScript patterns,
    * `'css'` for CSS patterns, or `undefined` for unknown languages.
    */
   semantics?: 'js' | 'css';
@@ -25,7 +25,7 @@ const BASE_CAPABILITIES: LanguageCapabilities = {
  * Resolves language capabilities from a starry-night grammar scope string.
  *
  * Note: `.jsx` files map to `source.tsx` via the extension map, so there is
- * no separate `source.jsx` scope. MDX is treated as JS+TS+JSX because it
+ * no separate `source.jsx` scope. MDX is treated as JavaScript+TypeScript+JSX because it
  * embeds TypeScript JSX.
  */
 export function getLanguageCapabilitiesFromScope(grammarScope: string): LanguageCapabilities {

@@ -40,12 +40,12 @@ export const JAVASCRIPT_MODULE_EXTENSIONS = [
 ] as const;
 
 /**
- * Extension priority for type-only imports - prioritize .d.ts first
+ * Extension priority for type-only imports: prioritize .d.ts first
  */
 export const TYPE_IMPORT_EXTENSIONS = ['.d.ts', '.ts', '.tsx', '.js', '.jsx', '.mdx'] as const;
 
 /**
- * Extension priority for value imports - standard priority with .d.ts last
+ * Extension priority for value imports: standard priority with .d.ts last
  */
 export const VALUE_IMPORT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mdx', '.d.ts'] as const;
 
@@ -223,14 +223,14 @@ function cacheDirectoryReader(readDirectory: DirectoryReader): DirectoryReader {
  * This is more efficient than checking each file individually with stat calls.
  *
  * Given a path like `file:///Code/mui-public/packages/docs-infra/docs/app/components/code-highlighter/demos/code/BasicCode`,
- * this function will try to find the actual file by checking for:
+ * this function tries to find the actual file by checking for:
  * - `BasicCode.ts`, `BasicCode.tsx`, `BasicCode.js`, `BasicCode.jsx`
  * - `BasicCode/index.ts`, `BasicCode/index.tsx`, `BasicCode/index.js`, `BasicCode/index.jsx`
  *
  * @param moduleUrl - The module URL to resolve (file:// URL or portable path, without file extension)
  * @param readDirectory - Function to read directory contents
  * @param options - Configuration options
- * @param includeTypeDefs - If true, returns both import and typeImport paths with different extension priorities
+ * @param includeTypeDefs - If true, returns both import and `typeImport` paths with different extension priorities
  * @returns Promise<string | TypeAwareResolveResult> - The resolved file:// URL(s)
  */
 export async function resolveModulePath(
@@ -458,9 +458,9 @@ export async function resolveModulePaths(
 /**
  * Resolves import result by separating JavaScript modules from static assets,
  * only resolving JavaScript modules and returning a combined map.
- * This function uses the new type-aware resolveModulePath function internally.
+ * This function uses the new type-aware `resolveModulePath` function internally.
  *
- * @param importResult - The result from parseImports containing all imports
+ * @param importResult - The result from `parseImports` containing all imports
  * @param readDirectory - Function to read directory contents
  * @param options - Configuration options for module resolution
  * @returns Promise<Map<string, string>> - Map from import path to resolved file path
@@ -552,7 +552,7 @@ export async function resolveImportResult(
 
 /**
  * Resolves variant paths from a variants object mapping variant names to their file paths.
- * This function extracts the paths, resolves them using resolveModulePaths, and returns
+ * This function extracts the paths, resolves them using `resolveModulePaths`, and returns
  * a map from variant name to resolved file URL.
  *
  * @param variants - Object mapping variant names to their file paths

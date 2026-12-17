@@ -2,10 +2,10 @@
  * Converts a file:// URL to a portable path format that can be used with path-module (POSIX-only).
  *
  * This function is designed to work with isomorphic code that uses path-module,
- * which only supports POSIX paths. The key insight is that by stripping the `file://`
- * prefix and normalizing backslashes to forward slashes, we get a path that:
- * - On Unix: `/home/user/file.ts` - works directly with path-module
- * - On Windows: `/C:/Users/file.ts` - also works with path-module because it starts with `/`
+ * which only supports POSIX paths. By stripping the `file://`
+ * prefix and normalizing backslashes to forward slashes, you get a path that:
+ * - On Unix: `/home/user/file.ts`: works directly with path-module
+ * - On Windows: `/C:/Users/file.ts`: also works with path-module because it starts with `/`
  *
  * The resulting path is NOT a valid filesystem path on Windows, but it's a valid
  * POSIX-style path for path manipulation. Use `fileURLToPath` from the `url` module

@@ -12,9 +12,9 @@ export interface TypePropRefProps {
   id?: string;
   /** The anchor href (when this is a reference to the definition) */
   href?: string;
-  /** The owner type name (e.g., "Root", "Trigger") */
+  /** The owner type name (for example, "Root", "Trigger") */
   name: string;
-  /** The property path (e.g., "className", "open") */
+  /** The property path (for example, "className", "open") */
   prop: string;
   /** Optional CSS class name(s) inherited from syntax highlighting */
   className?: string;

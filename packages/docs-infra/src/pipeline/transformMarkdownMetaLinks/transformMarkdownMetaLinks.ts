@@ -15,10 +15,10 @@ const META_LINK_TEXTS = ['See Demo', 'See Setup', 'See Types'];
  * Remark plugin that cleans up meta link patterns in markdown.
  *
  * Looks for patterns where a Demo/Types component is followed by a meta link
- * (e.g., "[See Demo]", "[See Setup]", "[See Types]") and optionally a horizontal
+ * (for example, "[See Demo]", "[See Setup]", "[See Types]") and optionally a horizontal
  * rule (---). When found, removes the link and any following horizontal rule.
  *
- * This is useful for markdown that will be converted to HTML where the link
+ * This is useful for markdown that is converted to HTML where the link
  * and separator are distracting on the page.
  *
  * Pattern it matches:

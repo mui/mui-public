@@ -106,7 +106,7 @@ type UseCodeWindowResult<
    * compensated instead of the page. Attach it when the code block is
    * rendered as a fixed-height "window" (its own `overflow: auto` region)
    * so the anchor stays put against the panel's own scroll rather than the
-   * page. When left unattached, the page is compensated — the right default
+   * page. When left unattached, the page is compensated, which is the right default
    * for code that grows the document flow. Forwarded from `useScrollAnchor`.
    *
    * When attached, this element is also treated as the horizontal scroll
@@ -124,8 +124,8 @@ type UseCodeWindowResult<
    */
   toggleRef: React.RefObject<ToggleElement | null>;
   /**
-   * Call **just before** flipping the expanded/collapsed state. The
-   * page will scroll so the anchor element stays put while the
+   * Call **immediately before** flipping the expanded/collapsed state. The
+   * page scrolls so the anchor element stays put while the
    * container animates.
    */
   anchorScroll: (direction: 'collapse' | 'expand') => void;

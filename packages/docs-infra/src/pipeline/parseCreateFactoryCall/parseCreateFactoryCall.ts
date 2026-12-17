@@ -23,10 +23,10 @@ export interface ParseOptions {
   metadataOnly?: boolean;
   /**
    * The factory has no variants argument: its call shape is `create*(url, options?)`
-   * (e.g. `createStream`), so the argument after `url` is the options
+   * (for example, `createStream`), so the argument after `url` is the options
    * object rather than variants. Use this (with `replacePrecomputeValue`) to build
    * a precompute loader for a no-variants factory. Unlike `metadataOnly`, variant
-   * resolution is simply not applicable rather than intentionally skipped.
+   * resolution is not applicable rather than intentionally skipped.
    */
   noVariants?: boolean;
   allowExternalVariants?: boolean;
