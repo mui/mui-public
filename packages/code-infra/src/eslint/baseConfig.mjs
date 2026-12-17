@@ -164,7 +164,6 @@ export function createBaseConfig({
     todoConditions
       ? {
           name: 'TODO conditions',
-          files: [`**/*${EXTENSION_TS}`],
           // Registered with the option only, so that upgrading can't conflict with a repository
           // that registers its own instance of the plugin.
           plugins: { unicorn: unicornPlugin },

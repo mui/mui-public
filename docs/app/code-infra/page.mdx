@@ -33,7 +33,7 @@ export default defineConfig(createBaseConfig({ baseDirectory: import.meta.dirnam
 
 ### TODO conditions
 
-Set `todoConditions: true` to report TODO comments in JavaScript and TypeScript files once they can be resolved. It's off by default.
+Set `todoConditions: true` to report TODO comments once they can be resolved, in every file type that the config lints and that has comments: JavaScript, TypeScript, JSONC, JSON5 and MDX. It's off by default.
 
 ```js title="eslint.config.mjs"
 createBaseConfig({ baseDirectory: import.meta.dirname, todoConditions: true });
@@ -54,6 +54,7 @@ Write `TODO [<condition>]: <what to do>`. `FIXME` and `XXX` work the same way. A
 The rule has limits to know about:
 
 - A comment without a condition is accepted, and so is text in the brackets that the rule doesn't recognize, such as an issue link. Neither is ever reported.
+- HTML comments in `.md` files aren't checked, nor are files that the config doesn't lint, such as CSS and YAML.
 - Dates, such as `TODO [2027-01-01]: …`, are only checked when you set the `checkDates` option of the rule.
 - Conditions are about the nearest `package.json`. In a monorepo that is the package the file is in, not the root.
 - A version condition on a package that isn't in its `dependencies` or `devDependencies` is accepted, but never reported. For `peer:`, the package has to be in `peerDependencies`.
