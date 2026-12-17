@@ -134,7 +134,80 @@ pluginTester({
   ],
 });
 
+it.each([
+  ['opt-in', 'minify-error-disabled', 'minify-error', 'opt-out'],
+  ['opt-out', 'minify-error', 'minify-error-disabled', 'opt-in'],
+])('rejects %s mode when a comment uses %s', (detection, marker, validMarker, supportedMode) => {
+  expect(() =>
+    babel.transformSync(
+      `throw /* ${validMarker} */ /* ${marker}: reason */ new Error("message");`,
+      {
+        filename: '/test/file.js',
+        plugins: [
+          [
+            plugin,
+            { detection, errorCodesPath: path.join(fixturePath, 'literal', 'error-codes.json') },
+          ],
+        ],
+        configFile: false,
+        babelrc: false,
+      },
+    ),
+  ).toThrow(`"${marker}" is only supported in "${supportedMode}" mode.`);
+});
+
 describe('collectErrors', () => {
+  it.each([
+    ['opt-in', 'minify-error-disabled', 'opt-out'],
+    ['opt-out', 'minify-error', 'opt-in'],
+  ])(
+    'rejects the wrong marker in development-only branches in %s mode',
+    (detection, marker, supportedMode) => {
+      expect(() =>
+        babel.transformSync(
+          `if (process.env.NODE_ENV !== 'production') {
+          throw /* ${marker} */ new Error("development only");
+        }`,
+          {
+            filename: '/test/file.js',
+            plugins: [[plugin, { collectErrors: new Set(), detection }]],
+            configFile: false,
+            babelrc: false,
+          },
+        ),
+      ).toThrow(`"${marker}" is only supported in "${supportedMode}" mode.`);
+    },
+  );
+
+  it.each([
+    ['opt-in', 'minify-error', ['marked', 'marked with explanation']],
+    ['opt-out', 'minify-error-disabled', ['unmarked', 'near match', 'near disable']],
+  ])(
+    'collects only messages selected by whole markers in %s mode',
+    (detection, marker, expected) => {
+      const errors = new Set();
+      babel.transformSync(
+        [
+          `throw /* ${marker} */ new Error("marked");`,
+          `throw /* ${marker}: reason */ new Error("marked with explanation");`,
+          `if (process.env.NODE_ENV !== 'production') {
+            throw ${detection === 'opt-in' ? '/* minify-error */ ' : ''}new Error("development only");
+          }`,
+          'throw new Error("unmarked");',
+          'throw /* minify-error-extra */ new Error("near match");',
+          'throw /* minify-error-disabled-extra */ new Error("near disable");',
+        ].join('\n'),
+        {
+          filename: '/test/file.js',
+          plugins: [[plugin, { collectErrors: errors, detection }]],
+          configFile: false,
+          babelrc: false,
+        },
+      );
+      expect([...errors]).toEqual(expected);
+    },
+  );
+
   it('collects error messages into the provided Set without transforming code', () => {
     const errors = new Set();
     const code = [

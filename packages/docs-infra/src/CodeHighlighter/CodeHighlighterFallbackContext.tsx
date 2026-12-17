@@ -6,6 +6,10 @@ export interface CodeHighlighterFallbackContext {
   extraVariants?: Record<string, ContentLoadingVariant>;
   /** Whether the loading fallback may begin loading independently lazy content. */
   canLoadContent?: boolean;
+  /** See `UseCodeFallbackResult.expanded`. */
+  expanded?: boolean;
+  /** See `UseCodeFallbackResult.setExpanded`. */
+  setExpanded?: (expanded: boolean) => void;
   /**
    * Callback used by `useCodeFallback` to hoist fallback data
    * back to `CodeHighlighterClient` so it can derive text dictionaries

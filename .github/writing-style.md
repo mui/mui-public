@@ -94,6 +94,20 @@ Describe what happens, not what will happen: "the button renders a ripple", not 
 This holds for describing a state too: "the accordion is disabled", not "will be disabled".
 Keep the future for things that are actually in the future, such as a planned release.
 
+## Say it literally
+
+Write what happens, not a metaphor for it.
+Figurative words make the reader translate them, and they don't translate the same way for everyone, especially for readers whose first language isn't English.
+
+- "This check is load-bearing" → "removing this check breaks X".
+- "It costs a second render" → "it renders twice".
+- "Worth adding a test" → "add a test", or say what the test catches.
+- "The error surfaces in CI" → "CI reports the error".
+- "Once the PR lands" → "once the PR merges".
+- "Add a seam for tests" → "add a parameter that tests use to swap in a fake".
+
+Leave out phrases that announce a point instead of making it: "it's worth noting", "the catch is", "the key insight".
+
 ## Inclusive language
 
 Use "they" for a person of unknown gender, and gender-neutral words for roles and groups: "people", "developers", "workforce", and "staffed", not "guys", "manpower", "manned", or "he or she".

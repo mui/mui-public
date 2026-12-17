@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BENCHMARK_LAUNCH_ARGS, withLaunchArgs } from './launchArgs';
+import { BENCHMARK_LAUNCH_ARGS, withGpuBackend, withLaunchArgs } from './launchArgs';
 
 describe('withLaunchArgs', () => {
   it('appends flags after the fixed ones', () => {
@@ -23,5 +23,22 @@ describe('withLaunchArgs', () => {
     expect(
       withLaunchArgs(['--js-flags=--a', '--js-flags=--b'], ['--js-flags=--expose-gc']),
     ).toEqual(['--js-flags=--expose-gc --a --b']);
+  });
+});
+
+describe('withGpuBackend', () => {
+  it('renders on Metal on macOS', () => {
+    expect(withGpuBackend(['--foo'], 'darwin')).toEqual(['--use-angle=metal', '--foo']);
+  });
+
+  it("keeps a caller's own backend", () => {
+    expect(withGpuBackend(['--use-angle=swiftshader'], 'darwin')).toEqual([
+      '--use-angle=swiftshader',
+    ]);
+  });
+
+  it('adds no backend elsewhere', () => {
+    expect(withGpuBackend(['--foo'], 'linux')).toEqual(['--foo']);
+    expect(withGpuBackend([], 'win32')).toEqual([]);
   });
 });

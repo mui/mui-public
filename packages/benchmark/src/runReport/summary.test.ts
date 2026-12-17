@@ -60,4 +60,39 @@ describe('summarizeRun', () => {
     expect(chart).toMatchObject({ name: 'Chart zoom', error: 'Render failed', metrics: [] });
     expect(JSON.stringify(summary)).not.toContain('"samples"');
   });
+
+  it("compares each of a compare()'s cases with the reference, in the order given", () => {
+    const summary = summarizeRun({
+      ...report,
+      benchmarks: [
+        {
+          name: 'Libraries',
+          file: 'libs.bench.tsx',
+          kind: 'compare',
+          variants: ['ours', 'slow', 'fast'],
+          samples: {
+            ours: { render: [2, 2.2, 1.8, 2] },
+            slow: { render: [4, 4.4, 3.6, 4] },
+            fast: { render: [1, 1.1, 0.9, 1] },
+          },
+        },
+      ],
+    });
+
+    expect(summary.benchmarks[0].metrics[0].comparisons).toEqual([
+      expect.objectContaining({
+        subject: 'slow',
+        against: 'ours',
+        change: 'worse',
+        ratio: { value: 2, precision: 0, change: 'worse' },
+      }),
+      expect.objectContaining({
+        subject: 'fast',
+        against: 'ours',
+        change: 'better',
+        ratio: { value: 0.5, precision: 0, change: 'better' },
+      }),
+    ]);
+    expect(summary.benchmarks[0]).not.toHaveProperty('ranking');
+  });
 });

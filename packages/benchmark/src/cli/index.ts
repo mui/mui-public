@@ -35,7 +35,7 @@ const runCommand: CommandModule<{}, Args> = {
       .option('baseline', {
         type: 'string',
         describe:
-          'The build to compare against: a revision, on its own or as git:<rev>. Defaults to HEAD~1, the parent commit; `code-infra baseline` resolves a fork point to pass here',
+          'The build to compare against: a revision, on its own or as git:<rev>. Defaults to HEAD~1, the parent commit; `code-infra baseline` resolves a fork point to pass here. `none` builds no baseline, for benchmarks that are all in a compare()',
       })
       .option('build-cmd', {
         type: 'string',
@@ -70,7 +70,7 @@ const runCommand: CommandModule<{}, Args> = {
         // One flag, or several when it's repeated; not called when the flag is absent.
         coerce: (value: string | string[]) => [value].flat(),
         describe:
-          'A Chromium flag to add, such as --launch-args=--use-angle=metal for a GPU backend; repeat it for more. The report records them',
+          "A Chromium flag to add, such as --launch-args=--use-angle=swiftshader for a GPU backend other than macOS's default Metal; repeat it for more. The report records them",
       })
       .option('sample-size', {
         type: 'number',

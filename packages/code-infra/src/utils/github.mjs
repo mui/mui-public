@@ -107,7 +107,7 @@ async function isTokenExpired() {
       return Date.now() > new Date(tokens.refreshTokenExpiresAt).getTime();
     }
     return false;
-  } catch (error) {
+  } catch {
     return true; // If we can't get expiry, assume expired
   }
 }

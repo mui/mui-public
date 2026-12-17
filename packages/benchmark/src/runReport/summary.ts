@@ -38,6 +38,11 @@ export interface BenchmarkSummary {
       absolute: Interval;
       /** The same, as a percentage of `against`. */
       relative: Interval;
+      /**
+       * For a `compare()`'s case, how many times `against` it measured, and the factor its interval
+       * spans either way, less 1; absent where a round measured 0.
+       */
+      ratio?: { value: number; precision: number; change: Change };
     }>;
   }>;
 }
@@ -67,7 +72,7 @@ export function summarizeRun(report: BenchmarkRunReport): RunSummary {
             Object.entries(variants).map(([variant, summary]) => [variant, summary.median]),
           ),
           comparisons: comparisons.map(
-            ({ subject, against, change, severity, improved, absolute, relative }) => ({
+            ({ subject, against, change, severity, improved, absolute, relative, ratio }) => ({
               subject,
               against,
               change,
@@ -75,6 +80,7 @@ export function summarizeRun(report: BenchmarkRunReport): RunSummary {
               improved,
               absolute,
               relative,
+              ...(ratio && { ratio }),
             }),
           ),
         })),

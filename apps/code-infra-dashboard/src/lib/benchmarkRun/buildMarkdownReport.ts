@@ -22,8 +22,14 @@ interface BuildOptions {
   detailsUrl?: string;
 }
 
-/** How a comparison is flagged: 🔴 for a regression, 🟢 for an improvement, nothing otherwise. */
-function markerOf(comparison: MetricComparison): string | null {
+/**
+ * How a comparison is flagged: 🔴 for a regression, 🟢 for an improvement, nothing otherwise, or
+ * where the cell has no comparison.
+ */
+function markerOf(comparison: MetricComparison | undefined): string | null {
+  if (!comparison) {
+    return null;
+  }
   if (isRegression(comparison)) {
     return '🔴';
   }

@@ -346,6 +346,7 @@ export function useCode<T extends {} = {}>(
     selectedVariantKey: renderedVariantKey,
     effectiveCode,
     selectedVariant: renderedVariant,
+    selectedTransform: transformManagement.selectedTransform,
     disabled,
   });
 

@@ -5,6 +5,7 @@ import type {
   Interval,
   AlarmedChange,
   MetricComparison,
+  RatioComparison,
 } from './analyzeRun';
 import type { RunBenchmark, RunMetricDefinition } from './schema';
 
@@ -56,7 +57,9 @@ export type Tone = 'error' | 'warning' | 'success' | 'faintSuccess' | 'none';
  * for the better, and `none` otherwise. A `compare()`'s variants have no band, so any of them
  * confirmed better is an improvement.
  */
-export function changeTone({ alarm, change, severity, improved }: MetricComparison): Tone {
+export function changeTone({ alarm, severity, improved, ...comparison }: MetricComparison): Tone {
+  // A `compare()`'s case reads as its ratio, so it is colored by the ratio's verdict.
+  const change = comparison.ratio?.change ?? comparison.change;
   if (severity === 'error') {
     return 'error';
   }
@@ -158,24 +161,108 @@ export interface BenchmarkTableColumn {
 }
 
 export interface BenchmarkTableRow {
-  metric: string;
+  /** What the row is about, unique in its table: a metric, or a `compare()`'s case. */
+  key: string;
   definition: RunMetricDefinition;
   cells: string[];
-  /** The comparisons behind the row's `comparison` cells, in column order. */
-  comparisons: MetricComparison[];
+  /**
+   * The comparisons behind the row's `comparison` cells, in column order; `undefined` where the row
+   * has none, as a `compare()`'s reference isn't compared with itself.
+   */
+  comparisons: Array<MetricComparison | undefined>;
+}
+
+const RATIO_FORMAT: Intl.NumberFormatOptions = { maximumSignificantDigits: 3 };
+
+/** Units a metric's format can measure time in, whose ratios read as faster and slower. */
+const DURATION_UNITS = new Set(['nanosecond', 'microsecond', 'millisecond', 'second', 'minute']);
+
+/**
+ * A `compare()` case against its reference, as a ratio and the factor its interval spans either way:
+ * `2.31× slower ±1.4%`, `1.2× faster ±3.0%` for a duration, `higher` and `lower` for anything else;
+ * `no difference detected ±75.0%` when the interval spans 1×, `unchanged` when every round measured
+ * the same, and `—` when a round measured 0.
+ */
+function formatRatio(
+  { value, change, precision }: RatioComparison,
+  definition: RunMetricDefinition,
+): string {
+  if (change === 'unchanged') {
+    return 'unchanged';
+  }
+  const spread = formatScalarPrecision(precision);
+  if (change === 'undetected') {
+    return `no difference detected ${spread}`;
+  }
+  const [up, down] = DURATION_UNITS.has(definition.format?.unit ?? '')
+    ? ['slower', 'faster']
+    : ['higher', 'lower'];
+  const times = formatterFor(RATIO_FORMAT).format(value >= 1 ? value : 1 / value);
+  return `${times}× ${value >= 1 ? up : down} ${spread}`;
+}
+
+/**
+ * A `compare()`'s results: per case, in the order the `compare()` gave them, each metric's median and
+ * how many times the reference's it is — and with `precision`, how precisely.
+ */
+function compareTable(
+  { benchmark, metrics }: BenchmarkAnalysis,
+  precision: boolean,
+): { columns: BenchmarkTableColumn[]; rows: BenchmarkTableRow[] } {
+  const [reference] = benchmark.variants;
+  const columns: BenchmarkTableColumn[] = [
+    { header: 'Case', kind: 'label' },
+    ...metrics.flatMap(({ metric }, comparison): BenchmarkTableColumn[] => [
+      { header: metric, kind: 'value' },
+      { header: 'vs reference', kind: 'comparison', comparison },
+      ...(precision ? [{ header: '±', kind: 'precision' as const, comparison }] : []),
+    ]),
+  ];
+  const rows = benchmark.variants.map((variant) => {
+    // Only a ratio is shown, so a case without one has nothing to color its cells by either.
+    const comparisons = metrics.map((analysis) =>
+      analysis.comparisons.find((comparison) => comparison.subject === variant && comparison.ratio),
+    );
+    // The reference's comparison cells stay empty; a case's without a ratio read `—`.
+    const missing = variant === reference ? '' : '—';
+    return {
+      key: variant,
+      definition: metrics[0].definition,
+      comparisons,
+      cells: [
+        variant === reference ? `${variant} (reference)` : variant,
+        ...metrics.flatMap(({ definition, variants }, index) => {
+          const ratio = comparisons[index]?.ratio;
+          const versus = ratio ? formatRatio(ratio, definition) : missing;
+          const pinned = ratio ? formatScalarPrecision(ratio.precision) : missing;
+          return [
+            formatValue(variants[variant].median, definition),
+            versus,
+            ...(precision ? [pinned] : []),
+          ];
+        }),
+      ],
+    };
+  });
+  return { columns, rows };
 }
 
 /**
  * A benchmark's results as one table, for every renderer of it: per metric, each variant's median
- * and each comparison, and with `precision`, how precisely each comparison was pinned down.
+ * and each comparison, and with `precision`, how precisely each comparison was pinned down. A
+ * `compare()` has a row per case instead, as it has more cases than metrics.
  */
 export function benchmarkTable(
-  { benchmark, metrics }: BenchmarkAnalysis,
+  analysis: BenchmarkAnalysis,
   { precision = false }: { precision?: boolean } = {},
 ): {
   columns: BenchmarkTableColumn[];
   rows: BenchmarkTableRow[];
 } {
+  const { benchmark, metrics } = analysis;
+  if (benchmark.kind === 'compare' && metrics.length > 0) {
+    return compareTable(analysis, precision);
+  }
   // Builds read old to new, the baseline first, like a diff; compared cases keep the reference
   // first, as the comparison columns measure against it.
   const columnOrder =
@@ -200,7 +287,7 @@ export function benchmarkTable(
       : []),
   ];
   const rows = metrics.map(({ metric, definition, variants, comparisons }) => ({
-    metric,
+    key: metric,
     definition,
     comparisons,
     cells: [
