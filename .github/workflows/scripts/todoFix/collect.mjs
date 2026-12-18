@@ -73,7 +73,7 @@ const MAX_COMMENT_LINES = 4;
 const COMMENT_KINDS = [
   { opener: /\/\/\s*$/, line: /^\s*\/\/\s?/, end: null },
   { opener: /(?:^|\s)#\s*$/, line: /^\s*#\s?/, end: null },
-  { opener: /(?:\/\*|^\s*\*)\s*$/, line: /^\s*\*(?!\/)\s?/, end: /\*\// },
+  { opener: /(?:\/\*\*?|^\s*\*)\s*$/, line: /^\s*\*(?!\/)\s?/, end: /\*\// },
   { opener: /<!--\s*$/, line: null, end: /-->/ },
 ];
 
@@ -139,7 +139,7 @@ function linkKey(match) {
 }
 
 /** What directly precedes a marker: the comment's start. */
-const MARKER_PREFIX = /(?:\/\/|\/\*|<!--|^\s*[*#]|\s#)\s*$/;
+const MARKER_PREFIX = /(?:\/\/|\/\*\*?|<!--|^\s*[*#]|\s#)\s*$/;
 
 /**
  * The syntax `unicorn/expiring-todo-comments` lints: `TODO [<arguments>]: <message>`, with an

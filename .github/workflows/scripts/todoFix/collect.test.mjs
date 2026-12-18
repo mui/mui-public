@@ -9,6 +9,8 @@ const COLLECTOR = path.join(import.meta.dirname, 'collect.mjs');
 /**
  * Stands in for the GitHub CLI, the collector's only external: the App's open pull requests from
  * `FAKE_GH_PULLS`, no tracking issue, and each linked issue or pull request from `FAKE_GH_LINKS`.
+ * Like `gh`, a GraphQL response with errors exits 1: one per link in `FAKE_GH_LINK_ERRORS`, on its
+ * alias, and `FAKE_GH_FATAL` on the whole query.
  */
 const FAKE_GH = `#!/usr/bin/env node
 const args = process.argv.slice(2);
@@ -18,13 +20,28 @@ if (args[0] === 'pr') {
   process.stdout.write('[]');
 } else if (args[0] === 'api' && args[1] === 'graphql') {
   const links = JSON.parse(process.env.FAKE_GH_LINKS);
+  const linkErrors = JSON.parse(process.env.FAKE_GH_LINK_ERRORS);
   const query = args.find((arg) => arg.startsWith('query=')).slice('query='.length);
   const data = {};
+  const errors = [];
   const alias = /(i\\d+): repository\\(owner: "([^"]+)", name: "([^"]+)"\\) \\{\\s*issueOrPullRequest\\(number: (\\d+)\\)/g;
   for (const [, name, owner, repo, number] of query.matchAll(alias)) {
-    data[name] = { issueOrPullRequest: links[\`\${owner}/\${repo}#\${number}\`] ?? null };
+    const key = \`\${owner}/\${repo}#\${number}\`;
+    if (linkErrors[key]) {
+      data[name] = null;
+      errors.push({ type: linkErrors[key], path: [name], message: \`Could not resolve \${key}\` });
+    } else {
+      data[name] = { issueOrPullRequest: links[key] ?? null };
+    }
   }
-  process.stdout.write(JSON.stringify({ data }));
+  if (process.env.FAKE_GH_FATAL) {
+    errors.push({ type: 'RATE_LIMITED', message: process.env.FAKE_GH_FATAL });
+  }
+  process.stdout.write(JSON.stringify(errors.length > 0 ? { data, errors } : { data }));
+  if (errors.length > 0) {
+    process.stderr.write('gh: GraphQL error');
+    process.exit(1);
+  }
 } else {
   process.stderr.write(\`unexpected gh call: \${args.join(' ')}\`);
   process.exit(2);
@@ -77,8 +94,39 @@ const OPEN_PULLS = [
   },
 ];
 
+const NOT_PLANNED_ISSUE = {
+  url: 'https://github.com/acme/lib/issues/7',
+  title: 'Not planned',
+  state: 'CLOSED',
+  stateReason: 'NOT_PLANNED',
+  closedAt: '2026-03-01T00:00:00Z',
+  timelineItems: { nodes: [] },
+};
+
+const CLOSED_PULL_REQUEST = {
+  url: 'https://github.com/acme/lib/pull/8',
+  title: 'Closed without merging',
+  state: 'CLOSED',
+  merged: false,
+  mergedAt: null,
+};
+
+const DUPLICATE_ISSUE = {
+  url: 'https://github.com/acme/lib/issues/9',
+  title: 'Duplicate',
+  state: 'CLOSED',
+  stateReason: 'DUPLICATE',
+  closedAt: '2026-04-01T00:00:00Z',
+  timelineItems: {
+    nodes: [{ duplicateOf: { url: 'https://github.com/acme/lib/issues/1', state: 'CLOSED' } }],
+  },
+};
+
 const LINKS = {
   'acme/lib#1': FINISHED_ISSUE,
+  'acme/lib#7': NOT_PLANNED_ISSUE,
+  'acme/lib#8': CLOSED_PULL_REQUEST,
+  'acme/lib#9': DUPLICATE_ISSUE,
   'acme/lib#2': OPEN_ISSUE,
   'acme/lib#3': FINISHED_ISSUE,
   'acme/lib#4': FINISHED_ISSUE,
@@ -106,6 +154,19 @@ const FILES = {
     version: '1.0.0',
     dependencies: { next: '^15.0.0' },
   }),
+  'src/link-states.js': [
+    '// TODO [acme/lib#7]: issue closed as not planned',
+    '// TODO [acme/lib#8]: pull request closed without merging',
+    '// TODO [acme/lib#9]: issue closed as a duplicate',
+    '// TODO [acme/lib#10]: link GitHub has no answer for',
+    '// TODO [acme/lib#11]: link in a repository that is gone',
+  ].join('\n'),
+  'src/jsdoc.js': [
+    '/** TODO [2000-01-01]: single-line JSDoc comment */',
+    '/** TODO [2000-01-01]: JSDoc block that starts with the TODO',
+    ' * and continues here',
+    ' */',
+  ].join('\n'),
   'src/links.js': [
     '// TODO [acme/lib#1]: link finished',
     '// TODO [acme/lib#2]: link open',
@@ -212,7 +273,15 @@ let output;
  * Runs the collector on a Git repository with `files`, as the workflow step does, in its own
  * directory under the test's temporary root.
  */
-function collect(name, files = FILES, pulls = OPEN_PULLS) {
+function collect(
+  name,
+  {
+    files = FILES,
+    pulls = OPEN_PULLS,
+    linkErrors = { 'acme/lib#11': 'NOT_FOUND' },
+    fatal = '',
+  } = {},
+) {
   const repo = path.join(root, name, 'repo');
   const bin = path.join(root, name, 'bin');
   const outFile = path.join(root, name, 'out.json');
@@ -233,12 +302,15 @@ function collect(name, files = FILES, pulls = OPEN_PULLS) {
 
   execFileSync(process.execPath, [COLLECTOR], {
     cwd: repo,
-    stdio: 'ignore',
+    stdio: 'pipe',
+    encoding: 'utf8',
     env: {
       ...process.env,
       PATH: `${bin}${path.delimiter}${process.env.PATH}`,
       FAKE_GH_LINKS: JSON.stringify(LINKS),
       FAKE_GH_PULLS: JSON.stringify(pulls),
+      FAKE_GH_LINK_ERRORS: JSON.stringify(linkErrors),
+      FAKE_GH_FATAL: fatal,
       GH_TOKEN: 'test',
       GITHUB_REPOSITORY: 'acme/app',
       WORKFLOW_ID: 'todo-fix-workflow',
@@ -286,6 +358,39 @@ describe('bracket links', () => {
   it('skips an open issue', () => {
     expect(checkOf('link open')).toBe('skipped');
     expect(output.skipped.open).toBe(1);
+  });
+
+  it('skips an issue closed as not planned and a pull request closed without merging', () => {
+    expect(checkOf('issue closed as not planned')).toBe('skipped');
+    expect(checkOf('pull request closed without merging')).toBe('skipped');
+    expect(output.skipped.notPlanned).toBe(2);
+  });
+
+  it('meets an issue closed as a duplicate, naming what it duplicates', () => {
+    const candidate = candidateWith('issue closed as a duplicate');
+    expect(candidate.check).toBe('collector');
+    expect(candidate.links).toEqual([
+      {
+        key: 'acme/lib#9',
+        state: 'finished',
+        url: 'https://github.com/acme/lib/issues/9',
+        title: 'Duplicate',
+        closedAt: '2026-04-01T00:00:00Z',
+        duplicateOf: { url: 'https://github.com/acme/lib/issues/1', state: 'CLOSED' },
+      },
+    ]);
+  });
+
+  it('skips a link GitHub has no answer for, or reports as not found', () => {
+    expect(checkOf('link GitHub has no answer for')).toBe('skipped');
+    expect(checkOf('link in a repository that is gone')).toBe('skipped');
+    expect(output.skipped.unresolved).toBe(2);
+  });
+
+  it('orders link items by when their link finished, newest first', () => {
+    const keys = output.candidates.map(({ key }) => key);
+    expect(keys.indexOf('acme/lib#9')).toBeLessThan(keys.indexOf('acme/app#5'));
+    expect(keys.indexOf('acme/app#5')).toBeLessThan(keys.indexOf('acme/lib#1'));
   });
 
   it('reads a GitHub issue URL', () => {
@@ -463,6 +568,16 @@ describe('bracket comment forms', () => {
     expect(commentWith('single-line block').text).toBe('/* TODO [+foo]: single-line block */');
   });
 
+  it('reads a TODO on the opening line of a JSDoc comment', () => {
+    expect(commentWith('single-line JSDoc comment').text).toBe(
+      '/** TODO [2000-01-01]: single-line JSDoc comment */',
+    );
+    expect(commentWith('JSDoc block that starts').text).toBe(
+      '/** TODO [2000-01-01]: JSDoc block that starts with the TODO\n * and continues here',
+    );
+    expect(checkOf('JSDoc block that starts')).toBe('collector');
+  });
+
   it('reads the bracket on the first line of a block comment', () => {
     expect(checkOf('block comment unmet')).toBe('skipped');
   });
@@ -521,21 +636,59 @@ describe('conditions that differ in case', () => {
     candidates.flatMap(({ comments }) => comments.map(({ text }) => text)).sort();
 
   it('keeps a condition available while one differing only in case has an open pull request', () => {
-    const first = collect('case-first', files, []);
+    const first = collect('case-first', { files, pulls: [] });
     const upperKey = first.candidates.find(({ comments }) =>
       comments.some(({ text }) => text.includes('upper-case')),
     ).key;
 
-    const second = collect('case-second', files, [
-      {
-        number: 21,
-        url: 'https://github.com/acme/app/pull/21',
-        body: `Workaround key: \`${upperKey}\`\n\n${WORKFLOW_MARKER}`,
-      },
-    ]);
+    const second = collect('case-second', {
+      files,
+      pulls: [
+        {
+          number: 21,
+          url: 'https://github.com/acme/app/pull/21',
+          body: `Workaround key: \`${upperKey}\`\n\n${WORKFLOW_MARKER}`,
+        },
+      ],
+    });
 
     expect(commentTexts(second)).toEqual([
       '// TODO [When:  config.json exists]: read the lower-case file',
     ]);
+  });
+});
+
+describe('failures and limits', () => {
+  const files = {
+    'package.json': JSON.stringify({ name: 'app' }),
+    'src/index.js': '// TODO [acme/lib#1]: link finished',
+  };
+
+  /** A pull request of this workflow, without a key. */
+  const workflowPull = (number) => ({
+    number,
+    url: `https://github.com/acme/app/pull/${number}`,
+    body: WORKFLOW_MARKER,
+  });
+
+  it('stops on a GraphQL error that is not about one link', () => {
+    expect(() => collect('fatal', { files, pulls: [], fatal: 'API rate limit exceeded' })).toThrow(
+      /GraphQL: .*API rate limit exceeded/,
+    );
+  });
+
+  it('stops when the open pull requests reach the search limit', () => {
+    const pulls = Array.from({ length: 1000 }, (_, index) => workflowPull(index + 1));
+    expect(() => collect('search-limit', { files, pulls })).toThrow(
+      /reached the GitHub search limit of 1000/,
+    );
+  });
+
+  it('opens no pull requests once the open ones pass the limit', () => {
+    // One more than MAX_OPEN_PRS, so the slot count would go negative.
+    const pulls = Array.from({ length: 7 }, (_, index) => workflowPull(index + 1));
+    const result = collect('no-slots', { files, pulls });
+    expect(result.prSlots).toBe(0);
+    expect(result.candidates.map(({ key }) => key)).toEqual(['acme/lib#1']);
   });
 });
