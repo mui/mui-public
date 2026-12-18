@@ -196,6 +196,8 @@ const FILES = {
     '// TODO [-bar]: removed met',
     '// TODO [+constructor]: added with a built-in property name unmet',
     '// TODO [-constructor]: removed with a built-in property name met',
+    '// TODO [constructor@>=1]: version of a built-in property name unmet',
+    '// TODO [peer:constructor@>=1]: peer version of a built-in property name unmet',
     '// TODO [react@>=19]: catalog range',
     '// TODO [local@>=1]: workspace range',
     '// TODO [next@>=16.0.0-beta.1]: pre-release in the wanted version',
@@ -474,6 +476,8 @@ describe('bracket versions and dependencies', () => {
     ['removed met', 'collector'],
     ['added with a built-in property name unmet', 'skipped'],
     ['removed with a built-in property name met', 'collector'],
+    ['version of a built-in property name unmet', 'skipped'],
+    ['peer version of a built-in property name unmet', 'skipped'],
   ])('reads "%s" as %s', (text, check) => {
     expect(checkOf(text)).toBe(check);
   });
