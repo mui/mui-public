@@ -234,7 +234,14 @@ function packageCondition({ type, recognize, declared, compare }) {
   };
 }
 
-const dependencies = (json) => ({ ...json.dependencies, ...json.devDependencies });
+/** The range a manifest field declares for the package; never an inherited property like `constructor`. */
+function declaredIn(field, name) {
+  return field && Object.hasOwn(field, name) ? field[name] : undefined;
+}
+
+/** As in unicorn, `devDependencies` wins over `dependencies`. */
+const dependency = (json, name) =>
+  declaredIn(json.devDependencies, name) ?? declaredIn(json.dependencies, name);
 
 const CONDITION_TYPES = [
   {
@@ -248,7 +255,7 @@ const CONDITION_TYPES = [
       const groups = PRESENCE_ARGUMENT.exec(argument)?.groups;
       return groups?.sign === '+' ? { name: groups.name } : null;
     },
-    declared: (json, { name }) => dependencies(json)[name],
+    declared: (json, { name }) => dependency(json, name),
     compare: (condition, declared) => (declared ? 'met' : 'unmet'),
   }),
   packageCondition({
@@ -257,7 +264,7 @@ const CONDITION_TYPES = [
       const groups = PRESENCE_ARGUMENT.exec(argument)?.groups;
       return groups?.sign === '-' ? { name: groups.name } : null;
     },
-    declared: (json, { name }) => dependencies(json)[name],
+    declared: (json, { name }) => dependency(json, name),
     compare: (condition, declared) => (declared ? 'unmet' : 'met'),
   }),
   packageCondition({
@@ -279,7 +286,7 @@ const CONDITION_TYPES = [
         ? { ...groups, name: groups.name.slice('peer:'.length) }
         : null;
     },
-    declared: (json, { name }) => json.peerDependencies?.[name],
+    declared: (json, { name }) => declaredIn(json.peerDependencies, name),
     compare: versionState,
   }),
   packageCondition({
@@ -289,7 +296,7 @@ const CONDITION_TYPES = [
       const groups = namedVersion(argument);
       return groups && !/^(?:engine|peer):/.test(groups.name) ? { ...groups } : null;
     },
-    declared: (json, { name }) => dependencies(json)[name],
+    declared: (json, { name }) => dependency(json, name),
     compare: versionState,
   }),
   packageCondition({
