@@ -175,6 +175,7 @@ const FILES = {
     '// TODO [acme/lib#2, acme/lib#1]: any of two links',
     '// TODO [acme/lib#2, next@>=16]: any of a link and a version',
     '// TODO [acme/lib#2, next@>=17]: none of a link and a version',
+    '// TODO [acme/lib#1, next@>=17]: link qualifies beside an unmet version',
   ].join('\n'),
   'src/versions.js': [
     '// TODO [next@>=16]: dependency met',
@@ -411,6 +412,35 @@ describe('bracket links', () => {
 
   it('meets a link and a version when only the version is met', () => {
     expect(checkOf('any of a link and a version')).toBe('collector');
+  });
+
+  it('names the finished link of a link and a version when only the link is met', () => {
+    expect(checkOf('link qualifies beside an unmet version')).toBe('collector');
+    expect(commentWith('link qualifies beside an unmet version').conditions).toEqual([
+      {
+        argument: 'acme/lib#1',
+        type: 'link',
+        key: 'acme/lib#1',
+        state: 'met',
+        link: {
+          state: 'finished',
+          url: 'https://github.com/acme/lib/issues/1',
+          title: 'Finished',
+          closedAt: '2026-01-01T00:00:00Z',
+          closedBy: null,
+        },
+      },
+      {
+        argument: 'next@>=17',
+        type: 'dependencyVersion',
+        name: 'next',
+        operator: '>=',
+        version: '17',
+        state: 'unmet',
+        manifest: 'package.json',
+        declared: '^16.1.0',
+      },
+    ]);
   });
 
   it('skips a link and a version when neither is met', () => {
