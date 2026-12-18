@@ -2,6 +2,12 @@
 // Collects the `TODO [<condition>]: <what to do>` comments, in the syntax that
 // `unicorn/expiring-todo-comments` lints, whose condition is met or needs the agent to judge it. A link
 // is met once the issue closed as completed or as a duplicate, or the pull request merged.
+//
+// 1. Find the TODO comments and their raw bracket arguments.
+// 2. Understand each argument as one of the condition types, and assess it.
+// 3. Group the comments into items, one pull request each.
+// 4. Decide which items are candidates, after looking up their links on GitHub.
+//
 // Env: GH_TOKEN, GITHUB_REPOSITORY, WORKFLOW_ID, ISSUE_TITLE, MAX_PRS,
 // MAX_OPEN_PRS, OUT_FILE.
 import { execFile, execFileSync } from 'node:child_process';
@@ -58,11 +64,21 @@ const EXCLUDES = [
   '.github/workflows/scripts/todoFix/**',
 ];
 
-/**
- * Files the safe outputs refuse to change, so their comments are only reported. They need items of
- * their own: sharing one with source code would block the source change too.
- */
-const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
+// Step 1: find the TODO comments.
+//
+// The syntax `unicorn/expiring-todo-comments` lints: `TODO [<arguments>]: <message>`, with an
+// optional author before the bracket, as in `TODO @alice [acme/lib#17]: …`. Lint is the strict
+// check; this only has to read well-formed comments. The result is each comment's text and its raw
+// bracket arguments; what they mean is step 2.
+
+/** `git grep -P` pattern for the lines {@link findTodos} looks at: a marker followed by a bracket. */
+const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
+
+const TODO_MARKER = /@?\b(?:todo|fixme|xxx)\b/gi;
+const TODO_ARGUMENTS = /^\s*(?:@[\w.-]+\s*|\([^)]*\)\s*)?\[([^\]]*)\]/;
+
+/** What directly precedes a marker: the comment's start. */
+const MARKER_PREFIX = /(?:\/\/|\/\*\*?|<!--|^\s*[*#]|\s#)\s*$/;
 
 /**
  * A comment's message often continues on its next lines, in the same comment: `//` and `#` lines
@@ -77,44 +93,265 @@ const COMMENT_KINDS = [
   { opener: /<!--\s*$/, line: null, end: /-->/ },
 ];
 
-/** `git grep -P` pattern for the lines {@link findItems} looks at: a marker followed by a bracket. */
-const GREP_PATTERN = String.raw`\b(todo|fixme|xxx)\b\s*(@[A-Za-z0-9_.-]+\s*|\([^)]*\)\s*)?\[`;
-
-/** Conditions read from the nearest `package.json`, so the same text means something else elsewhere. */
-const PACKAGE_CONDITIONS = new Set([
-  'packageVersion',
-  'engine',
-  'peerDependency',
-  'dependencyVersion',
-  'dependencyAdded',
-  'dependencyRemoved',
-]);
-
-/**
- * Comments with the same conditions share an item across files, as in
- * `[when: eslint-plugin-react-compiler is enabled]`. Version and dependency conditions only within
- * the same package.
- */
-function conditionKey(file, conditions) {
-  const identities = conditions.map(({ argument, type, key }) => {
-    if (type === 'link') {
-      return key;
-    }
-
-    // Only the syntax is case-insensitive: `Config.json` and `config.json` are different files.
-    const normalized = argument.replace(/^when:\s*/i, 'when: ').replace(/\s+/g, ' ');
-    if (!PACKAGE_CONDITIONS.has(type)) {
-      return normalized;
-    }
-
-    return `${nearestManifest(path.dirname(file))?.path ?? ''}\n${normalized}`;
-  });
-
-  return `condition:${hash([...new Set(identities)].sort().join('\n'))}`;
+/** The first marker on the line that starts a comment, or undefined. */
+function todoMarker(text) {
+  return [...text.matchAll(TODO_MARKER)].find(({ index }) =>
+    MARKER_PREFIX.test(text.slice(0, index)),
+  );
 }
 
-function hash(identity) {
-  return createHash('sha256').update(identity).digest('hex').slice(0, HASH_LENGTH);
+/** Where the `TODO [<arguments>]` comment on the line starts, and its raw arguments, or null. */
+function parseTodo(text) {
+  const marker = todoMarker(text);
+  const match = marker && TODO_ARGUMENTS.exec(text.slice(marker.index + marker[0].length));
+
+  return match
+    ? { index: marker.index, arguments: match[1].split(',').map((argument) => argument.trim()) }
+    : null;
+}
+
+/** The TODO's source lines, from its first line to where its comment ends. */
+function todoBlock(lines, line, todo) {
+  const first = lines[line - 1];
+  const kind = COMMENT_KINDS.find(({ opener }) => opener.test(first.slice(0, todo.index)));
+  /** The comment's source lines, the last one cut after the comment's end. */
+  const source = [];
+
+  /** Adds the line up to the comment's end, and whether the comment ends on it. */
+  const take = (text, start) => {
+    const end = kind?.end?.exec(text.slice(start));
+    source.push(end ? text.slice(0, start + end.index + end[0].length) : text);
+    return Boolean(end);
+  };
+
+  let closed = take(first, todo.index);
+  let next = line;
+
+  for (; !closed && next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
+    const continuation = kind?.line?.exec(lines[next]);
+
+    if (!continuation || todoMarker(lines[next])) {
+      break;
+    }
+
+    closed = take(lines[next], continuation[0].length);
+  }
+
+  return source.join('\n').trim();
+}
+
+/**
+ * The `TODO [<condition>]` comments in `git grep -n` output (`file:line:text` rows), with their
+ * source, surrounding code and raw bracket arguments.
+ * @param {string} grepOutput
+ * @param {(file: string) => string} readFile The file's current text.
+ */
+function findTodos(grepOutput, readFile) {
+  const linesByFile = new Map();
+  const fileLines = (file) => {
+    if (!linesByFile.has(file)) {
+      linesByFile.set(file, readFile(file).split('\n'));
+    }
+
+    return linesByFile.get(file);
+  };
+
+  return grepOutput.split('\n').flatMap((row) => {
+    const match = /^(.+?):(\d+):(.*)$/.exec(row);
+    const todo = match && parseTodo(match[3]);
+
+    if (!todo) {
+      return [];
+    }
+
+    const [, file, lineText] = match;
+    const line = Number(lineText);
+    const lines = fileLines(file);
+    const start = Math.max(0, line - 1 - CONTEXT_LINES);
+
+    return [
+      {
+        file,
+        line,
+        text: todoBlock(lines, line, todo),
+        context: lines.slice(start, line + CONTEXT_LINES).join('\n'),
+        arguments: todo.arguments,
+      },
+    ];
+  });
+}
+
+// Step 2: understand the conditions.
+//
+// Each bracket argument is one condition. {@link CONDITION_TYPES} lists the types in the order
+// unicorn tries them: the first that recognizes an argument types it, and its `assess` decides it.
+// `met` or `unmet` when the collector can tell, `agent` when only the agent can. Any one condition
+// of a comment is enough, as in unicorn.
+
+const VERSION = String.raw`\d+(?:\.\d+){0,2}(?:-[\da-z-]+(?:\.[\da-z-]+)*)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?`;
+const DATE_ARGUMENT = /^\d{4}-\d{2}-\d{2}$/;
+const PRESENCE_ARGUMENT = /^(?<sign>[+-])\s*(?<name>\S{2,})$/;
+const NAMED_VERSION_ARGUMENT = new RegExp(
+  String.raw`^(?<name>\S{2,})@(?<operator>>=?)(?<version>${VERSION})$`,
+  'i',
+);
+const PACKAGE_VERSION_ARGUMENT = new RegExp(
+  String.raw`^(?<operator>>=?)(?<version>${VERSION})\s*$`,
+  'i',
+);
+/** A bare `#123` is this repository's, as on GitHub. */
+const LINK_ARGUMENT =
+  /^(?:(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|([\w.-]+)\/([\w.-]+)#(\d+)|#(\d+))$/;
+const WHEN_ARGUMENT = /^when:\s*\S/i;
+
+/** The `name`, `operator` and `version` of a `name@>=version` argument, or undefined. */
+function namedVersion(argument) {
+  return NAMED_VERSION_ARGUMENT.exec(argument)?.groups;
+}
+
+/**
+ * A condition read from the nearest `package.json`: `declared` picks the value it is compared with,
+ * and `compare` decides it. The same text means something else in another package.
+ */
+function packageCondition({ type, recognize, declared, compare }) {
+  return {
+    type,
+    recognize,
+    package: true,
+    assess(condition, { file }) {
+      const manifest = nearestManifest(path.dirname(file));
+      if (!manifest?.json) {
+        return { state: 'agent', manifest: manifest?.path ?? null };
+      }
+
+      const value = declared(manifest.json, condition);
+      return {
+        state: compare(condition, value),
+        manifest: manifest.path,
+        declared: value ?? null,
+      };
+    },
+  };
+}
+
+const dependencies = (json) => ({ ...json.dependencies, ...json.devDependencies });
+
+const CONDITION_TYPES = [
+  {
+    type: 'date',
+    recognize: (argument) => (DATE_ARGUMENT.test(argument) ? {} : null),
+    assess: ({ argument }, { today }) => ({ state: argument < today ? 'met' : 'unmet' }),
+  },
+  packageCondition({
+    type: 'dependencyAdded',
+    recognize: (argument) => {
+      const groups = PRESENCE_ARGUMENT.exec(argument)?.groups;
+      return groups?.sign === '+' ? { name: groups.name } : null;
+    },
+    declared: (json, { name }) => dependencies(json)[name],
+    compare: (condition, declared) => (declared ? 'met' : 'unmet'),
+  }),
+  packageCondition({
+    type: 'dependencyRemoved',
+    recognize: (argument) => {
+      const groups = PRESENCE_ARGUMENT.exec(argument)?.groups;
+      return groups?.sign === '-' ? { name: groups.name } : null;
+    },
+    declared: (json, { name }) => dependencies(json)[name],
+    compare: (condition, declared) => (declared ? 'unmet' : 'met'),
+  }),
+  packageCondition({
+    type: 'engine',
+    recognize: (argument) => {
+      const groups = namedVersion(argument);
+      return groups?.name === 'engine:node'
+        ? { operator: groups.operator, version: groups.version }
+        : null;
+    },
+    declared: (json) => json.engines?.node,
+    compare: versionState,
+  }),
+  packageCondition({
+    type: 'peerDependency',
+    recognize: (argument) => {
+      const groups = namedVersion(argument);
+      return groups?.name.startsWith('peer:')
+        ? { ...groups, name: groups.name.slice('peer:'.length) }
+        : null;
+    },
+    declared: (json, { name }) => json.peerDependencies?.[name],
+    compare: versionState,
+  }),
+  packageCondition({
+    type: 'dependencyVersion',
+    // `engine:` names other than `engine:node` are unknown text, as in unicorn.
+    recognize: (argument) => {
+      const groups = namedVersion(argument);
+      return groups && !/^(?:engine|peer):/.test(groups.name) ? { ...groups } : null;
+    },
+    declared: (json, { name }) => dependencies(json)[name],
+    compare: versionState,
+  }),
+  packageCondition({
+    type: 'packageVersion',
+    recognize: (argument) => {
+      const groups = PACKAGE_VERSION_ARGUMENT.exec(argument)?.groups;
+      return groups ? { operator: groups.operator, version: groups.version } : null;
+    },
+    declared: (json) => json.version,
+    compare: versionState,
+  }),
+  {
+    type: 'link',
+    recognize: (argument) => {
+      const match = LINK_ARGUMENT.exec(argument);
+      const key = match && linkKey(match);
+      return key ? { key } : null;
+    },
+    assess: ({ key }, { linkNodes }) => {
+      const node = linkNodes.get(key) ?? null;
+      const { done, reason, ...when } = status(node);
+      const link = {
+        state: done ? 'finished' : reason,
+        url: node?.url,
+        title: node?.title,
+        ...when,
+      };
+      return { state: done ? 'met' : 'unmet', link };
+    },
+  },
+  {
+    type: 'when',
+    recognize: (argument) => (WHEN_ARGUMENT.test(argument) ? {} : null),
+    assess: () => ({ state: 'agent' }),
+  },
+];
+
+/** Any other text in the brackets. */
+const UNKNOWN_CONDITION = { type: 'unknown', assess: () => ({ state: 'agent' }) };
+
+const CONDITION_TYPE_BY_NAME = new Map(
+  [...CONDITION_TYPES, UNKNOWN_CONDITION].map((conditionType) => [
+    conditionType.type,
+    conditionType,
+  ]),
+);
+
+/** The argument typed by the first condition type that recognizes it. */
+function recognizeCondition(argument) {
+  for (const { type, recognize } of CONDITION_TYPES) {
+    const fields = recognize(argument);
+    if (fields) {
+      return { argument, type, ...fields };
+    }
+  }
+
+  return { argument, type: UNKNOWN_CONDITION.type };
+}
+
+/** The condition with its state and what decided it. Links are `finished` or why they wait. */
+function assessCondition(condition, context) {
+  return { ...condition, ...CONDITION_TYPE_BY_NAME.get(condition.type).assess(condition, context) };
 }
 
 function linkParts(match) {
@@ -138,102 +375,35 @@ function linkKey(match) {
   return `${owner}/${repo.replace(/\.git$/, '')}#${number}`.toLowerCase();
 }
 
-/** What directly precedes a marker: the comment's start. */
-const MARKER_PREFIX = /(?:\/\/|\/\*\*?|<!--|^\s*[*#]|\s#)\s*$/;
-
-/**
- * The syntax `unicorn/expiring-todo-comments` lints: `TODO [<arguments>]: <message>`, with an
- * optional author before the bracket, as in `TODO @alice [acme/lib#17]: …`. Lint is the strict check;
- * this only has to read well-formed comments.
- */
-const TODO_MARKER = /@?\b(?:todo|fixme|xxx)\b/gi;
-const TODO_ARGUMENTS = /^\s*(?:@[\w.-]+\s*|\([^)]*\)\s*)?\[([^\]]*)\]\s*:?\s*(.*)$/;
-
-const VERSION = String.raw`\d+(?:\.\d+){0,2}(?:-[\da-z-]+(?:\.[\da-z-]+)*)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?`;
-const DATE_ARGUMENT = /^\d{4}-\d{2}-\d{2}$/;
-const PRESENCE_ARGUMENT = /^(?<sign>[+-])\s*(?<name>\S{2,})$/;
-const NAMED_VERSION_ARGUMENT = new RegExp(
-  String.raw`^(?<name>\S{2,})@(?<operator>>=?)(?<version>${VERSION})$`,
-  'i',
-);
-const PACKAGE_VERSION_ARGUMENT = new RegExp(
-  String.raw`^(?<operator>>=?)(?<version>${VERSION})\s*$`,
-  'i',
-);
-/** A bare `#123` is this repository's, as on GitHub. */
-const LINK_ARGUMENT =
-  /^(?:(?:https?:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|([\w.-]+)\/([\w.-]+)#(\d+)|#(\d+))$/;
-const WHEN_ARGUMENT = /^when:\s*\S/i;
-
-/** One bracket argument, in the forms and order unicorn tries them. */
-function parseArgument(argument) {
-  if (DATE_ARGUMENT.test(argument)) {
-    return { argument, type: 'date' };
+/** `done` when the linked work finished, with when and what closed it; otherwise why it waits. */
+function status(node) {
+  if (!node) {
+    return { done: false, reason: 'unresolved' };
   }
 
-  const presence = PRESENCE_ARGUMENT.exec(argument);
-  if (presence) {
-    const type = presence.groups.sign === '+' ? 'dependencyAdded' : 'dependencyRemoved';
-    return { argument, type, name: presence.groups.name };
-  }
-
-  const named = NAMED_VERSION_ARGUMENT.exec(argument);
-  if (named) {
-    const { name, operator, version } = named.groups;
-    if (name === 'engine:node') {
-      return { argument, type: 'engine', operator, version };
+  if ('merged' in node) {
+    if (node.merged) {
+      return { done: true, closedAt: node.mergedAt };
     }
-    if (name.startsWith('peer:')) {
-      return {
-        argument,
-        type: 'peerDependency',
-        name: name.slice('peer:'.length),
-        operator,
-        version,
-      };
-    }
-    if (!name.startsWith('engine:')) {
-      return { argument, type: 'dependencyVersion', name, operator, version };
-    }
+
+    return { done: false, reason: node.state === 'OPEN' ? 'open' : 'notPlanned' };
   }
 
-  const packageVersion = PACKAGE_VERSION_ARGUMENT.exec(argument);
-  if (packageVersion) {
-    const { operator, version } = packageVersion.groups;
-    return { argument, type: 'packageVersion', operator, version };
+  if (node.state === 'OPEN') {
+    return { done: false, reason: 'open' };
   }
 
-  const link = LINK_ARGUMENT.exec(argument);
-  const key = link && linkKey(link);
-  if (key) {
-    return { argument, type: 'link', key };
+  const event = node.timelineItems.nodes[0] ?? {};
+
+  if (node.stateReason === 'DUPLICATE') {
+    return { done: true, closedAt: node.closedAt, duplicateOf: event.duplicateOf ?? null };
   }
 
-  if (WHEN_ARGUMENT.test(argument)) {
-    return { argument, type: 'when' };
+  if (node.stateReason !== 'COMPLETED') {
+    return { done: false, reason: 'notPlanned' };
   }
 
-  return { argument, type: 'unknown' };
-}
-
-/** The first marker on the line that starts a comment, or undefined. */
-function todoMarker(text) {
-  return [...text.matchAll(TODO_MARKER)].find(({ index }) =>
-    MARKER_PREFIX.test(text.slice(0, index)),
-  );
-}
-
-/** The bracket arguments of a `TODO [<arguments>]` comment that starts on the line, or null. */
-function parseTodo(text) {
-  const marker = todoMarker(text);
-  const match = marker && TODO_ARGUMENTS.exec(text.slice(marker.index + marker[0].length));
-
-  return match
-    ? {
-        index: marker.index,
-        arguments: match[1].split(',').map((argument) => parseArgument(argument.trim())),
-      }
-    : null;
+  return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
 }
 
 const LOWER_BOUND =
@@ -304,7 +474,7 @@ function meetsVersion(version, operator, wanted) {
   return operator === '>=' && !version.prerelease;
 }
 
-/** `met` or `unmet` for a version argument against what the manifest declares; `agent` when unreadable. */
+/** `met` or `unmet` for a version condition against what the manifest declares; `agent` when unreadable. */
 function versionState({ operator, version }, declared) {
   if (!declared) {
     return 'unmet';
@@ -345,212 +515,92 @@ function readManifest(manifestPath) {
     const json = JSON.parse(readFileSync(manifestPath, 'utf8'));
     return json && typeof json === 'object' && !Array.isArray(json) ? json : null;
   } catch {
-    // Like unicorn, an unreadable manifest only means the version arguments can't be checked.
+    // Like unicorn, an unreadable manifest only means the version conditions can't be checked.
     return null;
   }
 }
 
-/**
- * A bracket argument's state: `met` or `unmet` when the collector decided it, `agent` when only the
- * agent can. Links are `finished` or why they wait, from GitHub.
- */
-function argumentState(parsed, { file, linkNodes, today }) {
-  if (parsed.type === 'link') {
-    const node = linkNodes.get(parsed.key) ?? null;
-    const { done, reason, ...when } = status(node);
-    const link = { state: done ? 'finished' : reason, url: node?.url, title: node?.title, ...when };
-    return { ...parsed, state: done ? 'met' : 'unmet', link };
-  }
-
-  if (parsed.type === 'date') {
-    return { ...parsed, state: parsed.argument < today ? 'met' : 'unmet' };
-  }
-
-  if (parsed.type === 'when' || parsed.type === 'unknown') {
-    return { ...parsed, state: 'agent' };
-  }
-
-  const manifest = nearestManifest(path.dirname(file));
-  const json = manifest?.json;
-  if (!json) {
-    return { ...parsed, state: 'agent', manifest: manifest?.path ?? null };
-  }
-
-  const dependencies = { ...json.dependencies, ...json.devDependencies };
-  const declared = {
-    dependencyAdded: dependencies[parsed.name],
-    dependencyRemoved: dependencies[parsed.name],
-    dependencyVersion: dependencies[parsed.name],
-    peerDependency: json.peerDependencies?.[parsed.name],
-    engine: json.engines?.node,
-    packageVersion: json.version,
-  }[parsed.type];
-
-  let state;
-  if (parsed.type === 'dependencyAdded') {
-    state = declared ? 'met' : 'unmet';
-  } else if (parsed.type === 'dependencyRemoved') {
-    state = declared ? 'unmet' : 'met';
-  } else {
-    state = versionState(parsed, declared);
-  }
-
-  return { ...parsed, state, manifest: manifest.path, declared: declared ?? null };
-}
-
-/** Any one argument is enough, as in unicorn: one the collector found met beats one for the agent. */
-function bracketState(conditions) {
-  const states = new Set(conditions.map(({ state }) => state));
-  return ['met', 'agent'].find((state) => states.has(state)) ?? 'unmet';
-}
-
-/** The TODO's source lines, from its first line to where its comment ends. */
-function todoBlock(lines, line, todo) {
-  const first = lines[line - 1];
-  const kind = COMMENT_KINDS.find(({ opener }) => opener.test(first.slice(0, todo.index)));
-  /** The comment's source lines, the last one cut after the comment's end. */
-  const source = [];
-
-  /** Adds the line up to the comment's end, and whether the comment ends on it. */
-  const take = (text, start) => {
-    const end = kind?.end?.exec(text.slice(start));
-    source.push(end ? text.slice(0, start + end.index + end[0].length) : text);
-    return Boolean(end);
-  };
-
-  let closed = take(first, todo.index);
-  let next = line;
-
-  for (; !closed && next < line - 1 + MAX_COMMENT_LINES && next < lines.length; next += 1) {
-    const continuation = kind?.line?.exec(lines[next]);
-
-    if (!continuation || todoMarker(lines[next])) {
-      break;
-    }
-
-    closed = take(lines[next], continuation[0].length);
-  }
-
-  return source.join('\n').trim();
-}
+// Step 3: group the comments into items, one pull request each.
 
 /**
- * The `TODO [<condition>]` comments in `git grep -n` output (`file:line:text` rows), grouped into
- * items by what they wait on.
- * @param {string} grepOutput
- * @param {(file: string) => string} readFile The file's current text.
+ * Files the safe outputs refuse to change, so their comments are only reported. They need items of
+ * their own: sharing one with source code would block the source change too.
  */
-function findItems(grepOutput, readFile) {
-  const linesByFile = new Map();
-  const fileLines = (file) => {
-    if (!linesByFile.has(file)) {
-      linesByFile.set(file, readFile(file).split('\n'));
+const REPORT_ONLY = /^\.[^/]*\/|(?:^|\/)(?:DESIGN|AGENTS|CLAUDE)\.md$/;
+
+/**
+ * Comments with the same conditions share an item across files, as in
+ * `[when: eslint-plugin-react-compiler is enabled]`. Conditions read from `package.json` only
+ * within the same package.
+ */
+function conditionKey(file, conditions) {
+  const identities = conditions.map(({ argument, type, key }) => {
+    if (type === 'link') {
+      return key;
     }
 
-    return linesByFile.get(file);
-  };
+    // Only the syntax is case-insensitive: `Config.json` and `config.json` are different files.
+    const normalized = argument.replace(/^when:\s*/i, 'when: ').replace(/\s+/g, ' ');
+    if (!CONDITION_TYPE_BY_NAME.get(type).package) {
+      return normalized;
+    }
 
+    return `${nearestManifest(path.dirname(file))?.path ?? ''}\n${normalized}`;
+  });
+
+  return `condition:${hash([...new Set(identities)].sort().join('\n'))}`;
+}
+
+function hash(identity) {
+  return createHash('sha256').update(identity).digest('hex').slice(0, HASH_LENGTH);
+}
+
+/** The TODO comments, with their conditions recognized, grouped into items by what they wait on. */
+function groupItems(todos) {
   const byKey = new Map();
 
-  const add = (baseKey, links, prerequisite, comment) => {
-    const key = REPORT_ONLY.test(comment.file) ? `report:${baseKey}` : baseKey;
-
-    if (!byKey.has(key)) {
-      byKey.set(key, { key, links, prerequisite, comments: [] });
-    }
-
-    byKey.get(key).comments.push(comment);
-  };
-
-  for (const row of grepOutput.split('\n')) {
-    const match = /^(.+?):(\d+):(.*)$/.exec(row);
-
-    if (!match) {
-      continue;
-    }
-
-    const [, file, lineText, text] = match;
-    const line = Number(lineText);
-    const todo = parseTodo(text);
-    if (!todo) {
-      continue;
-    }
-
-    const lines = fileLines(file);
-    const comment = {
-      file,
-      line,
-      text: todoBlock(lines, line, todo),
-      conditions: todo.arguments,
-    };
-    const links = todo.arguments.map(({ key }) => key);
+  for (const { arguments: rawArguments, ...todo } of todos) {
+    const conditions = rawArguments.map(recognizeCondition);
+    const comment = { ...todo, conditions };
+    const links = conditions.map(({ key }) => key);
+    let item;
 
     // Only links: shared with every comment waiting on the same ones. Any one is enough.
     if (links.every(Boolean)) {
       const sorted = [...new Set(links)].sort();
       const key = sorted.length === 1 ? sorted[0] : `any:links:${hash(sorted.join('\n'))}`;
-      add(key, sorted, sorted.length === 1 ? 'all' : 'any', comment);
+      item = { key, links: sorted, prerequisite: sorted.length === 1 ? 'all' : 'any' };
     } else {
-      add(conditionKey(file, todo.arguments), [], null, comment);
-    }
-  }
-
-  return [...byKey.values()].map(({ key, links, prerequisite, comments }) => ({
-    key,
-    keyLine: keyLine(key),
-    links,
-    prerequisite,
-    comments: comments.map((comment) => {
-      const start = Math.max(0, comment.line - 1 - CONTEXT_LINES);
-      const context = fileLines(comment.file)
-        .slice(start, comment.line + CONTEXT_LINES)
-        .join('\n');
-
-      return { ...comment, context };
-    }),
-  }));
-}
-
-/** `done` when the linked work finished, with when and what closed it; otherwise why it waits. */
-function status(node) {
-  if (!node) {
-    return { done: false, reason: 'unresolved' };
-  }
-
-  if ('merged' in node) {
-    if (node.merged) {
-      return { done: true, closedAt: node.mergedAt };
+      item = { key: conditionKey(todo.file, conditions), links: [], prerequisite: null };
     }
 
-    return { done: false, reason: node.state === 'OPEN' ? 'open' : 'notPlanned' };
+    if (REPORT_ONLY.test(todo.file)) {
+      item.key = `report:${item.key}`;
+    }
+
+    if (!byKey.has(item.key)) {
+      byKey.set(item.key, { ...item, keyLine: keyLine(item.key), comments: [] });
+    }
+
+    byKey.get(item.key).comments.push(comment);
   }
 
-  if (node.state === 'OPEN') {
-    return { done: false, reason: 'open' };
-  }
-
-  const event = node.timelineItems.nodes[0] ?? {};
-
-  if (node.stateReason === 'DUPLICATE') {
-    return { done: true, closedAt: node.closedAt, duplicateOf: event.duplicateOf ?? null };
-  }
-
-  if (node.stateReason !== 'COMPLETED') {
-    return { done: false, reason: 'notPlanned' };
-  }
-
-  return { done: true, closedAt: node.closedAt, closedBy: event.closer?.url ?? null };
+  return [...byKey.values()];
 }
 
-/** The item's comments with their arguments' states. Comments whose arguments are all unmet are dropped. */
+// Step 4: decide which items are candidates.
+
+/** The item's comments with their conditions assessed. Comments whose conditions are all unmet are dropped. */
 function assessComments(item, linkNodes, today) {
   return item.comments.flatMap((comment) => {
-    const conditions = comment.conditions.map((parsed) =>
-      argumentState(parsed, { file: comment.file, linkNodes, today }),
+    const conditions = comment.conditions.map((condition) =>
+      assessCondition(condition, { file: comment.file, linkNodes, today }),
     );
-    const state = bracketState(conditions);
+    const states = new Set(conditions.map(({ state }) => state));
+    // Any one condition is enough: one the collector found met beats one for the agent.
+    const state = ['met', 'agent'].find((candidate) => states.has(candidate));
 
-    return state === 'unmet' ? [] : [{ ...comment, conditions, state }];
+    return state ? [{ ...comment, conditions, state }] : [];
   });
 }
 
@@ -778,7 +828,7 @@ async function main() {
     'number,state,title,url',
   ]);
   const trackingIssue = issues.find((issue) => issue.title === issueTitle) ?? null;
-  const items = findItems(grep(), (file) => readFileSync(file, 'utf8'));
+  const items = groupItems(findTodos(grep(), (file) => readFileSync(file, 'utf8')));
   const linkKeys = [
     ...new Set(
       items.flatMap(({ links, comments }) => [
