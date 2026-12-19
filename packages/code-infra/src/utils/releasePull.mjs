@@ -3,21 +3,14 @@ const PAGE_SIZE = 50;
 const MAX_PAGES = 5;
 
 /**
- * @typedef {Awaited<ReturnType<import('@octokit/rest').Octokit['pulls']['list']>>['data'][number]} Pull
+ * @typedef {Awaited<ReturnType<import('@octokit/rest').Octokit['issues']['listForRepo']>>['data'][number]} Issue
  */
 
 /**
- * @param {Pull} pull
+ * @param {Issue} issue
  */
-function isRelease(pull) {
-  return Boolean(pull.merged_at) && pull.labels.some((label) => label.name === RELEASE_LABEL);
-}
-
-/**
- * @param {Pull} pull
- */
-function mergedAt(pull) {
-  return Date.parse(pull.merged_at ?? '');
+function mergedAt(issue) {
+  return Date.parse(issue.pull_request?.merged_at ?? '');
 }
 
 /**
@@ -25,30 +18,30 @@ function mergedAt(pull) {
  *
  * @param {import('@octokit/rest').Octokit} octokit
  * @param {{ owner: string, repo: string }} repository
- * @returns {Promise<Pull | null>}
  */
 export async function findReleasePull(octokit, repository) {
   // Not the search API: its index lags merges by minutes, so it misses a release just merged.
-  const pages = octokit.paginate.iterator(octokit.pulls.list, {
+  const pages = octokit.paginate.iterator(octokit.issues.listForRepo, {
     ...repository,
     state: 'closed',
+    labels: RELEASE_LABEL,
     sort: 'updated',
     direction: 'desc',
     per_page: PAGE_SIZE,
   });
 
-  /** @type {Pull | null} */
+  /** @type {Issue | null} */
   let latest = null;
   let count = 0;
 
   for await (const { data } of pages) {
-    for (const pull of data) {
-      if (!isRelease(pull)) {
+    for (const issue of data) {
+      if (!issue.pull_request?.merged_at) {
         continue;
       }
 
-      if (!latest || mergedAt(pull) > mergedAt(latest)) {
-        latest = pull;
+      if (!latest || mergedAt(issue) > mergedAt(latest)) {
+        latest = issue;
       }
     }
 
@@ -65,5 +58,11 @@ export async function findReleasePull(octokit, repository) {
     }
   }
 
-  return latest;
+  if (!latest) {
+    return null;
+  }
+
+  const { data } = await octokit.pulls.get({ ...repository, pull_number: latest.number });
+
+  return data;
 }
