@@ -35,7 +35,53 @@ export default withDocs({ output: 'export' }, docs);
 
 Next awaits the config during startup. If you need to modify the result yourself, use `await withDocs(...)`.
 
-Export `useMDXComponents` from the components file. Register `Demo`, `Reference`, `CodeBlock`, `Subtitle` and `Meta` there. A custom demo can use `useDemo` to control the variant, file, expansion and clipboard. A reference renderer receives a discriminated `ReferencePart` as `data`.
+Export `useMDXComponents` from the components file. Register your site's `Demo`, `CodeBlock`, `Reference`, `Subtitle` and `Meta` components there. Docs Kit supplies the data and hooks. Your site owns the markup, controls and loading states.
+
+Use the hooks in client components. For example, this demo renders the selected variant and file.
+
+```tsx
+'use client';
+
+import { useCodeBlock, useDemo } from '@mui/internal-docs-kit';
+import type { CodeBlockProps, DemoProps } from '@mui/internal-docs-kit';
+
+export function CodeBlock(props: CodeBlockProps) {
+  const { ref, source, language, html } = useCodeBlock(props);
+  return (
+    <pre>
+      {html === undefined ? (
+        <code ref={ref} data-language={language}>
+          {source}
+        </code>
+      ) : (
+        <code ref={ref} data-language={language} dangerouslySetInnerHTML={{ __html: html }} />
+      )}
+    </pre>
+  );
+}
+
+export function Demo(props: DemoProps) {
+  const { variant, file, setFile, copy, copied } = useDemo(props);
+  return (
+    <section>
+      {variant.live}
+      {variant.files.map(({ name }) => (
+        <button key={name} type="button" onClick={() => setFile(name)}>
+          {name}
+        </button>
+      ))}
+      <button type="button" onClick={copy}>
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+      <CodeBlock {...file} />
+    </section>
+  );
+}
+```
+
+Attach `ref` to the element that enters the viewport. Render `source` as text until `html` is available. Only pass trusted highlighter output as `html`.
+
+`Reference` can stay a server component. The loader provides `ReferenceProps.data` as a `ReferencePart` or `null` while the first snapshot is pending. Handle `null` in your renderer and use `data.kind` to choose a table.
 
 For each custom MDX tag, register its React component in the same file and a matching function in `docs-kit.config.mjs` under `serializers`. The function receives the MDX node and context and returns an array of Markdown nodes. A site can supply `markdown({ pages, writeChanged })` for its own file layout and aggregate documents.
 

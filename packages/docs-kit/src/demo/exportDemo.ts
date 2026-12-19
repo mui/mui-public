@@ -1,4 +1,4 @@
-import type { DemoVariant } from './Demo.js';
+import type { DemoVariant } from './useDemo.js';
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 

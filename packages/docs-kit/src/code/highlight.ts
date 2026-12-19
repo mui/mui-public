@@ -5,7 +5,7 @@ import css from '@pierre/highlights/langs/css';
 import html from '@pierre/highlights/langs/html';
 import json from '@pierre/highlights/langs/json';
 import shell from '@pierre/highlights/langs/shellscript';
-import type { CodeBlockProps } from './CodeBlock.js';
+import type { CodeBlockProps } from './useCodeBlock.js';
 
 const groups = {
   k: ['keyword'],

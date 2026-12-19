@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import copyText from 'clipboard-copy';
-import { CodeBlock } from '../code/CodeBlock.js';
-import type { CodeBlockProps } from '../code/CodeBlock.js';
+import type { CodeBlockProps } from '../code/useCodeBlock.js';
 
 export interface DemoFile extends CodeBlockProps {
   name: string;
@@ -79,7 +78,7 @@ export function anchorForFile(id: string, variant: string, file?: string) {
   return [id, fileSlug(variant), file && fileSlug(file)].filter(Boolean).join(':');
 }
 
-export function useDemo({ variants, id }: DemoProps) {
+export function useDemo({ variants, id }: Pick<DemoProps, 'id' | 'variants'>) {
   const [preferred, setPreferred] = usePreference();
   const [local, setLocal] = React.useState<string>();
   const [filename, setFile] = React.useState<string>();
@@ -143,28 +142,4 @@ export function useDemo({ variants, id }: DemoProps) {
     lineCount: file.source.trimEnd().split('\n').length,
     anchor: anchorForFile(id, variant.name, file.name),
   };
-}
-
-export function Demo(props: DemoProps) {
-  const { file, variant, setVariant, setFile, copy, copied } = useDemo(props);
-
-  return (
-    <section className={props.className}>
-      {variant.live}
-      {props.variants.map((item) => (
-        <button type="button" key={item.name} onClick={() => setVariant(item.name)}>
-          {item.label}
-        </button>
-      ))}
-      {variant.files.map((item) => (
-        <button type="button" key={item.name} onClick={() => setFile(item.name)}>
-          {item.name}
-        </button>
-      ))}
-      <button type="button" onClick={copy}>
-        {copied ? 'Copied' : 'Copy'}
-      </button>
-      <CodeBlock {...file} />
-    </section>
-  );
 }

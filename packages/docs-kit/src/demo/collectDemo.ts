@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseSync, Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
 import type { NormalizedConfig } from '../core/config.js';
-import type { DemoFile } from './Demo.js';
+import type { DemoFile } from './useDemo.js';
 
 const extensions = ['', '.tsx', '.ts', '.jsx', '.js', '.json', '/index.tsx', '/index.ts'];
 

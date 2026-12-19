@@ -1,5 +1,5 @@
 import type { Code } from 'mdast';
-import type { CodeBlockProps } from './CodeBlock.js';
+import type { CodeBlockProps } from './useCodeBlock.js';
 
 const directive =
   /\s*(?:\{?\/\*|\/\/|<!--)\s*@highlight(?:-(start|end|text))?\b(.*?)(?:\*\/\}?|-->)?\s*$/;

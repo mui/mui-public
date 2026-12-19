@@ -72,6 +72,12 @@ interface ReferenceAdditional extends ReferenceBase {
 export type ReferencePart =
   ReferenceComponent | ReferenceFunction | ReferenceClass | ReferenceAdditional;
 
+export interface ReferenceProps {
+  data: ReferencePart | null;
+  hideDescription?: boolean;
+  showAdditionalTypes?: string[];
+}
+
 export interface ReferenceInput {
   of: string;
   name?: string;
