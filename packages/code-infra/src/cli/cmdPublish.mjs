@@ -28,6 +28,7 @@ import {
   validatePublishDependencies,
 } from '../utils/pnpm.mjs';
 import { getCurrentGitSha, getRepositoryInfo, remoteGitTagExists } from '../utils/git.mjs';
+import { findReleasePull } from '../utils/releasePull.mjs';
 
 const isCI = envCI().isCi;
 
@@ -511,31 +512,24 @@ ${manualTriggerUrl}`,
  */
 async function determineGitSha(octokit, repoInfo) {
   console.log(`🔍 Determining the git SHA to use for the release...`);
-  // Avoid the deprecation warning when calling octokit.search.issuesAndPullRequests
-  // It has been deprecated but new method is not available in @octokit/rest yet.
-  octokit.log.warn = () => {};
-  const pulls = (
-    await octokit.search.issuesAndPullRequests({
-      advanced_search: 'true',
-      q: `is:pr is:merged label:release repo:${repoInfo.owner}/${repoInfo.repo}`,
-      sort: 'created',
-      order: 'desc',
-      per_page: 1,
-    })
-  ).data.items;
-  if (!pulls.length) {
-    console.log(`❌🚨 Could not find any merged release PRs in the repository.`);
+
+  const pull = await findReleasePull(octokit, repoInfo);
+
+  if (!pull) {
+    console.log(
+      `❌🚨 Could not find a merged release PR among the recently closed ones. Pass --sha.`,
+    );
+
     return undefined;
   }
 
   console.log(
-    `🫆  Found the latest merged release PR: ${chalk.bold(pulls[0].title)} (${pulls[0].html_url})`,
+    `🫆  Found the latest merged release PR: ${chalk.bold(pull.title)} (${pull.html_url})`,
   );
 
-  const pull = (await octokit.pulls.get({ ...repoInfo, pull_number: pulls[0].number })).data;
   const mergeCommitSha = pull.merge_commit_sha;
   if (!mergeCommitSha) {
-    console.error(`❌🚨 Could not determine the merge commit of ${pulls[0].html_url}.`);
+    console.error(`❌🚨 Could not determine the merge commit of ${pull.html_url}.`);
     return undefined;
   }
 
