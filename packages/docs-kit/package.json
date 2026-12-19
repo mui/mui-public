@@ -12,7 +12,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./mdx": "./src/mdx.ts",
+    "./node": "./src/node.ts",
+    "./loader": "./src/loader.ts"
   },
   "scripts": {
     "build": "code-infra build-new --bundle esm",
