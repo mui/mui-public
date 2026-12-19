@@ -15,7 +15,11 @@
     ".": "./src/index.ts",
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
-    "./loader": "./src/loader.ts"
+    "./loader": "./src/loader.ts",
+    "./next": "./src/next.ts"
+  },
+  "bin": {
+    "docs-kit": "./src/cli.ts"
   },
   "scripts": {
     "build": "code-infra build-new --bundle esm",
