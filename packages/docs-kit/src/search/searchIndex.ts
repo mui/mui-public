@@ -1,4 +1,4 @@
-import { create, insertMultiple, search } from '@orama/orama';
+import { create, insertMultiple, search } from 'zbsearch';
 import type { SearchResult, SearchResults, Sitemap, SitemapPage } from './useSearch.js';
 
 const LIMIT = 20;
