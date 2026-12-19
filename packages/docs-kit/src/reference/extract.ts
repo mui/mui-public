@@ -1,0 +1,605 @@
+import { dirname, join, resolve, sep } from 'node:path';
+import ts from 'typescript';
+import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
+import type { SyntaxOnlyModuleNode } from '@mui/internal-typescript-api-extractor';
+import { ADDITIONAL_PART, getTypesPath, referenceKey, TYPES_VERSION } from './paths.js';
+import { createPart, getModuleTypes, makeTypeAliases } from './model.js';
+import { CONFIG_FILE } from '../core/config.js';
+import { writeChanged } from '../core/writeChanged.js';
+
+import type {
+  AdditionalType,
+  ReferenceConfig,
+  ReferenceGeneration,
+  ReferenceInput,
+  ReferencePart,
+  ReferenceSnapshot,
+  ReferenceSupplement,
+} from './types.js';
+
+type ModelExport = SyntaxOnlyModuleNode['exports'][number];
+
+type Groups = ReadonlyMap<string, readonly ReferenceInput[]>;
+
+type Parts = ReadonlyMap<string, ReferencePart>;
+
+type Links = Record<string, string>;
+
+type Aliases = ReadonlyMap<string, string>;
+
+interface GeneratorOptions {
+  root: string;
+  outputDir: string;
+  types: ReferenceConfig;
+  references?: readonly ReferenceInput[];
+}
+
+interface ProgramResolutions extends ts.Program {
+  forEachResolvedModule(
+    visit: (resolution: ts.ResolvedModuleWithFailedLookupLocations) => void,
+    file: ts.SourceFile,
+  ): void;
+}
+
+function hasResolutions(program: ts.Program): program is ProgramResolutions {
+  return 'forEachResolvedModule' in program && typeof program.forEachResolvedModule === 'function';
+}
+
+function requireEntry<T>(map: ReadonlyMap<string, T>, key: string): T {
+  const value = map.get(key);
+
+  if (value === undefined) {
+    throw new Error(`Missing type data for "${key}".`);
+  }
+
+  return value;
+}
+
+function readConfig(root: string, types: ReferenceConfig) {
+  const configFile = resolve(root, types.tsconfig ?? 'tsconfig.json');
+
+  const config = ts.getParsedCommandLineOfConfigFile(
+    configFile,
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic(diagnostic) {
+        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+      },
+    },
+  );
+
+  if (!config) {
+    throw new Error(`Could not read "${configFile}".`);
+  }
+
+  const errors = config.errors.filter(
+    (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
+  );
+
+  if (errors.length) {
+    throw new Error(
+      ts.formatDiagnosticsWithColorAndContext(errors, {
+        getCanonicalFileName: (name) => name,
+        getCurrentDirectory: () => root,
+        getNewLine: () => '\n',
+      }),
+    );
+  }
+
+  return {
+    configFile,
+    options: {
+      ...config.options,
+      rootDir: types.rootDir
+        ? resolve(root, types.rootDir)
+        : (config.options.rootDir ?? dirname(configFile)),
+      noEmit: true,
+      incremental: false,
+      composite: false,
+    },
+  };
+}
+
+function fail(reference: ReferenceInput, message: string) {
+  const source = reference.file ?? reference.path;
+  const location = source ? `${source}${reference.line ? `:${reference.line}` : ''}: ` : '';
+
+  return new Error(`${location}${message}`);
+}
+
+function resolveModules(
+  root: string,
+  refs: Groups,
+  options: ts.CompilerOptions,
+  host: ts.CompilerHost,
+) {
+  return new Map(
+    Array.from(refs, ([of, references]) => {
+      const module = ts.resolveModuleName(
+        of,
+        join(root, CONFIG_FILE),
+        options,
+        host,
+      ).resolvedModule;
+
+      if (!module) {
+        throw fail(
+          references[0],
+          `Could not resolve reference module "${of}" using the configured tsconfig.`,
+        );
+      }
+
+      return [of, module.resolvedFileName];
+    }),
+  );
+}
+
+function groupReferences(refs: readonly ReferenceInput[], outputDir: string) {
+  const groups = new Map<string, ReferenceInput[]>();
+
+  for (const reference of refs) {
+    getTypesPath(outputDir, reference.of);
+    const group = groups.get(reference.of) ?? [];
+    group.push(reference);
+    groups.set(reference.of, group);
+  }
+
+  return groups;
+}
+
+function createHost(options: ts.CompilerOptions) {
+  const host = ts.createCompilerHost(options);
+  const originalGetSource = host.getSourceFile.bind(host);
+  const sources = new Map<string, ts.SourceFile>();
+
+  host.getSourceFile = (file, language, onError, forceNew) => {
+    if (sources.has(file) && !forceNew) {
+      return sources.get(file);
+    }
+
+    const source = originalGetSource(file, language, onError, forceNew);
+
+    if (source) {
+      sources.set(file, source);
+    }
+
+    return source;
+  };
+
+  return { host, sources };
+}
+
+function completeType(program: ts.Program, file: string, entry: AdditionalType): AdditionalType {
+  if (entry.reExportOf || entry.code?.startsWith(`type ${entry.name.replaceAll('.', '')}<`)) {
+    return entry;
+  }
+
+  const checker = program.getTypeChecker();
+  const source = program.getSourceFile(file);
+  let symbol = source && checker.getSymbolAtLocation(source);
+
+  for (const part of entry.name.split('.')) {
+    if (!symbol) {
+      return entry;
+    }
+
+    symbol = checker.getExportsOfModule(symbol).find((entry) => entry.name === part);
+
+    // eslint-disable-next-line no-bitwise
+    if (symbol && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
+      symbol = checker.getAliasedSymbol(symbol);
+    }
+  }
+
+  const declaration = symbol?.declarations?.find(ts.isTypeAliasDeclaration);
+
+  // A resolved conditional type can lose the generic that controls its branches.
+  if (!declaration || (entry.code && !declaration.typeParameters?.length)) {
+    return entry;
+  }
+
+  return { ...entry, code: declaration.getText() };
+}
+
+function getDependencies(program: ts.Program, file: string) {
+  if (!hasResolutions(program)) {
+    throw new Error('TypeScript does not expose program module resolutions.');
+  }
+
+  const visited = new Set<string>();
+  const files = [file];
+
+  while (files.length > 0) {
+    const next = files.pop();
+
+    if (next === undefined || visited.has(next)) {
+      continue;
+    }
+
+    visited.add(next);
+
+    const source = program.getSourceFile(next);
+
+    if (!source) {
+      continue;
+    }
+
+    program.forEachResolvedModule(({ resolvedModule }) => {
+      if (resolvedModule && !resolvedModule.isExternalLibraryImport) {
+        files.push(resolvedModule.resolvedFileName);
+      }
+    }, source);
+  }
+
+  return visited;
+}
+
+function writeSnapshot(file: string, snapshot: ReferenceSnapshot) {
+  return writeChanged(file, `${JSON.stringify(snapshot)}\n`);
+}
+
+function referenceable(exports: readonly ModelExport[]) {
+  return exports.filter(
+    (entry) =>
+      entry.isValue &&
+      entry.isPublic() &&
+      ['component', 'function', 'class'].includes(entry.type.kind),
+  );
+}
+
+function findExport(exports: readonly ModelExport[], reference: ReferenceInput) {
+  const { of, name, part } = reference;
+  const values = referenceable(exports);
+  const key = referenceKey(name, part);
+
+  const match = values.find(
+    (entry) => entry.name === key || entry.name.replace(/Preview\./g, '.') === key,
+  );
+
+  if (match) {
+    return match;
+  }
+
+  if (key === 'default') {
+    const topLevel = values.filter((entry) => !entry.name.includes('.'));
+
+    if (topLevel.length === 1) {
+      return topLevel[0];
+    }
+  } else if (!name) {
+    const parts = values.filter((entry) => entry.name.split('.').slice(1).join('.') === part);
+
+    if (parts.length === 1) {
+      return parts[0];
+    }
+  }
+
+  throw fail(
+    reference,
+    `Reference "${of}" has no documented export for "${key}". Available exports: ${values.map((entry) => entry.name).join(', ')}.`,
+  );
+}
+
+function partLinks(part: ReferencePart, links: Links): Links {
+  const names = new Set([part.name]);
+
+  for (const entry of part.additionalTypes) {
+    if (entry.reExportOf) {
+      names.add(entry.reExportOf);
+    }
+  }
+
+  const tokens = JSON.stringify(part).matchAll(/[\w$]+(?:\.[\w$]+)*/g);
+
+  for (const [token] of tokens) {
+    names.add(token);
+  }
+
+  return Object.fromEntries(
+    Array.from(names)
+      .filter((name) => Object.hasOwn(links, name))
+      .sort()
+      .map((name) => [name, links[name]]),
+  );
+}
+
+function linkPart(links: Links, part: ReferencePart, reference: ReferenceInput) {
+  if (!reference.url) {
+    return;
+  }
+
+  const href = reference.anchor ? `${reference.url}#${reference.anchor}` : reference.url;
+
+  if (part.kind !== 'additional') {
+    for (const name of [part.name, ...part.aliases]) {
+      links[name] ??= href;
+    }
+
+    if (part.kind === 'component') {
+      links[`${part.name}.Props`] ??= href;
+    }
+  }
+
+  for (const entry of part.additionalTypes) {
+    const typeHref = entry.reExportOf ? href : `${reference.url}#${entry.id}`;
+
+    for (const name of [entry.name, ...entry.aliases]) {
+      links[name] ??= typeHref;
+    }
+  }
+}
+
+function getLinks(groups: Groups, partsByModule: ReadonlyMap<string, Parts>) {
+  const links: Links = {};
+  Object.setPrototypeOf(links, null);
+
+  for (const [of, group] of groups) {
+    const parts = partsByModule.get(of);
+
+    for (const reference of group) {
+      const part = parts?.get(referenceKey(reference.name, reference.part));
+
+      if (part) {
+        linkPart(links, part, reference);
+      }
+    }
+  }
+
+  return links;
+}
+
+function createSnapshot(
+  parts: Parts,
+  links: Links,
+  supplement: ReferenceSupplement,
+): ReferenceSnapshot {
+  return {
+    version: TYPES_VERSION,
+    ...supplement,
+    parts: Object.fromEntries(
+      Array.from(parts, ([key, part]) => [key, { ...part, links: partLinks(part, links) }]),
+    ),
+  };
+}
+
+export function createTypeGenerator({ root, outputDir, types, references = [] }: GeneratorOptions) {
+  let config: ReturnType<typeof readConfig> | undefined;
+  let compiler: ReturnType<typeof createHost> | undefined;
+  let lastProgram: ts.Program | undefined;
+  let modules = new Map<string, string>();
+  let aliasCache: string | undefined;
+  const partCache = new Map<string, Parts>();
+  const parsedModules = new Map<string, ModelExport[]>();
+  const dependencies = new Map<string, ReadonlySet<string>>();
+
+  function getParts(
+    program: ts.Program,
+    group: readonly ReferenceInput[],
+    file: string,
+    aliases: Aliases,
+    previous?: Parts,
+  ): Parts {
+    const exports = requireEntry(parsedModules, group[0].of);
+    const complete = completeType.bind(null, program, file);
+    const parts = new Map<string, ReferencePart>();
+
+    for (const reference of group) {
+      const key = referenceKey(reference.name, reference.part);
+
+      if (parts.has(key)) {
+        continue;
+      }
+
+      const cached = previous?.get(key);
+
+      if (cached) {
+        parts.set(key, cached);
+        continue;
+      }
+
+      const entry = reference.part === ADDITIONAL_PART ? undefined : findExport(exports, reference);
+      const part = createPart(entry, exports, aliases, types, reference);
+      part.additionalTypes = part.additionalTypes.map(complete);
+      parts.set(key, part);
+    }
+
+    return parts;
+  }
+
+  function extract(program: ts.Program, of: string, file: string) {
+    parsedModules.set(
+      of,
+      parseFromProgram(file, program, {
+        includeExternalTypes: false,
+        typeOperatorOutput: 'syntaxOnly',
+      }).exports,
+    );
+    dependencies.set(file, getDependencies(program, file));
+    partCache.delete(of);
+  }
+
+  function getSupplement(
+    program: ts.Program,
+    of: string,
+    file: string,
+    parts: Parts,
+    aliases: Aliases,
+  ): ReferenceSupplement {
+    const exports = requireEntry(parsedModules, of);
+
+    const documented = new Set(
+      Array.from(parts.values()).flatMap((part) => [part.name, ...part.aliases]),
+    );
+
+    const extras = Object.fromEntries(
+      referenceable(exports)
+        .filter((entry) => {
+          if (documented.has(entry.name)) {
+            return false;
+          }
+
+          return !exports.some(
+            (other) => other.reexportedFrom === entry.name && other.name.includes('.'),
+          );
+        })
+        .map((entry) => [
+          entry.name,
+          createPart(entry, exports, aliases, types, { name: entry.name }),
+        ]),
+    );
+
+    return {
+      extras,
+      additionalTypes: getModuleTypes(exports, aliases, types, parts).map((entry) =>
+        completeType(program, file, entry),
+      ),
+    };
+  }
+
+  async function generate(
+    changedFiles?: readonly string[],
+    refs = references,
+  ): Promise<ReferenceGeneration> {
+    const groups = groupReferences(refs, outputDir);
+    const previousConfigFile = config?.configFile;
+
+    if (
+      !config ||
+      !compiler ||
+      !changedFiles ||
+      changedFiles.some(
+        (file) =>
+          file === previousConfigFile || /(?:^|\/)(?:package|tsconfig[^/]*)\.json$/.test(file),
+      )
+    ) {
+      config = readConfig(root, types);
+      compiler = createHost(config.options);
+      lastProgram = undefined;
+      parsedModules.clear();
+      dependencies.clear();
+      partCache.clear();
+    }
+
+    const nextModules = resolveModules(root, groups, config.options, compiler.host);
+
+    const modulesChanged =
+      nextModules.size !== modules.size ||
+      Array.from(nextModules, ([of, file]) => modules.get(of) !== file).some(Boolean);
+
+    let program = lastProgram;
+
+    if (!program || modulesChanged || (changedFiles?.length ?? 0) > 0) {
+      for (const file of changedFiles ?? []) {
+        compiler.sources.delete(file);
+      }
+
+      const unknownChange = changedFiles?.some(
+        (file) => !program?.getSourceFile(file) && /\.[cm]?tsx?$/.test(file),
+      );
+
+      const editedFile = changedFiles?.length === 1 && changedFiles[0];
+      program = ts.createProgram({
+        rootNames: [...new Set(nextModules.values())],
+        options: config.options,
+        host: compiler.host,
+        oldProgram: modulesChanged || unknownChange ? undefined : program,
+      });
+
+      lastProgram = program;
+      const entries = [...nextModules];
+
+      const owner =
+        editedFile &&
+        entries.find(
+          ([of, file]) => partCache.has(of) && editedFile.startsWith(dirname(file) + sep),
+        );
+
+      if (owner) {
+        const [of, file] = owner;
+        extract(program, of, file);
+        const aliases = makeTypeAliases(parsedModules);
+        const parts = getParts(program, requireEntry(groups, of), file, aliases);
+        partCache.set(of, parts);
+        await writeSnapshot(
+          getTypesPath(outputDir, of),
+          createSnapshot(
+            parts,
+            getLinks(groups, partCache),
+            getSupplement(program, of, file, parts, aliases),
+          ),
+        );
+        entries.splice(entries.indexOf(owner), 1);
+      }
+
+      for (const [of, file] of entries) {
+        const previous = dependencies.get(file);
+
+        if (
+          parsedModules.has(of) &&
+          modules.get(of) === file &&
+          !unknownChange &&
+          !changedFiles?.some((path) => previous?.has(path))
+        ) {
+          continue;
+        }
+
+        extract(program, of, file);
+      }
+
+      for (const of of modules.keys()) {
+        if (!nextModules.has(of)) {
+          parsedModules.delete(of);
+          partCache.delete(of);
+        }
+      }
+
+      modules = nextModules;
+    }
+
+    const aliases = makeTypeAliases(parsedModules);
+    const aliasEntries = JSON.stringify(Array.from(aliases));
+
+    if (aliasCache !== aliasEntries) {
+      partCache.clear();
+      aliasCache = aliasEntries;
+    }
+
+    const snapshots: Record<string, ReferenceSnapshot> = {};
+    Object.setPrototypeOf(snapshots, null);
+
+    for (const [of, group] of groups) {
+      partCache.set(
+        of,
+        getParts(program, group, requireEntry(modules, of), aliases, partCache.get(of)),
+      );
+    }
+
+    const links = getLinks(groups, partCache);
+
+    for (const [of, parts] of partCache) {
+      snapshots[of] = createSnapshot(
+        parts,
+        links,
+        getSupplement(program, of, requireEntry(modules, of), parts, aliases),
+      );
+    }
+
+    await Promise.all(
+      Object.entries(snapshots).map(([of, snapshot]) =>
+        writeSnapshot(getTypesPath(outputDir, of), snapshot),
+      ),
+    );
+
+    return {
+      modules: snapshots,
+      links,
+      files: program
+        .getSourceFiles()
+        .map((source) => source.fileName)
+        .filter((file) => !file.includes('/node_modules/')),
+    };
+  }
+
+  return { generate };
+}
