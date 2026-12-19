@@ -1,6 +1,6 @@
 const RELEASE_LABEL = 'release';
-const PAGE_SIZE = 100;
-const MAX_PAGES = 10;
+const PAGE_SIZE = 50;
+const MAX_PAGES = 5;
 
 /**
  * @typedef {Awaited<ReturnType<import('@octokit/rest').Octokit['pulls']['list']>>['data'][number]} Pull
