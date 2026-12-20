@@ -33,6 +33,7 @@ type SearchConfig = Pick<DocsConfig, 'pageIndexes' | 'pageUrl' | 'slugifyHeading
   root: string;
   generatedDir?: string;
   scope?: 'pages' | 'all';
+  reportMissingPages?: (message: string) => void;
 };
 
 export interface HeadingReference extends Pick<ReferenceInput, 'of' | 'name' | 'part' | 'line'> {
@@ -306,6 +307,43 @@ function getApi(
   return { parts, types };
 }
 
+function missingPageLinks(
+  root: string,
+  indexes: Map<string, string>,
+  pages: Map<string, { file: string; tree: Root }>,
+  listed: Set<string>,
+) {
+  const groups = new Map<string, string[]>();
+
+  for (const [url, page] of pages) {
+    if (listed.has(url)) {
+      continue;
+    }
+
+    const route = pageUrl(root, page.file);
+    const source = indexes.get(path.posix.dirname(route));
+
+    if (!source || indexes.has(route) || route.split('/').some((part) => part.startsWith('_'))) {
+      continue;
+    }
+
+    const { title, audience } = readMetadata(page.tree);
+
+    if (audience === 'private') {
+      continue;
+    }
+
+    const links = groups.get(source) ?? [];
+    links.push(`- [${title || path.posix.basename(route)}](${url})`);
+    groups.set(source, links);
+  }
+
+  return Array.from(
+    groups,
+    ([source, links]) => `Add missing page links to ${source}\n${links.join('\n')}`,
+  ).join('\n\n');
+}
+
 export function generateSearch(
   config: SearchConfig,
   pages: { file: string; tree: Root }[],
@@ -326,6 +364,9 @@ export function generateSearch(
     typesByPage.set(url, anchors);
   }
 
+  const indexes = new Map<string, string>();
+  const listed = new Set<string>();
+
   const data = Object.fromEntries(
     Object.entries(config.pageIndexes ?? {}).map(([title, source]) => {
       const file = path.resolve(config.root, source);
@@ -335,7 +376,11 @@ export function generateSearch(
         throw new Error(`Search page index missing from included pages: ${source}`);
       }
 
+      indexes.set(pageUrl(config.root, file), source);
+
       const records = pageEntries(index.tree, file).map(({ line, ...entry }) => {
+        listed.add(entry.url);
+
         const slug = slugifyHeading(entry.title, []);
         const page = pageMap.get(entry.url);
 
@@ -383,6 +428,16 @@ export function generateSearch(
       return [title, { pages: records }];
     }),
   );
+
+  if (indexes.size) {
+    const message = missingPageLinks(config.root, indexes, pageMap, listed);
+
+    if (config.reportMissingPages) {
+      config.reportMissingPages(message);
+    } else if (message) {
+      throw new Error(message);
+    }
+  }
 
   return { data };
 }

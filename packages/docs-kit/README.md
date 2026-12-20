@@ -140,6 +140,10 @@ API references preserve export names by default. Set `types.formatExportName` to
 
 Index pages contain ordered Markdown lists of route links. Append `[New]`, `[Preview]` or `[External]` to a list item to label it.
 
+List each public page directly under a configured index in one of the navigation lists. Route groups such as `(guides)` do not add a level. For example, `overview/page.mdx` should link to `overview/releases/page.mdx`. Individual versions under `overview/releases/` only need links if that directory has its own configured index.
+
+When a link is missing, `docs-kit generate` prints the suggested Markdown and fails. Watch mode warns and keeps running. Docs Kit leaves index files unchanged. It skips configured indexes, private folders and pages with `metadata.other.audience` set to `'private'`.
+
 ## Loader flow
 
 `withMDX` compiles the page. The Docs Kit plugins emit imports that Next.js tracks for Fast Refresh. `withDocs` registers loaders for those imports in Turbopack and webpack.

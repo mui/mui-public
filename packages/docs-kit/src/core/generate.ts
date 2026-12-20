@@ -28,11 +28,26 @@ export async function generate(
     types: config.types ?? {},
   });
 
+  let previousWarning = '';
+
+  function warnMissingPages(message: string) {
+    if (message && message !== previousWarning) {
+      console.warn(message);
+    }
+
+    previousWarning = message;
+  }
+
+  const searchConfig = {
+    ...config,
+    reportMissingPages: watchMode === 'watch' ? warnMissingPages : undefined,
+  };
+
   const searchFile = path.join(config.generatedDir, 'search.json');
   let pages = await readPages(config, cache);
 
   if (startup === 'progressive' && mode === 'docs' && !existsSync(searchFile)) {
-    const navigation = generateSearch({ ...config, scope: 'pages' }, pages);
+    const navigation = generateSearch({ ...searchConfig, scope: 'pages' }, pages);
     await writeChanged(searchFile, JSON.stringify(navigation));
   }
 
@@ -49,7 +64,7 @@ export async function generate(
     await writeChanged(path.join(config.generatedDir, 'links.json'), JSON.stringify(result.links));
 
     if (mode === 'docs') {
-      const sitemap = generateSearch(config, pages, result.links, result.modules);
+      const sitemap = generateSearch(searchConfig, pages, result.links, result.modules);
       await writeChanged(searchFile, JSON.stringify(sitemap));
     }
 
