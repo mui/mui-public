@@ -97,7 +97,9 @@ For each custom MDX tag, register its React component in the same file and a mat
 <Reference of="@base-ui/react/dialog" part="Root" />
 ```
 
-Each variant folder under `demos/hero` contains a default export in `index.tsx`. Docs Kit follows relative imports and tracks shared files. The first variant in config order is the default. A reference uses the same package specifier as the site's TypeScript project. Omit `part` for a single top-level export. Use `name` to disambiguate exports.
+Each variant folder under `demos/hero` contains a default export in `index.tsx`. The first variant in config order is the default. A reference uses the same package specifier as the site's TypeScript project. Omit `part` for a single top-level export. Use `name` to disambiguate exports.
+
+Docs Kit tracks shared demo files and rewrites local imports to relative paths. Next resolves imports for live demos. Use `paths` in `tsconfig.json` for aliases that should also work in generated Markdown. Bare imports outside the docs root or in `node_modules` stay package dependencies.
 
 Index pages contain ordered Markdown lists of route links. Append `[New]`, `[Preview]` or `[External]` to a list item to label it.
 

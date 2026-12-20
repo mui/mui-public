@@ -22,7 +22,14 @@ export async function compileResource(loader: DocsLoader, source: string) {
   const query = new URLSearchParams(loader.resourceQuery);
 
   if (query.has('demo')) {
-    const demo = collectDemo(file, config.repoRoot, (input) => loader.addDependency(input));
+    const resolve = loader.getResolve({});
+
+    const demo = await collectDemo(file, config.repoRoot, {
+      root,
+      source,
+      resolve: (importer, request) => resolve(path.dirname(importer), request),
+      onRead: (input) => loader.addDependency(input),
+    });
 
     if (query.has('eager')) {
       const [first] = demo.files;

@@ -102,7 +102,7 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
     const statements: string[] = [];
     const tasks: Promise<void>[] = [];
     const modules = new Map<string, string>();
-    let demos = 0;
+    const demos: { node: MdxElement; directory: string }[] = [];
     let blocks = 0;
 
     function addImport(request: string) {
@@ -132,20 +132,7 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
           const demo = path.resolve(directory, src);
           loader.addContextDependency(demo);
 
-          if (!demos) {
-            statements.push('import {createElement as __live} from "react";');
-          }
-
-          const eager = demos < config.eagerDemos;
-          demos += 1;
-
-          const variants = variantsFor(demo, config).map(({ name, label, entry }, index) => {
-            const request = relative(directory, entry);
-            const component = addImport(request);
-            const code = addImport(`${request}?demo${eager && index === 0 ? '&eager' : ''}`);
-
-            return `{...${code},name:${JSON.stringify(name)},label:${JSON.stringify(label)},live:__live(${component})}`;
-          });
+          demos.push({ node, directory: demo });
 
           node.attributes = node.attributes.filter(
             (attr) => attr.type !== 'mdxJsxAttribute' || attr.name !== 'src',
@@ -159,8 +146,6 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
           if (!id) {
             expression(node, 'id', JSON.stringify(path.basename(demo)));
           }
-
-          expression(node, 'variants', `[${variants.join(',')}]`);
         }
 
         if (isMdxElement(node) && node.name === 'Reference') {
@@ -208,7 +193,37 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
         file.fail(error instanceof Error ? error.message : String(error), node);
       }
     });
-    await Promise.all(tasks);
+
+    const [entries] = await Promise.all([
+      Promise.all(
+        demos.map(async ({ node, directory: demo }) => {
+          try {
+            return await variantsFor(demo, config);
+          } catch (error) {
+            return file.fail(error instanceof Error ? error.message : String(error), node);
+          }
+        }),
+      ),
+      Promise.all(tasks),
+    ]);
+
+    if (entries.length) {
+      statements.push('import {createElement as __live} from "react";');
+    }
+
+    entries.forEach((items, demoIndex) => {
+      const eager = demoIndex < config.eagerDemos;
+
+      const variants = items.map(({ name, label, entry }, index) => {
+        const request = relative(directory, entry);
+        const component = addImport(request);
+        const code = addImport(`${request}?demo${eager && index === 0 ? '&eager' : ''}`);
+
+        return `{...${code},name:${JSON.stringify(name)},label:${JSON.stringify(label)},live:__live(${component})}`;
+      });
+
+      expression(demos[demoIndex].node, 'variants', `[${variants.join(',')}]`);
+    });
 
     if (statements.length) {
       const value = statements.join('\n');

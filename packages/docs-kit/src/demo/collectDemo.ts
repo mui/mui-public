@@ -1,14 +1,25 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFile, readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { ResolverFactory } from 'rolldown/experimental';
 import { parseSync, Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
 import type { NormalizedConfig } from '../core/config.js';
 import type { DemoFile } from './useDemo.js';
 
-const extensions = ['', '.tsx', '.ts', '.jsx', '.js', '.json', '/index.tsx', '/index.ts'];
+async function isFile(file: string) {
+  try {
+    return (await stat(file)).isFile();
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return false;
+    }
 
-export function variantsFor(directory: string, config: Pick<NormalizedConfig, 'variants'>) {
-  const folders = readdirSync(directory, { withFileTypes: true })
+    throw error;
+  }
+}
+
+export async function variantsFor(directory: string, config: Pick<NormalizedConfig, 'variants'>) {
+  const folders = (await readdir(directory, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
     .map((entry) => entry.name);
 
@@ -20,10 +31,10 @@ export function variantsFor(directory: string, config: Pick<NormalizedConfig, 'v
 
   const variants = Object.entries(config.variants)
     .filter(([folder]) => folders.includes(folder))
-    .map(([folder, options]) => {
+    .map(async ([folder, options]) => {
       const entry = path.join(directory, folder, 'index.tsx');
 
-      if (!statSync(entry, { throwIfNoEntry: false })?.isFile()) {
+      if (!(await isFile(entry))) {
         throw new Error(`Missing demo variant entry: ${entry}`);
       }
 
@@ -34,21 +45,44 @@ export function variantsFor(directory: string, config: Pick<NormalizedConfig, 'v
     throw new Error(`No variants in ${directory}`);
   }
 
-  return variants;
+  return Promise.all(variants);
 }
 
-function resolveFile(file: string, request: string) {
-  const base = path.resolve(path.dirname(file), request);
+interface DemoOptions {
+  root?: string;
+  source?: string;
+  onRead?: (file: string) => void;
+  resolve?: (file: string, request: string) => Promise<string | false>;
+}
 
-  const found = extensions
-    .map((ext) => base + ext)
-    .find((candidate) => statSync(candidate, { throwIfNoEntry: false })?.isFile());
+async function createResolver(root: string) {
+  const canonicalRoot = await realpath(root);
 
-  if (!found) {
-    throw new Error(`Cannot resolve ${request} from ${file}`);
-  }
+  const resolver = new ResolverFactory({
+    tsconfig: 'auto',
+    extensions: ['.tsx', '.ts', '.jsx', '.js', '.json'],
+    symlinks: false,
+  });
 
-  return found;
+  return async (file: string, request: string) => {
+    const result = await resolver.resolveFileAsync(file, request);
+
+    if (result.path && root !== canonicalRoot && isSiteFile(result.path, canonicalRoot)) {
+      return path.join(root, path.relative(canonicalRoot, result.path));
+    }
+
+    return result.path ?? false;
+  };
+}
+
+function isSiteFile(file: string, root: string) {
+  const relative = path.relative(root, file);
+
+  return (
+    !relative.startsWith('..') &&
+    !path.isAbsolute(relative) &&
+    !relative.split(path.sep).includes('node_modules')
+  );
 }
 
 function readModule(file: string, source: string) {
@@ -115,7 +149,7 @@ function readModule(file: string, source: string) {
   return { imports, classes: values.flatMap((value) => text(value).split(/\s+/)).filter(Boolean) };
 }
 
-function fileName(file: string, root: string) {
+async function fileName(file: string, root: string) {
   const relative = path.relative(root, file);
 
   if (!relative.startsWith('..')) {
@@ -125,9 +159,7 @@ function fileName(file: string, root: string) {
   const name = path.basename(file);
 
   if (name === '_index.module.css') {
-    return statSync(path.join(root, 'index.module.css'), { throwIfNoEntry: false })
-      ? name
-      : 'index.module.css';
+    return (await isFile(path.join(root, 'index.module.css'))) ? name : 'index.module.css';
   }
 
   if (name === 'index.module.css') {
@@ -137,24 +169,36 @@ function fileName(file: string, root: string) {
   return name;
 }
 
-export function collectDemo(
+export async function collectDemo(
   entry: string,
   repoRoot: string,
-  onRead: (file: string) => void = () => {},
+  options: DemoOptions | ((file: string) => void) = {},
 ) {
+  const {
+    root = path.dirname(entry),
+    source: entrySource,
+    onRead,
+    resolve: resolveImport,
+  } = typeof options === 'function' ? { onRead: options } : options;
+
+  const resolve = resolveImport ?? (await createResolver(root));
   const files = new Map<string, DemoFile>();
   const dependencies = new Set<string>();
   const classNames = new Set<string>();
 
-  function collect(file: string): string {
-    const name = fileName(file, path.dirname(entry));
+  async function collect(file: string, input?: string): Promise<string> {
+    const existing = files.get(file);
 
-    if (files.has(file)) {
-      return name;
+    if (existing) {
+      return existing.name;
     }
 
-    onRead(file);
-    const source = readFileSync(file, 'utf8');
+    if (input === undefined) {
+      onRead?.(file);
+    }
+
+    const source = input ?? (await readFile(file, 'utf8'));
+    const name = await fileName(file, path.dirname(entry));
     const language = path.extname(file).slice(1);
 
     const item = {
@@ -177,9 +221,12 @@ export function collectDemo(
     }
 
     const edits = [];
+    const targets = await Promise.all(imports.map(({ value }) => resolve(file, value)));
 
-    for (const { value, start, end } of imports) {
-      if (!value.startsWith('.')) {
+    for (const [index, { value, start, end }] of imports.entries()) {
+      const resolved = targets[index];
+
+      if (!value.startsWith('.') && (!resolved || !isSiteFile(resolved, root))) {
         dependencies.add(
           value
             .split('/')
@@ -189,7 +236,12 @@ export function collectDemo(
         continue;
       }
 
-      const target = collect(resolveFile(file, value));
+      if (!resolved) {
+        throw new Error(`Cannot resolve ${value} from ${file}`);
+      }
+
+      // eslint-disable-next-line no-await-in-loop -- Preserve depth-first file order and break cycles.
+      const target = await collect(resolved);
       const relative = path.posix.relative(path.posix.dirname(name), target);
       const request = relative.startsWith('.') ? relative : `./${relative}`;
       edits.push({
@@ -206,7 +258,7 @@ export function collectDemo(
     return name;
   }
 
-  collect(entry);
+  await collect(entry, entrySource);
   const names = new Set<string>();
 
   for (const { name } of files.values()) {

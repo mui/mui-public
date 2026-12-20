@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, it, expect } from 'vitest';
-import { generate, mdxToMarkdown } from '../src/node.js';
+import { collectDemo, generate, mdxToMarkdown } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
 
 it('keeps shared file anchors stable', () => {
@@ -44,4 +44,43 @@ it('rejects unregistered components with the MDX location', async () => {
   await expect(mdxToMarkdown('# Button\n\n<Example />', 'button.mdx')).rejects.toThrow(
     'button.mdx:3: Unknown component: Example',
   );
+});
+
+it('uses the supplied entry and visits shared and circular imports once', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  directories.push(root);
+  const entry = join(root, 'index.tsx');
+  const shared = join(root, 'shared.ts');
+  await writeFile(entry, 'export default null;');
+  await writeFile(shared, "import './index';");
+  const inputs: string[] = [];
+
+  const demo = await collectDemo(entry, root, {
+    source: "export * from './shared'; import('./shared.ts');",
+    onRead: (file) => inputs.push(file),
+  });
+
+  expect(inputs).toEqual([shared]);
+  expect(demo.files.map((file) => file.name)).toEqual(['index.tsx', 'shared.ts']);
+});
+
+it('includes site aliases in Markdown and preserves workspace imports', async () => {
+  const repoRoot = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  directories.push(repoRoot);
+  const root = join(repoRoot, 'docs');
+  const entry = join(root, 'hero/tailwind');
+  await mkdir(entry, { recursive: true });
+  const paths = { '@demo/*': ['./*'], '@ui/button': ['../button.ts'] };
+  await writeFile(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { paths } }));
+  await writeFile(join(repoRoot, 'button.ts'), 'export const workspace = true;');
+  await writeFile(join(root, 'theme.css'), '.button {}');
+  await writeFile(join(entry, 'index.tsx'), "import '@demo/theme.css'; import '@ui/button';");
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), {
+    root,
+  });
+
+  expect(markdown).toContain("import './theme.css'; import '@ui/button';");
+  expect(markdown).toContain('.button {}');
+  expect(markdown).not.toContain('workspace = true');
 });

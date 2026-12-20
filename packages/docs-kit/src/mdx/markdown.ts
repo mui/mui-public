@@ -47,18 +47,26 @@ function heading(depth: Heading['depth'], value: string): Heading {
   return { ...paragraph(value), type: 'heading', depth };
 }
 
-const demo: MarkdownSerializer = (node, { file, config }) => {
+const demo: MarkdownSerializer = async (node, { file, config }) => {
   const { src } = attributes(node);
 
   if (typeof src !== 'string') {
     throw new Error('Demo needs a relative src path');
   }
 
-  const variants = variantsFor(path.resolve(path.dirname(file), src), config);
+  const variants = await variantsFor(path.resolve(path.dirname(file), src), config);
+
+  const demos = await Promise.all(
+    variants.reverse().map(async ({ name, label, entry }) => {
+      const { files } = await collectDemo(entry, config.repoRoot, { root: config.root });
+
+      return { name, label, files };
+    }),
+  );
+
   const output: RootContent[] = [heading(2, 'Demo')];
 
-  for (const { name, label, entry } of variants.reverse()) {
-    const { files } = collectDemo(entry, config.repoRoot);
+  for (const { name, label, files } of demos) {
     const title = name === 'Tailwind' ? 'Tailwind' : label;
     const style = name === 'Tailwind' ? 'Tailwind CSS' : label;
     output.push(
