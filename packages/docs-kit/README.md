@@ -37,6 +37,7 @@ import docs from './docs-kit.config.mjs';
 const withMDX = createMDX({
   options: {
     remarkPlugins: ['remark-gfm', '@mui/internal-docs-kit/remark'],
+    rehypePlugins: ['@mui/internal-docs-kit/rehype'],
   },
 });
 
@@ -64,20 +65,23 @@ Import `@mui/internal-docs-kit/syntax.css` in the root layout. Register your sit
 
 ```tsx
 import { CodeBlock, Demo } from './renderers';
+import { Reference } from './Reference';
 
 export function useMDXComponents() {
-  return { CodeBlock, Demo };
+  return { CodeBlock, Demo, Reference };
 }
 ```
 
-Use `useDemo` and `useCodeBlock` from `@mui/internal-docs-kit` in client renderers.
+Use `useDemo` and `useCodeBlock` from `@mui/internal-docs-kit` in client renderers. `Reference` receives `data: null` while API extraction is pending.
 
-## Add a demo
+## Add a demo and API reference
 
-Reference a demo module from MDX.
+Reference a demo module and a package your TypeScript project can resolve.
 
 ```mdx
 <Demo src="./demos/hero.ts" />
+
+<Reference of="@base-ui/react/dialog" part="Root" />
 ```
 
 Use `eager` to prehighlight the source or `eager={false}` to defer highlighting. Omit it to follow `prehighlightDemoCount`.

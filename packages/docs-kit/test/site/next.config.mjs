@@ -4,6 +4,7 @@ import docs from './docs-kit.config.mjs';
 
 const withMDX = createMDX({
   options: {
+    rehypePlugins: ['@mui/internal-docs-kit/rehype'],
     remarkPlugins: ['@mui/internal-docs-kit/remark'],
   },
 });
