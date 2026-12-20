@@ -52,13 +52,15 @@ During development, editing a demo's index file updates the list of variants. Ed
 
 `./hero` resolves to a file before a directory index, trying `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs` in order. Use `./hero/` for the directory or name the file explicitly (`./hero.ts`, `./hero/index.ts`).
 
-MDX resolves paths relative to the page. `variantsFor(src, config)` accepts an absolute path or a path relative to an absolute `config.root`.
+MDX and Markdown resolve paths relative to the page. `variantsFor(src, config)` accepts an absolute path or a path relative to an absolute `config.root`.
 
 Docs Kit reads the module without executing it. The default export sets variant order. The first variant is the default. Configure labels and metadata with `variants`.
 
 `useDemo` exposes the live variant, its files and controls. Demos with the same ordered variant names share a saved preference. Pass an explicit list to share across subsets.
 
 Local files keep their paths. Shared files use their basename plus enough parent folders to avoid collisions. `_index.*` becomes `index.*` when available.
+
+Next.js resolves live imports. Markdown generation resolves aliases through TypeScript's `paths`. Bare imports outside the docs root or in `node_modules` stay package dependencies.
 
 ## API references
 
@@ -157,3 +159,11 @@ Displayed code also omits `prettier-ignore`, `eslint-disable`, `eslint-enable`, 
 The Prettylights theme follows the system preference unless `<html>` sets `data-mode="light"` or `data-mode="dark"`. Group colors use `--color-prettylights-syntax-*` variables. A `--dk-<token>` override takes precedence for a single token class.
 
 Tag brackets, JSX text, general punctuation and CSS property names inherit the surrounding color and get no markup of their own. Attribute equals signs use `--dk-attr-equals`.
+
+## Markdown exports
+
+Markdown publishing runs separately from the docs build. The `@mui/internal-docs-kit/node` entry point exposes three helpers for a site's export script.
+
+- `preparePages` reads the configured `pages` and extracts API snapshots in memory.
+- `mdxToMarkdown` converts a page using those snapshots. The default demo serializer emits fenced blocks in variant order, entry file first. Custom serializers receive the MDX node and context and return Markdown nodes.
+- `writeChanged` writes files such as `public/llms.txt` only when their contents change.
