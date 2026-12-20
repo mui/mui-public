@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { parse } from 'acorn';
 import type { Program } from 'estree';
 import type { Root as HastRoot } from 'hast';
 import type { Root as MdastRoot } from 'mdast';
@@ -11,6 +10,7 @@ import type { MdxElement } from './metadata.js';
 import { relative } from '../core/relative.js';
 import { CONFIG_FILE, loadConfig, normalizeConfig } from '../core/config.js';
 import type { DocsConfig, NormalizedConfig } from '../core/config.js';
+import { parseProgram } from '../core/parseProgram.js';
 import { DEMO_INDEX } from '../demo/variantsFor.js';
 import { parseFence } from '../code/directives.js';
 import { highlight } from '../code/highlight.js';
@@ -22,8 +22,7 @@ interface Options {
 }
 
 function program(source: string): Program {
-  // Acorn emits ESTree nodes but declares them with a separate type hierarchy.
-  return parse(source, { ecmaVersion: 'latest', sourceType: 'module' }) as Program;
+  return parseProgram('mdx.mjs', source) as Program;
 }
 
 function expression(node: MdxElement, name: string, value: string) {

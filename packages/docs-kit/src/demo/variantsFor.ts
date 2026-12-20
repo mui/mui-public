@@ -1,18 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseSync } from 'rolldown/utils';
 import type { DocsConfig } from '../core/config.js';
+import { parseProgram } from '../core/parseProgram.js';
 import { createResolver } from './collectDemo.js';
 
 export const DEMO_INDEX = 'index.ts';
 
 function readVariants(file: string, source: string) {
-  const { program, errors } = parseSync(file, source);
-
-  if (errors.length) {
-    throw new Error(`${file}: ${errors[0].message}`);
-  }
-
+  const program = parseProgram(file, source);
   const imports = new Map<string, string>();
 
   for (const statement of program.body) {

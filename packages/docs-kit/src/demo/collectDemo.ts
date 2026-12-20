@@ -1,9 +1,10 @@
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { ResolverFactory } from 'rolldown/experimental';
-import { parseSync, Visitor } from 'rolldown/utils';
+import { Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
 import type { NormalizedConfig, VariantConfig } from '../core/config.js';
+import { parseProgram } from '../core/parseProgram.js';
 import type { DemoFile } from './useDemo.js';
 
 interface DemoOptions {
@@ -44,12 +45,7 @@ function isSiteFile(file: string, root: string) {
 }
 
 function readModule(file: string, source: string, programs?: ESTree.Program[]) {
-  const { program, errors } = parseSync(file, source);
-
-  if (errors.length) {
-    throw new Error(`${file}: ${errors[0].message}`);
-  }
-
+  const program = parseProgram(file, source);
   const imports: ESTree.StringLiteral[] = [];
   programs?.push(program);
   new Visitor({
