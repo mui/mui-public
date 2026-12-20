@@ -248,13 +248,17 @@ function referenceable(exports: readonly ModelExport[]) {
   );
 }
 
-function findExport(exports: readonly ModelExport[], reference: ReferenceInput) {
+function findExport(
+  exports: readonly ModelExport[],
+  reference: ReferenceInput,
+  formatExportName?: ReferenceConfig['formatExportName'],
+) {
   const { of, name, part } = reference;
   const values = referenceable(exports);
   const key = referenceKey(name, part);
 
   const match = values.find(
-    (entry) => entry.name === key || entry.name.replace(/Preview\./g, '.') === key,
+    (entry) => entry.name === key || formatExportName?.(entry.name) === key,
   );
 
   if (match) {
@@ -398,7 +402,11 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
         continue;
       }
 
-      const entry = reference.part === ADDITIONAL_PART ? undefined : findExport(exports, reference);
+      const entry =
+        reference.part === ADDITIONAL_PART
+          ? undefined
+          : findExport(exports, reference, types.formatExportName);
+
       const part = createPart(entry, exports, aliases, types, reference);
       part.additionalTypes = part.additionalTypes.map(complete);
       parts.set(key, part);
@@ -518,7 +526,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       if (owner) {
         const [of, file] = owner;
         extract(program, of, file);
-        const aliases = makeTypeAliases(parsedModules);
+        const aliases = makeTypeAliases(parsedModules, types.formatExportName);
         const parts = getParts(program, requireEntry(groups, of), file, aliases);
         partCache.set(of, parts);
         await writeSnapshot(
@@ -557,7 +565,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       modules = nextModules;
     }
 
-    const aliases = makeTypeAliases(parsedModules);
+    const aliases = makeTypeAliases(parsedModules, types.formatExportName);
     const aliasEntries = JSON.stringify(Array.from(aliases));
 
     if (aliasCache !== aliasEntries) {

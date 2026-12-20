@@ -23,6 +23,7 @@ type TypeParameter = Extract<ModelType, { kind: 'typeParameter' }>;
 type Aliases = ReadonlyMap<string, string>;
 
 interface FormatContext {
+  formatExportName?: ReferenceConfig['formatExportName'];
   aliases: Aliases;
   replacements: readonly ReferenceReplacement[];
 }
@@ -87,7 +88,10 @@ function description(
   );
 }
 
-export function makeTypeAliases(modules: ReadonlyMap<string, readonly ModelExport[]>) {
+export function makeTypeAliases(
+  modules: ReadonlyMap<string, readonly ModelExport[]>,
+  formatExportName?: ReferenceConfig['formatExportName'],
+) {
   const aliases = new Map<string, string>();
 
   for (const entries of modules.values()) {
@@ -96,7 +100,7 @@ export function makeTypeAliases(modules: ReadonlyMap<string, readonly ModelExpor
         continue;
       }
 
-      const name = entry.name.replace(/Preview\./g, '.');
+      const name = formatExportName?.(entry.name) ?? entry.name;
       aliases.set(entry.name, name);
       aliases.set(name.replaceAll('.', ''), name);
       const [namespace, ...rest] = name.split('.');
@@ -406,7 +410,7 @@ function declaration(entry: ModelExport, context: FormatContext) {
 }
 
 function rawType(entry: ModelExport, context: FormatContext, partName?: string): AdditionalType {
-  const name = entry.name.replace(/Preview\./g, '.');
+  const name = context.formatExportName?.(entry.name) ?? entry.name;
   const label = partName?.includes('.') ? name.slice(name.indexOf('.') + 1) : name;
   const id = label.toLowerCase();
   const suffix = name.split('.').at(-1);
@@ -475,6 +479,7 @@ function getAdditional(
   context: PartContext,
   scope: 'part' | 'module',
 ) {
+  const partName = entry && (context.formatExportName?.(entry.name) ?? entry.name);
   const prefix = entry ? `${entry.name}.` : '';
 
   const others = exports.filter(
@@ -497,7 +502,7 @@ function getAdditional(
   return order(
     titled.map((item) => [item.name.slice(prefix.length), item]),
     context.ordering.typeSuffixes,
-  ).map(([, item]) => rawType(item, context, entry?.name.replace(/Preview\./g, '.')));
+  ).map(([, item]) => rawType(item, context, partName));
 }
 
 function getCallable(
@@ -549,6 +554,7 @@ function propAliases(
   name: string,
   additionalTypes: readonly AdditionalType[],
   aliases: Aliases,
+  propParameterTypes: ReferenceConfig['propParameterTypes'],
 ) {
   const local = new Map(aliases);
   local.set('React.ReactElement', 'ReactElement');
@@ -566,6 +572,7 @@ function propAliases(
   }
 
   for (const prop of type.props) {
+    const parameterTypes = propParameterTypes?.[prop.name];
     const members = prop.type.kind === 'union' ? prop.type.types : [prop.type];
 
     for (const member of members) {
@@ -573,19 +580,17 @@ function propAliases(
         local.set(member.name, formatType(member.constraint, aliases, 'optional'));
       }
 
-      if (member.kind !== 'function' || !['render', 'className', 'style'].includes(prop.name)) {
+      if (!parameterTypes || member.kind !== 'function') {
         continue;
       }
 
-      const state = member.callSignatures[0]?.parameters.find((arg) => arg.name === 'state');
+      for (const parameter of member.callSignatures[0]?.parameters ?? []) {
+        const suffix = parameterTypes[parameter.name];
+        const source = displayName(parameter.type);
 
-      if (
-        state &&
-        'typeName' in state.type &&
-        state.type.typeName &&
-        additionalTypes.some((item) => item.name === `${name}.State`)
-      ) {
-        local.set(String(state.type.typeName), `${name}.State`);
+        if (suffix && source && additionalTypes.some((item) => item.name === `${name}.${suffix}`)) {
+          local.set(String(source), `${name}.${suffix}`);
+        }
       }
     }
   }
@@ -601,6 +606,7 @@ export function getModuleTypes(
 ): AdditionalType[] {
   const context = {
     aliases,
+    formatExportName: config.formatExportName,
     ordering: config.ordering ?? {},
     replacements: config.descriptionReplacements ?? [],
   };
@@ -624,6 +630,7 @@ export function createPart(
   const context = {
     aliases,
     classNames: new Set(exports.flatMap((item) => (item.type.kind === 'class' ? [item.name] : []))),
+    formatExportName: config.formatExportName,
     ordering: config.ordering ?? {},
     replacements: config.descriptionReplacements ?? [],
   };
@@ -642,7 +649,7 @@ export function createPart(
   }
 
   const { type } = entry;
-  const name = entry.name.replace(/Preview\./g, '.');
+  const name = context.formatExportName?.(entry.name) ?? entry.name;
   const originalName = entry.reexportedFrom ?? entry.name;
 
   const common = {
@@ -653,7 +660,15 @@ export function createPart(
   };
 
   if (type.kind === 'component') {
-    const local = propAliases(type, originalName, name, additionalTypes, aliases);
+    const local = propAliases(
+      type,
+      originalName,
+      name,
+      additionalTypes,
+      aliases,
+      config.propParameterTypes,
+    );
+
     const declared = exports.find((item) => item.name === `${entry.name}.Props`)?.type;
 
     const props = rows(

@@ -62,3 +62,41 @@ it('updates through a transitive JSDoc edit and leaves unchanged snapshots untou
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('keeps namespace names unless the site supplies an export formatter', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-types-'));
+  const of = '@test/preview';
+  const outputDir = join(root, 'generated');
+
+  try {
+    await Promise.all([
+      writeFile(join(root, 'index.ts'), "export * as ImagePreview from './image';"),
+      writeFile(join(root, 'image.ts'), 'export function open() { return true; }'),
+      writeFile(
+        join(root, 'tsconfig.json'),
+        JSON.stringify({
+          compilerOptions: {
+            module: 'esnext',
+            moduleResolution: 'bundler',
+            paths: { [of]: ['./index.ts'] },
+            types: [],
+          },
+        }),
+      ),
+    ]);
+
+    const input = { root, outputDir, references: [{ of, part: 'open' }] };
+    const original = await createTypeGenerator({ ...input, types: {} }).generate();
+    expect(original.modules[of].parts.open.name).toBe('ImagePreview.open');
+
+    const renamed = await createTypeGenerator({
+      ...input,
+      references: [{ of, name: 'Image', part: 'open' }],
+      types: { formatExportName: (name) => name.replace('ImagePreview.', 'Image.') },
+    }).generate();
+
+    expect(renamed.modules[of].parts['Image.open'].name).toBe('Image.open');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

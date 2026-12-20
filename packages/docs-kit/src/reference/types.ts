@@ -104,6 +104,8 @@ export interface ReferenceReplacement {
 }
 
 export interface ReferenceConfig {
+  propParameterTypes?: Record<string, Record<string, string>>;
+  formatExportName?: (name: string) => string;
   tsconfig?: string;
   rootDir?: string;
   ordering?: ReferenceOrdering;

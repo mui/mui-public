@@ -111,6 +111,8 @@ Files inside a demo keep their paths and relative imports. For example, `import 
 
 Markdown lists the entry file first. Set `markdownFirstFile` on a variant to show a different file first when present.
 
+API references preserve export names by default. Set `types.formatExportName` to change display names. Use `types.propParameterTypes` to map callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
+
 Index pages contain ordered Markdown lists of route links. Append `[New]`, `[Preview]` or `[External]` to a list item to label it.
 
 ## Commands
