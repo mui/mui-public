@@ -1,60 +1,19 @@
-import { readFile, readdir, realpath, stat } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { ResolverFactory } from 'rolldown/experimental';
 import { parseSync, Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
-import type { NormalizedConfig } from '../core/config.js';
+import type { NormalizedConfig, VariantConfig } from '../core/config.js';
 import type { DemoFile } from './useDemo.js';
 
-async function isFile(file: string) {
-  try {
-    return (await stat(file)).isFile();
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return false;
-    }
-
-    throw error;
-  }
-}
-
-export async function variantsFor(directory: string, config: Pick<NormalizedConfig, 'variants'>) {
-  const folders = (await readdir(directory, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-    .map((entry) => entry.name);
-
-  for (const folder of folders) {
-    if (!Object.hasOwn(config.variants, folder)) {
-      throw new Error(`Unknown demo variant: ${folder}`);
-    }
-  }
-
-  const variants = Object.entries(config.variants)
-    .filter(([folder]) => folders.includes(folder))
-    .map(async ([folder, options]) => {
-      const entry = path.join(directory, folder, 'index.tsx');
-
-      if (!(await isFile(entry))) {
-        throw new Error(`Missing demo variant entry: ${entry}`);
-      }
-
-      return { ...options, folder, entry };
-    });
-
-  if (!variants.length) {
-    throw new Error(`No variants in ${directory}`);
-  }
-
-  return Promise.all(variants);
-}
-
 interface DemoOptions {
+  getMetadata?: VariantConfig['getMetadata'];
   source?: string;
   onRead?: (file: string) => void;
   resolve?: (file: string, request: string) => Promise<string | false>;
 }
 
-async function createResolver(root: string) {
+export async function createResolver(root: string) {
   const canonicalRoot = await realpath(root);
 
   const resolver = new ResolverFactory({
@@ -84,7 +43,7 @@ function isSiteFile(file: string, root: string) {
   );
 }
 
-function readModule(file: string, source: string) {
+function readModule(file: string, source: string, programs?: ESTree.Program[]) {
   const { program, errors } = parseSync(file, source);
 
   if (errors.length) {
@@ -92,8 +51,7 @@ function readModule(file: string, source: string) {
   }
 
   const imports: ESTree.StringLiteral[] = [];
-  const declarations = new Map<string, ESTree.VariableDeclarator['init']>();
-  const values: ESTree.Node[] = [];
+  programs?.push(program);
   new Visitor({
     ImportDeclaration(node) {
       imports.push(node.source);
@@ -111,41 +69,9 @@ function readModule(file: string, source: string) {
         imports.push(node.source);
       }
     },
-    VariableDeclarator({ id, init }) {
-      if (id.type === 'Identifier') {
-        declarations.set(id.name, init);
-      }
-    },
-    JSXAttribute({ name, value }) {
-      if (name.type === 'JSXIdentifier' && name.name === 'className' && value) {
-        values.push(value.type === 'JSXExpressionContainer' ? value.expression : value);
-      }
-    },
   }).visit(program);
 
-  function text(node?: ESTree.Node | null, seen = new Set<string>()): string {
-    if (node?.type === 'Literal' && typeof node.value === 'string') {
-      return node.value;
-    }
-
-    if (node?.type === 'Identifier' && !seen.has(node.name)) {
-      return text(declarations.get(node.name), new Set([...seen, node.name]));
-    }
-
-    if (node?.type === 'TemplateLiteral') {
-      return node.quasis
-        .map((part, i) => String(part.value.cooked) + text(node.expressions[i], seen))
-        .join('');
-    }
-
-    if (node?.type === 'BinaryExpression' && node.operator === '+') {
-      return text(node.left, seen) + text(node.right, seen);
-    }
-
-    return '';
-  }
-
-  return { imports, classes: values.flatMap((value) => text(value).split(/\s+/)).filter(Boolean) };
+  return imports;
 }
 
 function nameDemoFiles(files: DemoFile[]) {
@@ -195,6 +121,7 @@ export async function collectDemo(
 ) {
   const {
     source: entrySource,
+    getMetadata,
     onRead,
     resolve: resolveImport,
   } = typeof options === 'function' ? { onRead: options } : options;
@@ -203,7 +130,7 @@ export async function collectDemo(
   const files = new Map<string, DemoFile>();
   const edits: { importer: DemoFile; target: DemoFile; specifier: ESTree.StringLiteral }[] = [];
   const dependencies = new Set<string>();
-  const classNames = new Set<string>();
+  const programs: ESTree.Program[] | undefined = getMetadata ? [] : undefined;
 
   async function collect(file: string, input?: string): Promise<DemoFile> {
     const existing = files.get(file);
@@ -233,12 +160,7 @@ export async function collectDemo(
       return item;
     }
 
-    const { imports, classes } = readModule(file, source);
-
-    for (const value of classes) {
-      classNames.add(value);
-    }
-
+    const imports = readModule(file, source, programs);
     const targets = await Promise.all(imports.map(({ value }) => resolve(file, value)));
 
     for (const [index, specifier] of imports.entries()) {
@@ -291,6 +213,6 @@ export async function collectDemo(
   return {
     files: output,
     dependencies: [...dependencies],
-    classNames: [...classNames],
+    metadata: programs && getMetadata?.(programs, Visitor),
   };
 }

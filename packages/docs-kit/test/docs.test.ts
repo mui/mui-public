@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, it, expect } from 'vitest';
-import { collectDemo, generate, mdxToMarkdown } from '../src/node.js';
+import { collectDemo, generate, mdxToMarkdown, variantsFor } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
 
 it('keeps shared file anchors stable', () => {
@@ -26,6 +26,10 @@ it('publishes runnable source including imports shared across variants', async (
   const page = join(root, 'src/app/button');
   const entry = join(page, 'demos/hero/tailwind');
   await mkdir(entry, { recursive: true });
+  await writeFile(
+    join(page, 'demos/hero/index.ts'),
+    "import Button from './tailwind'; export default { Button };",
+  );
   await writeFile(join(page, 'page.mdx'), '# Button\n\n<Demo src="./demos/hero" />');
   await writeFile(
     join(entry, 'index.tsx'),
@@ -77,6 +81,10 @@ it('includes site aliases in Markdown and preserves workspace imports', async ()
   const paths = { '@demo/*': ['./*'], '@ui/button': ['../button.ts'] };
   await writeFile(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { paths } }));
   await writeFile(join(repoRoot, 'button.ts'), 'export const workspace = true;');
+  await writeFile(
+    join(root, 'hero/index.ts'),
+    "import Demo from '@demo/hero/tailwind'; export default { Demo };",
+  );
   await writeFile(join(root, 'theme.css'), '.button {}');
   await writeFile(join(entry, 'index.tsx'), "import '@demo/theme.css'; import '@ui/button';");
 
@@ -142,32 +150,54 @@ it('keeps nested files and directory imports while handling underscore indexes',
   );
 });
 
-it('uses the variant label and shared filenames in Markdown', async () => {
+it('uses the index keys and order for live demos and Markdown', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);
-  const entry = join(root, 'demos/hero/tailwind');
-  await mkdir(entry, { recursive: true });
-  await writeFile(join(root, 'demos/index.module.css'), '.button {}');
-  await writeFile(join(root, 'demos/_index.module.scss'), '.shared {}');
+  const demo = join(root, 'hero');
+  await mkdir(join(demo, 'helpers'), { recursive: true });
+  await writeFile(join(demo, 'example.tsx'), "export default 'plain';");
+  await writeFile(join(demo, 'custom.jsx'), "export default 'custom';");
   await writeFile(
-    join(entry, 'index.tsx'),
-    "import '../../index.module.css'; import '../../_index.module.scss';",
+    join(demo, 'index.ts'),
+    [
+      "import Custom from './custom';",
+      "import Example from './example';",
+      "throw new Error('never execute the index');",
+      'export default { Plain: Example, Custom };',
+    ].join('\n'),
   );
 
-  const { markdown } = await mdxToMarkdown('<Demo src="./demos/hero" />', join(root, 'page.mdx'), {
+  const config = {
     root,
-    variants: {
-      tailwind: { name: 'Tailwind', label: 'Tailwind v4', markdownFirstFile: 'index.module.css' },
-    },
-  });
+    variants: { Custom: { label: 'Custom styles' }, Other: { label: 'Unused' } },
+  };
 
-  expect(markdown).toContain('### Tailwind v4\n');
-  expect(markdown).toContain(
-    'This example shows how to implement the component using Tailwind v4.',
+  expect(await variantsFor(demo, config)).toEqual([
+    { name: 'Plain', label: 'Plain', entry: join(demo, 'example.tsx') },
+    { name: 'Custom', label: 'Custom styles', entry: join(demo, 'custom.jsx') },
+  ]);
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), config);
+  expect(markdown).toBe(
+    [
+      '```tsx Plain/example.tsx',
+      "export default 'plain';",
+      '```',
+      '',
+      '```jsx Custom styles/custom.jsx',
+      "export default 'custom';",
+      '```',
+      '',
+    ].join('\n'),
   );
-  expect(markdown).toContain("import './index.module.css'; import './index.module.scss';");
-  expect(markdown).toContain('/* index.module.css */');
-  expect(markdown.indexOf('/* index.module.css */')).toBeLessThan(
-    markdown.indexOf('/* index.tsx */'),
+});
+
+it('reports a variant without a default import at the demo index', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  directories.push(root);
+  const file = join(root, 'index.ts');
+  await writeFile(file, "import { Example } from './example'; export default { Example };");
+  await expect(variantsFor(root, {})).rejects.toThrow(
+    `${file}: Expected a default import for "Example"`,
   );
 });

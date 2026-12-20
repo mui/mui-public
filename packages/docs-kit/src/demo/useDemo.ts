@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import copyText from 'clipboard-copy';
+import type { JsonValue } from './exportDemo.js';
 import type { CodeBlockProps } from '../code/useCodeBlock.js';
 
 export interface DemoFile extends CodeBlockProps {
@@ -15,7 +16,7 @@ export interface DemoVariant {
   live: React.ReactNode;
   files: DemoFile[];
   dependencies: string[];
-  classNames: string[];
+  metadata?: Record<string, JsonValue>;
   transforms?: Record<string, DemoFile[]>;
 }
 
@@ -27,17 +28,15 @@ export interface DemoProps {
   className?: string;
 }
 
-const preferenceKey = '_docs_variant_pref:CssModules:Tailwind';
-const defaultVariant = 'CssModules';
 const changeEvent = 'docs-kit:preference';
 const copyFeedbackMs = 2000;
-let fallback = defaultVariant;
+const preferences = new Map<string, string>();
 
-function preference() {
+function preference(key: string) {
   try {
-    return localStorage.getItem(preferenceKey) || fallback;
+    return preferences.get(key) ?? localStorage.getItem(key);
   } catch {
-    return fallback;
+    return preferences.get(key);
   }
 }
 
@@ -51,20 +50,30 @@ function subscribe(update: () => void) {
   };
 }
 
-function savePreference(value: string) {
-  fallback = value;
+export function usePreference(names: readonly string[]): [string, (value: string) => void] {
+  const key = `_docs_variant_pref:${names.map(encodeURIComponent).join(':')}`;
 
-  try {
-    localStorage.setItem(preferenceKey, value);
-  } catch {
-    // Storage can be blocked in embedded previews.
-  }
+  const preferred = React.useSyncExternalStore(
+    subscribe,
+    () => preference(key),
+    () => null,
+  );
 
-  window.dispatchEvent(new Event(changeEvent));
-}
+  const save = React.useCallback(
+    (value: string) => {
+      try {
+        localStorage.setItem(key, value);
+        preferences.delete(key);
+      } catch {
+        preferences.set(key, value);
+      }
 
-export function usePreference(): [string, (value: string) => void] {
-  return [React.useSyncExternalStore(subscribe, preference, () => defaultVariant), savePreference];
+      window.dispatchEvent(new Event(changeEvent));
+    },
+    [key],
+  );
+
+  return [preferred && names.includes(preferred) ? preferred : names[0], save];
 }
 
 function fileSlug(value: string) {
@@ -78,8 +87,11 @@ export function anchorForFile(id: string, variant: string, file?: string) {
   return [id, fileSlug(variant), file && fileSlug(file)].filter(Boolean).join(':');
 }
 
-export function useDemo({ variants, id }: Pick<DemoProps, 'id' | 'variants'>) {
-  const [preferred, setPreferred] = usePreference();
+export function useDemo(
+  { variants, id }: Pick<DemoProps, 'id' | 'variants'>,
+  names: readonly string[] = variants.map((variant) => variant.name),
+) {
+  const [preferred, setPreferred] = usePreference(names);
   const [local, setLocal] = React.useState<string>();
   const [filename, setFile] = React.useState<string>();
   const [expanded, setExpanded] = React.useState(false);

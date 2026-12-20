@@ -13,7 +13,7 @@ export function withDocs(
   const loader = fileURLToPath(new URL('./loader.ts', import.meta.url));
   const options = { root: config.root };
   const rule = { loader, options };
-  const demo = /^\?demo(?:&eager)?$/;
+  const demo = /^\?demo=[^&]+(?:&eager)?$/;
   const types = /^\?types=/;
 
   const result: NextConfig = {
@@ -26,7 +26,7 @@ export function withDocs(
       rules: {
         ...nextConfig.turbopack?.rules,
         '*.mdx': { loaders: [rule], as: '*.js' },
-        '*.tsx': { condition: { query: demo }, loaders: [rule], as: '*.js' },
+        '*.{tsx,ts,jsx,js}': { condition: { query: demo }, loaders: [rule], as: '*.js' },
         [CONFIG_FILE]: { condition: { query: types }, loaders: [rule], as: '*.js' },
       },
     },
@@ -35,7 +35,7 @@ export function withDocs(
       webpack.module.rules.push(
         // Applying the default SWC loader here rejects server metadata exports as client code.
         { test: /\.mdx$/, use: rule },
-        { test: /\.tsx$/, resourceQuery: demo, use: rule },
+        { test: /\.[jt]sx?$/, resourceQuery: demo, use: rule },
         {
           test: (file: string) => path.basename(file) === CONFIG_FILE,
           resourceQuery: types,

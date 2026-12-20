@@ -1,6 +1,8 @@
 import path from 'node:path';
 import type { Root } from 'mdast';
+import type { ESTree, Visitor } from 'rolldown/utils';
 import type { PluggableList } from 'unified';
+import type { JsonValue } from '../demo/exportDemo.js';
 import type { MarkdownSerializer } from '../mdx/markdown.js';
 import type { ReferenceConfig, ReferenceInput } from '../reference/types.js';
 import type { writeChanged } from './writeChanged.js';
@@ -30,10 +32,18 @@ interface ConfigDefaults {
   components: string;
   eagerDemos: number;
   eagerCodeBlocks: number;
-  variants: Record<string, { name: string; label: string; markdownFirstFile?: string }>;
+}
+
+export interface VariantConfig {
+  label?: string;
+  getMetadata?: (
+    programs: readonly ESTree.Program[],
+    visitor: typeof Visitor,
+  ) => Record<string, JsonValue>;
 }
 
 export interface DocsConfig extends Partial<ConfigDefaults> {
+  variants?: Record<string, VariantConfig>;
   titleSuffix?: string;
   types?: ReferenceConfig;
   pageIndexes?: Record<string, string>;
@@ -57,10 +67,6 @@ export function normalizeConfig(options: DocsConfig, root = process.cwd()): Norm
     eagerCodeBlocks: 2,
     include: ['src/app/**/page.mdx'],
     components: 'src/mdx-components.tsx',
-    variants: {
-      'css-modules': { name: 'CssModules', label: 'CSS Modules' },
-      tailwind: { name: 'Tailwind', label: 'Tailwind CSS' },
-    },
     ...options,
     root,
     repoRoot: path.resolve(root, options.repoRoot ?? '..'),

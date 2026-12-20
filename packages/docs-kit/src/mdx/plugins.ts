@@ -12,7 +12,7 @@ import type { MdxElement } from './metadata.js';
 import type { NormalizedConfig } from '../core/config.js';
 import { isPending } from '../core/waitForInput.js';
 import type { DocsLoader } from './types.js';
-import { variantsFor } from '../demo/collectDemo.js';
+import { DEMO_INDEX, variantsFor } from '../demo/variantsFor.js';
 import { parseFence } from '../code/directives.js';
 import { highlight } from '../code/highlight.js';
 import { getTypesPath, referenceKey } from '../reference/paths.js';
@@ -130,7 +130,7 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
           }
 
           const demo = path.resolve(directory, src);
-          loader.addContextDependency(demo);
+          loader.addDependency(path.join(demo, DEMO_INDEX));
 
           demos.push({ node, directory: demo });
 
@@ -198,7 +198,11 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
       Promise.all(
         demos.map(async ({ node, directory: demo }) => {
           try {
-            return await variantsFor(demo, config);
+            const resolve = loader.getResolve({});
+
+            return await variantsFor(demo, config, (file, request) =>
+              resolve(path.dirname(file), request),
+            );
           } catch (error) {
             return file.fail(error instanceof Error ? error.message : String(error), node);
           }
@@ -217,7 +221,10 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
       const variants = items.map(({ name, label, entry }, index) => {
         const request = relative(directory, entry);
         const component = addImport(request);
-        const code = addImport(`${request}?demo${eager && index === 0 ? '&eager' : ''}`);
+
+        const code = addImport(
+          `${request}?demo=${encodeURIComponent(name)}${eager && index === 0 ? '&eager' : ''}`,
+        );
 
         return `{...${code},name:${JSON.stringify(name)},label:${JSON.stringify(label)},live:__live(${component})}`;
       });

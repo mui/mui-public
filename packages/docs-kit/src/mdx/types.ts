@@ -7,5 +7,4 @@ export interface DocsLoader {
   getOptions(): { root: string };
   addDependency(file: string): void;
   addMissingDependency(file: string): void;
-  addContextDependency(directory: string): void;
 }

@@ -21,11 +21,14 @@ export async function compileResource(loader: DocsLoader, source: string) {
   const file = loader.resourcePath;
   const query = new URLSearchParams(loader.resourceQuery);
 
-  if (query.has('demo')) {
+  const variant = query.get('demo');
+
+  if (variant) {
     const resolve = loader.getResolve({});
 
     const demo = await collectDemo(file, config, {
       source,
+      getMetadata: config.variants?.[variant]?.getMetadata,
       resolve: (importer, request) => resolve(path.dirname(importer), request),
       onRead: (input) => loader.addDependency(input),
     });

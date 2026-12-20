@@ -1,6 +1,8 @@
 export type { DocsConfig } from './core/config.js';
 
-export { collectDemo, variantsFor } from './demo/collectDemo.js';
+export { collectDemo } from './demo/collectDemo.js';
+
+export { variantsFor } from './demo/variantsFor.js';
 
 export { mdxToMarkdown, parsePage } from './mdx/markdown.js';
 

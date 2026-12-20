@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Heading, Paragraph, Parent, Root, RootContent } from 'mdast';
+import type { Paragraph, Parent, Root, RootContent } from 'mdast';
 import { unified } from 'unified';
 import type { Plugin } from 'unified';
 import remarkParse from 'remark-parse';
@@ -10,7 +10,8 @@ import { normalizeConfig } from '../core/config.js';
 import type { DocsConfig, NormalizedConfig } from '../core/config.js';
 import { attributes, isMdxElement, readMetadata, readReference } from './metadata.js';
 import type { MdxElement } from './metadata.js';
-import { variantsFor, collectDemo } from '../demo/collectDemo.js';
+import { collectDemo } from '../demo/collectDemo.js';
+import { variantsFor } from '../demo/variantsFor.js';
 import { serializeReference, serializeReferenceExtras } from '../reference/markdown.js';
 import { getTypesPath, referenceKey } from '../reference/paths.js';
 import { readSnapshot } from '../reference/readSnapshot.js';
@@ -43,10 +44,6 @@ function paragraph(value: string): Paragraph {
   return { type: 'paragraph', children: [{ type: 'text', value }] };
 }
 
-function heading(depth: Heading['depth'], value: string): Heading {
-  return { ...paragraph(value), type: 'heading', depth };
-}
-
 const demo: MarkdownSerializer = async (node, { file, config }) => {
   const { src } = attributes(node);
 
@@ -57,37 +54,19 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
   const variants = await variantsFor(path.resolve(path.dirname(file), src), config);
 
   const demos = await Promise.all(
-    variants.reverse().map(async ({ label, entry, markdownFirstFile }) => {
+    variants.map(async ({ label, entry }) => {
       const { files } = await collectDemo(entry, config);
 
-      const first = files.findIndex((item) => item.name === markdownFirstFile);
-
-      if (first > 0) {
-        files.unshift(...files.splice(first, 1));
-      }
-
-      return { label, files };
+      return files.map((item) => ({
+        type: 'code' as const,
+        lang: item.language,
+        meta: variants.length > 1 ? `${label}/${item.name}` : item.name,
+        value: item.source,
+      }));
     }),
   );
 
-  const output: RootContent[] = [heading(2, 'Demo')];
-
-  for (const { label, files } of demos) {
-    output.push(
-      heading(3, label),
-      paragraph(`This example shows how to implement the component using ${label}.`),
-    );
-
-    for (const item of files) {
-      output.push({
-        type: 'code',
-        lang: item.language,
-        value: `/* ${item.name} */\n${item.source}`,
-      });
-    }
-  }
-
-  return output;
+  return demos.flat();
 };
 
 const reference: MarkdownSerializer = (node, { config, snapshots, lastReferences }) => {

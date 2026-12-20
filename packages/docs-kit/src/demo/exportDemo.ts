@@ -1,6 +1,7 @@
 import type { DemoVariant } from './useDemo.js';
 
-type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 interface ExportOptions {
   title: string;
@@ -13,13 +14,22 @@ interface ExportOptions {
 function project(variant: DemoVariant, options: ExportOptions) {
   const dependencies = Object.fromEntries(variant.dependencies.map((name) => [name, 'latest']));
 
+  const names = variant.files.map((file) => file.name.replace(/\.[jt]sx?$/, ''));
+  const entry = `./${names[0]}`;
+  let main = 'main';
+
+  while (names.includes(main)) {
+    main = `_${main}`;
+  }
+
+  const bootstrap = `${main}.tsx`;
+
   return {
     ...Object.fromEntries(variant.files.map((file) => [file.name, file.source])),
-    'main.tsx':
-      "import {createRoot} from 'react-dom/client';\nimport Demo from './index';\ncreateRoot(document.getElementById('root')!).render(<Demo />);\n",
+    [bootstrap]: `import {createRoot} from 'react-dom/client';\nimport Demo from ${JSON.stringify(entry)};\ncreateRoot(document.getElementById('root')!).render(<Demo />);\n`,
     'index.html': `<!doctype html><html><head><meta charset="utf-8">${
       options.head ?? ''
-    }</head><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>`,
+    }</head><body><div id="root"></div><script type="module" src="/${bootstrap}"></script></body></html>`,
     'tsconfig.json': JSON.stringify(
       {
         compilerOptions: {

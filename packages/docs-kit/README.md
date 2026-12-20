@@ -22,8 +22,8 @@ export default {
   types: { tsconfig: 'tsconfig.json' },
   pageIndexes: { Components: 'src/app/components/page.mdx' },
   variants: {
-    'css-modules': { name: 'CssModules', label: 'CSS Modules' },
-    tailwind: { name: 'Tailwind', label: 'Tailwind CSS' },
+    CssModules: { label: 'CSS Modules' },
+    Tailwind: { label: 'Tailwind CSS' },
   },
   eagerDemos: 2,
   eagerCodeBlocks: 2,
@@ -103,13 +103,28 @@ For each custom MDX tag, register its React component in the same file and a mat
 <Reference of="@base-ui/react/dialog" part="Root" />
 ```
 
-Each variant folder under `demos/hero` contains a default export in `index.tsx`. The first variant in config order is the default. A reference uses the same package specifier as the site's TypeScript project. Omit `part` for a single top-level export. Use `name` to disambiguate exports.
+Create `demos/hero/index.ts` to list the variants in display order.
+
+```ts
+import CssModules from './css-modules';
+import Tailwind from './tailwind';
+
+export default { CssModules, Tailwind };
+```
+
+Docs Kit reads this object without running the module. Each value must be a default import. You can import any component file, such as `./Example.tsx`, and give it a key with `export default { Plain: Example }`. The first key is the default variant. Keys double as labels unless overridden in `variants`. Unlisted files and folders are ignored.
+
+Demos with the same ordered variant names share a saved preference. Pass the full list of names to `useDemo(props, names)` and `usePreference(names)` to share a preference across demos that offer different subsets.
+
+A variant can supply `getMetadata(programs, Visitor)` to inspect the parsed JavaScript and TypeScript files with Rolldown's visitor. Return a JSON object to make it available as `variant.metadata` in the renderer.
+
+A reference uses the same package specifier as the site's TypeScript project. Omit `part` for a single top-level export. Use `name` to disambiguate exports.
 
 Docs Kit tracks shared demo files and rewrites local imports to relative paths. Next resolves imports for live demos. Use `paths` in `tsconfig.json` for aliases that should also work in generated Markdown. Bare imports outside the docs root or in `node_modules` stay package dependencies.
 
 Files inside a demo keep their paths and relative imports. For example, `import './utils'` still loads `utils/index.ts`. Files from outside the demo use their basename, with parent folders added only to avoid collisions. An `_index.*` file drops the underscore when the corresponding `index.*` name is available.
 
-Markdown lists the entry file first. Set `markdownFirstFile` on a variant to show a different file first when present.
+Markdown emits fenced code blocks in variant order, entry file first. Use `serializers.Demo` for custom headings, prose or file order.
 
 API references preserve export names by default. Set `types.formatExportName` to change display names. Use `types.propParameterTypes` to map callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
 
