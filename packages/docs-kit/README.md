@@ -133,4 +133,15 @@ Import the listed pages. In development, the import updates when generation fini
 import search from '@mui/internal-docs-kit/search-index';
 ```
 
+To search pages, headings and API entries from a client component, pass a loader to `useSearch`. Set `visibility: 'all'` to include private pages.
+
+```tsx
+'use client';
+import { useSearch } from '@mui/internal-docs-kit';
+
+const loadPages = () => import('@mui/internal-docs-kit/search-index');
+
+const { results } = useSearch({ pages: loadPages, query });
+```
+
 [How Docs Kit works](./HOW_IT_WORKS.md)
