@@ -122,14 +122,20 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
     visit(tree, (node) => {
       try {
         if (isMdxElement(node) && node.name === 'Demo') {
-          const { src, id } = attributes(node);
+          const props = attributes(node);
+          const { src, id, eager } = props;
 
           if (typeof src !== 'string' || !src.startsWith('.')) {
             throw new Error('Demo needs a relative src path');
           }
 
+          if (Object.hasOwn(props, 'eager') && typeof eager !== 'boolean') {
+            throw new Error('Demo eager must be a boolean literal');
+          }
+
           const demo = path.resolve(directory, src);
-          const query = demos < config.prehighlightDemoCount ? '?variants&eager' : '?variants';
+          const prehighlight = eager ?? demos < config.prehighlightDemoCount;
+          const query = prehighlight ? '?variants&eager' : '?variants';
           demos += 1;
 
           const variants = addImport(demo + query, async () => {
@@ -141,7 +147,8 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
           expression(node, 'variants', variants);
 
           node.attributes = node.attributes.filter(
-            (attr) => attr.type !== 'mdxJsxAttribute' || attr.name !== 'src',
+            (attr) =>
+              attr.type !== 'mdxJsxAttribute' || (attr.name !== 'src' && attr.name !== 'eager'),
           );
           expression(
             node,

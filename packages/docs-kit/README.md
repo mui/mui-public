@@ -51,13 +51,15 @@ Use `useDemo` and `useCodeBlock` from `@mui/internal-docs-kit` in client rendere
 
 ## Add a demo
 
-In `src/app/components/dialog/page.mdx`, reference a demo directory.
+Reference a demo directory from MDX.
 
 ```mdx
 <Demo src="./demos/hero" />
 ```
 
-List variants in display order in the page's `demos/hero/index.ts`.
+Use `eager` to prehighlight the source or `eager={false}` to defer highlighting. Omit it to follow `prehighlightDemoCount`.
+
+List variants in display order in `demos/hero/index.ts`.
 
 ```ts
 import CssModules from './css-modules';

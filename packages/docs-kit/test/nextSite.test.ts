@@ -33,3 +33,12 @@ it('exports the live demo and its source through Next.js', async () => {
   expect(page).toContain('<figcaption>Basic</figcaption>');
   expect(page).toContain('export default function Price()');
 });
+
+it('defers the first demo and prehighlights a later use of the same source', async () => {
+  const page = await readFile(join(root, 'out/price.html'), 'utf8');
+  const [first, second] = Array.from(page.matchAll(/<pre>(.*?)<\/pre>/gs), ([, code]) => code);
+
+  expect(first).toContain('export default function Price()');
+  expect(first).not.toContain('<span');
+  expect(second).toContain('<span class="dk-keyword">import ');
+});

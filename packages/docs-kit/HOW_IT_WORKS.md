@@ -4,20 +4,18 @@
 
 ## Demo variants
 
-MDX looks for `index.ts`, `index.tsx`, `index.js`, `index.jsx`, `index.mts` and `index.mjs` in that order. Docs Kit parses the default export without executing the module. Only listed variants appear. The first is the default. Each key serves as its label unless `variants` overrides it.
+Docs Kit reads the first matching `index` file (`.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs`) without executing it. The default export sets variant order. The first variant is the default. Configure labels and metadata with `variants`.
 
-`useDemo` returns the selected variant, source file and controls for switching files and copying code. Demos with the same ordered variant names share a saved preference. An explicit list of names lets `useDemo` and `usePreference` share preferences across different subsets.
+`useDemo` exposes the live variant, its files and controls. Demos with the same ordered variant names share a saved preference. Pass an explicit list to share across subsets.
 
-A variant's `getMetadata(programs, Visitor)` callback receives the parsed JavaScript and TypeScript files and Rolldown's visitor. The returned JSON becomes `variant.metadata`.
-
-Files inside a demo keep their paths and relative imports. For example, `import './utils'` still loads `utils/index.ts`. Files from outside the demo use their basename, with parent folders added only to avoid collisions. An `_index.*` file drops the underscore when the corresponding `index.*` name is available.
+Local files keep their paths. Shared files use their basename plus enough parent folders to avoid collisions. `_index.*` becomes `index.*` when available.
 
 ## Syntax highlighting
 
-The two prehighlight counts apply independently per MDX page. Each defaults to `2`. A count of `0` defers all highlighting of that kind.
+Each page prehighlights the first two demos and first two code blocks by default.
 
-- `prehighlightDemoCount` selects the first N demos. Remark imports each selected demo as `./hero/index.ts?variants&eager`. The variants loader forwards `&eager` only to the first variant's source import, such as `./Button.tsx?demo=CssModules&eager`. The demo loader highlights its entry file. All variants still import their live components and source files.
-- `prehighlightCodeBlockCount` selects the first N fenced code blocks. Remark highlights them directly and passes the HTML to `CodeBlock`.
+- `prehighlightDemoCount` counts demos in page order, including those with an `eager` override. Remark adds `&eager` to selected `?variants` imports. The loaders highlight only the first variant's entry file. All live components and sources still load.
+- `prehighlightCodeBlockCount` controls how many fenced blocks receive HTML from Remark.
 
 `useCodeBlock` observes the element attached to its `ref`. Deferred blocks display plain source until the element comes within 300px of the viewport and highlighting finishes.
 
