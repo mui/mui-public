@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { ESTree, Visitor } from 'rolldown/utils';
 import type { JsonValue } from './demo/exportDemo.js';
 import type * as ImportConfig from './importConfig.js';
+import type { ReferenceConfig } from './reference/referenceTypes.js';
 
 export const CONFIG_FILE = 'docs-kit.config.mjs';
 
@@ -43,6 +44,7 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
 
   /** Text appended to titles inferred from the first H1. Explicit metadata titles take precedence. */
   titleSuffix?: string;
+  types?: ReferenceConfig;
 }
 
 export type NormalizedConfig = DocsConfig & ConfigDefaults & { configFile: string };
