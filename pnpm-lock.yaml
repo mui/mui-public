@@ -1210,6 +1210,9 @@ importers:
 
   packages/docs-kit:
     dependencies:
+      '@pierre/highlights':
+        specifier: 0.7.0
+        version: 0.7.0
       '@types/estree':
         specifier: ^1.0.11
         version: 1.0.11
@@ -1250,9 +1253,15 @@ importers:
       '@types/react':
         specifier: 19.3.4
         version: 19.3.4
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
     publishDirectory: build
 
   packages/netlify-cache:
@@ -3749,6 +3758,9 @@ packages:
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
+
+  '@pierre/highlights@0.7.0':
+    resolution: {integrity: sha512-ALiK8nPxIRwgJbQonY4xNxIpakVidT9WYsYZ55JQVlI9jGGdpWB/tvllzseU1TMQTxfmJhOT2UISFz2agL2fEw==}
 
   '@pkgr/core@0.2.10':
     resolution: {integrity: sha512-x6fFWCeak8aCGfqZfe6CXYt5xVjxe9Os1cIPmVRcToInKLjhJkRVXvJ/L3/1KxFkjDQdbZV/YsuLKqa8t/xKpA==}
@@ -11743,6 +11755,8 @@ snapshots:
   '@oxc-project/types@0.160.0': {}
 
   '@oxc-project/types@0.163.0': {}
+
+  '@pierre/highlights@0.7.0': {}
 
   '@pkgr/core@0.2.10': {}
 

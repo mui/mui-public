@@ -27,3 +27,19 @@ export default withMDX(nextConfig);
 ```
 
 Keep your own plugins in the same arrays. For Turbopack, use package names or absolute paths with serializable options. For static export, add `output: 'export'` to `nextConfig`.
+
+## Register MDX components
+
+Import `@mui/internal-docs-kit/syntax.css` in the root layout. Register your site's renderers in `src/mdx-components.tsx` or `mdx-components.tsx`.
+
+```tsx
+import { CodeBlock } from './renderers';
+
+export function useMDXComponents() {
+  return { CodeBlock };
+}
+```
+
+Use `useCodeBlock` from `@mui/internal-docs-kit` in your client renderer.
+
+[How Docs Kit works](./HOW_IT_WORKS.md)

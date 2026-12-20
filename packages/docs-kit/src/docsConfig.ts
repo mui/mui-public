@@ -5,6 +5,7 @@ export const CONFIG_FILE = 'docs-kit.config.mjs';
 
 interface ConfigDefaults {
   root: string;
+  prehighlightCodeBlockCount: number;
 }
 
 export interface DocsConfig extends Partial<ConfigDefaults> {
@@ -15,6 +16,7 @@ export type NormalizedConfig = DocsConfig & ConfigDefaults & { configFile: strin
 
 export function normalizeConfig(options: DocsConfig, root = process.cwd()): NormalizedConfig {
   return {
+    prehighlightCodeBlockCount: 2,
     ...options,
     root,
     configFile: path.join(root, CONFIG_FILE),
