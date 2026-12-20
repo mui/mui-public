@@ -1270,6 +1270,9 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+      zbsearch:
+        specifier: 4.0.4
+        version: 4.0.4
     devDependencies:
       '@mdx-js/loader':
         specifier: 3.1.1
@@ -1283,6 +1286,9 @@ importers:
       '@next/mdx':
         specifier: 16.5.1
         version: 16.5.1(@mdx-js/loader@3.1.1(supports-color@9.4.0)(webpack@5.114.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@22.20.8))))(@mdx-js/react@3.1.1(@types/react@19.3.4)(react@19.3.1))
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -9363,6 +9369,10 @@ packages:
     resolution: {integrity: sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg==}
     engines: {node: '>=14.18.0'}
     deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
+
+  zbsearch@4.0.4:
+    resolution: {integrity: sha512-uajYItKQcOP6f1z+XqzJSIx1jQPe7PbXajElh7r60KGc1MoSIn/hH9d++SvtkT78GXrZB4fah/e8Ts8jFh2CGw==}
+    engines: {node: '>= 20.0.0'}
 
   zod-validation-error@3.5.4:
     resolution: {integrity: sha512-+hEiRIiPobgyuFlEojnqjJnhFvg4r/i3cqgcm67eehZf/WBaK3g6cD02YU9mtdVxZjv8CzCA9n/Rhrs3yAAvAw==}
@@ -18098,6 +18108,8 @@ snapshots:
     dependencies:
       '@yuku-toolchain/types': 0.19.0
       yuku-core: 0.19.0
+
+  zbsearch@4.0.4: {}
 
   zod-validation-error@3.5.4(zod@3.25.76):
     dependencies:
