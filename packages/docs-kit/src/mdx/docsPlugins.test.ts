@@ -4,6 +4,7 @@ import * as runtime from 'react/jsx-runtime';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
 import remarkDocs from './remark.js';
+import rehypeTypeLinks from './rehype.js';
 
 it.each([
   {
@@ -55,6 +56,20 @@ it('rejects dynamic eager values at compile time', async () => {
       { remarkPlugins: [[remarkDocs, { config: {} }]] },
     ),
   ).rejects.toThrow('Demo eager must be a boolean literal');
+});
+
+it('imports references and wraps inline code in type links', async () => {
+  const page = await compile(
+    { path: '/site/page.mdx', value: '<Reference of="@site/ui" />\n\n`Button`' },
+    {
+      remarkPlugins: [[remarkDocs, { root: '/site', config: {} }]],
+      rehypePlugins: [[rehypeTypeLinks, { root: '/site' }]],
+    },
+  );
+
+  const output = String(page);
+  expect(output).toContain('./docs-kit.config.mjs?types=%40site%2Fui');
+  expect(output).toContain('./docs-kit.config.mjs?links');
 });
 
 it('preserves explicit metadata and fills in the title from the page', async () => {

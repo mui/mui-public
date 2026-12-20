@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
-import { normalizeConfig } from './docsConfig.js';
+import { CONFIG_FILE, normalizeConfig } from './docsConfig.js';
 import type { DocsConfig } from './docsConfig.js';
 import { demoExtensions } from './demo/resolveDemoEntry.js';
 
@@ -18,8 +18,18 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
     options,
   };
 
+  const typeLinksLoader = {
+    loader: fileURLToPath(new URL('./loaders/typeLinksLoader.ts', import.meta.url)),
+    options,
+  };
+
   const demoSourceLoader = {
     loader: fileURLToPath(new URL('./loaders/demoSourceLoader.ts', import.meta.url)),
+    options,
+  };
+
+  const apiReferenceLoader = {
+    loader: fileURLToPath(new URL('./loaders/apiReferenceLoader.ts', import.meta.url)),
     options,
   };
 
@@ -29,7 +39,9 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
   };
 
   const variants = /^\?variants(?:&eager)?$/;
+  const links = /^\?links$/;
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
+  const types = /^\?types=/;
 
   const searchIndex = fileURLToPath(new URL('./search/searchIndex.ts', import.meta.url));
   const searchIndexGlob = `**/${path.basename(searchIndex)}`;
@@ -39,6 +51,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
 
   const routeFiles = `*.{${demoExtensions.join(',')}}`;
   const existingRules = nextConfig.turbopack?.rules?.[routeFiles];
+  const existingConfigRules = nextConfig.turbopack?.rules?.[CONFIG_FILE];
   const demoFile = new RegExp(`\\.(?:${demoExtensions.join('|')})$`);
 
   return {
@@ -52,6 +65,11 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
           { condition: { query: variants }, loaders: [demoVariantsLoader], as: '*.js' },
           { condition: { query: demo }, loaders: [demoSourceLoader], as: '*.js' },
         ],
+        [CONFIG_FILE]: [
+          ...[existingConfigRules ?? []].flat(),
+          { condition: { query: links }, loaders: [typeLinksLoader], as: '*.js' },
+          { condition: { query: types }, loaders: [apiReferenceLoader], as: '*.js' },
+        ],
         [searchIndexGlob]: [
           ...[existingSearchRules ?? []].flat(),
           { condition: { content: searchIndexSource }, loaders: [searchLoader], as: '*.js' },
@@ -60,10 +78,13 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
     },
     webpack(base, context) {
       const webpack = nextConfig.webpack?.(base, context) ?? base;
+      const isConfig = (file: string) => path.basename(file) === CONFIG_FILE;
 
       webpack.module.rules.push(
         { test: demoFile, resourceQuery: variants, use: demoVariantsLoader },
         { test: demoFile, resourceQuery: demo, use: demoSourceLoader },
+        { test: isConfig, resourceQuery: links, use: typeLinksLoader },
+        { test: isConfig, resourceQuery: types, use: apiReferenceLoader },
         { test: searchIndex, use: searchLoader },
       );
 
