@@ -57,7 +57,7 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
   const variants = await variantsFor(path.resolve(path.dirname(file), src), config);
 
   const demos = await Promise.all(
-    variants.reverse().map(async ({ name, label, entry, markdownFirstFile }) => {
+    variants.reverse().map(async ({ label, entry, markdownFirstFile }) => {
       const { files } = await collectDemo(entry, config);
 
       const first = files.findIndex((item) => item.name === markdownFirstFile);
@@ -66,18 +66,16 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
         files.unshift(...files.splice(first, 1));
       }
 
-      return { name, label, files };
+      return { label, files };
     }),
   );
 
   const output: RootContent[] = [heading(2, 'Demo')];
 
-  for (const { name, label, files } of demos) {
-    const title = name === 'Tailwind' ? 'Tailwind' : label;
-    const style = name === 'Tailwind' ? 'Tailwind CSS' : label;
+  for (const { label, files } of demos) {
     output.push(
-      heading(3, title),
-      paragraph(`This example shows how to implement the component using ${style}.`),
+      heading(3, label),
+      paragraph(`This example shows how to implement the component using ${label}.`),
     );
 
     for (const item of files) {
@@ -204,14 +202,7 @@ export async function mdxToMarkdown(source: string, file: string, options: Markd
     .use(remarkGfm)
     .use(serialize, { file, config, lastReferences, snapshots: options.snapshots ?? new Map() })
     .use(options.remarkPlugins ?? [])
-    .use(remarkStringify, {
-      bullet: '-',
-      emphasis: '*',
-      strong: '*',
-      fences: true,
-      listItemIndent: 'one',
-      rule: '-',
-    });
+    .use(remarkStringify, { bullet: '-', rule: '-' });
 
   const result = await processor.run(tree, { path: file, value: source });
 

@@ -142,7 +142,7 @@ it('keeps nested files and directory imports while handling underscore indexes',
   );
 });
 
-it('uses shared basenames in Markdown and its imports', async () => {
+it('uses the variant label and shared filenames in Markdown', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);
   const entry = join(root, 'demos/hero/tailwind');
@@ -157,10 +157,14 @@ it('uses shared basenames in Markdown and its imports', async () => {
   const { markdown } = await mdxToMarkdown('<Demo src="./demos/hero" />', join(root, 'page.mdx'), {
     root,
     variants: {
-      tailwind: { name: 'Tailwind', label: 'Tailwind CSS', markdownFirstFile: 'index.module.css' },
+      tailwind: { name: 'Tailwind', label: 'Tailwind v4', markdownFirstFile: 'index.module.css' },
     },
   });
 
+  expect(markdown).toContain('### Tailwind v4\n');
+  expect(markdown).toContain(
+    'This example shows how to implement the component using Tailwind v4.',
+  );
   expect(markdown).toContain("import './index.module.css'; import './index.module.scss';");
   expect(markdown).toContain('/* index.module.css */');
   expect(markdown.indexOf('/* index.module.css */')).toBeLessThan(
