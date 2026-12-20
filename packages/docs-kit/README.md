@@ -16,6 +16,8 @@ const docsConfig = {
 export default docsConfig;
 ```
 
+If Next.js uses a workspace root above the docs app, set `root: import.meta.dirname` in `docs-kit.config.mjs`.
+
 In `next.config.mjs`, add the Docs Kit plugins and wrap your Next.js config.
 
 ```js
