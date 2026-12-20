@@ -5,12 +5,12 @@ import { expect, it } from 'vitest';
 import type { CodeBlockProps } from '../src/index.js';
 import { remarkDocs } from '../src/mdx.js';
 
-async function codeBlocks(source: string, eagerCodeBlocks: number) {
+async function codeBlocks(source: string, prehighlightCodeBlockCount: number) {
   const page = await evaluate(
     { value: source, path: 'page.mdx' },
     {
       ...runtime,
-      remarkPlugins: [[remarkDocs, { config: { eagerCodeBlocks } }]],
+      remarkPlugins: [[remarkDocs, { config: { prehighlightCodeBlockCount } }]],
     },
   );
 

@@ -134,7 +134,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
 
           const demo = path.resolve(directory, src);
           const entry = relative(directory, path.join(demo, DEMO_INDEX));
-          const eager = demos < config.eagerDemos;
+          const eager = demos < config.prehighlightDemoCount;
           demos += 1;
           expression(node, 'variants', addImport(`${entry}?variants${eager ? '&eager' : ''}`));
 
@@ -166,7 +166,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
 
         if (node.type === 'code') {
           const props = parseFence(node);
-          const eager = blocks < config.eagerCodeBlocks;
+          const eager = blocks < config.prehighlightCodeBlockCount;
           blocks += 1;
 
           const replacement: MdxJsxFlowElement = {

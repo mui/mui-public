@@ -24,8 +24,8 @@ export default {
     CssModules: { label: 'CSS Modules' },
     Tailwind: { label: 'Tailwind CSS' },
   },
-  eagerDemos: 2,
-  eagerCodeBlocks: 2,
+  prehighlightDemoCount: 2,
+  prehighlightCodeBlockCount: 2,
 };
 ```
 
@@ -169,7 +169,12 @@ flowchart TD
   Code --> Render
 ```
 
-Each variant generates two imports of the same file. For example, `./Button.tsx` provides the live component. `./Button.tsx?demo=CssModules&eager` provides its source files and highlights the entry file. `useCodeBlock` highlights deferred code near the viewport.
+Both counts apply independently per MDX page and default to `2`. Set either to `0` to defer all highlighting of that kind.
+
+- `prehighlightDemoCount` selects the first N demos. Remark imports each selected demo as `./hero/index.ts?variants&eager`. The variants loader forwards `&eager` only to the first variant's source import, such as `./Button.tsx?demo=CssModules&eager`. The demo loader highlights its entry file. All variants still import their live components and source files.
+- `prehighlightCodeBlockCount` selects the first N fenced code blocks. Remark highlights them directly and passes the HTML to `CodeBlock`.
+
+`useCodeBlock` highlights deferred code near the viewport.
 
 A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The links and types loaders track these files so the bundler can update the page when they appear.
 

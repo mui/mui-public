@@ -8,16 +8,19 @@ it('exposes the demo index, reference and type links as imports for Next.js', as
   const page = await compile(
     {
       path: 'page.mdx',
-      value: '<Demo src="./hero" />\n\n<Reference of="@site/ui" />\n\n`Button`',
+      value:
+        '<Demo src="./hero" />\n\n<Demo src="./basic" />\n\n<Reference of="@site/ui" />\n\n`Button`',
     },
     {
-      remarkPlugins: [[remarkDocs, { config: {} }]],
+      remarkPlugins: [[remarkDocs, { config: { prehighlightDemoCount: 1 } }]],
       rehypePlugins: [rehypeTypeLinks],
     },
   );
 
   const output = String(page);
   expect(output).toContain('./hero/index.ts?variants&eager');
+  expect(output).toContain('./basic/index.ts?variants');
+  expect(output).not.toContain('./basic/index.ts?variants&eager');
   expect(output).toContain('./docs-kit.config.mjs?types=%40site%2Fui');
   expect(output).toContain('./docs-kit.config.mjs?links');
 });

@@ -11,8 +11,8 @@ interface ConfigDefaults {
   repoRoot: string;
   generatedDir: string;
   include: string[];
-  eagerDemos: number;
-  eagerCodeBlocks: number;
+  prehighlightDemoCount: number;
+  prehighlightCodeBlockCount: number;
 }
 
 export interface VariantConfig {
@@ -36,8 +36,8 @@ export type NormalizedConfig = DocsConfig & ConfigDefaults & { configFile: strin
 
 export function normalizeConfig(options: DocsConfig, root = process.cwd()): NormalizedConfig {
   return {
-    eagerDemos: 2,
-    eagerCodeBlocks: 2,
+    prehighlightDemoCount: 2,
+    prehighlightCodeBlockCount: 2,
     include: ['src/app/**/page.mdx'],
     ...options,
     root,
