@@ -1,7 +1,9 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { compile } from '@mdx-js/mdx';
 import { afterEach, it, expect } from 'vitest';
+import { remarkDocs } from '../src/mdx.js';
 import { collectDemo, mdxToMarkdown, preparePages, variantsFor } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
 
@@ -156,7 +158,7 @@ it('keeps nested files and directory imports while handling underscore indexes',
   );
 });
 
-it('uses the index keys and order for live demos and Markdown', async () => {
+it.each(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs'])('resolves variants in index.%s', async (ext) => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);
   const demo = join(root, 'hero');
@@ -164,7 +166,7 @@ it('uses the index keys and order for live demos and Markdown', async () => {
   await writeFile(join(demo, 'example.tsx'), "export default 'plain';");
   await writeFile(join(demo, 'custom.jsx'), "export default 'custom';");
   await writeFile(
-    join(demo, 'index.ts'),
+    join(demo, `index.${ext}`),
     [
       "import Custom from './custom';",
       "import Example from './example';",
@@ -183,7 +185,14 @@ it('uses the index keys and order for live demos and Markdown', async () => {
     { name: 'Custom', label: 'Custom styles', entry: join(demo, 'custom.jsx') },
   ]);
 
-  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), config);
+  const path = join(root, 'page.mdx');
+  const value = '<Demo src="./hero" />';
+
+  const page = await compile({ path, value }, { remarkPlugins: [[remarkDocs, { root, config }]] });
+
+  expect(String(page)).toContain(`./hero/index.${ext}?variants&eager`);
+
+  const { markdown } = await mdxToMarkdown(value, path, config);
   expect(markdown).toBe(
     [
       '```tsx Plain/example.tsx',

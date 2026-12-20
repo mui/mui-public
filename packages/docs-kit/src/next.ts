@@ -4,6 +4,7 @@ import type { NextConfig } from 'next';
 import { CONFIG_FILE, normalizeConfig } from './core/config.js';
 import type { DocsConfig } from './core/config.js';
 import { waitForInput } from './core/waitForInput.js';
+import { demoExtensions } from './demo/demoIndex.js';
 
 export function withDocs(
   nextConfig: NextConfig,
@@ -37,7 +38,8 @@ export function withDocs(
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
   const types = /^\?types=/;
 
-  const routeFiles = '*.{tsx,ts,jsx,js}';
+  const routeFiles = `*.{${demoExtensions.join(',')}}`;
+  const demoFile = new RegExp(`\\.(?:${demoExtensions.join('|')})$`);
 
   const result: NextConfig = {
     ...nextConfig,
@@ -60,8 +62,8 @@ export function withDocs(
       const isConfig = (file: string) => path.basename(file) === CONFIG_FILE;
 
       webpack.module.rules.push(
-        { test: /\.[jt]sx?$/, resourceQuery: variants, use: variantsLoader },
-        { test: /\.[jt]sx?$/, resourceQuery: demo, use: demoLoader },
+        { test: demoFile, resourceQuery: variants, use: variantsLoader },
+        { test: demoFile, resourceQuery: demo, use: demoLoader },
         { test: isConfig, resourceQuery: links, use: linksLoader },
         { test: isConfig, resourceQuery: types, use: typesLoader },
       );

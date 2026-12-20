@@ -11,7 +11,7 @@ import { relative } from '../core/relative.js';
 import { CONFIG_FILE, loadConfig, normalizeConfig } from '../core/config.js';
 import type { DocsConfig, NormalizedConfig } from '../core/config.js';
 import { parseProgram } from '../core/parseProgram.js';
-import { DEMO_INDEX } from '../demo/variantsFor.js';
+import { demoIndex } from '../demo/demoIndex.js';
 import { parseFence } from '../code/directives.js';
 import { highlight } from '../code/highlight.js';
 import { getTypesPath, referenceKey } from '../reference/paths.js';
@@ -103,20 +103,19 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
     const directory = path.dirname(file.path);
     const statements: string[] = [];
     const tasks: Promise<void>[] = [];
-    const modules = new Map<string, string>();
+    const modules = new Map<string, { id: string; resolve: () => string | Promise<string> }>();
     let demos = 0;
     let blocks = 0;
 
-    function addImport(request: string) {
+    function addImport(request: string, resolve: () => string | Promise<string> = () => request) {
       const existing = modules.get(request);
 
       if (existing !== undefined) {
-        return existing;
+        return existing.id;
       }
 
       const id = `__docs${modules.size}`;
-      statements.push(`import ${id} from ${JSON.stringify(request)};`);
-      modules.set(request, id);
+      modules.set(request, { id, resolve });
 
       return id;
     }
@@ -132,10 +131,16 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
           }
 
           const demo = path.resolve(directory, src);
-          const entry = relative(directory, path.join(demo, DEMO_INDEX));
-          const eager = demos < config.prehighlightDemoCount;
+          const query = demos < config.prehighlightDemoCount ? '?variants&eager' : '?variants';
           demos += 1;
-          expression(node, 'variants', addImport(`${entry}?variants${eager ? '&eager' : ''}`));
+
+          const variants = addImport(demo + query, async () => {
+            const entry = await demoIndex(demo);
+
+            return relative(directory, entry) + query;
+          });
+
+          expression(node, 'variants', variants);
 
           node.attributes = node.attributes.filter(
             (attr) => attr.type !== 'mdxJsxAttribute' || attr.name !== 'src',
@@ -197,7 +202,14 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
       }
     });
 
-    await Promise.all(tasks);
+    const imports = Array.from(modules.values(), async ({ id, resolve }) => {
+      const request = await resolve();
+
+      return `import ${id} from ${JSON.stringify(request)};`;
+    });
+
+    const [resolved] = await Promise.all([Promise.all(imports), Promise.all(tasks)]);
+    statements.push(...resolved);
 
     if (statements.length) {
       const value = statements.join('\n');

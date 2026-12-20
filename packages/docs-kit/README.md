@@ -115,7 +115,7 @@ Register custom MDX tags in the same file.
 <Reference of="@base-ui/react/dialog" part="Root" />
 ```
 
-Create `demos/hero/index.ts` to list the variants in display order.
+Create an index file in `demos/hero` to list the variants in display order. MDX and Markdown look for `index.ts`, `index.tsx`, `index.js`, `index.jsx`, `index.mts` and `index.mjs` in that order.
 
 ```ts
 import CssModules from './css-modules';
@@ -178,7 +178,7 @@ Both counts apply independently per MDX page and default to `2`. Set either to `
 
 A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The links and types loaders track these files so the bundler can update the page when they appear.
 
-During development, editing a demo's `index.ts` updates the list of variants. Editing a variant updates its live component and displayed source through Fast Refresh.
+During development, editing a demo's index file updates the list of variants. Editing a variant updates its live component and displayed source through Fast Refresh.
 
 ## Commands
 
