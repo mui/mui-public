@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import type { Root } from 'mdast';
 import { convertPathToPattern, globby } from 'globby';
 import { parsePage } from '../mdx/parsePage.js';
-import { createTypeGenerator } from '../reference/extract.js';
 import type { ReferenceInput } from '../reference/types.js';
 import { headingTree, pageUrl, slugify } from '../search/generateSearch.js';
 import { normalizeConfig } from './config.js';
@@ -63,6 +62,7 @@ export async function readPages(
 }
 
 export async function preparePages(options: DocsConfig) {
+  const { createTypeGenerator } = await import('../reference/extract.js');
   const config = normalizeConfig(options, options.root);
   const pages = await readPages(config);
 

@@ -427,6 +427,9 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       parseFromProgram(file, program, {
         includeExternalTypes: false,
         typeOperatorOutput: 'syntaxOnly',
+        // Nested named objects render by name. Anonymous shapes still need their fields.
+        shouldResolveObject: ({ name, propertyDepth }) =>
+          name && propertyDepth > 0 ? false : undefined,
       }).exports,
     );
     dependencies.set(file, getDependencies(program, file));

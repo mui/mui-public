@@ -7,7 +7,7 @@ import type { SourcePage } from './pages.js';
 import { generateSearch } from '../search/generateSearch.js';
 import { normalizeConfig } from './config.js';
 import type { DocsConfig } from './config.js';
-import { createTypeGenerator } from '../reference/extract.js';
+import type { ReferenceGeneration } from '../reference/types.js';
 
 interface GenerateOptions {
   mode?: 'docs' | 'types';
@@ -21,12 +21,6 @@ export async function generate(
 ) {
   const config = normalizeConfig(options, options.root);
   const cache = new Map<string, SourcePage>();
-
-  const types = createTypeGenerator({
-    root: config.root,
-    outputDir: config.generatedDir,
-    types: config.types ?? {},
-  });
 
   let previousWarning = '';
 
@@ -51,17 +45,39 @@ export async function generate(
     await writeChanged(searchFile, JSON.stringify(navigation));
   }
 
+  const { createTypeGenerator } = await import('../reference/extract.js');
+
+  const types = createTypeGenerator({
+    root: config.root,
+    outputDir: config.generatedDir,
+    types: config.types ?? {},
+  });
+
+  let previous: { key: string; result: ReferenceGeneration } | undefined;
+
   async function update(changed?: string[]) {
     if (changed?.some((file) => file.endsWith('.mdx'))) {
       pages = await readPages(config, cache, new Set(changed));
     }
 
-    const result = await types.generate(
-      changed?.filter((file) => !file.endsWith('.mdx')),
-      pages.flatMap((page) => page.references),
+    const files = changed?.filter((file) => !file.endsWith('.mdx'));
+    const references = pages.flatMap((page) => page.references);
+
+    const key = JSON.stringify(
+      references.map(({ of, name, part, url, anchor }) => [of, name, part, url, anchor]),
     );
 
-    await writeChanged(path.join(config.generatedDir, 'links.json'), JSON.stringify(result.links));
+    if (files?.length || previous?.key !== key) {
+      previous = undefined;
+      const result = await types.generate(files, references);
+      await writeChanged(
+        path.join(config.generatedDir, 'links.json'),
+        JSON.stringify(result.links),
+      );
+      previous = { key, result };
+    }
+
+    const { result } = previous;
 
     if (mode === 'docs') {
       const sitemap = generateSearch(searchConfig, pages, result.links, result.modules);
@@ -88,7 +104,7 @@ export async function generate(
   let running = false;
 
   async function drain() {
-    if (running) {
+    if (running || watcher.closed || !pending.size) {
       return;
     }
 
@@ -97,7 +113,11 @@ export async function generate(
     pending.clear();
 
     try {
-      watcher.add(await update(changes));
+      const dependencies = await update(changes);
+
+      if (!watcher.closed) {
+        watcher.add(dependencies);
+      }
     } catch (error) {
       console.error(error);
     } finally {
