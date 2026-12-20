@@ -87,6 +87,19 @@ function stringList(value: LiteralValue): string[] | undefined {
     : undefined;
 }
 
+export function readReference(node: MdxElement) {
+  const { of, name, part, anchor, hideDescription, showAdditionalTypes } = attributes(node);
+
+  return {
+    of: stringValue(of),
+    name: stringValue(name),
+    part: stringValue(part),
+    anchor: stringValue(anchor),
+    hideDescription: typeof hideDescription === 'boolean' ? hideDescription : undefined,
+    showAdditionalTypes: stringList(showAdditionalTypes),
+  };
+}
+
 function isRecord(value: LiteralValue): value is LiteralRecord {
   return (
     typeof value === 'object' &&
