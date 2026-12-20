@@ -84,7 +84,7 @@ export function useSearch({ sitemap, query, visibility = 'public' }: SearchOptio
     void sitemap().then(async ({ sitemap: data }) => {
       const variants = indexes.get(data) ?? {};
       indexes.set(data, variants);
-      variants[visibility] ??= import('./searchIndex.js').then(({ createSearchIndex }) =>
+      variants[visibility] ??= import('./createSearchIndex.js').then(({ createSearchIndex }) =>
         createSearchIndex(data, visibility),
       );
 

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isPending } from '../core/waitForInput.js';
+import { isPending } from '../generation/waitForInput.js';
 import { createLoader } from './createLoader.js';
 import type { DocsLoader } from './createLoader.js';
 
@@ -34,7 +34,7 @@ async function readLinks(input: string, loader: DocsLoader) {
   }
 }
 
-const linksLoader = createLoader(async (loader, config) => {
+const typeLinksLoader = createLoader(async (loader, config) => {
   const links = await readLinks(path.join(config.generatedDir, 'links.json'), loader);
 
   return `import { createElement } from 'react';
@@ -46,4 +46,4 @@ export default function TypeLink({ children }) {
 }`;
 });
 
-export { linksLoader as default, linksLoader as 'module.exports' };
+export { typeLinksLoader as default, typeLinksLoader as 'module.exports' };

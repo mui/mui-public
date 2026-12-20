@@ -15,7 +15,7 @@ it('starts Next with navigation available while docs generation is pending', asy
     path.join(cwd, 'next.config.mjs'),
     `import 'tsx/esm';
      import { readFileSync } from 'node:fs';
-     const { withDocs } = await import('../src/next.ts');
+     const { withDocs } = await import('../src/nextjs.ts');
      console.log('Loading config');
      export default await withDocs({}, {});
      JSON.parse(readFileSync('.docs-kit/search.json', 'utf8'));

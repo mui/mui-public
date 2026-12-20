@@ -1,1 +1,1 @@
-export { remarkDocs, rehypeTypeLinks } from './mdx/plugins.js';
+export { remarkDocs, rehypeTypeLinks } from './mdx/docsPlugins.js';

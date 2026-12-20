@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { TYPES_VERSION } from './paths.js';
-import type { ReferenceSnapshot } from './types.js';
+import { TYPES_VERSION } from './snapshotKeys.js';
+import type { ReferenceSnapshot } from './referenceTypes.js';
 
 export function readSnapshot(file: string): ReferenceSnapshot {
   try {

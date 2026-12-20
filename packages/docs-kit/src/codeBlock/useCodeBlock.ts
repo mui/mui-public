@@ -25,8 +25,8 @@ export function useCodeBlock({ source, language, html, marks }: CodeBlockProps) 
       let active = true;
 
       async function load() {
-        const { highlight } = await import('./highlight.js');
-        const output = await highlight({ source, language, marks });
+        const { highlightCode } = await import('./highlightCode.js');
+        const output = await highlightCode({ source, language, marks });
 
         if (active) {
           setResult({ source, language, marks, html: output });

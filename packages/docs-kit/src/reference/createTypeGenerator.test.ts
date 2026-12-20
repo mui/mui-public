@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { createTypeGenerator } from './extract.js';
-import { getTypesPath } from './paths.js';
+import { createTypeGenerator } from './createTypeGenerator.js';
+import { getTypesPath } from './snapshotKeys.js';
 
 it('updates through a transitive JSDoc edit and leaves unchanged snapshots untouched', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-types-'));

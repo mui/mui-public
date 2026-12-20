@@ -3,8 +3,8 @@ import path from 'node:path';
 import { ResolverFactory } from 'rolldown/experimental';
 import { Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
-import type { NormalizedConfig, VariantConfig } from '../core/config.js';
-import { parseProgram } from '../core/parseProgram.js';
+import type { NormalizedConfig, VariantConfig } from '../docsConfig.js';
+import { parseProgram } from '../modules/parseProgram.js';
 import type { DemoFile } from './useDemo.js';
 
 interface DemoOptions {

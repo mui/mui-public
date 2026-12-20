@@ -8,10 +8,10 @@ import {
   referenceKey,
   TYPES_VERSION,
   validateModuleName,
-} from './paths.js';
-import { createPart, getModuleTypes, makeTypeAliases } from './model.js';
-import { CONFIG_FILE } from '../core/config.js';
-import { writeChanged } from '../core/writeChanged.js';
+} from './snapshotKeys.js';
+import { createPart, getModuleTypes, makeTypeAliases } from './formatReference.js';
+import { CONFIG_FILE } from '../docsConfig.js';
+import { writeChanged } from '../generation/writeChanged.js';
 
 import type {
   AdditionalType,
@@ -21,7 +21,7 @@ import type {
   ReferencePart,
   ReferenceSnapshot,
   ReferenceSupplement,
-} from './types.js';
+} from './referenceTypes.js';
 
 type ModelExport = SyntaxOnlyModuleNode['exports'][number];
 

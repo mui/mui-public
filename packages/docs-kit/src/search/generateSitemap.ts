@@ -3,10 +3,10 @@ import { toString } from 'mdast-util-to-string';
 import type { Root } from 'mdast';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
-import type { DocsConfig } from '../core/config.js';
-import { readMetadata, readReference } from '../mdx/metadata.js';
-import type { DocumentMetadata } from '../mdx/metadata.js';
-import { ADDITIONAL_PART, getTypesPath, referenceKey } from '../reference/paths.js';
+import type { DocsConfig } from '../docsConfig.js';
+import { readMetadata, readReference } from '../mdx/readMetadata.js';
+import type { DocumentMetadata } from '../mdx/readMetadata.js';
+import { ADDITIONAL_PART, getTypesPath, referenceKey } from '../reference/snapshotKeys.js';
 import { readSnapshot } from '../reference/readSnapshot.js';
 import type {
   AdditionalType,
@@ -14,7 +14,7 @@ import type {
   ReferencePart,
   ReferenceRow,
   ReferenceSnapshot,
-} from '../reference/types.js';
+} from '../reference/referenceTypes.js';
 import type { Sitemap, SitemapPage } from './useSearch.js';
 
 const TAGS = /\s+\[(New|Preview|External)\]\s*$/;
@@ -344,7 +344,7 @@ function missingPageLinks(
   ).join('\n\n');
 }
 
-export function generateSearch(
+export function generateSitemap(
   config: SearchConfig,
   pages: { file: string; tree: Root }[],
   links: Record<string, string> = {},

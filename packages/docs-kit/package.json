@@ -19,7 +19,7 @@
     "./node": "./src/node.ts",
     "./remark": "./src/mdx/remark.ts",
     "./rehype": "./src/mdx/rehype.ts",
-    "./nextjs": "./src/next.ts",
+    "./nextjs": "./src/nextjs.ts",
     "./syntax.css": "./src/syntax.css"
   },
   "bin": {

@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 import type { Root } from 'mdast';
 import { convertPathToPattern, globby } from 'globby';
 import { parsePage } from '../mdx/parsePage.js';
-import type { ReferenceInput } from '../reference/types.js';
-import { headingTree, pageUrl, slugify } from '../search/generateSearch.js';
-import { normalizeConfig } from './config.js';
-import type { DocsConfig, NormalizedConfig } from './config.js';
+import type { ReferenceInput } from '../reference/referenceTypes.js';
+import { headingTree, pageUrl, slugify } from '../search/generateSitemap.js';
+import { normalizeConfig } from '../docsConfig.js';
+import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 
 export interface SourcePage {
   file: string;
@@ -62,7 +62,7 @@ export async function readPages(
 }
 
 export async function preparePages(options: DocsConfig) {
-  const { createTypeGenerator } = await import('../reference/extract.js');
+  const { createTypeGenerator } = await import('../reference/createTypeGenerator.js');
   const config = normalizeConfig(options, options.root);
   const pages = await readPages(config);
 

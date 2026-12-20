@@ -5,16 +5,16 @@ import type { Root as MdastRoot } from 'mdast';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import type { Plugin } from 'unified';
 import { visit, SKIP } from 'unist-util-visit';
-import { attributes, isMdxElement, readMetadata, readReference } from './metadata.js';
-import type { MdxElement } from './metadata.js';
-import { relative } from '../core/relative.js';
-import { CONFIG_FILE, loadConfig, normalizeConfig } from '../core/config.js';
-import type { DocsConfig, NormalizedConfig } from '../core/config.js';
-import { parseProgram } from '../core/parseProgram.js';
-import { demoIndex } from '../demo/demoIndex.js';
-import { parseFence } from '../code/directives.js';
-import { highlight } from '../code/highlight.js';
-import { getTypesPath, referenceKey } from '../reference/paths.js';
+import { attributes, isMdxElement, readMetadata, readReference } from './readMetadata.js';
+import type { MdxElement } from './readMetadata.js';
+import { relativeImport } from '../modules/relativeImport.js';
+import { CONFIG_FILE, loadConfig, normalizeConfig } from '../docsConfig.js';
+import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
+import { parseProgram } from '../modules/parseProgram.js';
+import { findDemoIndex } from '../demo/findDemoIndex.js';
+import { parseFence } from '../codeBlock/parseFence.js';
+import { highlightCode } from '../codeBlock/highlightCode.js';
+import { getTypesPath, referenceKey } from '../reference/snapshotKeys.js';
 
 interface Options {
   root?: string;
@@ -135,9 +135,9 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
           demos += 1;
 
           const variants = addImport(demo + query, async () => {
-            const entry = await demoIndex(demo);
+            const entry = await findDemoIndex(demo);
 
-            return relative(directory, entry) + query;
+            return relativeImport(directory, entry) + query;
           });
 
           expression(node, 'variants', variants);
@@ -162,7 +162,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
           const key = referenceKey(name, part);
 
           const data = addImport(
-            `${relative(directory, config.configFile)}?types=${encodeURIComponent(of)}`,
+            `${relativeImport(directory, config.configFile)}?types=${encodeURIComponent(of)}`,
           );
 
           expression(node, 'data', `${data} && ${data}.parts[${JSON.stringify(key)}]`);
@@ -191,7 +191,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
 
           if (eager) {
             tasks.push(
-              highlight(props).then((html) =>
+              highlightCode(props).then((html) =>
                 expression(replacement, 'html', JSON.stringify(html)),
               ),
             );
@@ -255,7 +255,7 @@ export const rehypeTypeLinks: Plugin<[{ root?: string }?], HastRoot> = function 
     });
 
     if (used) {
-      const request = relative(path.dirname(file.path), path.join(root, CONFIG_FILE));
+      const request = relativeImport(path.dirname(file.path), path.join(root, CONFIG_FILE));
       const value = `import __DocsTypeLink from ${JSON.stringify(`${request}?links`)};`;
       tree.children.unshift({ type: 'mdxjsEsm', value, data: { estree: program(value) } });
     }

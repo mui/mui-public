@@ -1,9 +1,9 @@
 import path from 'node:path';
-import { relative } from '../core/relative.js';
-import { resolveVariants } from '../demo/variantsFor.js';
+import { relativeImport } from '../modules/relativeImport.js';
+import { resolveVariants } from '../demo/resolveVariants.js';
 import { createLoader } from './createLoader.js';
 
-const variantsLoader = createLoader(async (loader, config, source) => {
+const demoVariantsLoader = createLoader(async (loader, config, source) => {
   const directory = path.dirname(loader.resourcePath);
   const resolve = loader.getResolve({});
 
@@ -15,7 +15,7 @@ const variantsLoader = createLoader(async (loader, config, source) => {
   const imports = ['import { createElement } from "react";'];
 
   const variants = entries.map(({ name, label, entry }, index) => {
-    const request = relative(directory, entry);
+    const request = relativeImport(directory, entry);
     const code = `${request}?demo=${encodeURIComponent(name)}${eager && index === 0 ? '&eager' : ''}`;
     imports.push(
       `import Component${index} from ${JSON.stringify(request)};`,
@@ -28,4 +28,4 @@ const variantsLoader = createLoader(async (loader, config, source) => {
   return `${imports.join('\n')}\nexport default [${variants.join(',')}];`;
 });
 
-export { variantsLoader as default, variantsLoader as 'module.exports' };
+export { demoVariantsLoader as default, demoVariantsLoader as 'module.exports' };

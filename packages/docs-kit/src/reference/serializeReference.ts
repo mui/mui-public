@@ -18,7 +18,7 @@ import type {
   ReferencePart,
   ReferenceRow,
   ReferenceSupplement,
-} from './types.js';
+} from './referenceTypes.js';
 
 interface ReferenceOptions {
   anchor?: string;

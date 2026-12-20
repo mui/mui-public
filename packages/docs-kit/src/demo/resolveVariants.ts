@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import type { DocsConfig } from '../core/config.js';
-import { parseProgram } from '../core/parseProgram.js';
+import type { DocsConfig } from '../docsConfig.js';
+import { parseProgram } from '../modules/parseProgram.js';
 import { createResolver } from './collectDemo.js';
-import { demoIndex } from './demoIndex.js';
+import { findDemoIndex } from './findDemoIndex.js';
 
 function readVariants(file: string, source: string) {
   const program = parseProgram(file, source);
@@ -61,7 +61,7 @@ export async function variantsFor(
   config: Pick<DocsConfig, 'variants' | 'root'>,
   resolveImport?: ResolveImport,
 ) {
-  const file = await demoIndex(directory);
+  const file = await findDemoIndex(directory);
   const resolve = resolveImport ?? (await createResolver(config.root ?? directory));
 
   return resolveVariants(file, await readFile(file, 'utf8'), config, resolve);

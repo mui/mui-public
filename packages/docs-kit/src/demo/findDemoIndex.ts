@@ -5,7 +5,7 @@ export const demoExtensions = ['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs'];
 
 const indexNames = demoExtensions.map((extension) => `index.${extension}`);
 
-export async function demoIndex(directory: string) {
+export async function findDemoIndex(directory: string) {
   const entries = await readdir(directory, { withFileTypes: true });
 
   const index = indexNames.find((name) =>

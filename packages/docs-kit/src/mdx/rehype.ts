@@ -1,1 +1,1 @@
-export { rehypeTypeLinks as default } from './plugins.js';
+export { rehypeTypeLinks as default } from './docsPlugins.js';

@@ -127,7 +127,7 @@ function renderLine(tokens: Token[], marks: NonNullable<CodeBlockProps['marks']>
     : line;
 }
 
-export async function highlight({ source, language, marks = [] }: CodeBlockProps) {
+export async function highlightCode({ source, language, marks = [] }: CodeBlockProps) {
   const engine = await highlighter;
 
   const theme = Object.hasOwn(css.aliases, language) ? 'css' : 'kit';

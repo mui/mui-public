@@ -3,7 +3,7 @@
 import * as React from 'react';
 import copyText from 'clipboard-copy';
 import type { JsonValue } from './exportDemo.js';
-import type { CodeBlockProps } from '../code/useCodeBlock.js';
+import type { CodeBlockProps } from '../codeBlock/useCodeBlock.js';
 
 export interface DemoFile extends CodeBlockProps {
   name: string;

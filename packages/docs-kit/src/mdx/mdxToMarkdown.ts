@@ -5,17 +5,17 @@ import type { PluggableList, Plugin } from 'unified';
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
 import remarkStringify from 'remark-stringify';
-import { normalizeConfig } from '../core/config.js';
-import type { DocsConfig, NormalizedConfig } from '../core/config.js';
+import { normalizeConfig } from '../docsConfig.js';
+import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 import { parsePage } from './parsePage.js';
-import { attributes, isMdxElement, readMetadata, readReference } from './metadata.js';
-import type { MdxElement } from './metadata.js';
+import { attributes, isMdxElement, readMetadata, readReference } from './readMetadata.js';
+import type { MdxElement } from './readMetadata.js';
 import { collectDemo } from '../demo/collectDemo.js';
-import { variantsFor } from '../demo/variantsFor.js';
-import { serializeReference, serializeReferenceExtras } from '../reference/markdown.js';
-import { getTypesPath, referenceKey } from '../reference/paths.js';
+import { variantsFor } from '../demo/resolveVariants.js';
+import { serializeReference, serializeReferenceExtras } from '../reference/serializeReference.js';
+import { getTypesPath, referenceKey } from '../reference/snapshotKeys.js';
 import { readSnapshot } from '../reference/readSnapshot.js';
-import type { ReferenceSnapshot } from '../reference/types.js';
+import type { ReferenceSnapshot } from '../reference/referenceTypes.js';
 
 interface SerializerContext {
   file: string;

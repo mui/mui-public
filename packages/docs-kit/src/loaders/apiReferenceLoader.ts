@@ -1,9 +1,9 @@
-import { isPending } from '../core/waitForInput.js';
-import { getTypesPath } from '../reference/paths.js';
+import { isPending } from '../generation/waitForInput.js';
+import { getTypesPath } from '../reference/snapshotKeys.js';
 import { readSnapshot } from '../reference/readSnapshot.js';
 import { createLoader } from './createLoader.js';
 
-const typesLoader = createLoader((loader, config) => {
+const apiReferenceLoader = createLoader((loader, config) => {
   const query = new URLSearchParams(loader.resourceQuery);
   const input = getTypesPath(config.generatedDir, query.get('types') ?? '');
 
@@ -19,4 +19,4 @@ const typesLoader = createLoader((loader, config) => {
   return `export default ${JSON.stringify({ parts })};`;
 });
 
-export { typesLoader as default, typesLoader as 'module.exports' };
+export { apiReferenceLoader as default, apiReferenceLoader as 'module.exports' };

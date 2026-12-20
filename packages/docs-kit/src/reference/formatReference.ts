@@ -8,7 +8,7 @@ import type {
   ReferenceReplacement,
   ReferenceRow,
   ReferenceSignature,
-} from './types.js';
+} from './referenceTypes.js';
 
 type ModelExport = SyntaxOnlyModuleNode['exports'][number];
 

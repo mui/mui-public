@@ -2,22 +2,22 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { watch } from 'chokidar';
 import { writeChanged } from './writeChanged.js';
-import { readPages } from './pages.js';
-import type { SourcePage } from './pages.js';
-import { generateSearch } from '../search/generateSearch.js';
-import { normalizeConfig } from './config.js';
-import type { DocsConfig } from './config.js';
-import type { ReferenceGeneration } from '../reference/types.js';
+import { readPages } from './readPages.js';
+import type { SourcePage } from './readPages.js';
+import { generateSitemap } from '../search/generateSitemap.js';
+import { normalizeConfig } from '../docsConfig.js';
+import type { DocsConfig } from '../docsConfig.js';
+import type { ReferenceGeneration } from '../reference/referenceTypes.js';
 
-interface GenerateOptions {
+interface GenerateDocsDataOptions {
   mode?: 'docs' | 'types';
   watchMode?: 'once' | 'watch';
   startup?: 'progressive' | 'complete';
 }
 
-export async function generate(
+export async function generateDocsData(
   options: DocsConfig,
-  { mode = 'docs', watchMode = 'once', startup = 'complete' }: GenerateOptions = {},
+  { mode = 'docs', watchMode = 'once', startup = 'complete' }: GenerateDocsDataOptions = {},
 ) {
   const config = normalizeConfig(options, options.root);
   const cache = new Map<string, SourcePage>();
@@ -41,11 +41,11 @@ export async function generate(
   let pages = await readPages(config, cache);
 
   if (startup === 'progressive' && mode === 'docs' && !existsSync(searchFile)) {
-    const navigation = generateSearch({ ...searchConfig, scope: 'pages' }, pages);
+    const navigation = generateSitemap({ ...searchConfig, scope: 'pages' }, pages);
     await writeChanged(searchFile, JSON.stringify(navigation));
   }
 
-  const { createTypeGenerator } = await import('../reference/extract.js');
+  const { createTypeGenerator } = await import('../reference/createTypeGenerator.js');
 
   const types = createTypeGenerator({
     root: config.root,
@@ -80,7 +80,7 @@ export async function generate(
     const { result } = previous;
 
     if (mode === 'docs') {
-      const sitemap = generateSearch(searchConfig, pages, result.links, result.modules);
+      const sitemap = generateSitemap(searchConfig, pages, result.links, result.modules);
       await writeChanged(searchFile, JSON.stringify(sitemap));
     }
 

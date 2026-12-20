@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { CONFIG_FILE, loadConfig } from '../core/config.js';
-import type { NormalizedConfig } from '../core/config.js';
+import { CONFIG_FILE, loadConfig } from '../docsConfig.js';
+import type { NormalizedConfig } from '../docsConfig.js';
 
 export interface DocsLoader {
   resourcePath: string;

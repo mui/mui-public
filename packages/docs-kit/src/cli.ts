@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { CONFIG_FILE } from './core/config.js';
-import type { DocsConfig } from './core/config.js';
+import { CONFIG_FILE } from './docsConfig.js';
+import type { DocsConfig } from './docsConfig.js';
 
 const args = process.argv.slice(2);
 const separator = args.indexOf('--');
@@ -41,13 +41,13 @@ if (values.mode !== 'docs' && values.mode !== 'types') {
 const mode = values.mode;
 
 async function prepare() {
-  const { generate } = await import('./core/generate.js');
+  const { generateDocsData } = await import('./generation/generateDocsData.js');
 
   const { default: config }: { default: DocsConfig } = await import(
     pathToFileURL(path.resolve(CONFIG_FILE)).href
   );
 
-  return generate(config, {
+  return generateDocsData(config, {
     mode,
     watchMode: values.watch ? 'watch' : 'once',
     startup: nextDev ? 'progressive' : 'complete',

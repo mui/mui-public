@@ -1,1 +1,1 @@
-export { remarkDocs as default } from './plugins.js';
+export { remarkDocs as default } from './docsPlugins.js';

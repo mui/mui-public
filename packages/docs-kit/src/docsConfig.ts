@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ESTree, Visitor } from 'rolldown/utils';
-import type { JsonValue } from '../demo/exportDemo.js';
-import type { ReferenceConfig } from '../reference/types.js';
+import type { JsonValue } from './demo/exportDemo.js';
+import type { ReferenceConfig } from './reference/referenceTypes.js';
 
 export const CONFIG_FILE = 'docs-kit.config.mjs';
 
