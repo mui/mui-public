@@ -2,7 +2,7 @@ import type { Code } from 'mdast';
 import type { CodeBlockProps } from './useCodeBlock.js';
 
 const directive =
-  /\s*(?:\{?\/\*|\/\/|<!--)\s*@highlight(?:-(start|end|text|word))?(?=\s|$|\*\/|-->)(.*)$/;
+  /\s*(?:\{?\/\*|\/\/|<!--)\s*@highlight(?:-(start|end|text))?(?=\s|$|\*\/|-->)(.*)$/;
 
 const quotedText = /"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'/g;
 
@@ -46,7 +46,7 @@ function parseHighlights(value: string) {
       wholeLine = true;
     }
 
-    if (match?.[1] === 'text' || match?.[1] === 'word') {
+    if (match?.[1] === 'text') {
       for (const [, doubleQuoted, singleQuoted] of match[2].matchAll(quotedText)) {
         const text = doubleQuoted ?? singleQuoted;
 

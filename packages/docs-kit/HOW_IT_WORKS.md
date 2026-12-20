@@ -11,6 +11,6 @@
 Put a highlight comment after the code or on the line above it. Docs Kit removes these comments from the displayed source.
 
 - `@highlight` marks a line. `@highlight-start` and `@highlight-end` mark a range. Both boundary lines are included when they contain code.
-- `@highlight-text "open" 'close'` marks every occurrence of either string. `@highlight-word` is an alias.
+- `@highlight-text "open" 'close'` marks every occurrence of either string.
 
 The Prettylights theme follows the system preference unless `<html>` sets `data-mode="light"` or `data-mode="dark"`. Group colors use `--color-prettylights-syntax-*` variables. A `--dk-<token>` override takes precedence for a single token class.

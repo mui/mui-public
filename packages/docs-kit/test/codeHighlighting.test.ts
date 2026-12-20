@@ -50,22 +50,19 @@ it('includes both inline range boundaries and keeps the outer range active', asy
   expect(block.marks).toEqual([{ line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }]);
 });
 
-it.each(['@highlight-text', '@highlight-word'])(
-  '%s marks every match in source order without highlighting the whole line',
-  async (directive) => {
-    const block = await parseBlock(
-      `open now open {/* ${directive} 'now' "open" "open" */}`,
-      'open',
-    );
+it('@highlight-text marks every match in source order without highlighting the whole line', async () => {
+  const block = await parseBlock(
+    `open now open {/* @highlight-text 'now' "open" "open" */}`,
+    'open',
+  );
 
-    expect(block.source).toBe('open now open\nopen');
-    expect(block.marks).toEqual([
-      { line: 0, start: 0, end: 4 },
-      { line: 0, start: 5, end: 8 },
-      { line: 0, start: 9, end: 13 },
-    ]);
-  },
-);
+  expect(block.source).toBe('open now open\nopen');
+  expect(block.marks).toEqual([
+    { line: 0, start: 0, end: 4 },
+    { line: 0, start: 5, end: 8 },
+    { line: 0, start: 9, end: 13 },
+  ]);
+});
 
 it('preserves escaped quotes and ignores empty or absent text matches', async () => {
   const block = await parseBlock(
