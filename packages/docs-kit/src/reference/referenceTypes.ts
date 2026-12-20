@@ -2,6 +2,7 @@ export interface ReferenceRow {
   id: string;
   name: string;
   type?: string;
+  detailedType?: string;
   optional?: boolean;
   description?: string;
   defaultValue?: string;

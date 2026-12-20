@@ -528,7 +528,14 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       });
 
       lastProgram = program;
-      const entries = [...nextModules];
+
+      // TypeScript reuses the first resolved order of shared unions. Resolve the
+      // most documented modules before smaller consumers of the same types.
+      const entries = [...nextModules].sort(
+        ([left], [right]) =>
+          requireEntry(groups, right).length - requireEntry(groups, left).length ||
+          left.localeCompare(right, 'en'),
+      );
 
       const owner =
         editedFile &&

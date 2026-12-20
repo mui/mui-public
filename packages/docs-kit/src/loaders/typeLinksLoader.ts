@@ -41,8 +41,12 @@ const typeLinksLoader = createLoader(async (loader, config) => {
 import { useMDXComponents } from 'next-mdx-import-source-file';
 const links = ${JSON.stringify(links)};
 export default function TypeLink({ children }) {
-  const { a = 'a' } = useMDXComponents();
-  return Object.hasOwn(links, children) ? createElement(a, { href: links[children] }, children) : children;
+  const { a = 'a', InlineCode } = useMDXComponents();
+  if (Object.hasOwn(links, children)) {
+    return createElement(a, { href: links[children] }, children);
+  }
+
+  return InlineCode ? createElement(InlineCode, null, children) : children;
 }`;
 });
 

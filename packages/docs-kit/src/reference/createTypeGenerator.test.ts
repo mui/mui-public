@@ -100,3 +100,48 @@ it('keeps namespace names unless the site supplies an export formatter', async (
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('preserves public names and expands aliases in reference details', async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  await writeFile(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@test/ui': ['./ui.ts'] }, types: [] } }),
+  );
+  await writeFile(
+    join(root, 'ui.ts'),
+    [
+      "type Align = 'start' | 'end';",
+      'interface Options { z?: Align; a: string }',
+      'export type { Options as PublicOptions };',
+      'export function configure(options: Options) { return options; }',
+      'export function select<T extends PublicValue>(',
+      '  /** @type List<T> | undefined */',
+      '  data: T[],',
+      '): T { return data[0]; }',
+      'export type PublicValue = number | string;',
+    ].join('\n'),
+  );
+
+  const of = '@test/ui';
+  const references = ['configure', 'select'].map((name) => ({ of, name }));
+  const { modules } = await createTypeGenerator({ root, types: {}, references }).generate();
+  const { configure, select } = modules[of].parts;
+
+  expect(configure).toMatchObject({
+    signatures: [
+      {
+        expandedTypeName: 'PublicOptions',
+        expandedProperties: { z: { type: 'Align', detailedType: "'start' | 'end'" } },
+        returnValue: { type: 'PublicOptions' },
+      },
+    ],
+  });
+  expect(select).toMatchObject({
+    signatures: [
+      { parameters: [{ type: 'List<T> | undefined' }], returnValue: { type: 'PublicValue' } },
+    ],
+  });
+});
