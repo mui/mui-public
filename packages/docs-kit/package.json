@@ -10,19 +10,22 @@
     "directory": "packages/docs-kit"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
     "./loader": "./src/loader.ts",
-    "./next": "./src/next.ts"
+    "./next": "./src/next.ts",
+    "./syntax.css": "./src/syntax.css"
   },
   "bin": {
     "docs-kit": "./src/cli.ts"
   },
   "scripts": {
-    "build": "code-infra build-new --bundle esm",
+    "build": "code-infra build-new --bundle esm --copy src/syntax.css",
     "typescript": "tsc --noEmit"
   },
   "publishConfig": {

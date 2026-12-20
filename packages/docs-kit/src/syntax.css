@@ -1,0 +1,166 @@
+:where(:root) {
+  --color-prettylights-syntax-storage-modifier-import: var(--color-prettylights-syntax-string);
+  --color-prettylights-syntax-variable: var(--color-prettylights-syntax-keyword);
+  --color-prettylights-syntax-string-regexp: var(--color-prettylights-syntax-entity-tag);
+  --color-prettylights-syntax-keyword: light-dark(oklch(50% 55% 31deg), oklch(80% 55% 31deg));
+  --color-prettylights-syntax-string: light-dark(oklch(31% 25% 264deg), oklch(85% 25% 264deg));
+  --color-prettylights-syntax-comment: light-dark(hsl(0deg 0% 46.4%), hsl(0deg 0% 70%));
+  --color-prettylights-syntax-constant: light-dark(oklch(45% 50% 264deg), oklch(69% 50% 264deg));
+  --color-prettylights-syntax-entity-tag: light-dark(oklch(46% 30% 150deg), oklch(75% 25% 150deg));
+  --color-prettylights-syntax-entity: light-dark(oklch(40% 60% 300deg), oklch(80% 60% 280deg));
+  --dk-highlight: light-dark(hsl(205deg 100% 96%), hsl(205deg 45% 12%));
+  --dk-highlight-strong: light-dark(hsl(205deg 100% 90%), hsl(205deg 55% 16%));
+}
+
+:where(:root[data-mode='light']) {
+  --dk-color-scheme: light;
+}
+
+:where(:root[data-mode='dark']) {
+  --dk-color-scheme: dark;
+}
+
+:where([class^='dk-'], [class*=' dk-']) {
+  color-scheme: var(--dk-color-scheme, light dark);
+}
+
+.dk-comment {
+  color: var(--dk-comment, var(--color-prettylights-syntax-comment));
+}
+
+.dk-nullish {
+  color: var(--dk-nullish, var(--color-prettylights-syntax-comment));
+}
+
+.dk-constant {
+  color: var(--dk-constant, var(--color-prettylights-syntax-constant));
+}
+
+.dk-number {
+  color: var(--dk-number, var(--color-prettylights-syntax-constant));
+}
+
+.dk-boolean {
+  color: var(--dk-boolean, var(--color-prettylights-syntax-constant));
+}
+
+.dk-builtin-type {
+  color: var(--dk-builtin-type, var(--color-prettylights-syntax-constant));
+}
+
+.dk-jsx {
+  color: var(--dk-jsx, var(--color-prettylights-syntax-constant));
+}
+
+.dk-css-value {
+  color: var(--dk-css-value, var(--color-prettylights-syntax-constant));
+}
+
+.dk-css-function {
+  color: var(--dk-css-function, var(--color-prettylights-syntax-constant));
+}
+
+.dk-css-attribute {
+  color: var(--dk-css-attribute, var(--color-prettylights-syntax-constant));
+}
+
+.dk-css-color {
+  color: var(--dk-css-color, var(--color-prettylights-syntax-constant));
+}
+
+.dk-keyword {
+  color: var(--dk-keyword, var(--color-prettylights-syntax-keyword));
+}
+
+.dk-operator {
+  color: var(--dk-operator, var(--color-prettylights-syntax-keyword));
+}
+
+.dk-attr-equals {
+  color: var(--dk-attr-equals, var(--color-prettylights-syntax-keyword));
+}
+
+.dk-this {
+  color: var(--dk-this, var(--color-prettylights-syntax-keyword));
+}
+
+.dk-unit {
+  color: var(--dk-unit, var(--color-prettylights-syntax-keyword));
+}
+
+.dk-string {
+  color: var(--dk-string, var(--color-prettylights-syntax-string));
+}
+
+.dk-css-variable {
+  color: var(--dk-css-variable, var(--color-prettylights-syntax-string));
+}
+
+.dk-variable {
+  color: var(--dk-variable, var(--color-prettylights-syntax-storage-modifier-import));
+}
+
+.dk-property {
+  color: var(--dk-property, var(--color-prettylights-syntax-storage-modifier-import));
+}
+
+.dk-type {
+  color: var(--dk-type, var(--color-prettylights-syntax-storage-modifier-import));
+}
+
+.dk-namespace {
+  color: var(--dk-namespace, var(--color-prettylights-syntax-storage-modifier-import));
+}
+
+.dk-parameter {
+  color: var(--dk-parameter, var(--color-prettylights-syntax-variable));
+}
+
+.dk-regexp {
+  color: var(--dk-regexp, var(--color-prettylights-syntax-string-regexp));
+}
+
+.dk-tag {
+  color: var(--dk-tag, var(--color-prettylights-syntax-entity-tag));
+}
+
+.dk-json-key {
+  color: var(--dk-json-key, var(--color-prettylights-syntax-entity-tag));
+}
+
+.dk-css-operator {
+  color: var(--dk-css-operator, var(--color-prettylights-syntax-entity-tag));
+}
+
+.dk-function {
+  color: var(--dk-function, var(--color-prettylights-syntax-entity));
+}
+
+.dk-constructor {
+  color: var(--dk-constructor, var(--color-prettylights-syntax-entity));
+}
+
+.dk-attribute {
+  color: var(--dk-attribute, var(--color-prettylights-syntax-entity));
+}
+
+.dk-selector {
+  color: var(--dk-selector, var(--color-prettylights-syntax-entity));
+}
+
+.dk-css-property {
+  color: var(--dk-css-property, inherit);
+}
+
+.dk-line,
+.dk-mark {
+  background-color: var(--dk-highlight);
+}
+
+.dk-mark {
+  color: var(--dk-mark, var(--color-prettylights-syntax-constant));
+}
+
+.dk-line .dk-mark {
+  background-color: var(--dk-highlight-strong);
+}

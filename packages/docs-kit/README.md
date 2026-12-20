@@ -6,6 +6,12 @@ Docs Kit compiles MDX pages for Next.js App Router sites. The CLI generates API 
 
 When working from a checkout, run `pnpm -F @mui/internal-docs-kit build` and use the package in `packages/docs-kit/build`.
 
+Import the syntax theme once in your root layout. It follows the system preference unless `<html>` sets `data-mode="light"` or `data-mode="dark"`.
+
+```ts
+import '@mui/internal-docs-kit/syntax.css';
+```
+
 Create `docs-kit.config.mjs` beside `next.config.mjs`.
 
 ```js
@@ -115,4 +121,16 @@ Run the CLI from the docs directory and ignore `.docs-kit/` and generated public
 - `docs-kit generate --types` updates only the API snapshots and type links.
 - `docs-kit generate && next build --webpack` generates all data, including per-page Markdown and `llms.txt`, before the static export.
 
-The first two demos and fenced blocks receive syntax highlighting at build time. Other blocks render as plain code until near the viewport. The theme uses `.dk-k` for keywords, `.dk-s` for strings, `.dk-c` for comments, `.dk-n` for constants, `.dk-t` for types and tags, `.dk-f` for functions, `.dk-a` for attributes and `.dk-p` for punctuation. Highlight directives use `.dk-h` for lines and `.dk-m` for text.
+The first two demos and fenced blocks receive syntax highlighting at build time. Other blocks render as plain code until near the viewport.
+
+The theme follows Base UI's Prettylights palette. Override a Prettylights color for a group or set `--dk-<token>` for a single token class.
+
+```css
+pre {
+  --color-prettylights-syntax-constant: royalblue;
+  --dk-number: teal;
+  --dk-jsx: rebeccapurple;
+}
+```
+
+Here booleans stay royal blue, numbers turn teal, and JSX component names turn purple.
