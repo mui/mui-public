@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { glob } from 'tinyglobby';
+import { escapePath, glob } from 'tinyglobby';
 import { watch } from 'chokidar';
 import { writeChanged } from './writeChanged.js';
 import { parsePage, mdxToMarkdown } from '../mdx/markdown.js';
@@ -11,12 +11,15 @@ import type { DocsConfig, NormalizedConfig, SourcePage } from './config.js';
 import { createTypeGenerator } from '../reference/extract.js';
 import type { ReferenceGeneration } from '../reference/types.js';
 
+const routeGroup = /(^|\/)\([^/()|]+\)(?=\/|$)/g;
+
 async function readPages(
   config: NormalizedConfig,
   cache: Map<string, SourcePage>,
   changed?: Set<string>,
 ) {
-  const files = await glob(config.include, { cwd: config.root, absolute: true });
+  const patterns = config.include.map((pattern) => pattern.replace(routeGroup, escapePath));
+  const files = await glob(patterns, { cwd: config.root, absolute: true });
 
   return Promise.all(
     files.sort().map(async (file) => {
