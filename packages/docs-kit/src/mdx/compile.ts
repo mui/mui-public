@@ -24,8 +24,7 @@ export async function compileResource(loader: DocsLoader, source: string) {
   if (query.has('demo')) {
     const resolve = loader.getResolve({});
 
-    const demo = await collectDemo(file, config.repoRoot, {
-      root,
+    const demo = await collectDemo(file, config, {
       source,
       resolve: (importer, request) => resolve(path.dirname(importer), request),
       onRead: (input) => loader.addDependency(input),

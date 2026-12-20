@@ -49,7 +49,6 @@ export async function variantsFor(directory: string, config: Pick<NormalizedConf
 }
 
 interface DemoOptions {
-  root?: string;
   source?: string;
   onRead?: (file: string) => void;
   resolve?: (file: string, request: string) => Promise<string | false>;
@@ -191,11 +190,10 @@ function nameDemoFiles(files: DemoFile[]) {
 
 export async function collectDemo(
   entry: string,
-  repoRoot: string,
+  { root, repoRoot }: Pick<NormalizedConfig, 'root' | 'repoRoot'>,
   options: DemoOptions | ((file: string) => void) = {},
 ) {
   const {
-    root = path.dirname(entry),
     source: entrySource,
     onRead,
     resolve: resolveImport,

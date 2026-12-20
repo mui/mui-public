@@ -55,10 +55,14 @@ it('uses the supplied entry and visits shared and circular imports once', async 
   await writeFile(shared, "import './index';");
   const inputs: string[] = [];
 
-  const demo = await collectDemo(entry, root, {
-    source: "export * from './shared'; import('./shared.ts');",
-    onRead: (file) => inputs.push(file),
-  });
+  const demo = await collectDemo(
+    entry,
+    { root, repoRoot: root },
+    {
+      source: "export * from './shared'; import('./shared.ts');",
+      onRead: (file) => inputs.push(file),
+    },
+  );
 
   expect(inputs).toEqual([shared]);
   expect(demo.files.map((file) => file.name)).toEqual(['index.tsx', 'shared.ts']);
@@ -76,9 +80,15 @@ it('includes site aliases in Markdown and preserves workspace imports', async ()
   await writeFile(join(root, 'theme.css'), '.button {}');
   await writeFile(join(entry, 'index.tsx'), "import '@demo/theme.css'; import '@ui/button';");
 
-  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), {
-    root,
-  });
+  const config = { root, repoRoot };
+  const { files } = await collectDemo(join(entry, 'index.tsx'), config);
+
+  expect(files.map((file) => file.path)).toEqual([
+    'docs/hero/tailwind/index.tsx',
+    'docs/theme.css',
+  ]);
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), config);
 
   expect(markdown).toContain("import './theme.css'; import '@ui/button';");
   expect(markdown).toContain('.button {}');
@@ -95,7 +105,7 @@ it('keeps local paths when a shared filename collides', async () => {
   await writeFile(join(root, 'demo/icon.ts'), 'export default 1;');
   await writeFile(join(root, 'shared/icon.ts'), "export * from '../demo/icon';");
 
-  const { files } = await collectDemo(entry, root);
+  const { files } = await collectDemo(entry, { root, repoRoot: root });
 
   expect(files.map((file) => file.name)).toEqual(['index.tsx', 'shared/icon.ts', 'icon.ts']);
   expect(files[0].source).toBe("import './shared/icon'; import './icon';");
@@ -117,7 +127,7 @@ it('keeps nested files and directory imports while handling underscore indexes',
   await writeFile(join(root, '_index.module.css'), '.shared {}');
   await writeFile(join(root, '_index.ts'), 'export default 2;');
 
-  const { files } = await collectDemo(entry, root);
+  const { files } = await collectDemo(entry, { root, repoRoot: root });
 
   expect(files.map((file) => file.name)).toEqual([
     'index.tsx',
