@@ -2,7 +2,13 @@ import { dirname, join, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
 import type { SyntaxOnlyModuleNode } from '@mui/internal-typescript-api-extractor';
-import { ADDITIONAL_PART, getTypesPath, referenceKey, TYPES_VERSION } from './paths.js';
+import {
+  ADDITIONAL_PART,
+  getTypesPath,
+  referenceKey,
+  TYPES_VERSION,
+  validateModuleName,
+} from './paths.js';
 import { createPart, getModuleTypes, makeTypeAliases } from './model.js';
 import { CONFIG_FILE } from '../core/config.js';
 import { writeChanged } from '../core/writeChanged.js';
@@ -29,7 +35,7 @@ type Aliases = ReadonlyMap<string, string>;
 
 interface GeneratorOptions {
   root: string;
-  outputDir: string;
+  outputDir?: string;
   types: ReferenceConfig;
   references?: readonly ReferenceInput[];
 }
@@ -135,11 +141,11 @@ function resolveModules(
   );
 }
 
-function groupReferences(refs: readonly ReferenceInput[], outputDir: string) {
+function groupReferences(refs: readonly ReferenceInput[]) {
   const groups = new Map<string, ReferenceInput[]>();
 
   for (const reference of refs) {
-    getTypesPath(outputDir, reference.of);
+    validateModuleName(reference.of);
     const group = groups.get(reference.of) ?? [];
     group.push(reference);
     groups.set(reference.of, group);
@@ -469,7 +475,11 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
     changedFiles?: readonly string[],
     refs = references,
   ): Promise<ReferenceGeneration> {
-    const groups = groupReferences(refs, outputDir);
+    if (!refs.length) {
+      return { links: {}, modules: {}, files: [] };
+    }
+
+    const groups = groupReferences(refs);
     const previousConfigFile = config?.configFile;
 
     if (
@@ -523,7 +533,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
           ([of, file]) => partCache.has(of) && editedFile.startsWith(dirname(file) + sep),
         );
 
-      if (owner) {
+      if (owner && outputDir) {
         const [of, file] = owner;
         extract(program, of, file);
         const aliases = makeTypeAliases(parsedModules, types.formatExportName);
@@ -593,11 +603,13 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       );
     }
 
-    await Promise.all(
-      Object.entries(snapshots).map(([of, snapshot]) =>
-        writeSnapshot(getTypesPath(outputDir, of), snapshot),
-      ),
-    );
+    if (outputDir) {
+      await Promise.all(
+        Object.entries(snapshots).map(([of, snapshot]) =>
+          writeSnapshot(getTypesPath(outputDir, of), snapshot),
+        ),
+      );
+    }
 
     return {
       modules: snapshots,

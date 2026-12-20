@@ -1,8 +1,8 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, it, expect } from 'vitest';
-import { collectDemo, generate, mdxToMarkdown, variantsFor } from '../src/node.js';
+import { collectDemo, mdxToMarkdown, preparePages, variantsFor } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
 
 it('keeps shared file anchors stable', () => {
@@ -20,7 +20,7 @@ afterEach(async () => {
   await Promise.all(directories.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
-it('publishes runnable source including imports shared across variants', async () => {
+it('converts demos to Markdown including imports shared across variants', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);
   const page = join(root, 'src/app/button');
@@ -37,11 +37,17 @@ it('publishes runnable source including imports shared across variants', async (
   );
   await writeFile(join(page, 'demos/icons.tsx'), 'export function Icon(){return <svg/>;}');
 
-  await generate({ root });
-  const markdown = await readFile(join(root, 'public/button.md'), 'utf8');
+  const { pages, snapshots } = await preparePages({ root });
+  const [button] = pages;
+
+  const { markdown } = await mdxToMarkdown(button.source, button.file, {
+    root,
+    tree: button.tree,
+    snapshots,
+  });
+
   expect(markdown).toContain("import {Icon} from './icons'");
   expect(markdown).toContain('export function Icon()');
-  expect(await readFile(join(root, 'public/llms.txt'), 'utf8')).toContain('[Button](/button.md)');
 });
 
 it('rejects unregistered components with the MDX location', async () => {

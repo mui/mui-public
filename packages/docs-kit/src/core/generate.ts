@@ -1,106 +1,23 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { escapePath, glob } from 'tinyglobby';
 import { watch } from 'chokidar';
 import { writeChanged } from './writeChanged.js';
-import { parsePage, mdxToMarkdown } from '../mdx/markdown.js';
-import { generateSearch, headingTree, pageUrl, slugify } from '../search/generateSearch.js';
+import { readPages } from './pages.js';
+import type { SourcePage } from './pages.js';
+import { generateSearch } from '../search/generateSearch.js';
 import { normalizeConfig } from './config.js';
-import type { DocsConfig, NormalizedConfig, SourcePage } from './config.js';
+import type { DocsConfig } from './config.js';
 import { createTypeGenerator } from '../reference/extract.js';
-import type { ReferenceGeneration } from '../reference/types.js';
-
-const routeGroup = /(^|\/)\([^/()|]+\)(?=\/|$)/g;
-
-async function readPages(
-  config: NormalizedConfig,
-  cache: Map<string, SourcePage>,
-  changed?: Set<string>,
-) {
-  const patterns = config.include.map((pattern) => pattern.replace(routeGroup, escapePath));
-  const files = await glob(patterns, { cwd: config.root, absolute: true });
-
-  return Promise.all(
-    files.sort().map(async (file) => {
-      const cached = cache.get(file);
-
-      if (cached && !changed?.has(file)) {
-        return cached;
-      }
-
-      const source = await readFile(file, 'utf8');
-      const tree = parsePage(source, file);
-      const url = config.pageUrl?.(file) ?? pageUrl(config.root, file);
-      const { references } = headingTree(tree, url, config.slugifyHeading ?? slugify);
-
-      const page = {
-        file,
-        source,
-        tree,
-        url,
-        references: references.map((ref) => ({
-          ...ref,
-          url,
-          file,
-          anchor: ref.heading?.url.split('#')[1],
-        })),
-      };
-
-      cache.set(file, page);
-
-      return page;
-    }),
-  );
-}
-
-async function writeMarkdown(
-  config: NormalizedConfig,
-  pages: SourcePage[],
-  modules: ReferenceGeneration['modules'],
-) {
-  const snapshots = new Map(Object.entries(modules));
-
-  const output = await Promise.all(
-    pages.map(async (page) => {
-      const plugins = config.markdownPlugins?.({ file: page.file, pages }) ?? [];
-
-      const result = await mdxToMarkdown(page.source, page.file, {
-        ...config,
-        tree: page.tree,
-        snapshots,
-        remarkPlugins: plugins,
-      });
-
-      return { ...page, ...result };
-    }),
-  );
-
-  if (config.markdown) {
-    await config.markdown({ pages: output, writeChanged });
-
-    return;
-  }
-
-  const directory = path.join(config.root, 'public');
-  await Promise.all(
-    output.map((page) => writeChanged(path.join(directory, `${page.url}.md`), page.markdown)),
-  );
-  await writeChanged(
-    path.join(directory, 'llms.txt'),
-    `${output.map((page) => `- [${page.title}](${page.url}.md)`).join('\n')}\n`,
-  );
-}
 
 interface GenerateOptions {
-  mode?: 'all' | 'types';
+  mode?: 'docs' | 'types';
   watchMode?: 'once' | 'watch';
   startup?: 'progressive' | 'complete';
 }
 
 export async function generate(
   options: DocsConfig,
-  { mode = 'all', watchMode = 'once', startup = 'complete' }: GenerateOptions = {},
+  { mode = 'docs', watchMode = 'once', startup = 'complete' }: GenerateOptions = {},
 ) {
   const config = normalizeConfig(options, options.root);
   const cache = new Map<string, SourcePage>();
@@ -114,7 +31,7 @@ export async function generate(
   const searchFile = path.join(config.generatedDir, 'search.json');
   let pages = await readPages(config, cache);
 
-  if (startup === 'progressive' && mode === 'all' && !existsSync(searchFile)) {
+  if (startup === 'progressive' && mode === 'docs' && !existsSync(searchFile)) {
     const navigation = generateSearch({ ...config, scope: 'pages' }, pages);
     await writeChanged(searchFile, JSON.stringify(navigation));
   }
@@ -124,24 +41,16 @@ export async function generate(
       pages = await readPages(config, cache, new Set(changed));
     }
 
-    const refs = pages.flatMap((page) => page.references);
-
-    const result: ReferenceGeneration = refs.length
-      ? await types.generate(
-          changed?.filter((file) => !file.endsWith('.mdx')),
-          refs,
-        )
-      : { links: {}, modules: {}, files: [] };
+    const result = await types.generate(
+      changed?.filter((file) => !file.endsWith('.mdx')),
+      pages.flatMap((page) => page.references),
+    );
 
     await writeChanged(path.join(config.generatedDir, 'links.json'), JSON.stringify(result.links));
 
-    if (mode !== 'types') {
+    if (mode === 'docs') {
       const sitemap = generateSearch(config, pages, result.links, result.modules);
       await writeChanged(searchFile, JSON.stringify(sitemap));
-
-      if (watchMode === 'once') {
-        await writeMarkdown(config, pages, result.modules);
-      }
     }
 
     return result.files;

@@ -4,7 +4,11 @@ export { collectDemo } from './demo/collectDemo.js';
 
 export { variantsFor } from './demo/variantsFor.js';
 
-export { mdxToMarkdown, parsePage } from './mdx/markdown.js';
+export { parsePage } from './mdx/parsePage.js';
+
+export { mdxToMarkdown, type MarkdownOptions, type MarkdownSerializer } from './mdx/markdown.js';
+
+export { preparePages, type SourcePage } from './core/pages.js';
 
 export { getTypesPath, referenceKey } from './reference/paths.js';
 

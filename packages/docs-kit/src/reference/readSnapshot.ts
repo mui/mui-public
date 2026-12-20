@@ -15,5 +15,5 @@ export function readSnapshot(file: string): ReferenceSnapshot {
     }
   }
 
-  throw new Error(`Missing or outdated ${file}. Run "docs-kit generate --types".`);
+  throw new Error(`Missing or outdated ${file}. Run "docs-kit generate --mode types".`);
 }

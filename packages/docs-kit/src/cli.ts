@@ -4,15 +4,41 @@ import { mkdtempSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { CONFIG_FILE } from './core/config.js';
 import type { DocsConfig } from './core/config.js';
 
 const args = process.argv.slice(2);
 const separator = args.indexOf('--');
-const flags = separator < 0 ? args : args.slice(0, separator);
+
+const { values, positionals } = parseArgs({
+  args: separator < 0 ? args : args.slice(0, separator),
+  allowPositionals: true,
+  options: {
+    mode: { type: 'string', default: 'docs' },
+    watch: { type: 'boolean' },
+    help: { type: 'boolean' },
+  },
+});
+
 const [command, ...argv] = separator < 0 ? [] : args.slice(separator + 1);
 const nextDev = command === 'next' && argv[0] === 'dev';
-const usage = 'docs-kit generate [--types] [--watch] [-- next dev]';
+const usage = 'docs-kit generate [--mode docs|types] [--watch] [-- next dev]';
+
+if (values.help) {
+  process.stdout.write(`${usage}\n`);
+  process.exit(0);
+}
+
+if (positionals.length !== 1 || positionals[0] !== 'generate') {
+  throw new Error(usage);
+}
+
+if (values.mode !== 'docs' && values.mode !== 'types') {
+  throw new Error(usage);
+}
+
+const mode = values.mode;
 
 async function prepare() {
   const { generate } = await import('./core/generate.js');
@@ -22,8 +48,8 @@ async function prepare() {
   );
 
   return generate(config, {
-    mode: flags.includes('--types') ? 'types' : 'all',
-    watchMode: flags.includes('--watch') ? 'watch' : 'once',
+    mode,
+    watchMode: values.watch ? 'watch' : 'once',
     startup: nextDev ? 'progressive' : 'complete',
   });
 }
@@ -69,13 +95,4 @@ async function run() {
   });
 }
 
-if (flags.includes('--help')) {
-  process.stdout.write(`${usage}\n`);
-} else if (
-  flags.shift() !== 'generate' ||
-  flags.some((flag) => !['--watch', '--types'].includes(flag))
-) {
-  throw new Error(usage);
-} else {
-  await run();
-}
+await run();

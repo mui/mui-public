@@ -2,12 +2,12 @@ import path from 'node:path';
 import type { Paragraph, Parent, Root, RootContent } from 'mdast';
 import { unified } from 'unified';
 import type { PluggableList, Plugin } from 'unified';
-import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
 import remarkStringify from 'remark-stringify';
 import { normalizeConfig } from '../core/config.js';
 import type { DocsConfig, NormalizedConfig } from '../core/config.js';
+import { parsePage } from './parsePage.js';
 import { attributes, isMdxElement, readMetadata, readReference } from './metadata.js';
 import type { MdxElement } from './metadata.js';
 import { collectDemo } from '../demo/collectDemo.js';
@@ -29,17 +29,12 @@ export type MarkdownSerializer = (
   context: SerializerContext,
 ) => RootContent[] | Promise<RootContent[]>;
 
-type MarkdownOptions = DocsConfig & {
+export type MarkdownOptions = DocsConfig & {
+  serializers?: Record<string, MarkdownSerializer>;
   remarkPlugins?: PluggableList;
   tree?: Root;
   snapshots?: Map<string, ReferenceSnapshot>;
 };
-
-const parser = unified().use(remarkParse).use(remarkMdx).use(remarkGfm);
-
-export function parsePage(source: string, file: string): Root {
-  return parser.parse({ value: source, path: file });
-}
 
 function paragraph(value: string): Paragraph {
   return { type: 'paragraph', children: [{ type: 'text', value }] };
@@ -96,7 +91,7 @@ const reference: MarkdownSerializer = (node, { config, snapshots, lastReferences
   return nodes;
 };
 
-const serializers: NonNullable<DocsConfig['serializers']> = {
+const serializers: NonNullable<MarkdownOptions['serializers']> = {
   Demo: demo,
   Reference: reference,
   Subtitle: () => [],
@@ -119,7 +114,9 @@ const serializers: NonNullable<DocsConfig['serializers']> = {
   link: () => [],
 };
 
-const serialize: Plugin<[SerializerContext], Root> = function serialize(context) {
+type SerializeOptions = SerializerContext & Pick<MarkdownOptions, 'serializers'>;
+
+const serialize: Plugin<[SerializeOptions], Root> = function serialize(context) {
   async function replaceChildren<T extends Parent>(node: T): Promise<T> {
     const clone = { ...node };
     const parent: Parent = clone;
@@ -135,7 +132,7 @@ const serialize: Plugin<[SerializerContext], Root> = function serialize(context)
     }
 
     if (isMdxElement(node) && node.name) {
-      const handler = context.config.serializers?.[node.name] ?? serializers[node.name];
+      const handler = context.serializers?.[node.name] ?? serializers[node.name];
 
       if (typeof handler === 'function') {
         try {
@@ -180,7 +177,13 @@ export async function mdxToMarkdown(source: string, file: string, options: Markd
   const processor = unified()
     .use(remarkMdx)
     .use(remarkGfm)
-    .use(serialize, { file, config, lastReferences, snapshots: options.snapshots ?? new Map() })
+    .use(serialize, {
+      file,
+      config,
+      lastReferences,
+      snapshots: options.snapshots ?? new Map(),
+      serializers: options.serializers,
+    })
     .use(options.remarkPlugins ?? [])
     .use(remarkStringify, { bullet: '-', rule: '-' });
 

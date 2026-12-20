@@ -1,29 +1,10 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Root } from 'mdast';
 import type { ESTree, Visitor } from 'rolldown/utils';
-import type { PluggableList } from 'unified';
 import type { JsonValue } from '../demo/exportDemo.js';
-import type { MarkdownSerializer } from '../mdx/markdown.js';
-import type { ReferenceConfig, ReferenceInput } from '../reference/types.js';
-import type { writeChanged } from './writeChanged.js';
+import type { ReferenceConfig } from '../reference/types.js';
 
 export const CONFIG_FILE = 'docs-kit.config.mjs';
-
-export interface SourcePage {
-  file: string;
-  source: string;
-  tree: Root;
-  url: string;
-  references: ReferenceInput[];
-}
-
-interface MarkdownPage extends SourcePage {
-  title: string;
-  subtitle: string;
-  description: string;
-  markdown: string;
-}
 
 interface ConfigDefaults {
   root: string;
@@ -49,12 +30,6 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
   pageIndexes?: Record<string, string>;
   pageUrl?: (file: string) => string;
   slugifyHeading?: (title: string, parents: string[]) => string;
-  serializers?: Record<string, MarkdownSerializer>;
-  markdownPlugins?: (context: { file: string; pages: SourcePage[] }) => PluggableList;
-  markdown?: (context: {
-    pages: MarkdownPage[];
-    writeChanged: typeof writeChanged;
-  }) => void | Promise<void>;
 }
 
 export type NormalizedConfig = DocsConfig & ConfigDefaults & { configFile: string };

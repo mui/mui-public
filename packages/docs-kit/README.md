@@ -1,6 +1,6 @@
 # Docs Kit
 
-Docs Kit compiles MDX pages for Next.js App Router sites. The CLI generates API data, search, navigation and Markdown. The page loaders only read files.
+Docs Kit compiles MDX pages for Next.js App Router sites. The CLI generates API data, search and navigation. The page loaders only read files.
 
 ## Setup
 
@@ -51,7 +51,7 @@ const nextConfig = {
 export default withDocs(withMDX(nextConfig), docs);
 ```
 
-Add your own plugins to these arrays. For Turbopack, use package names or absolute paths with serializable options. The CLI uses `markdownPlugins` separately for Markdown output.
+Add your own plugins to these arrays. For Turbopack, use package names or absolute paths with serializable options.
 
 Export `useMDXComponents` from `src/mdx-components.tsx` or `mdx-components.tsx`. Register your site's `Demo`, `CodeBlock`, `Reference`, `Subtitle` and `Meta` components there. Docs Kit supplies the data and hooks. Your site owns the markup, controls and loading states.
 
@@ -101,7 +101,7 @@ Attach `ref` to the element that enters the viewport. Render `source` as text un
 
 `Reference` can stay a server component. The loader provides `ReferenceProps.data` as a `ReferencePart` or `null` while the first snapshot is pending. Handle `null` in your renderer and use `data.kind` to choose a table.
 
-For each custom MDX tag, register its React component in the same file and a matching function in `docs-kit.config.mjs` under `serializers`. The function receives the MDX node and context and returns an array of Markdown nodes. A site can supply `markdown({ pages, writeChanged })` for its own file layout and aggregate documents.
+Register custom MDX tags in the same file.
 
 ## Pages
 
@@ -135,8 +135,6 @@ A reference uses the same package specifier as the site's TypeScript project. Om
 Docs Kit tracks shared demo files and rewrites local imports to relative paths. Next resolves imports for live demos. Use `paths` in `tsconfig.json` for aliases that should also work in generated Markdown. Bare imports outside the docs root or in `node_modules` stay package dependencies.
 
 Files inside a demo keep their paths and relative imports. For example, `import './utils'` still loads `utils/index.ts`. Files from outside the demo use their basename, with parent folders added only to avoid collisions. An `_index.*` file drops the underscore when the corresponding `index.*` name is available.
-
-Markdown emits fenced code blocks in variant order, entry file first. Use `serializers.Demo` for custom headings, prose or file order.
 
 API references preserve export names by default. Set `types.formatExportName` to change display names. Use `types.propParameterTypes` to map callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
 
@@ -175,11 +173,13 @@ During development, editing a demo's `index.ts` updates the list of variants. Ed
 
 ## Commands
 
-Run the CLI from the docs directory and ignore `.docs-kit/` and generated public files in Git.
+Run the CLI from the docs directory and ignore `.docs-kit/` in Git. The default mode is `docs`.
 
 - `docs-kit generate --watch -- next dev` starts Next immediately and refreshes cached data in the background. On a clean checkout, pages, demos and navigation load first. API tables, inline type links and API search results update as extraction finishes. Demo edits go directly through the bundler.
-- `docs-kit generate --types` updates only the API snapshots and type links.
-- `docs-kit generate && next build --webpack` generates all data, including per-page Markdown and `llms.txt`, before the static export.
+- `docs-kit generate --mode types` updates only the API snapshots and type links.
+- `docs-kit generate && next build --webpack` generates API data, navigation and search before the static export.
+
+## Syntax highlighting
 
 The first two demos and fenced blocks receive syntax highlighting at build time. Other blocks render as plain code until near the viewport.
 
@@ -194,3 +194,29 @@ pre {
 ```
 
 Here booleans stay royal blue, numbers turn teal, and JSX component names turn purple.
+
+## Markdown exports
+
+Use `@mui/internal-docs-kit/node` in a separate script to publish Markdown. `preparePages` reads the configured pages and extracts API snapshots in memory. It works without a prior build.
+
+```js
+import path from 'node:path';
+import { mdxToMarkdown, preparePages, writeChanged } from '@mui/internal-docs-kit/node';
+import config from './docs-kit.config.mjs';
+
+const { pages, snapshots } = await preparePages(config);
+const links = [];
+
+for (const { file, source, tree, url } of pages) {
+  const { title, markdown } = await mdxToMarkdown(source, file, { ...config, tree, snapshots });
+  const href = url === '/' ? '/index.md' : `${url}.md`;
+  await writeChanged(path.join('public', href), markdown);
+  links.push(`- [${title}](${href})`);
+}
+
+await writeChanged('public/llms.txt', `${links.join('\n')}\n`);
+```
+
+Pass `remarkPlugins` and `serializers` to `mdxToMarkdown` to customize the output. Each serializer receives the MDX node and context and returns an array of Markdown nodes. The default `Demo` serializer emits fenced code blocks in variant order, entry file first. Use `variantsFor` and `collectDemo` to control file order and labels.
+
+Run your script before the static export to include the files in the deployment.

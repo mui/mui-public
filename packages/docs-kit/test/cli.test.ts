@@ -16,6 +16,7 @@ it('starts Next with navigation available while docs generation is pending', asy
     `import 'tsx/esm';
      import { readFileSync } from 'node:fs';
      const { withDocs } = await import('../src/next.ts');
+     console.log('Loading config');
      export default await withDocs({}, {});
      JSON.parse(readFileSync('.docs-kit/search.json', 'utf8'));
      console.log('Loaded config');`,
@@ -23,16 +24,14 @@ it('starts Next with navigation available while docs generation is pending', asy
   await writeFile(
     path.join(cwd, 'docs-kit.config.mjs'),
     `import { once } from 'node:events';
-     export default { async markdown() {
-       await once(process.stdin, 'data');
-       process.stdin.pause();
-       console.log('Generated docs');
-     } };`,
+     await once(process.stdin, 'data');
+     process.stdin.pause();
+     export default {};`,
   );
 
   const child = spawn(
     process.execPath,
-    ['--import', 'tsx', cli, 'generate', '--', 'next', 'dev', '--port', '0'],
+    ['--import', 'tsx', cli, 'generate', '--mode', 'docs', '--', 'next', 'dev', '--port', '0'],
     {
       cwd,
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, NO_COLOR: '1' },
@@ -50,17 +49,17 @@ it('starts Next with navigation available while docs generation is pending', asy
     for await (const line of output) {
       lines.push(line);
 
-      if (line === 'Loaded config') {
+      if (line === 'Loading config') {
         child.stdin.write('continue\n');
       }
 
-      if (line === 'Generated docs') {
+      if (line === 'Loaded config') {
         break;
       }
     }
 
     expect(lines.join('\n')).toMatch(
-      /Local:.*http:\/\/localhost:\d+.*Loaded config.*Generated docs/s,
+      /Local:.*http:\/\/localhost:\d+.*Loading config.*Loaded config/s,
     );
   } finally {
     clearTimeout(timeout);
