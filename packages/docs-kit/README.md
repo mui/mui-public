@@ -101,6 +101,10 @@ Each variant folder under `demos/hero` contains a default export in `index.tsx`.
 
 Docs Kit tracks shared demo files and rewrites local imports to relative paths. Next resolves imports for live demos. Use `paths` in `tsconfig.json` for aliases that should also work in generated Markdown. Bare imports outside the docs root or in `node_modules` stay package dependencies.
 
+Shared files keep their basename. When names collide, local files keep their paths and shared files get a parent folder prefix, such as `shared-icon.ts`. To preserve existing file links, `sharedDemoFileName(file, localFiles)` can return a preferred basename. It receives the repository-relative path and the set of local filenames. Return `undefined` for the default.
+
+Markdown lists the entry file first. Set `markdownFirstFile` on a variant to show a different file first when present.
+
 Index pages contain ordered Markdown lists of route links. Append `[New]`, `[Preview]` or `[External]` to a list item to label it.
 
 ## Commands

@@ -48,7 +48,7 @@ export async function variantsFor(directory: string, config: Pick<NormalizedConf
   return Promise.all(variants);
 }
 
-interface DemoOptions {
+interface DemoOptions extends Pick<NormalizedConfig, 'sharedDemoFileName'> {
   root?: string;
   source?: string;
   onRead?: (file: string) => void;
@@ -149,24 +149,41 @@ function readModule(file: string, source: string) {
   return { imports, classes: values.flatMap((value) => text(value).split(/\s+/)).filter(Boolean) };
 }
 
-async function fileName(file: string, root: string) {
-  const relative = path.relative(root, file);
+function nameSharedFiles(files: DemoFile[], rename: DemoOptions['sharedDemoFileName']) {
+  const local = new Set<string>();
+  const shared: DemoFile[] = [];
 
-  if (!relative.startsWith('..')) {
-    return relative.split(path.sep).join('/');
+  for (const file of files) {
+    if (file.name.startsWith('../')) {
+      shared.push(file);
+    } else {
+      local.add(file.name);
+    }
   }
 
-  const name = path.basename(file);
+  const used = new Set(local);
 
-  if (name === '_index.module.css') {
-    return (await isFile(path.join(root, 'index.module.css'))) ? name : 'index.module.css';
+  for (const file of shared) {
+    const name = rename?.(file.path, local) ?? path.posix.basename(file.path);
+
+    if (!name || name === '.' || name === '..' || path.win32.basename(name) !== name) {
+      throw new Error(`Invalid shared demo filename "${name}" for ${file.path}`);
+    }
+
+    file.name = name;
+
+    if (used.has(name)) {
+      const parent = path.posix.basename(path.posix.dirname(file.path));
+      const prefix = parent === '.' || parent === '..' ? 'shared' : parent;
+      file.name = `${prefix}-${name}`;
+
+      for (let i = 2; used.has(file.name); i += 1) {
+        file.name = `${prefix}-${i}-${name}`;
+      }
+    }
+
+    used.add(file.name);
   }
-
-  if (name === 'index.module.css') {
-    return `${path.basename(path.dirname(file))}.module.css`;
-  }
-
-  return name;
 }
 
 export async function collectDemo(
@@ -177,20 +194,22 @@ export async function collectDemo(
   const {
     root = path.dirname(entry),
     source: entrySource,
+    sharedDemoFileName,
     onRead,
     resolve: resolveImport,
   } = typeof options === 'function' ? { onRead: options } : options;
 
   const resolve = resolveImport ?? (await createResolver(root));
   const files = new Map<string, DemoFile>();
+  const edits: { importer: DemoFile; target: DemoFile; specifier: ESTree.StringLiteral }[] = [];
   const dependencies = new Set<string>();
   const classNames = new Set<string>();
 
-  async function collect(file: string, input?: string): Promise<string> {
+  async function collect(file: string, input?: string): Promise<DemoFile> {
     const existing = files.get(file);
 
     if (existing) {
-      return existing.name;
+      return existing;
     }
 
     if (input === undefined) {
@@ -198,7 +217,7 @@ export async function collectDemo(
     }
 
     const source = input ?? (await readFile(file, 'utf8'));
-    const name = await fileName(file, path.dirname(entry));
+    const name = path.relative(path.dirname(entry), file).split(path.sep).join('/');
     const language = path.extname(file).slice(1);
 
     const item = {
@@ -211,7 +230,7 @@ export async function collectDemo(
     files.set(file, item);
 
     if (!/^[jt]sx?$/.test(language)) {
-      return name;
+      return item;
     }
 
     const { imports, classes } = readModule(file, source);
@@ -220,10 +239,10 @@ export async function collectDemo(
       classNames.add(value);
     }
 
-    const edits = [];
     const targets = await Promise.all(imports.map(({ value }) => resolve(file, value)));
 
-    for (const [index, { value, start, end }] of imports.entries()) {
+    for (const [index, specifier] of imports.entries()) {
+      const { value } = specifier;
       const resolved = targets[index];
 
       if (!value.startsWith('.') && (!resolved || !isSiteFile(resolved, root))) {
@@ -242,35 +261,27 @@ export async function collectDemo(
 
       // eslint-disable-next-line no-await-in-loop -- Preserve depth-first file order and break cycles.
       const target = await collect(resolved);
-      const relative = path.posix.relative(path.posix.dirname(name), target);
-      const request = relative.startsWith('.') ? relative : `./${relative}`;
-      edits.push({
-        start: start + 1,
-        end: end - 1,
-        request: path.extname(value) ? request : request.replace(/\.[jt]sx?$/, ''),
-      });
+      edits.push({ importer: item, target, specifier });
     }
 
-    for (const { start, end, request } of edits.reverse()) {
-      item.source = item.source.slice(0, start) + request + item.source.slice(end);
-    }
-
-    return name;
+    return item;
   }
 
   await collect(entry, entrySource);
-  const names = new Set<string>();
+  const output = [...files.values()];
+  nameSharedFiles(output, sharedDemoFileName);
 
-  for (const { name } of files.values()) {
-    if (names.has(name)) {
-      throw new Error(`Duplicate demo filename ${name} in ${entry}`);
-    }
-
-    names.add(name);
+  for (const { importer, target, specifier } of edits.reverse()) {
+    const { start, end, value } = specifier;
+    const relative = path.posix.relative(path.posix.dirname(importer.name), target.name);
+    const request = relative.startsWith('../') ? relative : `./${relative}`;
+    const replacement = path.extname(value) ? request : request.replace(/\.[jt]sx?$/, '');
+    importer.source =
+      importer.source.slice(0, start + 1) + replacement + importer.source.slice(end - 1);
   }
 
   return {
-    files: [...files.values()],
+    files: output,
     dependencies: [...dependencies],
     classNames: [...classNames],
   };

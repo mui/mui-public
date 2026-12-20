@@ -57,8 +57,17 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
   const variants = await variantsFor(path.resolve(path.dirname(file), src), config);
 
   const demos = await Promise.all(
-    variants.reverse().map(async ({ name, label, entry }) => {
-      const { files } = await collectDemo(entry, config.repoRoot, { root: config.root });
+    variants.reverse().map(async ({ name, label, entry, markdownFirstFile }) => {
+      const { files } = await collectDemo(entry, config.repoRoot, {
+        root: config.root,
+        sharedDemoFileName: config.sharedDemoFileName,
+      });
+
+      const first = files.findIndex((item) => item.name === markdownFirstFile);
+
+      if (first > 0) {
+        files.unshift(...files.splice(first, 1));
+      }
 
       return { name, label, files };
     }),
@@ -73,11 +82,6 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
       heading(3, title),
       paragraph(`This example shows how to implement the component using ${style}.`),
     );
-    const first = files.findIndex((item) => item.name === 'index.module.css');
-
-    if (first > 0) {
-      files.unshift(...files.splice(first, 1));
-    }
 
     for (const item of files) {
       output.push({

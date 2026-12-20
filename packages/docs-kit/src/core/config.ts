@@ -30,13 +30,14 @@ interface ConfigDefaults {
   components: string;
   eagerDemos: number;
   eagerCodeBlocks: number;
-  variants: Record<string, { name: string; label: string }>;
+  variants: Record<string, { name: string; label: string; markdownFirstFile?: string }>;
 }
 
 export interface DocsConfig extends Partial<ConfigDefaults> {
   titleSuffix?: string;
   types?: ReferenceConfig;
   pageIndexes?: Record<string, string>;
+  sharedDemoFileName?: (file: string, localFiles: ReadonlySet<string>) => string | undefined;
   pageUrl?: (file: string) => string;
   slugifyHeading?: (title: string, parents: string[]) => string;
   remarkPlugins?: PluggableList;
