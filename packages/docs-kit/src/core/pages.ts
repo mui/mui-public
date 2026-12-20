@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Root } from 'mdast';
-import { escapePath, glob } from 'tinyglobby';
+import { convertPathToPattern, globby } from 'globby';
 import { parsePage } from '../mdx/parsePage.js';
 import { createTypeGenerator } from '../reference/extract.js';
 import type { ReferenceInput } from '../reference/types.js';
@@ -23,8 +23,11 @@ export async function readPages(
   cache = new Map<string, SourcePage>(),
   changed?: Set<string>,
 ): Promise<SourcePage[]> {
-  const patterns = config.include.map((pattern) => pattern.replace(routeGroup, escapePath));
-  const files = await glob(patterns, { cwd: config.root, absolute: true });
+  const patterns = config.include.map((pattern) =>
+    pattern.replace(routeGroup, convertPathToPattern),
+  );
+
+  const files = await globby(patterns, { cwd: config.root, absolute: true });
 
   return Promise.all(
     files.sort().map(async (file) => {

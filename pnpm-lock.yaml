@@ -1234,6 +1234,9 @@ importers:
       clipboard-copy:
         specifier: ^4.0.1
         version: 4.0.1
+      globby:
+        specifier: ^17.0.0
+        version: 17.0.0
       lz-string:
         specifier: ^1.5.0
         version: 1.5.0
@@ -1258,9 +1261,6 @@ importers:
       rolldown:
         specifier: 1.3.4
         version: 1.3.4
-      tinyglobby:
-        specifier: ^0.2.17
-        version: 0.2.17
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
