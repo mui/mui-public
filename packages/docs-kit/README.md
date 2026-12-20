@@ -8,7 +8,12 @@ Create `docs-kit.config.mjs` beside `next.config.mjs`.
 
 ```js
 /** @satisfies {import('@mui/internal-docs-kit/node').DocsConfig} */
-export default { titleSuffix: ' | Docs' };
+const docsConfig = {
+  // Append the site name to page titles inferred from MDX headings.
+  titleSuffix: ' | Docs',
+};
+
+export default docsConfig;
 ```
 
 In `next.config.mjs`, add the Docs Kit plugins and wrap your Next.js config.
