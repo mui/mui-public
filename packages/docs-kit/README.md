@@ -18,7 +18,6 @@ Create `docs-kit.config.mjs` beside `next.config.mjs`.
 /** @satisfies {import('@mui/internal-docs-kit/node').DocsConfig} */
 export default {
   include: ['src/app/**/page.mdx'],
-  components: 'src/mdx-components.tsx',
   types: { tsconfig: 'tsconfig.json' },
   pageIndexes: { Components: 'src/app/components/page.mdx' },
   variants: {
@@ -30,35 +29,31 @@ export default {
 };
 ```
 
-In `next.config.mjs`, add `mdx` to `pageExtensions` and register the MDX loader for each bundler you use. `withDocs` leaves these settings to your site.
+Install `@next/mdx` matching your Next.js version, `@mdx-js/loader`, `@mdx-js/react` and `remark-gfm`. In `next.config.mjs`, configure the MDX plugins through `withMDX`.
 
 ```js
+import createMDX from '@next/mdx';
 import { withDocs } from '@mui/internal-docs-kit/nextjs';
 import docs from './docs-kit.config.mjs';
 
-const mdxLoader = '@mui/internal-docs-kit/loader-mdx';
-
-export default withDocs(
-  {
-    output: 'export',
-    pageExtensions: ['mdx', 'tsx', 'ts', 'jsx', 'js'],
-    turbopack: {
-      rules: {
-        '*.mdx': { loaders: [mdxLoader], as: '*.js' },
-      },
-    },
-    webpack(config) {
-      config.module.rules.push({ test: /\.mdx$/, use: mdxLoader });
-      return config;
-    },
+const withMDX = createMDX({
+  options: {
+    remarkPlugins: ['remark-gfm', '@mui/internal-docs-kit/remark'],
+    rehypePlugins: ['@mui/internal-docs-kit/rehype'],
   },
-  docs,
-);
+});
+
+const nextConfig = {
+  output: 'export',
+  pageExtensions: ['mdx', 'tsx', 'ts', 'jsx', 'js'],
+};
+
+export default withDocs(withMDX(nextConfig), docs);
 ```
 
-Next awaits the config during startup. If you need to modify the result yourself, use `await withDocs(...)`.
+Add your own plugins to these arrays. For Turbopack, use package names or absolute paths with serializable options. The CLI uses `markdownPlugins` separately for Markdown output.
 
-Export `useMDXComponents` from the components file. Register your site's `Demo`, `CodeBlock`, `Reference`, `Subtitle` and `Meta` components there. Docs Kit supplies the data and hooks. Your site owns the markup, controls and loading states.
+Export `useMDXComponents` from `src/mdx-components.tsx` or `mdx-components.tsx`. Register your site's `Demo`, `CodeBlock`, `Reference`, `Subtitle` and `Meta` components there. Docs Kit supplies the data and hooks. Your site owns the markup, controls and loading states.
 
 Use the hooks in client components. For example, this demo renders the selected variant and file.
 
@@ -149,33 +144,34 @@ Index pages contain ordered Markdown lists of route links. Append `[New]`, `[Pre
 
 ## Loader flow
 
-The site registers `mdxLoader` for `*.mdx`. `withDocs` registers `demoLoader` for `*.{tsx,ts,jsx,js}?demo=…` and `typesLoader` for `docs-kit.config.mjs?types=…`. Both bundlers select the loader before it runs.
+`withMDX` compiles the page. The Docs Kit plugins emit imports that Next.js tracks for Fast Refresh. `withDocs` registers loaders for those imports in Turbopack and webpack.
 
 ```mermaid
 flowchart TD
-  Next["Next.js requests page.mdx"] --> MDX["mdxLoader compiles MDX"]
-  MDX --> Remark["remarkDocs reads index.ts<br/>for each demo and emits<br/>the page's imports"]
-  Remark --> Links["rehypeTypeLinks uses<br/>links.json for inline code"]
-  Links --> Page["Bundler resolves imports"]
+  Next["Next.js requests page.mdx"] --> MDX["@next/mdx compiles the page"]
+  MDX --> Remark["remarkDocs"]
+  Remark --> Rehype["rehypeTypeLinks"]
   Remark -->|"Code fences"| Code["CodeBlock gets source<br/>and optional HTML"]
+  Remark -->|"index.ts?variants"| Variants["Resolve variant imports"]
+  Remark -->|"?types=module"| Types["Read the API snapshot"]
+  Rehype -->|"?links"| Links["Look up inline code<br/>in links.json"]
 
-  Page -->|"Plain import"| Live["Next.js compiles<br/>the live component"]
-  Page -->|"?demo=CssModules"| Source["demoLoader calls collectDemo<br/>to follow source imports"]
-  Page -->|"?types=module"| Types["typesLoader reads the<br/>API snapshot"]
-
+  Variants -->|"Plain import"| Live["Compile the live component"]
+  Variants -->|"?demo=CssModules"| Source["collectDemo follows<br/>source imports"]
   Live --> Demo["Demo gets live variants<br/>and their source files"]
   Source --> Demo
   Types --> Reference["Reference gets the<br/>selected part or null"]
   Demo --> Render["Next.js renders the page<br/>with useMDXComponents"]
   Reference --> Render
+  Links --> Render
   Code --> Render
 ```
 
 Each variant generates two imports of the same file. For example, `./Button.tsx` provides the live component. `./Button.tsx?demo=CssModules&eager` provides its source files and highlights the entry file. `useCodeBlock` highlights deferred code near the viewport.
 
-A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The MDX and types loaders track these files so the bundler can update the page when they appear.
+A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The links and types loaders track these files so the bundler can update the page when they appear.
 
-During development, editing a demo's `index.ts` changes the page's imports. Editing a variant updates its live component and displayed source through Fast Refresh.
+During development, editing a demo's `index.ts` updates the list of variants. Editing a variant updates its live component and displayed source through Fast Refresh.
 
 ## Commands
 

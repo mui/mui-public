@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { Root } from 'mdast';
 import type { ESTree, Visitor } from 'rolldown/utils';
 import type { PluggableList } from 'unified';
@@ -29,7 +30,6 @@ interface ConfigDefaults {
   repoRoot: string;
   generatedDir: string;
   include: string[];
-  components: string;
   eagerDemos: number;
   eagerCodeBlocks: number;
 }
@@ -49,8 +49,6 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
   pageIndexes?: Record<string, string>;
   pageUrl?: (file: string) => string;
   slugifyHeading?: (title: string, parents: string[]) => string;
-  remarkPlugins?: PluggableList;
-  rehypePlugins?: PluggableList;
   serializers?: Record<string, MarkdownSerializer>;
   markdownPlugins?: (context: { file: string; pages: SourcePage[] }) => PluggableList;
   markdown?: (context: {
@@ -66,11 +64,17 @@ export function normalizeConfig(options: DocsConfig, root = process.cwd()): Norm
     eagerDemos: 2,
     eagerCodeBlocks: 2,
     include: ['src/app/**/page.mdx'],
-    components: 'src/mdx-components.tsx',
     ...options,
     root,
     repoRoot: path.resolve(root, options.repoRoot ?? '..'),
     configFile: path.join(root, CONFIG_FILE),
     generatedDir: path.resolve(root, options.generatedDir ?? '.docs-kit'),
   };
+}
+
+export async function loadConfig(root: string) {
+  const file = path.join(root, CONFIG_FILE);
+  const options: { default: DocsConfig } = await import(pathToFileURL(file).href);
+
+  return normalizeConfig(options.default, root);
 }

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Paragraph, Parent, Root, RootContent } from 'mdast';
 import { unified } from 'unified';
-import type { Plugin } from 'unified';
+import type { PluggableList, Plugin } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
@@ -30,6 +30,7 @@ export type MarkdownSerializer = (
 ) => RootContent[] | Promise<RootContent[]>;
 
 type MarkdownOptions = DocsConfig & {
+  remarkPlugins?: PluggableList;
   tree?: Root;
   snapshots?: Map<string, ReferenceSnapshot>;
 };

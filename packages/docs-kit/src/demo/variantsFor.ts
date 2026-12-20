@@ -61,14 +61,26 @@ function readVariants(file: string, source: string) {
   return variants;
 }
 
+type ResolveImport = (file: string, request: string) => Promise<string | false>;
+
 export async function variantsFor(
   directory: string,
   config: Pick<DocsConfig, 'variants' | 'root'>,
-  resolveImport?: (file: string, request: string) => Promise<string | false>,
+  resolveImport?: ResolveImport,
 ) {
   const file = path.join(directory, DEMO_INDEX);
-  const variants = readVariants(file, await readFile(file, 'utf8'));
   const resolve = resolveImport ?? (await createResolver(config.root ?? directory));
+
+  return resolveVariants(file, await readFile(file, 'utf8'), config, resolve);
+}
+
+export async function resolveVariants(
+  file: string,
+  source: string,
+  config: Pick<DocsConfig, 'variants'>,
+  resolve: ResolveImport,
+) {
+  const variants = readVariants(file, source);
 
   return Promise.all(
     Array.from(variants, async ([name, request]) => {

@@ -1,7 +1,6 @@
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { CONFIG_FILE, normalizeConfig } from '../core/config.js';
-import type { DocsConfig, NormalizedConfig } from '../core/config.js';
+import { CONFIG_FILE, loadConfig } from '../core/config.js';
+import type { NormalizedConfig } from '../core/config.js';
 
 export interface DocsLoader {
   resourcePath: string;
@@ -10,7 +9,7 @@ export interface DocsLoader {
     options: Record<string, never>,
   ): (directory: string, request: string) => Promise<string | false>;
   cacheable(): void;
-  getOptions(): { root?: string };
+  getOptions(): { root: string };
   addDependency(file: string): void;
   addMissingDependency(file: string): void;
 }
@@ -24,12 +23,10 @@ export function createLoader(
 ) {
   return async function loader(this: DocsLoader, source: string) {
     this.cacheable();
-    const { root = process.cwd() } = this.getOptions();
+    const { root } = this.getOptions();
     const configFile = path.join(root, CONFIG_FILE);
     this.addDependency(configFile);
 
-    const options: { default: DocsConfig } = await import(pathToFileURL(configFile).href);
-
-    return compile(this, normalizeConfig(options.default, root), source);
+    return compile(this, await loadConfig(root), source);
   };
 }

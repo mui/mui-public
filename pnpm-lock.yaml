@@ -1210,9 +1210,6 @@ importers:
 
   packages/docs-kit:
     dependencies:
-      '@mdx-js/mdx':
-        specifier: 3.1.1
-        version: 3.1.1(supports-color@9.4.0)
       '@mui/internal-typescript-api-extractor':
         specifier: workspace:*
         version: link:../typescript-api-extractor/build
@@ -1280,6 +1277,9 @@ importers:
         specifier: 4.0.4
         version: 4.0.4
     devDependencies:
+      '@mdx-js/mdx':
+        specifier: 3.1.1
+        version: 3.1.1(supports-color@9.4.0)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8

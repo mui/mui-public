@@ -17,7 +17,8 @@
     ".": "./src/index.ts",
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
-    "./loader-mdx": "./src/loaders/mdx.ts",
+    "./remark": "./src/mdx/remark.ts",
+    "./rehype": "./src/mdx/rehype.ts",
     "./nextjs": "./src/next.ts",
     "./syntax.css": "./src/syntax.css"
   },
@@ -36,7 +37,6 @@
     "node": ">=22.23.3"
   },
   "dependencies": {
-    "@mdx-js/mdx": "3.1.1",
     "@mui/internal-typescript-api-extractor": "workspace:*",
     "@pierre/highlights": "0.7.0",
     "@stackblitz/sdk": "^1.11.1",
@@ -61,6 +61,7 @@
     "zbsearch": "4.0.4"
   },
   "devDependencies": {
+    "@mdx-js/mdx": "3.1.1",
     "@types/node": "^22.20.8",
     "@types/react": "19.3.3",
     "next": "16.5.1",

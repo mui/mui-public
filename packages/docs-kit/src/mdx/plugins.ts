@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
 import { parse } from 'acorn';
 import type { Program } from 'estree';
 import type { Root as HastRoot } from 'hast';
@@ -9,17 +8,17 @@ import type { Plugin } from 'unified';
 import { visit, SKIP } from 'unist-util-visit';
 import { attributes, isMdxElement, readMetadata, readReference } from './metadata.js';
 import type { MdxElement } from './metadata.js';
-import type { NormalizedConfig } from '../core/config.js';
-import { isPending } from '../core/waitForInput.js';
-import type { DocsLoader } from '../loaders/createLoader.js';
-import { DEMO_INDEX, variantsFor } from '../demo/variantsFor.js';
+import { relative } from '../core/relative.js';
+import { CONFIG_FILE, loadConfig, normalizeConfig } from '../core/config.js';
+import type { DocsConfig, NormalizedConfig } from '../core/config.js';
+import { DEMO_INDEX } from '../demo/variantsFor.js';
 import { parseFence } from '../code/directives.js';
 import { highlight } from '../code/highlight.js';
 import { getTypesPath, referenceKey } from '../reference/paths.js';
 
 interface Options {
-  config: NormalizedConfig;
-  loader: DocsLoader;
+  root?: string;
+  config?: DocsConfig;
 }
 
 function program(source: string): Program {
@@ -51,58 +50,62 @@ function addMetadata(tree: MdastRoot, config: NormalizedConfig, statements: stri
     fields.description = description;
   }
 
+  // @next/mdx runs webpack's client SWC pass, which rejects a direct metadata binding.
+  const value = `export const { metadata } = { metadata: ${JSON.stringify(fields)} };`;
+
   if (!explicit) {
-    statements.push(`export const metadata = ${JSON.stringify(fields)};`);
+    statements.push(value);
 
     return;
   }
 
-  const expression = program(`(${JSON.stringify(fields)})`).body[0];
+  const statement = program(value).body[0];
 
-  if (
-    expression.type !== 'ExpressionStatement' ||
-    expression.expression.type !== 'ObjectExpression'
-  ) {
-    throw new Error('Expected the generated metadata to be an object expression.');
+  const template =
+    statement.type === 'ExportNamedDeclaration' &&
+    statement.declaration?.type === 'VariableDeclaration' &&
+    statement.declaration.declarations[0];
+
+  const property =
+    template && template.init?.type === 'ObjectExpression' && template.init.properties[0];
+
+  if (!property || property.type !== 'Property' || property.value.type !== 'ObjectExpression') {
+    throw new Error('Expected a metadata object.');
   }
 
   for (const node of tree.children.filter((child) => child.type === 'mdxjsEsm')) {
-    for (const statement of node.data?.estree?.body ?? []) {
+    for (const entry of node.data?.estree?.body ?? []) {
       if (
-        statement.type !== 'ExportNamedDeclaration' ||
-        statement.declaration?.type !== 'VariableDeclaration'
+        entry.type !== 'ExportNamedDeclaration' ||
+        entry.declaration?.type !== 'VariableDeclaration'
       ) {
         continue;
       }
 
-      for (const item of statement.declaration.declarations) {
+      for (const item of entry.declaration.declarations) {
         if (item.id.type === 'Identifier' && item.id.name === 'metadata' && item.init) {
-          item.init = {
-            ...expression.expression,
-            properties: [
-              ...expression.expression.properties,
-              { type: 'SpreadElement', argument: item.init },
-            ],
-          };
+          property.value.properties.push({ type: 'SpreadElement', argument: item.init });
+          item.id = template.id;
+          item.init = template.init;
+
+          return;
         }
       }
     }
   }
 }
 
-function relative(directory: string, file: string) {
-  const name = path.relative(directory, file).split(path.sep).join('/');
-
-  return name.startsWith('.') ? name : `./${name}`;
-}
-
-export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ config, loader }) {
+export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
+  root = process.cwd(),
+  config: options,
+} = {}) {
   return async (tree, file) => {
+    const config = options ? normalizeConfig(options, root) : await loadConfig(root);
     const directory = path.dirname(file.path);
     const statements: string[] = [];
     const tasks: Promise<void>[] = [];
     const modules = new Map<string, string>();
-    const demos: { node: MdxElement; directory: string }[] = [];
+    let demos = 0;
     let blocks = 0;
 
     function addImport(request: string) {
@@ -130,9 +133,10 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
           }
 
           const demo = path.resolve(directory, src);
-          loader.addDependency(path.join(demo, DEMO_INDEX));
-
-          demos.push({ node, directory: demo });
+          const entry = relative(directory, path.join(demo, DEMO_INDEX));
+          const eager = demos < config.eagerDemos;
+          demos += 1;
+          expression(node, 'variants', addImport(`${entry}?variants${eager ? '&eager' : ''}`));
 
           node.attributes = node.attributes.filter(
             (attr) => attr.type !== 'mdxJsxAttribute' || attr.name !== 'src',
@@ -194,43 +198,7 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
       }
     });
 
-    const [entries] = await Promise.all([
-      Promise.all(
-        demos.map(async ({ node, directory: demo }) => {
-          try {
-            const resolve = loader.getResolve({});
-
-            return await variantsFor(demo, config, (file, request) =>
-              resolve(path.dirname(file), request),
-            );
-          } catch (error) {
-            return file.fail(error instanceof Error ? error.message : String(error), node);
-          }
-        }),
-      ),
-      Promise.all(tasks),
-    ]);
-
-    if (entries.length) {
-      statements.push('import {createElement as __live} from "react";');
-    }
-
-    entries.forEach((items, demoIndex) => {
-      const eager = demoIndex < config.eagerDemos;
-
-      const variants = items.map(({ name, label, entry }, index) => {
-        const request = relative(directory, entry);
-        const component = addImport(request);
-
-        const code = addImport(
-          `${request}?demo=${encodeURIComponent(name)}${eager && index === 0 ? '&eager' : ''}`,
-        );
-
-        return `{...${code},name:${JSON.stringify(name)},label:${JSON.stringify(label)},live:__live(${component})}`;
-      });
-
-      expression(demos[demoIndex].node, 'variants', `[${variants.join(',')}]`);
-    });
+    await Promise.all(tasks);
 
     if (statements.length) {
       const value = statements.join('\n');
@@ -239,42 +207,12 @@ export const remarkDocs: Plugin<[Options], MdastRoot> = function remarkDocs({ co
   };
 };
 
-function readLinks(input: string, loader: DocsLoader): Record<string, string> {
-  if (isPending(input)) {
-    loader.addMissingDependency(input);
+export const rehypeTypeLinks: Plugin<[{ root?: string }?], HastRoot> = function rehypeTypeLinks({
+  root = process.cwd(),
+} = {}) {
+  return (tree, file) => {
+    let used = false;
 
-    return {};
-  }
-
-  loader.addDependency(input);
-
-  try {
-    const value: unknown = JSON.parse(readFileSync(input, 'utf8'));
-
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new Error(`Invalid type links in ${input}.`);
-    }
-
-    return Object.fromEntries(
-      Object.entries(value).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    );
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      throw new Error(`Missing ${input}. Run "docs-kit generate --types".`);
-    }
-
-    throw error;
-  }
-}
-
-export const rehypeTypeLinks: Plugin<[Options], HastRoot> = function rehypeTypeLinks({
-  config,
-  loader,
-}) {
-  return (tree) => {
-    let links: Record<string, string> | undefined;
     visit(tree, (node) => {
       if (node.type !== 'element') {
         return undefined;
@@ -285,31 +223,30 @@ export const rehypeTypeLinks: Plugin<[Options], HastRoot> = function rehypeTypeL
       }
 
       if (
-        node.tagName !== 'code' ||
-        node.children.length !== 1 ||
-        node.children[0].type !== 'text'
+        node.tagName === 'code' &&
+        node.children.length === 1 &&
+        node.children[0].type === 'text'
       ) {
-        return undefined;
-      }
-
-      const name = node.children[0].value;
-
-      if (!links) {
-        links = readLinks(path.join(config.generatedDir, 'links.json'), loader);
-      }
-
-      if (Object.hasOwn(links, name)) {
+        used = true;
         node.children = [
           {
-            type: 'element',
-            tagName: 'a',
-            properties: { href: links[name] },
+            type: 'mdxJsxTextElement',
+            name: '__DocsTypeLink',
+            attributes: [],
             children: node.children,
           },
         ];
+
+        return SKIP;
       }
 
-      return SKIP;
+      return undefined;
     });
+
+    if (used) {
+      const request = relative(path.dirname(file.path), path.join(root, CONFIG_FILE));
+      const value = `import __DocsTypeLink from ${JSON.stringify(`${request}?links`)};`;
+      tree.children.unshift({ type: 'mdxjsEsm', value, data: { estree: program(value) } });
+    }
   };
 };

@@ -12,6 +12,16 @@ export function withDocs(
   const config = normalizeConfig(docsConfig, docsConfig.root);
   const options = { root: config.root };
 
+  const variantsLoader = {
+    loader: fileURLToPath(new URL('./loaders/variants.ts', import.meta.url)),
+    options,
+  };
+
+  const linksLoader = {
+    loader: fileURLToPath(new URL('./loaders/links.ts', import.meta.url)),
+    options,
+  };
+
   const demoLoader = {
     loader: fileURLToPath(new URL('./loaders/demo.ts', import.meta.url)),
     options,
@@ -22,6 +32,8 @@ export function withDocs(
     options,
   };
 
+  const variants = /^\?variants(?:&eager)?$/;
+  const links = /^\?links$/;
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
   const types = /^\?types=/;
 
@@ -33,19 +45,25 @@ export function withDocs(
       ...nextConfig.turbopack,
       rules: {
         ...nextConfig.turbopack?.rules,
-        [routeFiles]: { condition: { query: demo }, loaders: [demoLoader], as: '*.js' },
-        [CONFIG_FILE]: { condition: { query: types }, loaders: [typesLoader], as: '*.js' },
+        [routeFiles]: [
+          { condition: { query: variants }, loaders: [variantsLoader], as: '*.js' },
+          { condition: { query: demo }, loaders: [demoLoader], as: '*.js' },
+        ],
+        [CONFIG_FILE]: [
+          { condition: { query: links }, loaders: [linksLoader], as: '*.js' },
+          { condition: { query: types }, loaders: [typesLoader], as: '*.js' },
+        ],
       },
     },
     webpack(base, context) {
       const webpack = nextConfig.webpack?.(base, context) ?? base;
+      const isConfig = (file: string) => path.basename(file) === CONFIG_FILE;
+
       webpack.module.rules.push(
+        { test: /\.[jt]sx?$/, resourceQuery: variants, use: variantsLoader },
         { test: /\.[jt]sx?$/, resourceQuery: demo, use: demoLoader },
-        {
-          test: (file: string) => path.basename(file) === CONFIG_FILE,
-          resourceQuery: types,
-          use: typesLoader,
-        },
+        { test: isConfig, resourceQuery: links, use: linksLoader },
+        { test: isConfig, resourceQuery: types, use: typesLoader },
       );
 
       return webpack;
