@@ -5,14 +5,20 @@ import * as runtime from 'react/jsx-runtime';
 import * as ReactDOM from 'react-dom/server';
 import { expect, it } from 'vitest';
 import remarkDocs from '@mui/internal-docs-kit/remark';
-import { parsePage, readMetadata } from '@mui/internal-docs-kit/node';
+import { generateSearch, parsePage, readMetadata } from '@mui/internal-docs-kit/node';
 import { CodeBlock } from './site/src/CodeBlock';
 
 const root = join(import.meta.dirname, 'site');
 
-async function loadPage() {
-  const path = join(root, 'src/app/page.mdx');
+async function readPage(route: string) {
+  const path = join(root, 'src/app', route, 'page.mdx');
   const value = await readFile(path, 'utf8');
+
+  return { path, value };
+}
+
+async function loadPage() {
+  const { path, value } = await readPage('');
 
   const page = await evaluate(
     { path, value },
@@ -40,4 +46,18 @@ it('server renders the first fence highlighted and the next as plain text', asyn
     <pre><span class="dk-function">formatPrice</span>(<span class="dk-number">250</span>);</pre>
     <pre>formatPrice(500);</pre>"
   `);
+});
+
+it('uses the index label and tag with headings from the linked page', async () => {
+  const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
+  const pages = await Promise.all(['', 'price'].map(readPage));
+
+  const sitemap = generateSearch(
+    { ...docs, root, scope: 'pages' },
+    pages.map(({ path, value }) => ({ file: path, tree: parsePage(value, path) })),
+  );
+
+  const [price] = sitemap.data.Guides.pages;
+  expect(price).toMatchObject({ title: 'Pricing', url: '/price', tags: ['New'] });
+  expect(price.sections?.[0]).toMatchObject({ title: 'Example', url: '/price#example' });
 });

@@ -18,6 +18,8 @@ export default docsConfig;
 
 If Next.js uses a workspace root above the docs app, set `root: import.meta.dirname` in `docs-kit.config.mjs`.
 
+For navigation and search, add `pageIndexes: { Components: 'src/app/components/page.mdx' }`. List each direct public child in that file, for example `- [Dialog](/components/dialog)`.
+
 In `next.config.mjs`, add the Docs Kit plugins and wrap your Next.js config.
 
 ```js

@@ -14,6 +14,12 @@ Docs Kit reads the module without executing it. The default export sets variant 
 
 Local files keep their paths. Shared files use their basename plus enough parent folders to avoid collisions. `_index.*` becomes `index.*` when available.
 
+## Navigation and search
+
+`generateSearch` returns one group per configured index. Markdown links determine order and labels, including `[New]`, `[Preview]` and `[External]` tags.
+
+The index check covers direct public children. Route groups such as `(guides)` do not add a level. For example, `overview/page.mdx` should link to `overview/releases/page.mdx`. Individual versions under `overview/releases/` only need links if that directory has its own configured index.
+
 ## Syntax highlighting
 
 Each page prehighlights the first two demos and first two code blocks by default.
