@@ -20,6 +20,8 @@ In `next.config.mjs`, add the Docs Kit plugins and wrap your Next.js config.
 
 ```js
 import createMDX from '@next/mdx';
+import { withDocs } from '@mui/internal-docs-kit/nextjs';
+import docs from './docs-kit.config.mjs';
 
 const withMDX = createMDX({
   options: {
@@ -28,7 +30,7 @@ const withMDX = createMDX({
 });
 
 const nextConfig = { pageExtensions: ['mdx', 'tsx', 'ts', 'jsx', 'js'] };
-export default withMDX(nextConfig);
+export default withDocs(withMDX(nextConfig), docs);
 ```
 
 Keep your own plugins in the same arrays. For Turbopack, use package names or absolute paths with serializable options. For static export, add `output: 'export'` to `nextConfig`.
@@ -38,13 +40,30 @@ Keep your own plugins in the same arrays. For Turbopack, use package names or ab
 Import `@mui/internal-docs-kit/syntax.css` in the root layout. Register your site's renderers in `src/mdx-components.tsx` or `mdx-components.tsx`.
 
 ```tsx
-import { CodeBlock } from './renderers';
+import { CodeBlock, Demo } from './renderers';
 
 export function useMDXComponents() {
-  return { CodeBlock };
+  return { CodeBlock, Demo };
 }
 ```
 
-Use `useCodeBlock` from `@mui/internal-docs-kit` in your client renderer.
+Use `useDemo` and `useCodeBlock` from `@mui/internal-docs-kit` in client renderers.
+
+## Add a demo
+
+In `src/app/components/dialog/page.mdx`, reference a demo directory.
+
+```mdx
+<Demo src="./demos/hero" />
+```
+
+List variants in display order in the page's `demos/hero/index.ts`.
+
+```ts
+import CssModules from './css-modules';
+import Tailwind from './tailwind';
+
+export default { CssModules, Tailwind };
+```
 
 [How Docs Kit works](./HOW_IT_WORKS.md)

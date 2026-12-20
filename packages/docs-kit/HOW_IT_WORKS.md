@@ -2,8 +2,21 @@
 
 [Setup](./README.md)
 
+## Demo variants
+
+MDX looks for `index.ts`, `index.tsx`, `index.js`, `index.jsx`, `index.mts` and `index.mjs` in that order. Docs Kit parses the default export without executing the module. Only listed variants appear. The first is the default. Each key serves as its label unless `variants` overrides it.
+
+`useDemo` returns the selected variant, source file and controls for switching files and copying code. Demos with the same ordered variant names share a saved preference. An explicit list of names lets `useDemo` and `usePreference` share preferences across different subsets.
+
+A variant's `getMetadata(programs, Visitor)` callback receives the parsed JavaScript and TypeScript files and Rolldown's visitor. The returned JSON becomes `variant.metadata`.
+
+Files inside a demo keep their paths and relative imports. For example, `import './utils'` still loads `utils/index.ts`. Files from outside the demo use their basename, with parent folders added only to avoid collisions. An `_index.*` file drops the underscore when the corresponding `index.*` name is available.
+
 ## Syntax highlighting
 
+The two prehighlight counts apply independently per MDX page. Each defaults to `2`. A count of `0` defers all highlighting of that kind.
+
+- `prehighlightDemoCount` selects the first N demos. Remark imports each selected demo as `./hero/index.ts?variants&eager`. The variants loader forwards `&eager` only to the first variant's source import, such as `./Button.tsx?demo=CssModules&eager`. The demo loader highlights its entry file. All variants still import their live components and source files.
 - `prehighlightCodeBlockCount` selects the first N fenced code blocks. Remark highlights them directly and passes the HTML to `CodeBlock`.
 
 `useCodeBlock` observes the element attached to its `ref`. Deferred blocks display plain source until the element comes within 300px of the viewport and highlighting finishes.
