@@ -85,54 +85,75 @@ it('includes site aliases in Markdown and preserves workspace imports', async ()
   expect(markdown).not.toContain('workspace = true');
 });
 
-it('keeps local names and rewrites shared imports after resolving collisions', async () => {
+it('keeps local paths when a shared filename collides', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);
   const entry = join(root, 'demo/index.tsx');
   await mkdir(join(root, 'demo'));
   await mkdir(join(root, 'shared'));
-  await writeFile(
-    entry,
-    "import '../shared/icon'; import './icon'; import '../_index.module.css';",
-  );
+  await writeFile(entry, "import '../shared/icon'; import './icon';");
   await writeFile(join(root, 'demo/icon.ts'), 'export default 1;');
   await writeFile(join(root, 'shared/icon.ts'), "export * from '../demo/icon';");
-  await writeFile(join(root, '_index.module.css'), '.icon {}');
+
+  const { files } = await collectDemo(entry, root);
+
+  expect(files.map((file) => file.name)).toEqual(['index.tsx', 'shared/icon.ts', 'icon.ts']);
+  expect(files[0].source).toBe("import './shared/icon'; import './icon';");
+  expect(files[1].source).toBe("export * from '../icon';");
+});
+
+it('keeps nested files and directory imports while handling underscore indexes', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  directories.push(root);
+  const entry = join(root, 'demo/index.tsx');
+  await mkdir(join(root, 'demo/utils'), { recursive: true });
+  await writeFile(
+    entry,
+    "import './utils'; import './utils/style.css'; import './index.module.css'; import '../_index.module.css'; import '../_index.ts';",
+  );
+  await writeFile(join(root, 'demo/utils/index.ts'), 'export default 1;');
+  await writeFile(join(root, 'demo/utils/style.css'), '.utility {}');
+  await writeFile(join(root, 'demo/index.module.css'), '.local {}');
+  await writeFile(join(root, '_index.module.css'), '.shared {}');
+  await writeFile(join(root, '_index.ts'), 'export default 2;');
 
   const { files } = await collectDemo(entry, root);
 
   expect(files.map((file) => file.name)).toEqual([
     'index.tsx',
-    'shared-icon.ts',
-    'icon.ts',
+    'utils/index.ts',
+    'utils/style.css',
+    'index.module.css',
     '_index.module.css',
+    'index.ts',
   ]);
   expect(files[0].source).toBe(
-    "import './shared-icon'; import './icon'; import './_index.module.css';",
+    "import './utils'; import './utils/style.css'; import './index.module.css'; import './_index.module.css'; import './index.ts';",
   );
-  expect(files[1].source).toBe("export * from './icon';");
 });
 
-it('uses a custom shared filename in Markdown and its imports', async () => {
+it('uses shared basenames in Markdown and its imports', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);
-  const entry = join(root, 'hero/tailwind');
+  const entry = join(root, 'demos/hero/tailwind');
   await mkdir(entry, { recursive: true });
-  await writeFile(join(root, 'index.module.css'), '.button {}');
-  await writeFile(join(entry, 'index.tsx'), "import '../../index.module.css';");
+  await writeFile(join(root, 'demos/index.module.css'), '.button {}');
+  await writeFile(join(root, 'demos/_index.module.scss'), '.shared {}');
+  await writeFile(
+    join(entry, 'index.tsx'),
+    "import '../../index.module.css'; import '../../_index.module.scss';",
+  );
 
-  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), {
+  const { markdown } = await mdxToMarkdown('<Demo src="./demos/hero" />', join(root, 'page.mdx'), {
     root,
-    repoRoot: root,
     variants: {
-      tailwind: { name: 'Tailwind', label: 'Tailwind CSS', markdownFirstFile: 'theme.module.css' },
+      tailwind: { name: 'Tailwind', label: 'Tailwind CSS', markdownFirstFile: 'index.module.css' },
     },
-    sharedDemoFileName: (file) => (file === 'index.module.css' ? 'theme.module.css' : undefined),
   });
 
-  expect(markdown).toContain("import './theme.module.css';");
-  expect(markdown).toContain('/* theme.module.css */');
-  expect(markdown.indexOf('/* theme.module.css */')).toBeLessThan(
+  expect(markdown).toContain("import './index.module.css'; import './index.module.scss';");
+  expect(markdown).toContain('/* index.module.css */');
+  expect(markdown.indexOf('/* index.module.css */')).toBeLessThan(
     markdown.indexOf('/* index.tsx */'),
   );
 });

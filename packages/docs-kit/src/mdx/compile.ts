@@ -27,7 +27,6 @@ export async function compileResource(loader: DocsLoader, source: string) {
     const demo = await collectDemo(file, config.repoRoot, {
       root,
       source,
-      sharedDemoFileName: config.sharedDemoFileName,
       resolve: (importer, request) => resolve(path.dirname(importer), request),
       onRead: (input) => loader.addDependency(input),
     });

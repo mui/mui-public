@@ -48,7 +48,7 @@ export async function variantsFor(directory: string, config: Pick<NormalizedConf
   return Promise.all(variants);
 }
 
-interface DemoOptions extends Pick<NormalizedConfig, 'sharedDemoFileName'> {
+interface DemoOptions {
   root?: string;
   source?: string;
   onRead?: (file: string) => void;
@@ -149,40 +149,43 @@ function readModule(file: string, source: string) {
   return { imports, classes: values.flatMap((value) => text(value).split(/\s+/)).filter(Boolean) };
 }
 
-function nameSharedFiles(files: DemoFile[], rename: DemoOptions['sharedDemoFileName']) {
-  const local = new Set<string>();
-  const shared: DemoFile[] = [];
+function nameDemoFiles(files: DemoFile[]) {
+  const names = new Set(files.map((file) => file.name));
 
   for (const file of files) {
-    if (file.name.startsWith('../')) {
-      shared.push(file);
-    } else {
-      local.add(file.name);
+    if (!file.name.startsWith('../')) {
+      continue;
     }
-  }
 
-  const used = new Set(local);
+    const parts = file.path.split('/');
+    let name = parts.pop()!;
 
-  for (const file of shared) {
-    const name = rename?.(file.path, local) ?? path.posix.basename(file.path);
+    while (names.has(name)) {
+      const folder = parts.pop();
 
-    if (!name || name === '.' || name === '..' || path.win32.basename(name) !== name) {
-      throw new Error(`Invalid shared demo filename "${name}" for ${file.path}`);
+      if (!folder || folder === '..') {
+        throw new Error(`Cannot distinguish shared demo file ${file.path}`);
+      }
+
+      name = `${folder}/${name}`;
     }
 
     file.name = name;
+    names.add(name);
+  }
 
-    if (used.has(name)) {
-      const parent = path.posix.basename(path.posix.dirname(file.path));
-      const prefix = parent === '.' || parent === '..' ? 'shared' : parent;
-      file.name = `${prefix}-${name}`;
+  for (const file of files) {
+    const basename = path.posix.basename(file.name);
 
-      for (let i = 2; used.has(file.name); i += 1) {
-        file.name = `${prefix}-${i}-${name}`;
-      }
+    if (!basename.startsWith('_index.')) {
+      continue;
     }
 
-    used.add(file.name);
+    const name = path.posix.join(path.posix.dirname(file.name), basename.slice(1));
+
+    if (!names.has(name)) {
+      file.name = name;
+    }
   }
 }
 
@@ -194,7 +197,6 @@ export async function collectDemo(
   const {
     root = path.dirname(entry),
     source: entrySource,
-    sharedDemoFileName,
     onRead,
     resolve: resolveImport,
   } = typeof options === 'function' ? { onRead: options } : options;
@@ -269,11 +271,19 @@ export async function collectDemo(
 
   await collect(entry, entrySource);
   const output = [...files.values()];
-  nameSharedFiles(output, sharedDemoFileName);
+  nameDemoFiles(output);
 
   for (const { importer, target, specifier } of edits.reverse()) {
     const { start, end, value } = specifier;
     const relative = path.posix.relative(path.posix.dirname(importer.name), target.name);
+
+    if (
+      value.startsWith('.') &&
+      relative === path.posix.relative(path.posix.dirname(importer.path), target.path)
+    ) {
+      continue;
+    }
+
     const request = relative.startsWith('../') ? relative : `./${relative}`;
     const replacement = path.extname(value) ? request : request.replace(/\.[jt]sx?$/, '');
     importer.source =

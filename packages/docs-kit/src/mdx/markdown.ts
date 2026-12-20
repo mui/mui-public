@@ -58,10 +58,7 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
 
   const demos = await Promise.all(
     variants.reverse().map(async ({ name, label, entry, markdownFirstFile }) => {
-      const { files } = await collectDemo(entry, config.repoRoot, {
-        root: config.root,
-        sharedDemoFileName: config.sharedDemoFileName,
-      });
+      const { files } = await collectDemo(entry, config.repoRoot, { root: config.root });
 
       const first = files.findIndex((item) => item.name === markdownFirstFile);
 
