@@ -27,3 +27,18 @@ it.each([
 
   expect(rules).toMatchObject([{ loaders: [loader] }, { loaders: [loader] }]);
 });
+
+it('preserves existing rules for the demo file glob', () => {
+  const glob = '*.{ts,tsx,js,jsx,mts,mjs}';
+  const rule = { condition: { query: /^\?custom$/ }, loaders: ['custom-loader'], as: '*.js' };
+
+  for (const existing of [rule, [rule]]) {
+    const config = withDocs({ turbopack: { rules: { [glob]: existing } } }, {});
+
+    expect(config.turbopack?.rules?.[glob]).toMatchObject([
+      rule,
+      { condition: { query: /^\?variants(?:&eager)?$/ } },
+      { condition: { query: /^\?demo=[^&]+(?:&eager)?$/ } },
+    ]);
+  }
+});

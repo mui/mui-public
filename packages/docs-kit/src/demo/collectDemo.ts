@@ -152,7 +152,7 @@ export async function collectDemo(
 
     files.set(file, item);
 
-    if (!/^[jt]sx?$/.test(language)) {
+    if (!/^(?:[jt]sx?|m[jt]s)$/.test(language)) {
       return item;
     }
 

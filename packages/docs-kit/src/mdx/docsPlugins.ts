@@ -98,7 +98,6 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
 } = {}) {
   return async (tree, file) => {
     const config = options ? normalizeConfig(options, root) : await loadConfig(root);
-    const directory = path.dirname(file.path);
     const statements: string[] = [];
     const tasks: Promise<void>[] = [];
     const modules = new Map<string, { id: string; resolve: () => string | Promise<string> }>();
@@ -133,6 +132,11 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
             throw new Error('Demo eager must be a boolean literal');
           }
 
+          if (!file.path) {
+            throw new Error('Demo needs an MDX file path to resolve its src');
+          }
+
+          const directory = path.dirname(file.path);
           const demo = path.resolve(directory, src);
           const prehighlight = eager ?? demos < config.prehighlightDemoCount;
           const query = prehighlight ? '?variants&eager' : '?variants';

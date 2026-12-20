@@ -22,6 +22,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
 
   const routeFiles = `*.{${demoExtensions.join(',')}}`;
+  const existingRules = nextConfig.turbopack?.rules?.[routeFiles];
   const demoFile = new RegExp(`\\.(?:${demoExtensions.join('|')})$`);
 
   return {
@@ -31,6 +32,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
       rules: {
         ...nextConfig.turbopack?.rules,
         [routeFiles]: [
+          ...[existingRules ?? []].flat(),
           { condition: { query: variants }, loaders: [demoVariantsLoader], as: '*.js' },
           { condition: { query: demo }, loaders: [demoSourceLoader], as: '*.js' },
         ],
