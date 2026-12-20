@@ -4,14 +4,14 @@ import type { CodeBlockProps } from './useCodeBlock.js';
 const directive =
   /\s*(?:\{?\/\*|\/\/|<!--)\s*@highlight(?:-(start|end|text))?\b(.*?)(?:\*\/\}?|-->)?\s*$/;
 
-export function parseFence(node: Code): CodeBlockProps {
+function parseHighlights(value: string) {
   const lines = [];
   const marks: NonNullable<CodeBlockProps['marks']> = [];
   let range = false;
   let wholeLine = false;
   const words = new Set<string>();
 
-  for (const line of node.value.split('\n')) {
+  for (const line of value.split('\n')) {
     const match = directive.exec(line);
     const source = match ? line.slice(0, match.index) : line;
 
@@ -62,9 +62,15 @@ export function parseFence(node: Code): CodeBlockProps {
   }
 
   return {
-    language: node.lang ?? 'text',
-    title: node.meta?.match(/(?:^|\s)title="([^"]+)"/)?.[1],
     source: lines.join('\n'),
     marks: marks.sort((a, b) => a.line - b.line || (a.start ?? -1) - (b.start ?? -1)),
+  };
+}
+
+export function getCodeBlockProps(node: Code): CodeBlockProps {
+  return {
+    language: node.lang ?? 'text',
+    title: node.meta?.match(/(?:^|\s)title="([^"]+)"/)?.[1],
+    ...parseHighlights(node.value),
   };
 }

@@ -8,7 +8,7 @@ import type { MdxElement } from './readMetadata.js';
 import { loadConfig, normalizeConfig } from '../docsConfig.js';
 import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 import { parseProgram } from '../modules/parseProgram.js';
-import { parseFence } from '../codeBlock/parseFence.js';
+import { getCodeBlockProps } from '../codeBlock/getCodeBlockProps.js';
 import { highlightCode } from '../codeBlock/highlightCode.js';
 
 interface Options {
@@ -103,7 +103,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
     visit(tree, (node) => {
       try {
         if (node.type === 'code') {
-          const props = parseFence(node);
+          const props = getCodeBlockProps(node);
           const eager = blocks < config.prehighlightCodeBlockCount;
           blocks += 1;
 
