@@ -135,3 +135,19 @@ it('reports a variant without a default import at the demo index', async () => {
     `${file}: Expected a default import for "Example"`,
   );
 });
+
+it.each(['mts', 'mjs'])('includes and rewrites shared imports from a .%s variant', async (ext) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  directories.push(root);
+  await mkdir(join(root, 'demo'));
+  const entry = join(root, 'demo', `example.${ext}`);
+  await writeFile(entry, "export { default } from '../helper.js';");
+  await writeFile(join(root, 'helper.js'), 'export default 42;');
+
+  const { files } = await collectDemo(entry, { root, repoRoot: root });
+
+  expect(files.map(({ name, source }) => ({ name, source }))).toEqual([
+    { name: `example.${ext}`, source: "export { default } from './helper.js';" },
+    { name: 'helper.js', source: 'export default 42;' },
+  ]);
+});

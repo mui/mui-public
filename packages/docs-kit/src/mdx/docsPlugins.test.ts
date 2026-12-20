@@ -66,3 +66,17 @@ it('preserves explicit metadata and fills in the title from the page', async () 
 
   expect(page.metadata).toEqual({ title: 'Button', description: 'Details' });
 });
+
+it('compiles a page without a file path', async () => {
+  const page = await compile('# Button', {
+    remarkPlugins: [[remarkDocs, { config: {} }]],
+  });
+
+  expect(String(page)).toContain('"title": "Button"');
+});
+
+it('reports that a relative demo needs an MDX file path', async () => {
+  await expect(
+    compile('<Demo src="./hero" />', { remarkPlugins: [[remarkDocs, { config: {} }]] }),
+  ).rejects.toThrow('Demo needs an MDX file path to resolve its src');
+});
