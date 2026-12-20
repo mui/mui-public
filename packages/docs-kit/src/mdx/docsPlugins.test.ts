@@ -6,7 +6,26 @@ import * as runtime from 'react/jsx-runtime';
 import { expect, it } from 'vitest';
 import remarkDocs from './remark.js';
 
-it('imports demo indexes in page order', async ({ onTestFinished }) => {
+it.for([
+  {
+    name: 'uses page order by default',
+    first: '',
+    second: '',
+    queries: ['?variants&eager', '?variants'],
+  },
+  {
+    name: 'counts opted-out demos toward the cutoff',
+    first: 'eager={false}',
+    second: '',
+    queries: ['?variants', '?variants'],
+  },
+  {
+    name: 'honors explicit eager on later demos',
+    first: '',
+    second: 'eager={true}',
+    queries: ['?variants&eager', '?variants&eager'],
+  },
+])('$name', async ({ first, second, queries }, { onTestFinished }) => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'hero'));
@@ -17,7 +36,7 @@ it('imports demo indexes in page order', async ({ onTestFinished }) => {
   const page = await compile(
     {
       path: join(root, 'page.mdx'),
-      value: '<Demo src="./hero" />\n\n<Demo src="./basic" />',
+      value: `<Demo src="./hero" ${first} />\n\n<Demo src="./basic" ${second} />`,
     },
     {
       remarkPlugins: [[remarkDocs, { root, config: { prehighlightDemoCount: 1 } }]],
@@ -25,9 +44,18 @@ it('imports demo indexes in page order', async ({ onTestFinished }) => {
   );
 
   const output = String(page);
-  expect(output).toContain('./hero/index.ts?variants&eager');
-  expect(output).toContain('./basic/index.js?variants');
-  expect(output).not.toContain('./basic/index.js?variants&eager');
+  expect(output).toContain(`"./hero/index.ts${queries[0]}"`);
+  expect(output).toContain(`"./basic/index.js${queries[1]}"`);
+  expect(output).not.toContain('eager:');
+});
+
+it('rejects dynamic eager values at compile time', async () => {
+  await expect(
+    compile(
+      { path: 'page.mdx', value: '<Demo src="./hero" eager={enabled} />' },
+      { remarkPlugins: [[remarkDocs, { config: {} }]] },
+    ),
+  ).rejects.toThrow('Demo eager must be a boolean literal');
 });
 
 it('preserves explicit metadata and fills in the title from the page', async () => {
