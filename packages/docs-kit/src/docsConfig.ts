@@ -6,7 +6,10 @@ import type { JsonValue } from './demo/exportDemo.js';
 export const CONFIG_FILE = 'docs-kit.config.mjs';
 
 interface ConfigDefaults {
-  /** Directory containing docs-kit.config.mjs. Remark resolves it before loading the file. */
+  /**
+   * Directory containing docs-kit.config.mjs. Next.js loaders fall back to
+   * outputFileTracingRoot, then turbopack.root, then the working directory.
+   */
   root: string;
 
   /** Base for demo and source file paths. Defaults to the parent of the docs root. */

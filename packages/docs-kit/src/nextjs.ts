@@ -1,12 +1,12 @@
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
-import { normalizeConfig } from './docsConfig.js';
 import type { DocsConfig } from './docsConfig.js';
 import { demoExtensions } from './demo/findDemoIndex.js';
 
 export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
-  const config = normalizeConfig(docsConfig, docsConfig.root);
-  const options = { root: config.root };
+  const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
+  const options = { root: path.resolve(root ?? '.') };
 
   const demoVariantsLoader = {
     loader: fileURLToPath(new URL('./loaders/demoVariantsLoader.ts', import.meta.url)),
