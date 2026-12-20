@@ -11,7 +11,7 @@ import { attributes, isMdxElement, readMetadata, readReference } from './metadat
 import type { MdxElement } from './metadata.js';
 import type { NormalizedConfig } from '../core/config.js';
 import { isPending } from '../core/waitForInput.js';
-import type { DocsLoader } from './types.js';
+import type { DocsLoader } from '../loaders/createLoader.js';
 import { DEMO_INDEX, variantsFor } from '../demo/variantsFor.js';
 import { parseFence } from '../code/directives.js';
 import { highlight } from '../code/highlight.js';

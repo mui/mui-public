@@ -30,13 +30,30 @@ export default {
 };
 ```
 
-In `next.config.mjs`, register the adapter.
+In `next.config.mjs`, add `mdx` to `pageExtensions` and register the MDX loader for each bundler you use. `withDocs` leaves these settings to your site.
 
 ```js
-import { withDocs } from '@mui/internal-docs-kit/next';
+import { withDocs } from '@mui/internal-docs-kit/nextjs';
 import docs from './docs-kit.config.mjs';
 
-export default withDocs({ output: 'export' }, docs);
+const mdxLoader = '@mui/internal-docs-kit/loader-mdx';
+
+export default withDocs(
+  {
+    output: 'export',
+    pageExtensions: ['mdx', 'tsx', 'ts', 'jsx', 'js'],
+    turbopack: {
+      rules: {
+        '*.mdx': { loaders: [mdxLoader], as: '*.js' },
+      },
+    },
+    webpack(config) {
+      config.module.rules.push({ test: /\.mdx$/, use: mdxLoader });
+      return config;
+    },
+  },
+  docs,
+);
 ```
 
 Next awaits the config during startup. If you need to modify the result yourself, use `await withDocs(...)`.
@@ -129,6 +146,36 @@ Markdown emits fenced code blocks in variant order, entry file first. Use `seria
 API references preserve export names by default. Set `types.formatExportName` to change display names. Use `types.propParameterTypes` to map callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
 
 Index pages contain ordered Markdown lists of route links. Append `[New]`, `[Preview]` or `[External]` to a list item to label it.
+
+## Loader flow
+
+The site registers `mdxLoader` for `*.mdx`. `withDocs` registers `demoLoader` for `*.{tsx,ts,jsx,js}?demo=…` and `typesLoader` for `docs-kit.config.mjs?types=…`. Both bundlers select the loader before it runs.
+
+```mermaid
+flowchart TD
+  Next["Next.js requests page.mdx"] --> MDX["mdxLoader compiles MDX"]
+  MDX --> Remark["remarkDocs reads index.ts<br/>for each demo and emits<br/>the page's imports"]
+  Remark --> Links["rehypeTypeLinks uses<br/>links.json for inline code"]
+  Links --> Page["Bundler resolves imports"]
+  Remark -->|"Code fences"| Code["CodeBlock gets source<br/>and optional HTML"]
+
+  Page -->|"Plain import"| Live["Next.js compiles<br/>the live component"]
+  Page -->|"?demo=CssModules"| Source["demoLoader calls collectDemo<br/>to follow source imports"]
+  Page -->|"?types=module"| Types["typesLoader reads the<br/>API snapshot"]
+
+  Live --> Demo["Demo gets live variants<br/>and their source files"]
+  Source --> Demo
+  Types --> Reference["Reference gets the<br/>selected part or null"]
+  Demo --> Render["Next.js renders the page<br/>with useMDXComponents"]
+  Reference --> Render
+  Code --> Render
+```
+
+Each variant generates two imports of the same file. For example, `./Button.tsx` provides the live component. `./Button.tsx?demo=CssModules&eager` provides its source files and highlights the entry file. `useCodeBlock` highlights deferred code near the viewport.
+
+A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The MDX and types loaders track these files so the bundler can update the page when they appear.
+
+During development, editing a demo's `index.ts` changes the page's imports. Editing a variant updates its live component and displayed source through Fast Refresh.
 
 ## Commands
 

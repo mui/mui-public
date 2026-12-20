@@ -10,36 +10,41 @@ export function withDocs(
   docsConfig: DocsConfig,
 ): NextConfig | Promise<NextConfig> {
   const config = normalizeConfig(docsConfig, docsConfig.root);
-  const loader = fileURLToPath(new URL('./loader.ts', import.meta.url));
   const options = { root: config.root };
-  const rule = { loader, options };
+
+  const demoLoader = {
+    loader: fileURLToPath(new URL('./loaders/demo.ts', import.meta.url)),
+    options,
+  };
+
+  const typesLoader = {
+    loader: fileURLToPath(new URL('./loaders/types.ts', import.meta.url)),
+    options,
+  };
+
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
   const types = /^\?types=/;
 
+  const routeFiles = '*.{tsx,ts,jsx,js}';
+
   const result: NextConfig = {
     ...nextConfig,
-    pageExtensions: [
-      ...new Set([...(nextConfig.pageExtensions ?? ['tsx', 'ts', 'jsx', 'js']), 'mdx']),
-    ],
     turbopack: {
       ...nextConfig.turbopack,
       rules: {
         ...nextConfig.turbopack?.rules,
-        '*.mdx': { loaders: [rule], as: '*.js' },
-        '*.{tsx,ts,jsx,js}': { condition: { query: demo }, loaders: [rule], as: '*.js' },
-        [CONFIG_FILE]: { condition: { query: types }, loaders: [rule], as: '*.js' },
+        [routeFiles]: { condition: { query: demo }, loaders: [demoLoader], as: '*.js' },
+        [CONFIG_FILE]: { condition: { query: types }, loaders: [typesLoader], as: '*.js' },
       },
     },
     webpack(base, context) {
       const webpack = nextConfig.webpack?.(base, context) ?? base;
       webpack.module.rules.push(
-        // Applying the default SWC loader here rejects server metadata exports as client code.
-        { test: /\.mdx$/, use: rule },
-        { test: /\.[jt]sx?$/, resourceQuery: demo, use: rule },
+        { test: /\.[jt]sx?$/, resourceQuery: demo, use: demoLoader },
         {
           test: (file: string) => path.basename(file) === CONFIG_FILE,
           resourceQuery: types,
-          use: rule,
+          use: typesLoader,
         },
       );
 
