@@ -134,3 +134,29 @@ it('keeps independently themeable tokens distinct', async () => {
   expect(css.html).toContain('<span class="dk-number">2</span><span class="dk-unit">rem</span>');
   expect(css.html).toContain('<span class="dk-number">1e-3</span>');
 });
+
+it('separates HTML and JSX tag brackets, JSX text and expression punctuation', async () => {
+  const source = [
+    '```html',
+    '<p title="Hi">Hello</p>',
+    '```',
+    '',
+    '```jsx',
+    '<p>Hello</p>',
+    '```',
+    '',
+    '```tsx',
+    '<User name={user.name} />',
+    '```',
+  ].join('\n');
+
+  const [html, jsx, tsx] = await codeBlocks(source, 3);
+
+  expect(html.html).toContain('<span class="dk-html-bracket">&lt;</span>');
+  expect(html.html).toContain('<span class="dk-attr-equals">=</span>');
+  expect(jsx.html).toContain('<span class="dk-jsx-bracket">&lt;/</span>');
+  expect(jsx.html).toContain('<span class="dk-jsx-text">Hello</span>');
+  expect(tsx.html).toContain('<span class="dk-attr-equals">=</span>');
+  expect(tsx.html).toContain('<span class="dk-bracket">{</span>');
+  expect(tsx.html).toContain('<span class="dk-delimiter">.</span>');
+});

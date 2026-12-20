@@ -14,6 +14,10 @@ const langs = [typescript, css, html, json, shell];
 const syntax = {
   keyword: 'keyword',
   operator: 'operator',
+  'punctuation.bracket': 'bracket',
+  'punctuation.bracket.html': 'html-bracket',
+  'punctuation.bracket.jsx': 'jsx-bracket',
+  'punctuation.delimiter': 'delimiter',
   'punctuation.delimiter.jsx': 'attr-equals',
   'punctuation.delimiter.html': 'attr-equals',
   string: 'string',
@@ -33,6 +37,7 @@ const syntax = {
   boolean: 'boolean',
   tag: 'tag',
   'tag.component.jsx': 'jsx',
+  'text.jsx': 'jsx-text',
   function: 'function',
   constructor: 'constructor',
   attribute: 'attribute',
