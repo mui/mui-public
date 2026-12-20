@@ -21,6 +21,71 @@ async function codeBlocks(source: string, prehighlightCodeBlockCount: number) {
   );
 }
 
+async function parseBlock(...lines: string[]) {
+  const source = ['# Example', '', '```', ...lines, '```'].join('\n');
+  const [block] = await codeBlocks(source, 0);
+
+  return block;
+}
+
+it('applies standalone and trailing line highlights once', async () => {
+  const block = await parseBlock('// @highlight', 'one', 'two', 'three /* @highlight */', 'four');
+
+  expect(block.source).toBe('one\ntwo\nthree\nfour');
+  expect(block.marks).toEqual([{ line: 0 }, { line: 2 }]);
+});
+
+it('includes both inline range boundaries and keeps the outer range active', async () => {
+  const block = await parseBlock(
+    'one // @highlight-start',
+    '<!-- @highlight-start -->',
+    'two',
+    '<!-- @highlight-end -->',
+    'three',
+    'four // @highlight-end',
+    'five',
+  );
+
+  expect(block.source).toBe('one\ntwo\nthree\nfour\nfive');
+  expect(block.marks).toEqual([{ line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }]);
+});
+
+it.each(['@highlight-text', '@highlight-word'])(
+  '%s marks every match in source order without highlighting the whole line',
+  async (directive) => {
+    const block = await parseBlock(
+      `open now open {/* ${directive} 'now' "open" "open" */}`,
+      'open',
+    );
+
+    expect(block.source).toBe('open now open\nopen');
+    expect(block.marks).toEqual([
+      { line: 0, start: 0, end: 4 },
+      { line: 0, start: 5, end: 8 },
+      { line: 0, start: 9, end: 13 },
+    ]);
+  },
+);
+
+it('preserves escaped quotes and ignores empty or absent text matches', async () => {
+  const block = await parseBlock(
+    String.raw`// @highlight-text "" "a\"b" 'missing'`,
+    String.raw`x a\"b`,
+    '// @highlight-text unquoted',
+    'unquoted',
+  );
+
+  expect(block.source).toBe('x a\\"b\nunquoted');
+  expect(block.marks).toEqual([{ line: 0, start: 2, end: 6 }]);
+});
+
+it('leaves unrelated comments and unknown directives in the source', async () => {
+  const block = await parseBlock('// note', 'example // @highlight-other');
+
+  expect(block.source).toBe('// note\nexample // @highlight-other');
+  expect(block.marks).toEqual([]);
+});
+
 it('combines highlights, escapes source and defers later fences', async () => {
   const source = [
     '# Example',
@@ -43,6 +108,7 @@ it('combines highlights, escapes source and defers later fences', async () => {
 
   expect(first.title).toBe('Dialog');
   expect(first.source).toBe('<Dialog.Root open />');
+  expect(first.marks).toEqual([{ line: 0 }, { line: 0, start: 13, end: 17 }]);
   expect(first.html).toContain('&lt;');
   expect(first.html).toContain('class="dk-mark"');
   expect(first.html).toContain('class="dk-line"');
