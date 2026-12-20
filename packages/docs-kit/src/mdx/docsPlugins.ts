@@ -1,13 +1,16 @@
+import path from 'node:path';
 import type { Program } from 'estree';
 import type { Root as MdastRoot } from 'mdast';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import type { Plugin } from 'unified';
 import { visit } from 'unist-util-visit';
-import { readMetadata } from './readMetadata.js';
+import { attributes, isMdxElement, readMetadata } from './readMetadata.js';
 import type { MdxElement } from './readMetadata.js';
+import { relativeImport } from '../modules/relativeImport.js';
 import { loadConfig, normalizeConfig } from '../docsConfig.js';
 import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 import { parseProgram } from '../modules/parseProgram.js';
+import { findDemoIndex } from '../demo/findDemoIndex.js';
 import { getCodeBlockProps } from '../codeBlock/getCodeBlockProps.js';
 import { highlightCode } from '../codeBlock/highlightCode.js';
 
@@ -95,13 +98,62 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
 } = {}) {
   return async (tree, file) => {
     const config = options ? normalizeConfig(options, root) : await loadConfig(root);
+    const directory = path.dirname(file.path);
     const statements: string[] = [];
     const tasks: Promise<void>[] = [];
+    const modules = new Map<string, { id: string; resolve: () => string | Promise<string> }>();
+    let demos = 0;
     let blocks = 0;
+
+    function addImport(request: string, resolve: () => string | Promise<string> = () => request) {
+      const existing = modules.get(request);
+
+      if (existing !== undefined) {
+        return existing.id;
+      }
+
+      const id = `__docs${modules.size}`;
+      modules.set(request, { id, resolve });
+
+      return id;
+    }
 
     addMetadata(tree, config, statements);
     visit(tree, (node) => {
       try {
+        if (isMdxElement(node) && node.name === 'Demo') {
+          const { src, id } = attributes(node);
+
+          if (typeof src !== 'string' || !src.startsWith('.')) {
+            throw new Error('Demo needs a relative src path');
+          }
+
+          const demo = path.resolve(directory, src);
+          const query = demos < config.prehighlightDemoCount ? '?variants&eager' : '?variants';
+          demos += 1;
+
+          const variants = addImport(demo + query, async () => {
+            const entry = await findDemoIndex(demo);
+
+            return relativeImport(directory, entry) + query;
+          });
+
+          expression(node, 'variants', variants);
+
+          node.attributes = node.attributes.filter(
+            (attr) => attr.type !== 'mdxJsxAttribute' || attr.name !== 'src',
+          );
+          expression(
+            node,
+            'src',
+            JSON.stringify(path.relative(config.repoRoot, demo).split(path.sep).join('/')),
+          );
+
+          if (!id) {
+            expression(node, 'id', JSON.stringify(path.basename(demo)));
+          }
+        }
+
         if (node.type === 'code') {
           const props = getCodeBlockProps(node);
           const eager = blocks < config.prehighlightCodeBlockCount;
@@ -136,7 +188,14 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
       }
     });
 
-    await Promise.all(tasks);
+    const imports = Array.from(modules.values(), async ({ id, resolve }) => {
+      const request = await resolve();
+
+      return `import ${id} from ${JSON.stringify(request)};`;
+    });
+
+    const [resolved] = await Promise.all([Promise.all(imports), Promise.all(tasks)]);
+    statements.push(...resolved);
 
     if (statements.length) {
       const value = statements.join('\n');
