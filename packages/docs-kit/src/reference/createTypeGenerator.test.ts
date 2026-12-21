@@ -51,6 +51,38 @@ it('keeps module names local and preserves linked documentation across edits', a
   });
 });
 
+it('omits @ignore exports from snapshots and rejects explicit references to them', async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const of = '@shop/price';
+  await writeFile(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { [of]: ['./price.ts'] }, types: [] } }),
+  );
+  await writeFile(
+    join(root, 'price.ts'),
+    [
+      'export function formatPrice() {}',
+      'export function parsePrice() {}',
+      '/** @ignore */',
+      'export function roundPrice() {}',
+      '/** @ignore */',
+      'export type InternalPrice = number;',
+    ].join('\n'),
+  );
+
+  const generator = createTypeGenerator({ root, types: {} });
+  const { modules } = await generator.generate([], [{ of, name: 'formatPrice' }]);
+  expect(Object.keys(modules[of].extras)).toEqual(['parsePrice']);
+  expect(modules[of].additionalTypes).toEqual([]);
+
+  await expect(generator.generate([], [{ of, name: 'roundPrice' }])).rejects.toThrow(
+    'no documented export for "roundPrice"',
+  );
+});
+
 it('formats API rows and keeps module types separate from the default export', async ({
   onTestFinished,
 }) => {

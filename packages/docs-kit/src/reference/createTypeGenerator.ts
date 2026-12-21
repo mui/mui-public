@@ -434,13 +434,14 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
   }
 
   function extract(program: ts.Program, of: string, file: string) {
-    const { exports } = parseFromProgram(file, program, {
+    const model = parseFromProgram(file, program, {
       includeExternalTypes: false,
       // Nested named objects render by name. Anonymous shapes still need their fields.
       shouldResolveObject: ({ name, propertyDepth }) =>
         name && propertyDepth > 0 ? false : undefined,
     });
 
+    const exports = model.exports.filter((entry) => !entry.documentation?.hasTag('ignore'));
     parsedModules.set(of, { exports, aliases: makeTypeAliases(exports, types.formatExportName) });
     dependencies.set(file, getDependencies(program, file));
     partCache.delete(of);
