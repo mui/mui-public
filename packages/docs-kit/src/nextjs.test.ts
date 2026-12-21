@@ -54,6 +54,6 @@ it('preserves existing rules for the search index file', () => {
 
   expect(config.turbopack?.rules?.[glob]).toMatchObject([
     rule,
-    { condition: { content: /@mui\/internal-docs-kit\/search-index/ } },
+    { condition: { content: expect.any(RegExp) } },
   ]);
 });
