@@ -1,0 +1,370 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formats API rows and keeps module types separate from the default export 1`] = `
+{
+  "additionalTypes": [
+    {
+      "aliases": [
+        "Options",
+        "Options",
+      ],
+      "code": "type Options = {
+  /**
+   * Sort key.
+   * @see https://www.example.com/keys
+   * @see Keys
+   */
+  sort: 'first' | 'last';
+  tag: keyof JSX.IntrinsicElements;
+  subset: Omit<Keys, 'last'>;
+  items: Group[] | ({ text: string })[];
+  onChange: (value: string) => void;
+  /**
+   * Sort order.
+   * @default asc
+   * @deprecated
+   */
+  order: Order;
+};",
+      "id": "options",
+      "label": "Options",
+      "name": "Options",
+      "reExportOf": undefined,
+    },
+    {
+      "aliases": [
+        "Subset",
+        "Subset",
+      ],
+      "code": "type Subset = {
+  last: number;
+};",
+      "id": "subset",
+      "label": "Subset",
+      "name": "Subset",
+      "reExportOf": undefined,
+    },
+  ],
+  "extras": {},
+  "parts": {
+    "default": {
+      "additionalTypes": [],
+      "aliases": [
+        "run",
+      ],
+      "description": "",
+      "kind": "function",
+      "links": {},
+      "name": "run",
+      "signatures": [
+        {
+          "expandedProperties": {
+            "items": {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": "Group[] | ({ text: string })[]",
+              "example": undefined,
+              "id": "run-items",
+              "isStatic": undefined,
+              "name": "items",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "({ text: string })[] | Group[]",
+            },
+            "onChange": {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": "(value: string) => void",
+              "example": undefined,
+              "id": "run-onChange",
+              "isStatic": undefined,
+              "name": "onChange",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "Callback<string>",
+            },
+            "order": {
+              "defaultValue": "asc",
+              "description": "Sort order.",
+              "detailedType": "'asc' | 'desc'",
+              "example": undefined,
+              "id": "run-order",
+              "isStatic": undefined,
+              "name": "order",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "Order",
+            },
+            "sort": {
+              "defaultValue": undefined,
+              "description": "Sort key.",
+              "detailedType": undefined,
+              "example": undefined,
+              "id": "run-sort",
+              "isStatic": undefined,
+              "name": "sort",
+              "optional": false,
+              "readonly": undefined,
+              "see": "- See [example.com](https://www.example.com/keys)
+- See Keys",
+              "type": "'first' | 'last'",
+            },
+            "subset": {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": undefined,
+              "example": undefined,
+              "id": "run-subset",
+              "isStatic": undefined,
+              "name": "subset",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "Omit<Keys, 'last'>",
+            },
+            "tag": {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": undefined,
+              "example": undefined,
+              "id": "run-tag",
+              "isStatic": undefined,
+              "name": "tag",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "keyof JSX.IntrinsicElements",
+            },
+          },
+          "expandedTypeName": "Options",
+          "parameters": [
+            {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": undefined,
+              "example": undefined,
+              "id": "run-options",
+              "isStatic": undefined,
+              "name": "options",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "Options",
+            },
+          ],
+          "returnValue": {
+            "properties": {
+              "enabled": {
+                "defaultValue": undefined,
+                "description": "",
+                "detailedType": undefined,
+                "example": undefined,
+                "id": "run-enabled",
+                "isStatic": undefined,
+                "name": "enabled",
+                "optional": false,
+                "readonly": undefined,
+                "see": undefined,
+                "type": "{}",
+              },
+            },
+            "type": "Result<{}>",
+          },
+        },
+      ],
+    },
+  },
+  "version": 1,
+}
+`;
+
+exports[`preserves public names and expands aliases in reference details 1`] = `
+{
+  "configure": {
+    "additionalTypes": [],
+    "aliases": [
+      "configure",
+    ],
+    "description": "",
+    "kind": "function",
+    "links": {},
+    "name": "configure",
+    "signatures": [
+      {
+        "expandedProperties": {
+          "a": {
+            "defaultValue": undefined,
+            "description": "",
+            "detailedType": undefined,
+            "example": undefined,
+            "id": "configure-a",
+            "isStatic": undefined,
+            "name": "a",
+            "optional": false,
+            "readonly": undefined,
+            "see": undefined,
+            "type": "string",
+          },
+          "z": {
+            "defaultValue": undefined,
+            "description": "",
+            "detailedType": "'start' | 'end'",
+            "example": undefined,
+            "id": "configure-z",
+            "isStatic": undefined,
+            "name": "z",
+            "optional": true,
+            "readonly": undefined,
+            "see": undefined,
+            "type": "Align",
+          },
+        },
+        "expandedTypeName": "PublicOptions",
+        "parameters": [
+          {
+            "defaultValue": undefined,
+            "description": "",
+            "detailedType": undefined,
+            "example": undefined,
+            "id": "configure-options",
+            "isStatic": undefined,
+            "name": "options",
+            "optional": false,
+            "readonly": undefined,
+            "see": undefined,
+            "type": "PublicOptions",
+          },
+        ],
+        "returnValue": {
+          "properties": {
+            "a": {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": undefined,
+              "example": undefined,
+              "id": "configure-a",
+              "isStatic": undefined,
+              "name": "a",
+              "optional": false,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "string",
+            },
+            "z": {
+              "defaultValue": undefined,
+              "description": "",
+              "detailedType": "'start' | 'end'",
+              "example": undefined,
+              "id": "configure-z",
+              "isStatic": undefined,
+              "name": "z",
+              "optional": true,
+              "readonly": undefined,
+              "see": undefined,
+              "type": "Align",
+            },
+          },
+          "type": "PublicOptions",
+        },
+      },
+    ],
+  },
+  "select": {
+    "additionalTypes": [],
+    "aliases": [
+      "select",
+    ],
+    "description": "",
+    "kind": "function",
+    "links": {},
+    "name": "select",
+    "signatures": [
+      {
+        "expandedProperties": undefined,
+        "expandedTypeName": undefined,
+        "parameters": [
+          {
+            "defaultValue": undefined,
+            "description": "",
+            "detailedType": undefined,
+            "example": undefined,
+            "id": "select-data",
+            "isStatic": undefined,
+            "name": "data",
+            "optional": false,
+            "readonly": undefined,
+            "see": undefined,
+            "type": "List<T> | undefined",
+          },
+        ],
+        "returnValue": {
+          "properties": undefined,
+          "type": "PublicValue",
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`updates through a transitive JSDoc edit and leaves unchanged snapshots untouched 1`] = `
+{
+  "additionalTypes": [
+    {
+      "aliases": [
+        "Action",
+        "Action",
+      ],
+      "code": "type Action = { reason: 'open' } | { reason: 'close' };",
+      "id": "action",
+      "label": "Action",
+      "name": "Action",
+    },
+    {
+      "aliases": [
+        "Result",
+        "Result",
+      ],
+      "code": "export type Result<T> = T extends true ? number : string;",
+      "id": "result",
+      "label": "Result",
+      "name": "Result",
+    },
+    {
+      "aliases": [
+        "Values",
+        "Values",
+      ],
+      "code": "type Values<T extends string = 'a'> = T[];",
+      "id": "values",
+      "label": "Values",
+      "name": "Values",
+    },
+  ],
+  "extras": {},
+  "parts": {
+    "default": {
+      "additionalTypes": [],
+      "aliases": [
+        "open",
+      ],
+      "description": "Open the dialog.",
+      "kind": "function",
+      "links": {},
+      "name": "open",
+      "signatures": [
+        {
+          "parameters": [],
+          "returnValue": {
+            "type": "boolean",
+          },
+        },
+      ],
+    },
+  },
+  "version": 1,
+}
+`;
