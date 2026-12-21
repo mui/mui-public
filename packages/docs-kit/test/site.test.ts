@@ -36,7 +36,7 @@ it('server renders the first fence highlighted and the next as plain text', asyn
   const view = ReactDOM.renderToStaticMarkup(page.default({ components: { CodeBlock } }));
 
   expect(view).toMatchInlineSnapshot(`
-    "<h1>Guides</h1>
+    "<h1 id="guides">Guides</h1>
     <pre><span class="dk-function">formatPrice</span>(<span class="dk-number">250</span>);</pre>
     <pre>formatPrice(500);</pre>"
   `);
@@ -54,24 +54,77 @@ it('links search results to the IDs rendered by Remark', async () => {
 
   const view = ReactDOM.renderToStaticMarkup(page.default({}));
   const [guide] = await generateSearch({ root, pages: [{ file, url: '/guide' }] });
-  const ids = ['a-users-guide', 'shadcnui', 'shadcnui-1', 'shadcnui-1-1', 'notes-1'];
 
+  expect(view).toMatchInlineSnapshot(`
+    "<h1 id="design-and-ui">Design &amp; UI</h1>
+    <h2 id="a-users-guide">A user&#x27;s guide</h2>
+    <h2 id="shadcnui">shadcn/ui [Preview]</h2>
+    <h2 id="shadcnui-1">shadcn/ui</h2>
+    <h2 id="shadcnui-1-1">shadcnui 1</h2>
+    <blockquote>
+    <h3 id="notes">Notes [New]</h3>
+    </blockquote>
+    <h2 id="notes-1">Notes</h2>"
+  `);
   expect(guide.slug).toBe('design-and-ui');
-  expect(guide.sections.map(({ url }) => url)).toEqual(ids.map((id) => `/guide#${id}`));
-  expect(Array.from(view.matchAll(/<h2 id="([^"]+)"/g), ([, id]) => id)).toEqual(ids);
+  expect(guide.sections).toMatchInlineSnapshot(`
+    [
+      {
+        "children": [],
+        "title": "A user's guide",
+        "url": "/guide#a-users-guide",
+      },
+      {
+        "children": [],
+        "tags": [
+          "Preview",
+        ],
+        "title": "shadcn/ui",
+        "url": "/guide#shadcnui",
+      },
+      {
+        "children": [],
+        "title": "shadcn/ui",
+        "url": "/guide#shadcnui-1",
+      },
+      {
+        "children": [],
+        "title": "shadcnui 1",
+        "url": "/guide#shadcnui-1-1",
+      },
+      {
+        "children": [],
+        "title": "Notes",
+        "url": "/guide#notes-1",
+      },
+    ]
+  `);
 });
 
 it('uses the navigation title for search and keeps the page URL and headings', async () => {
   const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
   const pages = await generateSearch({ ...docs, root, scope: 'pages' });
 
-  expect(pages).toMatchObject([
-    {
-      title: 'Pricing',
-      slug: 'pricing',
-      url: '/price',
-      tags: ['New'],
-      sections: [{ title: 'Example', url: '/price#example' }],
-    },
-  ]);
+  expect(pages).toMatchInlineSnapshot(`
+    [
+      {
+        "audience": undefined,
+        "description": "",
+        "keywords": undefined,
+        "sections": [
+          {
+            "children": [],
+            "title": "Example",
+            "url": "/price#example",
+          },
+        ],
+        "slug": "pricing",
+        "tags": [
+          "New",
+        ],
+        "title": "Pricing",
+        "url": "/price",
+      },
+    ]
+  `);
 });
