@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
-import { CONFIG_FILE, normalizeConfig } from './docsConfig.js';
+import { normalizeConfig } from './docsConfig.js';
 import type { DocsConfig } from './docsConfig.js';
 import { demoExtensions } from './demo/resolveDemoEntry.js';
 
@@ -29,11 +29,14 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
 
   const variants = /^\?variants(?:&eager)?$/;
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
-  const search = /^\?search$/;
+
+  const searchIndex = fileURLToPath(new URL('./search/searchIndex.ts', import.meta.url));
+  const searchIndexGlob = `**/${path.basename(searchIndex)}`;
+  const existingSearchRules = nextConfig.turbopack?.rules?.[searchIndexGlob];
+  const searchIndexMarker = /@mui\/internal-docs-kit\/search-index/;
 
   const routeFiles = `*.{${demoExtensions.join(',')}}`;
   const existingRules = nextConfig.turbopack?.rules?.[routeFiles];
-  const existingConfigRules = nextConfig.turbopack?.rules?.[CONFIG_FILE];
   const demoFile = new RegExp(`\\.(?:${demoExtensions.join('|')})$`);
 
   return {
@@ -47,9 +50,9 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
           { condition: { query: variants }, loaders: [demoVariantsLoader], as: '*.js' },
           { condition: { query: demo }, loaders: [demoSourceLoader], as: '*.js' },
         ],
-        [CONFIG_FILE]: [
-          ...[existingConfigRules ?? []].flat(),
-          { condition: { query: search }, loaders: [searchLoader], as: '*.js' },
+        [searchIndexGlob]: [
+          ...[existingSearchRules ?? []].flat(),
+          { condition: { content: searchIndexMarker }, loaders: [searchLoader], as: '*.js' },
         ],
       },
     },
@@ -59,11 +62,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
       webpack.module.rules.push(
         { test: demoFile, resourceQuery: variants, use: demoVariantsLoader },
         { test: demoFile, resourceQuery: demo, use: demoSourceLoader },
-        {
-          test: (file: string) => path.basename(file) === CONFIG_FILE,
-          resourceQuery: search,
-          use: searchLoader,
-        },
+        { test: searchIndex, use: searchLoader },
       );
 
       return webpack;

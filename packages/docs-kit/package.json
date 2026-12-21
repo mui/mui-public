@@ -20,6 +20,7 @@
     "./node": "./src/node.ts",
     "./remark": "./src/mdx/remark.ts",
     "./nextjs": "./src/nextjs.ts",
+    "./search-index": "./src/search/searchIndex.ts",
     "./syntax.css": "./src/syntax.css"
   },
   "bin": {

@@ -1,7 +1,6 @@
 import * as React from 'react';
 import '@mui/internal-docs-kit/syntax.css';
-// eslint-disable-next-line import/extensions
-import search from '../../docs-kit.config.mjs?search';
+import search from '@mui/internal-docs-kit/search-index';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
