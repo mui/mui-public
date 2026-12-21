@@ -7,9 +7,12 @@ import pluginRemoveImports from 'babel-plugin-transform-remove-imports';
 import { $ } from 'execa';
 import { globby } from 'globby';
 import * as fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { mapAsync } from 'es-toolkit/array';
+import * as semver from 'semver';
 import { getOutExtension } from '../utils/build.mjs';
 
 const $$ = $({ stdio: 'inherit' });
@@ -52,6 +55,41 @@ export async function findTscPair(cwd) {
     return { native: tsgo, js: 'tsc' };
   }
   return { native: tsc, js: tsc6 ?? 'tsc' };
+}
+
+/**
+ * @param {string} cwd
+ * @returns {Promise<string>} The native binary of the workspace's TypeScript 7, as a path
+ * any process can spawn, also on Windows.
+ */
+export async function findNativeTsc(cwd) {
+  const workspaceDir = await findWorkspaceDir(cwd);
+  if (!workspaceDir) {
+    throw new Error('Workspace directory not found');
+  }
+  const manifest = path.join(workspaceDir, 'package.json');
+  const { dependencies, devDependencies } = JSON.parse(await fs.readFile(manifest, 'utf8'));
+  const require = createRequire(manifest);
+  const candidates = await Promise.all(
+    Object.entries({ ...dependencies, ...devDependencies })
+      .filter(([name, spec]) => name === 'typescript' || spec.startsWith('npm:typescript@'))
+      .map(async ([name]) => {
+        const file = require.resolve(`${name}/package.json`);
+        const { version } = JSON.parse(await fs.readFile(file, 'utf8'));
+        return { dir: path.dirname(file), version };
+      }),
+  );
+  const native = candidates.find(({ version }) => semver.major(version) >= 7);
+  if (!native) {
+    throw new Error(
+      'Install TypeScript 7 at the workspace root, as "typescript@^7" or under an alias such as "@typescript/native".',
+    );
+  }
+  // `node_modules/.bin/tsc` is a shell script on Windows, which can't be spawned without a shell.
+  const { default: getExePath } = await import(
+    pathToFileURL(path.join(native.dir, 'lib/getExePath.js')).href
+  );
+  return getExePath();
 }
 
 /**

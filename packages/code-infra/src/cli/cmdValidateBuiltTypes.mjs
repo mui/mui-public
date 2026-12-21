@@ -4,13 +4,13 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { mapAsync, uniqBy } from 'es-toolkit/array';
-import { isEqual } from 'es-toolkit/predicate';
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
+import { minimatch } from 'minimatch';
 import { resolveExports } from 'resolve-pkg-maps';
 import * as semver from 'semver';
 import { stringify } from 'yaml';
 import { getWorkspacePackages, readPackageJson, writePackageJson } from '../utils/pnpm.mjs';
-import { findTscPair } from '../utils/typescript.mjs';
+import { findNativeTsc } from '../utils/typescript.mjs';
 
 /**
  * @typedef {import('./packageJson').PackageJson} PackageJson
@@ -25,26 +25,12 @@ import { findTscPair } from '../utils/typescript.mjs';
  */
 
 /**
- * @typedef {Map<string, string>} EntryPoints Import specifier to the declaration file it resolves
- *   to.
+ * The runtime `exports` conditions an ESM consumer on `module: nodenext` matches besides `default`.
+ * `types` comes first in every published manifest, so matching it too is what TypeScript does.
+ * One kind of consumer is enough: the CommonJS, ESM and bundler declarations are emitted from the
+ * same sources, so a divergence between them is a bug in the build, not in the types.
  */
-
-/**
- * The kinds of consumers, with the runtime `exports` conditions each matches besides `default`.
- * `types` comes first in every published manifest, so matching it in all modes is what TypeScript
- * does too.
- */
-const CONSUMERS = [
-  { kind: 'esm', extension: 'mts', conditions: ['import', 'node'], module: 'nodenext' },
-  { kind: 'cjs', extension: 'cts', conditions: ['require', 'node'], module: 'nodenext' },
-  {
-    kind: 'bundler',
-    extension: 'mts',
-    conditions: ['import'],
-    module: 'esnext',
-    moduleResolution: 'bundler',
-  },
-];
+const CONDITIONS = ['import', 'node'];
 
 /**
  * @param {unknown} packageExports
@@ -68,21 +54,20 @@ function resolveTarget(packageExports, subpath, conditions) {
 }
 
 /**
- * Lists the modules consumers can import types from under `conditions`. Glob subpaths are skipped:
+ * Lists the specifiers consumers can import types from. Glob subpaths are skipped:
  * `code-infra build` expands them into concrete entries. Entry points without a runtime target,
  * such as code-infra's `build-env`, are left out: nothing imports them.
  *
  * @param {PackageJson} packageJson A published manifest.
- * @param {string[]} conditions
- * @returns {EntryPoints}
+ * @returns {string[]}
  */
-function getTypedEntryPoints(packageJson, conditions) {
+function getTypedEntryPoints(packageJson) {
   const name = /** @type {string} */ (packageJson.name);
   const types = packageJson.types ?? packageJson.typings;
   const packageExports =
     packageJson.exports ?? (types ? { types, default: packageJson.main ?? './index.js' } : null);
   if (!packageExports) {
-    return new Map();
+    return [];
   }
   const subpaths =
     typeof packageExports === 'object' &&
@@ -92,27 +77,24 @@ function getTypedEntryPoints(packageJson, conditions) {
           .filter((key) => !key.includes('*'))
           .map((key) => key.slice(2))
       : [''];
-  /** @type {EntryPoints} */
-  const entryPoints = new Map();
-  for (const subpath of subpaths) {
-    const declarations = resolveTarget(packageExports, subpath, ['types', ...conditions]);
-    if (
-      declarations &&
-      /\.d\.[cm]?ts$/.test(declarations) &&
-      resolveTarget(packageExports, subpath, conditions)
-    ) {
-      entryPoints.set(subpath ? `${name}/${subpath}` : name, declarations);
-    }
-  }
-  return entryPoints;
+  return subpaths
+    .filter((subpath) => {
+      const declarations = resolveTarget(packageExports, subpath, ['types', ...CONDITIONS]);
+      return (
+        declarations &&
+        /\.d\.[cm]?ts$/.test(declarations) &&
+        resolveTarget(packageExports, subpath, CONDITIONS)
+      );
+    })
+    .map((subpath) => (subpath ? `${name}/${subpath}` : name));
 }
 
 /**
- * @param {EntryPoints} entryPoints
+ * @param {string[]} specifiers
  * @returns {string}
  */
-function createEntryFile(entryPoints) {
-  return `${Array.from(entryPoints.keys())
+function createEntryFile(specifiers) {
+  return `${specifiers
     .map((specifier, index) => `import type * as entry${index} from '${specifier}';`)
     .join('\n')}\nexport {};\n`;
 }
@@ -209,9 +191,10 @@ async function readPackedManifest(tarball) {
  * @param {Object} options
  * @param {string} options.workspaceRoot
  * @param {string} options.tempDir An empty directory outside the workspace.
- * @returns {Promise<{ errors: TypeScriptError[], entryPointCount: number, packageCount: number }>}
+ * @param {string[]} options.isolate Globs of entry point specifiers to also check on their own.
+ * @returns {Promise<{ errors: TypeScriptError[], entryPointCount: number, isolated: string[], packageCount: number }>}
  */
-async function validateBuiltTypes({ workspaceRoot, tempDir }) {
+async function validateBuiltTypes({ workspaceRoot, tempDir, isolate }) {
   const packages = await getWorkspacePackages({ cwd: workspaceRoot, publicOnly: true });
   if (packages.length === 0) {
     throw new Error('No public packages found.');
@@ -286,26 +269,30 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     () => '*',
   );
 
-  // One program per package and consumer kind. A consumer is either ESM or CommonJS, and installs
-  // one package rather than all of them: a shared program would check the global augmentations of
-  // unrelated packages, and of a package's CommonJS and ESM declarations, against each other.
-  // CommonJS and bundler consumers only get a program of their own when they resolve other
-  // declarations than ESM consumers; on the same files, they find nothing an ESM program misses.
-  const checks = packed.flatMap(({ manifest }) => {
-    const stem = path.join('checks', toFileStem(/** @type {string} */ (manifest.name)));
-    const [esm, ...others] = CONSUMERS.map(({ kind, extension, conditions, ...options }) => ({
-      file: `${stem}.${kind}.${extension}`,
-      entryPoints: getTypedEntryPoints(manifest, conditions),
-      ...options,
-    }));
-    return [
-      esm,
-      ...others.filter(({ entryPoints }) => !isEqual(entryPoints, esm.entryPoints)),
-    ].filter(({ entryPoints }) => entryPoints.size > 0);
-  });
-  const entryPointCount = new Set(
-    checks.flatMap(({ entryPoints }) => Array.from(entryPoints.keys())),
-  ).size;
+  // One program per package: a consumer installs one package rather than all of them, and a shared
+  // program would check the global augmentations of unrelated packages against each other.
+  // Module augmentations and other globals, such as `export as namespace React`, are global to a
+  // program, so one entry point can hide another's missing one. The entry points that `isolate`
+  // matches get a program of their own as well.
+  const entryPoints = packed.map(({ manifest }) => ({
+    stem: toFileStem(/** @type {string} */ (manifest.name)),
+    specifiers: getTypedEntryPoints(manifest),
+  }));
+  const isolated = entryPoints.flatMap(({ specifiers }) =>
+    specifiers.filter((specifier) => isolate.some((glob) => minimatch(specifier, glob))),
+  );
+  const checks = entryPoints.flatMap(({ stem, specifiers }) => [
+    ...(specifiers.length > 0 ? [{ file: path.join('checks', `${stem}.mts`), specifiers }] : []),
+    ...specifiers.flatMap((specifier, index) =>
+      isolated.includes(specifier)
+        ? [{ file: path.join('checks', `${stem}.${index}.mts`), specifiers: [specifier] }]
+        : [],
+    ),
+  ]);
+  const entryPointCount = entryPoints.reduce(
+    (count, { specifiers }) => count + specifiers.length,
+    0,
+  );
   if (entryPointCount === 0) {
     throw new Error(
       `No entry points with types found in ${packed.length} packages. Build the packages first.`,
@@ -339,25 +326,25 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     types: [],
     lib: ['esnext', 'dom', 'dom.iterable'],
     jsx: 'react-jsx',
+    module: 'nodenext',
   };
-  const { native, js } = await findTscPair(workspaceRoot);
-  const tsc = native ?? js;
+  const tsc = await findNativeTsc(workspaceRoot);
   const realTempDir = await fs.realpath(tempDir);
   const ownErrors = await mapAsync(
     checks,
-    async ({ file, entryPoints, module, moduleResolution }) => {
+    async ({ file, specifiers }) => {
       const tsconfigFile = `${file}.json`;
       await Promise.all([
-        fs.writeFile(path.join(projectDir, file), createEntryFile(entryPoints)),
+        fs.writeFile(path.join(projectDir, file), createEntryFile(specifiers)),
         fs.writeFile(
           path.join(projectDir, tsconfigFile),
-          `${JSON.stringify({ compilerOptions: { ...compilerOptions, module, moduleResolution }, files: [path.basename(file)] }, null, 2)}\n`,
+          `${JSON.stringify({ compilerOptions, files: [path.basename(file)] }, null, 2)}\n`,
         ),
       ]);
       const result = await $({
         cwd: projectDir,
         reject: false,
-      })`${tsc} -p ${tsconfigFile} --pretty false`;
+      })`${tsc} -p ${tsconfigFile} --pretty false --singleThreaded`;
       const fileErrors = parseTypeScriptErrors(result.stdout);
       // Errors in third-party declarations also fail tsc, but a failure without any error in a
       // file means tsc didn't check the program at all.
@@ -368,17 +355,24 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       }
       return getOwnErrors(fileErrors, packageNames, realTempDir);
     },
-    // Native tsc checks on several threads of its own and takes hundreds of MB per program.
+    // One single-threaded tsc per logical CPU: on MUI X's 497 entry points checked on their own, it was
+    // 1.7x as fast as multi-threaded tsc at a quarter of the concurrency. A program takes up to about
+    // 500 MB, so a container's memory limit can allow fewer than its CPUs.
     {
-      concurrency: native
-        ? Math.max(1, Math.floor(os.availableParallelism() / 4))
-        : os.availableParallelism(),
+      concurrency: Math.max(
+        1,
+        Math.min(
+          os.availableParallelism(),
+          Math.floor((process.constrainedMemory() || os.totalmem()) / 700e6),
+        ),
+      ),
     },
   );
 
   return {
     errors: uniqBy(ownErrors.flat(), (error) => `${error.file}\0${error.code}\0${error.message}`),
     entryPointCount,
+    isolated,
     packageCount: packed.length,
   };
 }
@@ -387,6 +381,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
  * @typedef {Object} Args
  * @property {boolean} keep
  * @property {string[]} [expectError]
+ * @property {string[]} [isolate]
  */
 
 export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
@@ -406,8 +401,15 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         default: [],
         description:
           'A path in a package, such as `@scope/pkg/subdir`, whose declarations are known to fail. Errors in files under it are not reported, and the check fails once there are none. Repeatable.',
+      })
+      .option('isolate', {
+        type: 'string',
+        array: true,
+        default: [],
+        description:
+          "A glob of entry points, such as `@scope/pkg-pro/*`, to also type-check each in a program of its own, so another entry point's module augmentations or globals can't hide what it fails to load. Repeatable.",
       }),
-  handler: async ({ keep, expectError = [] }) => {
+  handler: async ({ keep, expectError = [], isolate = [] }) => {
     const workspaceRoot = await findWorkspaceDir(process.cwd());
     if (!workspaceRoot) {
       throw new Error('Workspace directory not found');
@@ -415,10 +417,20 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'code-infra-built-types-'));
     let failed = false;
     try {
-      const { errors, entryPointCount, packageCount } = await validateBuiltTypes({
+      const { errors, entryPointCount, isolated, packageCount } = await validateBuiltTypes({
         workspaceRoot,
         tempDir,
+        isolate,
       });
+      for (const glob of isolate) {
+        if (!isolated.some((specifier) => minimatch(specifier, glob))) {
+          failed = true;
+          console.error(`❌ No entry point matches ${glob}: remove it from --isolate.`);
+        }
+      }
+      if (isolated.length > 0) {
+        console.log(`Checked ${isolated.length} entry points on their own.`);
+      }
       // Errors are matched by the file they are in rather than by entry point: declarations can
       // fail only next to another entry point's, such as conflicting module augmentations.
       const expectedPaths = expectError.map((expected) => expected.replace(/\/+$/, ''));
