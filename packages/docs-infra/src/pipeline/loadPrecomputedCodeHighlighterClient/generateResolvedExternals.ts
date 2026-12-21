@@ -184,6 +184,15 @@ export function generateResolvedExternals(
     } else if (!hasDefault && !hasNamed && hasNamespace) {
       // Single namespace export - use direct assignment (e.g., 'lodash': lodash)
       resolvedValue = moduleImport.namespace[0];
+    } else if (hasDefault && hasNamed && !hasNamespace) {
+      // Default and named exports - use an ES module object
+      // (e.g., '@mui/material/Divider': { __esModule: true, default: Divider, dividerClasses }).
+      // The transpiled demo reads the default import from `.default` and named imports from the
+      // object itself, so the default export alone would leave the named imports `undefined`.
+      const namedExports = moduleImport.named
+        .map(({ original, unique }) => (original === unique ? original : `${original}: ${unique}`))
+        .join(', ');
+      resolvedValue = `{ __esModule: true, default: ${moduleImport.default}, ${namedExports} }`;
     } else if (hasDefault) {
       // Mixed imports - prefer default for the resolved externals
       resolvedValue = moduleImport.default!;
