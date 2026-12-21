@@ -1,7 +1,7 @@
 import { dirname, join, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
-import type { SyntaxOnlyModuleNode } from '@mui/internal-typescript-api-extractor';
+import type { ResolvedModuleNode } from '@mui/internal-typescript-api-extractor';
 import {
   ADDITIONAL_PART,
   getTypesPath,
@@ -23,7 +23,7 @@ import type {
   ReferenceSupplement,
 } from './referenceTypes.js';
 
-type ModelExport = SyntaxOnlyModuleNode['exports'][number];
+type ModelExport = ResolvedModuleNode['exports'][number];
 
 type Groups = ReadonlyMap<string, readonly ReferenceInput[]>;
 
@@ -291,7 +291,7 @@ function findExport(
   );
 }
 
-function partLinks(part: ReferencePart, links: Links): Links {
+function partLinks(part: ReferencePart, links: Links, aliases: Links): Links {
   const names = new Set([part.name]);
 
   for (const entry of part.additionalTypes) {
@@ -308,13 +308,13 @@ function partLinks(part: ReferencePart, links: Links): Links {
 
   return Object.fromEntries(
     Array.from(names)
-      .filter((name) => Object.hasOwn(links, name))
+      .filter((name) => Object.hasOwn(links, name) || Object.hasOwn(aliases, name))
       .sort()
-      .map((name) => [name, links[name]]),
+      .map((name) => [name, aliases[name] ?? links[name]]),
   );
 }
 
-function linkPart(links: Links, part: ReferencePart, reference: ReferenceInput) {
+function linkPart(links: Links, aliases: Links, part: ReferencePart, reference: ReferenceInput) {
   if (!reference.url) {
     return;
   }
@@ -322,8 +322,10 @@ function linkPart(links: Links, part: ReferencePart, reference: ReferenceInput) 
   const href = reference.anchor ? `${reference.url}#${reference.anchor}` : reference.url;
 
   if (part.kind !== 'additional') {
-    for (const name of [part.name, ...part.aliases]) {
-      links[name] ??= href;
+    links[part.name] ??= href;
+
+    for (const name of part.aliases) {
+      aliases[name] ??= href;
     }
 
     if (part.kind === 'component') {
@@ -334,8 +336,10 @@ function linkPart(links: Links, part: ReferencePart, reference: ReferenceInput) 
   for (const entry of part.additionalTypes) {
     const typeHref = entry.reExportOf ? href : `${reference.url}#${entry.id}`;
 
-    for (const name of [entry.name, ...entry.aliases]) {
-      links[name] ??= typeHref;
+    links[entry.name] ??= typeHref;
+
+    for (const name of entry.aliases) {
+      aliases[name] ??= typeHref;
     }
   }
 }
@@ -343,32 +347,42 @@ function linkPart(links: Links, part: ReferencePart, reference: ReferenceInput) 
 function getLinks(groups: Groups, partsByModule: ReadonlyMap<string, Parts>) {
   const links: Links = {};
   Object.setPrototypeOf(links, null);
+  const local = new Map<string, Links>();
 
   for (const [of, group] of groups) {
     const parts = partsByModule.get(of);
+    const aliases: Links = {};
+    Object.setPrototypeOf(aliases, null);
+    local.set(of, aliases);
 
     for (const reference of group) {
       const part = parts?.get(referenceKey(reference.name, reference.part));
 
       if (part) {
-        linkPart(links, part, reference);
+        linkPart(links, aliases, part, reference);
       }
     }
   }
 
-  return links;
+  return { canonical: links, local };
 }
 
 function createSnapshot(
   parts: Parts,
-  links: Links,
+  of: string,
+  index: ReturnType<typeof getLinks>,
   supplement: ReferenceSupplement,
 ): ReferenceSnapshot {
+  const aliases = requireEntry(index.local, of);
+
   return {
     version: TYPES_VERSION,
     ...supplement,
     parts: Object.fromEntries(
-      Array.from(parts, ([key, part]) => [key, { ...part, links: partLinks(part, links) }]),
+      Array.from(parts, ([key, part]) => [
+        key,
+        { ...part, links: partLinks(part, index.canonical, aliases) },
+      ]),
     ),
   };
 }
@@ -378,19 +392,17 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
   let compiler: ReturnType<typeof createHost> | undefined;
   let lastProgram: ts.Program | undefined;
   let modules = new Map<string, string>();
-  let aliasCache: string | undefined;
   const partCache = new Map<string, Parts>();
-  const parsedModules = new Map<string, ModelExport[]>();
+  const parsedModules = new Map<string, { exports: ModelExport[]; aliases: Aliases }>();
   const dependencies = new Map<string, ReadonlySet<string>>();
 
   function getParts(
     program: ts.Program,
     group: readonly ReferenceInput[],
     file: string,
-    aliases: Aliases,
     previous?: Parts,
   ): Parts {
-    const exports = requireEntry(parsedModules, group[0].of);
+    const { exports, aliases } = requireEntry(parsedModules, group[0].of);
     const complete = completeType.bind(null, program, file);
     const parts = new Map<string, ReferencePart>();
 
@@ -413,7 +425,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
           ? undefined
           : findExport(exports, reference, types.formatExportName);
 
-      const part = createPart(entry, exports, aliases, types, reference);
+      const part = createPart(entry, exports, aliases, types);
       part.additionalTypes = part.additionalTypes.map(complete);
       parts.set(key, part);
     }
@@ -422,16 +434,14 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
   }
 
   function extract(program: ts.Program, of: string, file: string) {
-    parsedModules.set(
-      of,
-      parseFromProgram(file, program, {
-        includeExternalTypes: false,
-        typeOperatorOutput: 'syntaxOnly',
-        // Nested named objects render by name. Anonymous shapes still need their fields.
-        shouldResolveObject: ({ name, propertyDepth }) =>
-          name && propertyDepth > 0 ? false : undefined,
-      }).exports,
-    );
+    const { exports } = parseFromProgram(file, program, {
+      includeExternalTypes: false,
+      // Nested named objects render by name. Anonymous shapes still need their fields.
+      shouldResolveObject: ({ name, propertyDepth }) =>
+        name && propertyDepth > 0 ? false : undefined,
+    });
+
+    parsedModules.set(of, { exports, aliases: makeTypeAliases(exports, types.formatExportName) });
     dependencies.set(file, getDependencies(program, file));
     partCache.delete(of);
   }
@@ -441,9 +451,8 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
     of: string,
     file: string,
     parts: Parts,
-    aliases: Aliases,
   ): ReferenceSupplement {
-    const exports = requireEntry(parsedModules, of);
+    const { exports, aliases } = requireEntry(parsedModules, of);
 
     const documented = new Set(
       Array.from(parts.values()).flatMap((part) => [part.name, ...part.aliases]),
@@ -460,10 +469,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
             (other) => other.reexportedFrom === entry.name && other.name.includes('.'),
           );
         })
-        .map((entry) => [
-          entry.name,
-          createPart(entry, exports, aliases, types, { name: entry.name }),
-        ]),
+        .map((entry) => [entry.name, createPart(entry, exports, aliases, types)]),
     );
 
     return {
@@ -546,15 +552,15 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       if (owner && outputDir) {
         const [of, file] = owner;
         extract(program, of, file);
-        const aliases = makeTypeAliases(parsedModules, types.formatExportName);
-        const parts = getParts(program, requireEntry(groups, of), file, aliases);
+        const parts = getParts(program, requireEntry(groups, of), file);
         partCache.set(of, parts);
         await writeSnapshot(
           getTypesPath(outputDir, of),
           createSnapshot(
             parts,
+            of,
             getLinks(groups, partCache),
-            getSupplement(program, of, file, parts, aliases),
+            getSupplement(program, of, file, parts),
           ),
         );
         entries.splice(entries.indexOf(owner), 1);
@@ -585,31 +591,21 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       modules = nextModules;
     }
 
-    const aliases = makeTypeAliases(parsedModules, types.formatExportName);
-    const aliasEntries = JSON.stringify(Array.from(aliases));
-
-    if (aliasCache !== aliasEntries) {
-      partCache.clear();
-      aliasCache = aliasEntries;
-    }
-
     const snapshots: Record<string, ReferenceSnapshot> = {};
     Object.setPrototypeOf(snapshots, null);
 
     for (const [of, group] of groups) {
-      partCache.set(
-        of,
-        getParts(program, group, requireEntry(modules, of), aliases, partCache.get(of)),
-      );
+      partCache.set(of, getParts(program, group, requireEntry(modules, of), partCache.get(of)));
     }
 
-    const links = getLinks(groups, partCache);
+    const index = getLinks(groups, partCache);
 
     for (const [of, parts] of partCache) {
       snapshots[of] = createSnapshot(
         parts,
-        links,
-        getSupplement(program, of, requireEntry(modules, of), parts, aliases),
+        of,
+        index,
+        getSupplement(program, of, requireEntry(modules, of), parts),
       );
     }
 
@@ -619,6 +615,14 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
           writeSnapshot(getTypesPath(outputDir, of), snapshot),
         ),
       );
+    }
+
+    const links = index.canonical;
+
+    for (const aliases of index.local.values()) {
+      for (const [name, href] of Object.entries(aliases)) {
+        links[name] ??= href;
+      }
     }
 
     return {
