@@ -85,7 +85,7 @@ when present. Otherwise, the built-in Babel config hoists static JSX in packages
 
 ### Minifying errors
 
-`extract-error-codes` always extracts error codes. With the built-in Babel config, `build` and
+`extract-error-codes` always extracts error codes. `build` and
 `build-new` minify errors in packages that declare `#formatErrorMessage` in `imports`, which
 minified errors call. They reject error-code flags in any other package. Without flags, they use `docs/data/errors/error-codes.json` at
 the workspace root and `opt-out` detection. Pass the same values to every command when the
@@ -103,11 +103,12 @@ code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-
   all eligible errors except those marked with `/* minify-error-disabled */`. Use `opt-in` to
   minify only errors marked with `/* minify-error */`.
 
-A workspace Babel config gets only the error codes passed as flags, through the
-`MUI_ERROR_CODES_PATH` and `MUI_ERROR_CODES_DETECTION` environment variables that the built-in config
-reads, so a config extending it minifies with them. Without flags, a workspace config controls
-minification itself. Support for workspace configs can be removed once Material UI,
-Base UI and MUI X have deleted theirs.
+Code-infra owns error minification. A workspace Babel config must extend the base config
+(`getBaseConfig(api)` from `@mui/internal-code-infra/babel-config`) and must not add
+`@mui/internal-babel-plugin-minify-errors` itself, or the plugin runs twice. The flags, or their
+defaults, configure the base config's plugin through the `MUI_ERROR_CODES_PATH` and
+`MUI_ERROR_CODES_DETECTION` environment variables, whichever config the build uses. Support for
+workspace configs can be removed once MUI X has deleted its own.
 
 ## Upcoming tsdown builds
 

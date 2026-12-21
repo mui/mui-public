@@ -98,31 +98,55 @@ describe('build-new', () => {
     60_000,
   );
 
-  it.each([
-    ['minifies', 'with', ['--error-codes-path', 'codes.json'], true],
-    ['keeps', 'without', [], false],
-  ])(
-    '%s errors in a workspace Babel config %s error-code flags',
-    async (_verb, _with, flags, minified) => {
-      const outDir = await buildPackage(
-        {
-          'src/index.ts': "export function fail() {\n  throw new Error('MUI: broken');\n}",
-          'src/formatErrorMessage.ts':
-            'export default function format(code: number) {\n  return String(code);\n}',
-        },
-        { imports: { '#formatErrorMessage': './src/formatErrorMessage.ts' } },
-        {
-          'babel.config.mjs': `export { default } from ${JSON.stringify(BASE_CONFIG)};`,
-          'codes.json': JSON.stringify({ 7: 'MUI: broken' }),
-        },
-        flags,
-      );
+  it('minifies errors with the default error codes in a workspace Babel config without flags', async () => {
+    const outDir = await buildPackage(
+      {
+        'src/index.ts': "export function fail() {\n  throw new Error('MUI: broken');\n}",
+        'src/formatErrorMessage.ts':
+          'export default function format(code: number) {\n  return String(code);\n}',
+      },
+      { imports: { '#formatErrorMessage': './src/formatErrorMessage.ts' } },
+      {
+        'babel.config.mjs': `export { default } from ${JSON.stringify(BASE_CONFIG)};`,
+        'docs/data/errors/error-codes.json': JSON.stringify({ 7: 'MUI: broken' }),
+      },
+    );
 
-      const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
-      expect(esm.includes('format(7)')).toBe(minified);
-    },
-    60_000,
-  );
+    const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
+    expect(esm).toContain('format(7)');
+  }, 60_000);
+
+  it('minifies errors with the flagged error codes and detection in a workspace Babel config', async () => {
+    const outDir = await buildPackage(
+      {
+        'src/index.ts': [
+          'export function fail() {',
+          "  throw /* minify-error */ new Error('MUI: marked');",
+          '}',
+          'export function failUnmarked() {',
+          "  throw new Error('MUI: unmarked');",
+          '}',
+        ].join('\n'),
+        'src/formatErrorMessage.ts':
+          'export default function format(code: number) {\n  return String(code);\n}',
+        'custom.json': JSON.stringify({ 8: 'MUI: marked', 9: 'MUI: unmarked' }),
+      },
+      { imports: { '#formatErrorMessage': './src/formatErrorMessage.ts' } },
+      {
+        'babel.config.mjs': `export { default } from ${JSON.stringify(BASE_CONFIG)};`,
+        'docs/data/errors/error-codes.json': JSON.stringify({
+          1: 'MUI: marked',
+          2: 'MUI: unmarked',
+        }),
+      },
+      ['--error-codes-path', './custom.json', '--error-codes-detection', 'opt-in'],
+    );
+
+    const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
+    expect(esm).toContain('format(8)');
+    expect(esm).toContain('new Error("MUI: unmarked")');
+    expect(esm).not.toMatch(/format\([129]\)/);
+  }, 60_000);
 
   it('rejects error-code flags in a package without #formatErrorMessage', async () => {
     await expect(

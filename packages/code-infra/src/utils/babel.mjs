@@ -63,9 +63,7 @@ export async function getBabelConfig(cwd, packageJson, args) {
       'Error-code flags need #formatErrorMessage in the package.json imports, which minified errors call.',
     );
   }
-  // Workspace configs may add the minify plugin themselves, so they only get the error codes
-  // passed in as flags; defaults would configure it twice.
-  if (!hasFormatter || (workspaceConfig && !hasFlags)) {
+  if (!hasFormatter) {
     return { configFile };
   }
 
