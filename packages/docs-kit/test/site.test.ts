@@ -35,6 +35,9 @@ it('server renders the first fence highlighted and the next as plain text', asyn
   const { page } = await loadPage();
   const view = ReactDOM.renderToStaticMarkup(page.default({ components: { CodeBlock } }));
 
-  expect(view).toContain('class="dk-number">250</span>');
-  expect(view).toContain('<pre>formatPrice(500);</pre>');
+  expect(view).toMatchInlineSnapshot(`
+    "<h1>Guides</h1>
+    <pre><span class="dk-function">formatPrice</span><span class="dk-bracket">(</span><span class="dk-number">250</span><span class="dk-bracket">)</span><span class="dk-delimiter">;</span></pre>
+    <pre>formatPrice(500);</pre>"
+  `);
 });

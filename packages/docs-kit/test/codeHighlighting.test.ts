@@ -22,71 +22,70 @@ async function codeBlocks(source: string, prehighlightCodeBlockCount: number) {
 }
 
 async function parseBlock(...lines: string[]) {
-  const source = ['# Example', '', '```', ...lines, '```'].join('\n');
-  const [block] = await codeBlocks(source, 0);
+  const [{ source, marks }] = await codeBlocks(
+    ['# Example', '', '```', ...lines, '```'].join('\n'),
+    0,
+  );
 
-  return block;
+  return { source, marks };
 }
 
 it('applies standalone and trailing line highlights once', async () => {
-  const block = await parseBlock('// @highlight', 'one', 'two', 'three /* @highlight */', 'four');
-
-  expect(block.source).toBe('one\ntwo\nthree\nfour');
-  expect(block.marks).toEqual([{ line: 0 }, { line: 2 }]);
+  expect(await parseBlock('// @highlight', 'one', 'two', 'three /* @highlight */', 'four')).toEqual(
+    { source: 'one\ntwo\nthree\nfour', marks: [{ line: 0 }, { line: 2 }] },
+  );
 });
 
 it('includes both inline range boundaries and keeps the outer range active', async () => {
-  const block = await parseBlock(
-    'one // @highlight-start',
-    '<!-- @highlight-start -->',
-    'two',
-    '<!-- @highlight-end -->',
-    'three',
-    'four // @highlight-end',
-    'five',
-  );
-
-  expect(block.source).toBe('one\ntwo\nthree\nfour\nfive');
-  expect(block.marks).toEqual([{ line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }]);
+  expect(
+    await parseBlock(
+      'one // @highlight-start',
+      '<!-- @highlight-start -->',
+      'two',
+      '<!-- @highlight-end -->',
+      'three',
+      'four // @highlight-end',
+      'five',
+    ),
+  ).toEqual({
+    source: 'one\ntwo\nthree\nfour\nfive',
+    marks: [{ line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }],
+  });
 });
 
 it('@highlight-text marks every match in source order without highlighting the whole line', async () => {
-  const block = await parseBlock(
-    `open now open {/* @highlight-text 'now' "open" "open" */}`,
-    'open',
-  );
-
-  expect(block.source).toBe('open now open\nopen');
-  expect(block.marks).toEqual([
-    { line: 0, start: 0, end: 4 },
-    { line: 0, start: 5, end: 8 },
-    { line: 0, start: 9, end: 13 },
-  ]);
+  expect(
+    await parseBlock(`open now open {/* @highlight-text 'now' "open" "open" */}`, 'open'),
+  ).toEqual({
+    source: 'open now open\nopen',
+    marks: [
+      { line: 0, start: 0, end: 4 },
+      { line: 0, start: 5, end: 8 },
+      { line: 0, start: 9, end: 13 },
+    ],
+  });
 });
 
 it('preserves escaped quotes and ignores empty or absent text matches', async () => {
-  const block = await parseBlock(
-    String.raw`// @highlight-text "" "a\"b" 'missing'`,
-    String.raw`x a\"b`,
-    '// @highlight-text unquoted',
-    'unquoted',
-  );
-
-  expect(block.source).toBe('x a\\"b\nunquoted');
-  expect(block.marks).toEqual([{ line: 0, start: 2, end: 6 }]);
+  expect(
+    await parseBlock(
+      String.raw`// @highlight-text "" "a\"b" 'missing'`,
+      String.raw`x a\"b`,
+      '// @highlight-text unquoted',
+      'unquoted',
+    ),
+  ).toEqual({ source: 'x a\\"b\nunquoted', marks: [{ line: 0, start: 2, end: 6 }] });
 });
 
 it('leaves unrelated comments and unknown directives in the source', async () => {
-  const block = await parseBlock('// note', 'example // @highlight-other');
-
-  expect(block.source).toBe('// note\nexample // @highlight-other');
-  expect(block.marks).toEqual([]);
+  expect(await parseBlock('// note', 'example // @highlight-other')).toEqual({
+    source: '// note\nexample // @highlight-other',
+    marks: [],
+  });
 });
 
-it('combines highlights, escapes source and defers later fences', async () => {
+it('prehighlights marked blocks and defers later fences', async () => {
   const source = [
-    '# Example',
-    '',
     '```tsx title="Dialog"',
     '// @highlight',
     '// @highlight-text "open"',
@@ -94,29 +93,35 @@ it('combines highlights, escapes source and defers later fences', async () => {
     '```',
     '',
     '```ts',
-    '// @highlight-start',
     'const n = 1;',
-    'const m = 2;',
-    '// @highlight-end',
     '```',
   ].join('\n');
 
   const [first, second] = await codeBlocks(source, 1);
 
   expect(first.title).toBe('Dialog');
-  expect(first.source).toBe('<Dialog.Root open />');
-  expect(first.marks).toEqual([{ line: 0 }, { line: 0, start: 13, end: 17 }]);
-  expect(first.html).toContain('&lt;');
-  expect(first.html).toContain('class="dk-mark"');
-  expect(first.html).toContain('class="dk-line"');
-  expect(second.marks).toEqual([{ line: 0 }, { line: 1 }]);
+  expect(first.html).toMatchInlineSnapshot(
+    `"<span class="dk-line"><span class="dk-jsx-bracket">&lt;</span><span class="dk-jsx">Dialog.Root </span><span class="dk-attribute"><mark class="dk-mark">open</mark> </span><span class="dk-jsx-bracket">/&gt;</span></span>"`,
+  );
   expect(second.html).toBeUndefined();
 });
 
-it('keeps independently themeable tokens distinct', async () => {
+it('emits independently themeable tokens', async () => {
   const source = [
     '```tsx',
     '<Dialog.Root open={true}><div tabIndex={1} /></Dialog.Root>',
+    '```',
+    '',
+    '```tsx',
+    '<User name={user.name} />',
+    '```',
+    '',
+    '```jsx',
+    '<p>Hello</p>',
+    '```',
+    '',
+    '```html',
+    '<p title="Hi">Hello</p>',
     '```',
     '',
     '```css',
@@ -124,39 +129,15 @@ it('keeps independently themeable tokens distinct', async () => {
     '```',
   ].join('\n');
 
-  const [tsx, css] = await codeBlocks(source, 2);
+  const blocks = await codeBlocks(source, 5);
 
-  expect(tsx.html).toContain('<span class="dk-jsx">Dialog.Root');
-  expect(tsx.html).toContain('<span class="dk-boolean">true</span>');
-  expect(tsx.html).toContain('<span class="dk-number">1</span>');
-  expect(tsx.html).toContain('<span class="dk-tag">div');
-  expect(css.html).toContain('<span class="dk-selector">.Popup');
-  expect(css.html).toContain('<span class="dk-number">2</span><span class="dk-unit">rem</span>');
-  expect(css.html).toContain('<span class="dk-number">1e-3</span>');
-});
-
-it('separates HTML and JSX tag brackets, JSX text and expression punctuation', async () => {
-  const source = [
-    '```html',
-    '<p title="Hi">Hello</p>',
-    '```',
-    '',
-    '```jsx',
-    '<p>Hello</p>',
-    '```',
-    '',
-    '```tsx',
-    '<User name={user.name} />',
-    '```',
-  ].join('\n');
-
-  const [html, jsx, tsx] = await codeBlocks(source, 3);
-
-  expect(html.html).toContain('<span class="dk-html-bracket">&lt;</span>');
-  expect(html.html).toContain('<span class="dk-attr-equals">=</span>');
-  expect(jsx.html).toContain('<span class="dk-jsx-bracket">&lt;/</span>');
-  expect(jsx.html).toContain('<span class="dk-jsx-text">Hello</span>');
-  expect(tsx.html).toContain('<span class="dk-attr-equals">=</span>');
-  expect(tsx.html).toContain('<span class="dk-bracket">{</span>');
-  expect(tsx.html).toContain('<span class="dk-delimiter">.</span>');
+  expect(blocks.map(({ html }) => html)).toMatchInlineSnapshot(`
+    [
+      "<span class="dk-jsx-bracket">&lt;</span><span class="dk-jsx">Dialog.Root </span><span class="dk-attribute">open</span><span class="dk-attr-equals">=</span><span class="dk-bracket">{</span><span class="dk-boolean">true</span><span class="dk-bracket">}</span><span class="dk-jsx-bracket">&gt;&lt;</span><span class="dk-tag">div </span><span class="dk-attribute">tabIndex</span><span class="dk-attr-equals">=</span><span class="dk-bracket">{</span><span class="dk-number">1</span><span class="dk-bracket">} </span><span class="dk-jsx-bracket">/&gt;&lt;/</span><span class="dk-jsx">Dialog.Root</span><span class="dk-jsx-bracket">&gt;</span>",
+      "<span class="dk-jsx-bracket">&lt;</span><span class="dk-jsx">User </span><span class="dk-attribute">name</span><span class="dk-attr-equals">=</span><span class="dk-bracket">{</span><span class="dk-variable">user</span><span class="dk-delimiter">.</span><span class="dk-property">name</span><span class="dk-bracket">} </span><span class="dk-jsx-bracket">/&gt;</span>",
+      "<span class="dk-jsx-bracket">&lt;</span><span class="dk-tag">p</span><span class="dk-jsx-bracket">&gt;</span><span class="dk-jsx-text">Hello</span><span class="dk-jsx-bracket">&lt;/</span><span class="dk-tag">p</span><span class="dk-jsx-bracket">&gt;</span>",
+      "<span class="dk-html-bracket">&lt;</span><span class="dk-tag">p </span><span class="dk-attribute">title</span><span class="dk-attr-equals">=</span><span class="dk-string">"Hi"</span><span class="dk-html-bracket">&gt;</span>Hello<span class="dk-html-bracket">&lt;/</span><span class="dk-tag">p</span><span class="dk-html-bracket">&gt;</span>",
+      "<span class="dk-selector">.Popup </span><span class="dk-bracket">{ </span><span class="dk-css-property">padding</span><span class="dk-delimiter">: </span><span class="dk-number">2</span><span class="dk-unit">rem</span><span class="dk-delimiter">; </span><span class="dk-css-property">opacity</span><span class="dk-delimiter">: </span><span class="dk-number">1e-3</span><span class="dk-delimiter">; </span><span class="dk-bracket">}</span>",
+    ]
+  `);
 });
