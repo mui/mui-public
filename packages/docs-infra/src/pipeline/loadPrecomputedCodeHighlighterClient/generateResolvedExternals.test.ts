@@ -148,7 +148,10 @@ describe('generateResolvedExternals', () => {
       "import React, { useState } from 'react';",
       "import { map } from 'lodash';",
     ]);
-    expect(resolvedExternals).toEqual({ react: 'React', lodash: '{ map }' });
+    expect(resolvedExternals).toEqual({
+      react: '{ __esModule: true, default: React, useState }',
+      lodash: '{ map }',
+    });
   });
 
   it('should handle duplicate imports without generating duplicate statements', () => {
@@ -219,7 +222,8 @@ describe('generateResolvedExternals', () => {
       "import { format, parseISO } from 'date-fns';",
     ]);
     expect(resolvedExternals).toEqual({
-      react: 'React',
+      react:
+        '{ __esModule: true, default: React, useState, useEffect, useCallback, useMemo, useRef }',
       '"@mui/material"': '{ Button, TextField, Box, Typography, Card, CardContent }',
       '"@mui/icons-material"': '{ Add, Delete, Edit }',
       lodash: '{ map, filter, reduce, debounce }',
@@ -256,7 +260,45 @@ describe('generateResolvedExternals', () => {
       "import React, { useState } from 'react';",
       "import { Button } from '@mui/material';",
     ]);
-    expect(resolvedExternals).toEqual({ react: 'React', '"@mui/material"': '{ Button }' });
+    expect(resolvedExternals).toEqual({
+      react: '{ __esModule: true, default: React, useState }',
+      '"@mui/material"': '{ Button }',
+    });
+  });
+
+  it('should resolve default and named imports from the same module to an ES module object', () => {
+    const externals: Externals = {
+      '@mui/material/Divider': [
+        { name: 'Divider', type: 'default', isType: false },
+        { name: 'dividerClasses', type: 'named', isType: false },
+      ],
+    };
+
+    const { imports, resolvedExternals } = generateResolvedExternals(externals);
+
+    expect(imports).toEqual(["import Divider, { dividerClasses } from '@mui/material/Divider';"]);
+    expect(resolvedExternals).toEqual({
+      '"@mui/material/Divider"': '{ __esModule: true, default: Divider, dividerClasses }',
+    });
+  });
+
+  it('should keep aliased names when resolving default and named imports together', () => {
+    const externals: Externals = {
+      '@mui/material/Divider': [
+        { name: 'Divider', type: 'default', isType: false },
+        { name: 'dividerClasses', type: 'named', isType: false },
+      ],
+    };
+
+    const { resolvedExternals } = generateResolvedExternals(externals, [
+      'Divider',
+      'dividerClasses',
+    ]);
+
+    expect(resolvedExternals).toEqual({
+      '"@mui/material/Divider"':
+        '{ __esModule: true, default: Dividermuimaterialdivider, dividerClasses: dividerClassesmuimaterialdivider }',
+    });
   });
 
   it('should handle mixed import types from same module', () => {
