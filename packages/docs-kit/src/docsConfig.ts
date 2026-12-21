@@ -51,9 +51,6 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
   /** TypeScript project and display settings for API references. */
   types?: ReferenceConfig;
 
-  /** Navigation groups mapped to MDX index files relative to the docs root. */
-  pageIndexes?: Record<string, string>;
-
   /** Map a page file to its public URL. Defaults to the App Router path. */
   pageUrl?: (file: string) => string;
 

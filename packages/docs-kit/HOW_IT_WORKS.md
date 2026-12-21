@@ -14,11 +14,11 @@ Docs Kit reads the module without executing it. The default export sets variant 
 
 Local files keep their paths. Shared files use their basename plus enough parent folders to avoid collisions. `_index.*` becomes `index.*` when available.
 
-## Navigation and search
+## Search data
 
-`generateSearch` returns one group per configured index. Markdown links determine order and labels, including `[New]`, `[Preview]` and `[External]` tags.
+`generateSearch` from `@mui/internal-docs-kit/node` returns one `SearchPage` per input, in order. Titles come from `metadata.title`, the first H1 or the page URL. Use `scope: 'pages'` to skip API references.
 
-The index check covers direct public children. Route groups such as `(guides)` do not add a level. For example, `overview/page.mdx` should link to `overview/releases/page.mdx`. Individual versions under `overview/releases/` only need links if that directory has its own configured index.
+The site controls visibility, grouping and order. See [navigation.ts](./test/site/src/navigation.ts) for an example using `metadata.other.audience` and `metadata.other.tags`.
 
 ## Syntax highlighting
 

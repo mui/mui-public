@@ -19,6 +19,7 @@ export interface DocumentMetadata extends LiteralRecord {
   description: string;
   keywords?: string | string[];
   audience?: string;
+  tags?: string[];
   explicit?: boolean;
 }
 
@@ -122,6 +123,7 @@ function mergeMetadata(metadata: DocumentMetadata, value: LiteralValue) {
     subtitle: stringValue(subtitle) ?? metadata.subtitle,
     description: stringValue(description) ?? metadata.description,
     audience: isRecord(other) ? stringValue(other.audience) : undefined,
+    tags: isRecord(other) ? stringList(other.tags) : undefined,
     explicit: true,
   });
 

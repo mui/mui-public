@@ -10,6 +10,6 @@ export { getTypesPath, referenceKey } from './reference/snapshotKeys.js';
 
 export { writeChanged } from './generation/writeChanged.js';
 
-export { generateSitemap as generateSearch } from './search/generateSitemap.js';
+export { generateSearch } from './search/generateSearch.js';
 
 export { readMetadata } from './mdx/readMetadata.js';

@@ -6,9 +6,6 @@ const docsConfig = {
   // Prehighlight the first demo on each page unless the demo overrides it.
   prehighlightDemoCount: 1,
 
-  // Build the Guides group from links on the home page.
-  pageIndexes: { Guides: 'src/app/page.mdx' },
-
   // Turn the "Guides" heading into the page title "Guides | Storefront".
   titleSuffix: ' | Storefront',
 };

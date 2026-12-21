@@ -7,6 +7,7 @@ import { expect, it } from 'vitest';
 import remarkDocs from '@mui/internal-docs-kit/remark';
 import { generateSearch, parsePage, readMetadata } from '@mui/internal-docs-kit/node';
 import { CodeBlock } from './site/src/CodeBlock';
+import { navigation } from './site/src/navigation';
 
 const root = join(import.meta.dirname, 'site');
 
@@ -48,16 +49,17 @@ it('server renders the first fence highlighted and the next as plain text', asyn
   `);
 });
 
-it('uses the index label and tag with headings from the linked page', async () => {
-  const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
-  const pages = await Promise.all(['', 'price'].map(readPage));
+it('lets the site build navigation from the same pages used for search', async () => {
+  const sources = await Promise.all(['', 'price'].map(readPage));
 
-  const sitemap = generateSearch(
-    { ...docs, root, scope: 'pages' },
-    pages.map(({ path, value }) => ({ file: path, tree: parsePage(value, path) })),
+  const pages = generateSearch(
+    { root, scope: 'pages' },
+    sources.map(({ path, value }) => ({ file: path, tree: parsePage(value, path) })),
   );
 
-  const [price] = sitemap.data.Guides.pages;
-  expect(price).toMatchObject({ title: 'Pricing', url: '/price', tags: ['New'] });
-  expect(price.sections?.[0]).toMatchObject({ title: 'Example', url: '/price#example' });
+  expect(pages.map((page) => page.title)).toEqual(['Guides', 'Prices']);
+  expect(pages[1].sections[0]).toMatchObject({ title: 'Example', url: '/price#example' });
+  expect(navigation(pages)).toEqual({
+    Guides: [{ title: 'Prices', url: '/price', tags: ['New'] }],
+  });
 });
