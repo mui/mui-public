@@ -147,9 +147,14 @@ it.each([
 
   expect(String(page)).toContain(`./${entry}?variants&eager`);
   expect(String(page)).toContain('id: "hero"');
-  expect(await variantsFor(join(root, src), {})).toEqual([
-    { name, label: name, entry: join(demo, 'Price.tsx') },
-  ]);
+
+  const variants = [{ name, label: name, entry: join(demo, 'Price.tsx') }];
+  expect(await variantsFor(join(root, src), {})).toEqual(variants);
+  expect(await variantsFor(src, { root })).toEqual(variants);
+});
+
+it('requires a docs root for relative demo paths', async () => {
+  await expect(variantsFor('./hero.ts', {})).rejects.toThrow('requires an absolute config.root');
 });
 
 it('reports a variant without a default import at the demo index', async () => {

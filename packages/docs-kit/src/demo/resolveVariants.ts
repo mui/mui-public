@@ -62,7 +62,8 @@ export async function variantsFor(
   config: Pick<DocsConfig, 'variants' | 'root'>,
   resolveImport?: ResolveImport,
 ) {
-  const file = await resolveDemoEntry(src);
+  const entry = config.root && !path.isAbsolute(src) ? path.join(config.root, src) : src;
+  const file = await resolveDemoEntry(entry);
   const resolve = resolveImport ?? (await createResolver(config.root ?? path.dirname(file)));
 
   return resolveVariants(file, await readFile(file, 'utf8'), config, resolve);
