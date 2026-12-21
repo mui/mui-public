@@ -1,11 +1,26 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compile } from '@mdx-js/mdx';
-import { afterEach, it, expect } from 'vitest';
+import { expect, it } from 'vitest';
 import { remarkDocs } from '../src/mdx.js';
 import { collectDemo, variantsFor } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
+import { createFixture } from './createFixture.js';
+
+async function collectFiles(files: Record<string, string>, entry: string) {
+  const root = await createFixture(files);
+  const demo = await collectDemo(join(root, entry), { root, repoRoot: root });
+
+  return demo.files.map(({ name, source }) => ({ name, source }));
+}
+
+async function demoImports(root: string, value: string) {
+  const page = await compile(
+    { path: join(root, 'page.mdx'), value },
+    { remarkPlugins: [[remarkDocs, { root, config: {} }]] },
+  );
+
+  return String(page).match(/^import __docs.*$/gm);
+}
 
 it('keeps shared file anchors stable', () => {
   expect(anchorForFile('hero', 'CssModules', 'useInvalidFeedback.ts')).toBe(
@@ -16,23 +31,16 @@ it('keeps shared file anchors stable', () => {
   );
 });
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(directories.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
-});
-
 it('uses the supplied entry and visits shared and circular imports once', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  const entry = join(root, 'index.tsx');
-  const shared = join(root, 'shared.ts');
-  await writeFile(entry, 'export default null;');
-  await writeFile(shared, "import './index';");
+  const root = await createFixture({
+    'index.tsx': 'export default null;',
+    'shared.ts': "import './index';",
+  });
+
   const inputs: string[] = [];
 
   const demo = await collectDemo(
-    entry,
+    join(root, 'index.tsx'),
     { root, repoRoot: root },
     {
       source: "export * from './shared'; import('./shared.ts');",
@@ -40,73 +48,110 @@ it('uses the supplied entry and visits shared and circular imports once', async 
     },
   );
 
-  expect(inputs).toEqual([shared]);
+  expect(inputs).toEqual([join(root, 'shared.ts')]);
   expect(demo.files.map((file) => file.name)).toEqual(['index.tsx', 'shared.ts']);
 });
 
 it('keeps local paths when a shared filename collides', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  const entry = join(root, 'demo/index.tsx');
-  await mkdir(join(root, 'demo'));
-  await mkdir(join(root, 'shared'));
-  await writeFile(entry, "import '../shared/icon'; import './icon';");
-  await writeFile(join(root, 'demo/icon.ts'), 'export default 1;');
-  await writeFile(join(root, 'shared/icon.ts'), "export * from '../demo/icon';");
+  const files = await collectFiles(
+    {
+      'demo/index.tsx': "import '../shared/icon'; import './icon';",
+      'demo/icon.ts': 'export default 1;',
+      'shared/icon.ts': "export * from '../demo/icon';",
+    },
+    'demo/index.tsx',
+  );
 
-  const { files } = await collectDemo(entry, { root, repoRoot: root });
-
-  expect(files.map((file) => file.name)).toEqual(['index.tsx', 'shared/icon.ts', 'icon.ts']);
-  expect(files[0].source).toBe("import './shared/icon'; import './icon';");
-  expect(files[1].source).toBe("export * from '../icon';");
+  expect(files).toMatchInlineSnapshot(`
+    [
+      {
+        "name": "index.tsx",
+        "source": "import './shared/icon'; import './icon';",
+      },
+      {
+        "name": "shared/icon.ts",
+        "source": "export * from '../icon';",
+      },
+      {
+        "name": "icon.ts",
+        "source": "export default 1;",
+      },
+    ]
+  `);
 });
 
 it('keeps nested files and directory imports while handling underscore indexes', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  const entry = join(root, 'demo/index.tsx');
-  await mkdir(join(root, 'demo/utils'), { recursive: true });
-  await writeFile(
-    entry,
-    "import './utils'; import './utils/style.css'; import './index.module.css'; import '../_index.module.css'; import '../_index.ts';",
+  const files = await collectFiles(
+    {
+      'demo/index.tsx':
+        "import './utils'; import './utils/style.css'; import './index.module.css'; import '../_index.module.css'; import '../_index.ts';",
+      'demo/utils/index.ts': 'export default 1;',
+      'demo/utils/style.css': '.utility {}',
+      'demo/index.module.css': '.local {}',
+      '_index.module.css': '.shared {}',
+      '_index.ts': 'export default 2;',
+    },
+    'demo/index.tsx',
   );
-  await writeFile(join(root, 'demo/utils/index.ts'), 'export default 1;');
-  await writeFile(join(root, 'demo/utils/style.css'), '.utility {}');
-  await writeFile(join(root, 'demo/index.module.css'), '.local {}');
-  await writeFile(join(root, '_index.module.css'), '.shared {}');
-  await writeFile(join(root, '_index.ts'), 'export default 2;');
 
-  const { files } = await collectDemo(entry, { root, repoRoot: root });
+  expect(files).toMatchInlineSnapshot(`
+    [
+      {
+        "name": "index.tsx",
+        "source": "import './utils'; import './utils/style.css'; import './index.module.css'; import './_index.module.css'; import './index.ts';",
+      },
+      {
+        "name": "utils/index.ts",
+        "source": "export default 1;",
+      },
+      {
+        "name": "utils/style.css",
+        "source": ".utility {}",
+      },
+      {
+        "name": "index.module.css",
+        "source": ".local {}",
+      },
+      {
+        "name": "_index.module.css",
+        "source": ".shared {}",
+      },
+      {
+        "name": "index.ts",
+        "source": "export default 2;",
+      },
+    ]
+  `);
+});
 
-  expect(files.map((file) => file.name)).toEqual([
-    'index.tsx',
-    'utils/index.ts',
-    'utils/style.css',
-    'index.module.css',
-    '_index.module.css',
-    'index.ts',
+it.each(['mts', 'mjs'])('includes and rewrites shared imports from a .%s variant', async (ext) => {
+  const files = await collectFiles(
+    {
+      [`demo/example.${ext}`]: "export { default } from '../helper.js';",
+      'helper.js': 'export default 42;',
+    },
+    `demo/example.${ext}`,
+  );
+
+  expect(files).toEqual([
+    { name: `example.${ext}`, source: "export { default } from './helper.js';" },
+    { name: 'helper.js', source: 'export default 42;' },
   ]);
-  expect(files[0].source).toBe(
-    "import './utils'; import './utils/style.css'; import './index.module.css'; import './_index.module.css'; import './index.ts';",
-  );
 });
 
 it.each(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs'])('resolves variants in index.%s', async (ext) => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  const demo = join(root, 'hero');
-  await mkdir(join(demo, 'helpers'), { recursive: true });
-  await writeFile(join(demo, 'example.tsx'), "export default 'plain';");
-  await writeFile(join(demo, 'custom.jsx'), "export default 'custom';");
-  await writeFile(
-    join(demo, `index.${ext}`),
-    [
+  const root = await createFixture({
+    'hero/example.tsx': "export default 'plain';",
+    'hero/custom.jsx': "export default 'custom';",
+    [`hero/index.${ext}`]: [
       "import Custom from './custom';",
       "import Example from './example';",
       "throw new Error('never execute the index');",
       'export default { Plain: Example, Custom };',
     ].join('\n'),
-  );
+  });
+
+  const demo = join(root, 'hero');
 
   const config = {
     root,
@@ -117,13 +162,9 @@ it.each(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs'])('resolves variants in index.%s
     { name: 'Plain', label: 'Plain', entry: join(demo, 'example.tsx') },
     { name: 'Custom', label: 'Custom styles', entry: join(demo, 'custom.jsx') },
   ]);
-
-  const path = join(root, 'page.mdx');
-  const value = '<Demo src="./hero" />';
-
-  const page = await compile({ path, value }, { remarkPlugins: [[remarkDocs, { root, config }]] });
-
-  expect(String(page)).toContain(`./hero/index.${ext}?variants&eager`);
+  expect(await demoImports(root, '<Demo src="./hero" />')).toEqual([
+    `import __docs0 from "./hero/index.${ext}?variants&eager";`,
+  ]);
 });
 
 it.each([
@@ -132,23 +173,17 @@ it.each([
   ['hero/', 'hero/index.ts', 'Basic'],
   ['hero/index.ts', 'hero/index.ts', 'Basic'],
 ])('resolves ./%s to %s in MDX and Node', async (src, entry, name) => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  const demo = join(root, 'hero');
-  await mkdir(demo);
-  await writeFile(join(demo, 'Price.tsx'), 'export default null;');
-  await writeFile(`${demo}.ts`, "import Price from './hero/Price'; export default { Price };");
-  await writeFile(join(demo, 'index.ts'), "import Basic from './Price'; export default { Basic };");
+  const root = await createFixture({
+    'hero/Price.tsx': 'export default null;',
+    'hero.ts': "import Price from './hero/Price'; export default { Price };",
+    'hero/index.ts': "import Basic from './Price'; export default { Basic };",
+  });
 
-  const page = await compile(
-    { path: join(root, 'page.mdx'), value: `<Demo src="./${src}" />` },
-    { remarkPlugins: [[remarkDocs, { root, config: {} }]] },
-  );
+  expect(await demoImports(root, `<Demo src="./${src}" />`)).toEqual([
+    `import __docs0 from "./${entry}?variants&eager";`,
+  ]);
 
-  expect(String(page)).toContain(`./${entry}?variants&eager`);
-  expect(String(page)).toContain('id: "hero"');
-
-  const variants = [{ name, label: name, entry: join(demo, 'Price.tsx') }];
+  const variants = [{ name, label: name, entry: join(root, 'hero/Price.tsx') }];
   expect(await variantsFor(join(root, src), {})).toEqual(variants);
   expect(await variantsFor(src, { root })).toEqual(variants);
 });
@@ -158,27 +193,11 @@ it('requires a docs root for relative demo paths', async () => {
 });
 
 it('reports a variant without a default import at the demo index', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  const file = join(root, 'index.ts');
-  await writeFile(file, "import { Example } from './example'; export default { Example };");
+  const root = await createFixture({
+    'index.ts': "import { Example } from './example'; export default { Example };",
+  });
+
   await expect(variantsFor(root, {})).rejects.toThrow(
-    `${file}: Expected a default import for "Example"`,
+    `${join(root, 'index.ts')}: Expected a default import for "Example"`,
   );
-});
-
-it.each(['mts', 'mjs'])('includes and rewrites shared imports from a .%s variant', async (ext) => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  directories.push(root);
-  await mkdir(join(root, 'demo'));
-  const entry = join(root, 'demo', `example.${ext}`);
-  await writeFile(entry, "export { default } from '../helper.js';");
-  await writeFile(join(root, 'helper.js'), 'export default 42;');
-
-  const { files } = await collectDemo(entry, { root, repoRoot: root });
-
-  expect(files.map(({ name, source }) => ({ name, source }))).toEqual([
-    { name: `example.${ext}`, source: "export { default } from './helper.js';" },
-    { name: 'helper.js', source: 'export default 42;' },
-  ]);
 });

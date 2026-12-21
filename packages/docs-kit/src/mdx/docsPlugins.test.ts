@@ -1,12 +1,11 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compile, evaluate } from '@mdx-js/mdx';
 import * as runtime from 'react/jsx-runtime';
 import { expect, it } from 'vitest';
+import { createFixture } from '../../test/createFixture.js';
 import remarkDocs from './remark.js';
 
-it.for([
+it.each([
   {
     name: 'uses page order by default',
     first: '',
@@ -25,13 +24,11 @@ it.for([
     second: 'eager={true}',
     queries: ['?variants&eager', '?variants&eager'],
   },
-])('$name', async ({ first, second, queries }, { onTestFinished }) => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  onTestFinished(() => rm(root, { recursive: true, force: true }));
-  await mkdir(join(root, 'hero'));
-  await mkdir(join(root, 'basic'));
-  await writeFile(join(root, 'hero/index.ts'), 'export default {};');
-  await writeFile(join(root, 'basic/index.js'), 'export default {};');
+])('$name', async ({ first, second, queries }) => {
+  const root = await createFixture({
+    'hero/index.ts': 'export default {};',
+    'basic/index.js': 'export default {};',
+  });
 
   const page = await compile(
     {
@@ -44,8 +41,10 @@ it.for([
   );
 
   const output = String(page);
-  expect(output).toContain(`"./hero/index.ts${queries[0]}"`);
-  expect(output).toContain(`"./basic/index.js${queries[1]}"`);
+  expect(output.match(/^import __docs.*$/gm)).toEqual([
+    `import __docs0 from "./hero/index.ts${queries[0]}";`,
+    `import __docs1 from "./basic/index.js${queries[1]}";`,
+  ]);
   expect(output).not.toContain('eager:');
 });
 
@@ -68,11 +67,12 @@ it('preserves explicit metadata and fills in the title from the page', async () 
 });
 
 it('compiles a page without a file path', async () => {
-  const page = await compile('# Button', {
+  const page = await evaluate('# Button', {
+    ...runtime,
     remarkPlugins: [[remarkDocs, { config: {} }]],
   });
 
-  expect(String(page)).toContain('"title": "Button"');
+  expect(page.metadata).toEqual({ title: 'Button' });
 });
 
 it('reports that a relative demo needs an MDX file path', async () => {
