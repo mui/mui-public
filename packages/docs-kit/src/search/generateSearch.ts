@@ -1,10 +1,13 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Root } from 'mdast';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
-import { createHeadingSlugger, slugify } from '../mdx/headingSlug.js';
+import { normalizeConfig } from '../docsConfig.js';
 import type { DocsConfig } from '../docsConfig.js';
+import { createHeadingSlugger, slugify } from '../mdx/headingSlug.js';
+import { parsePage } from '../mdx/parsePage.js';
 import { readMetadata, readReference } from '../mdx/readMetadata.js';
 import type { DocumentMetadata } from '../mdx/readMetadata.js';
 import { ADDITIONAL_PART, getTypesPath, referenceKey } from '../reference/snapshotKeys.js';
@@ -25,12 +28,6 @@ type SearchHeading = SearchPage['sections'][number];
 type SearchPart = NonNullable<SearchPage['parts']>[number];
 
 type TypeAnchors = Record<string, string[]>;
-
-type SearchConfig = Pick<DocsConfig, 'pageUrl'> & {
-  root: string;
-  generatedDir?: string;
-  scope?: 'pages' | 'all';
-};
 
 export interface HeadingReference extends Pick<ReferenceInput, 'of' | 'name' | 'part' | 'line'> {
   hideDescription?: boolean;
@@ -55,16 +52,6 @@ function readDescription(tree: Root, metadata: DocumentMetadata) {
   }
 
   return metadata.subtitle || metadata.description;
-}
-
-export function pageUrl(root: string, file: string) {
-  const segments = path.relative(root, file).split(path.sep);
-  const start = segments.indexOf('app') + 1;
-
-  return `/${segments
-    .slice(start, -1)
-    .filter((segment) => !segment.startsWith('('))
-    .join('/')}`;
 }
 
 interface HeadingTree {
@@ -163,7 +150,7 @@ function indexPart(
 }
 
 function getApi(
-  config: SearchConfig,
+  generatedDir: string,
   references: HeadingReference[],
   url: string,
   sections: SearchHeading[],
@@ -198,11 +185,7 @@ function getApi(
     let snapshot: ReferenceSnapshot | undefined = modules[of] ?? snapshots.get(of);
 
     if (!snapshot) {
-      if (!config.generatedDir) {
-        throw new Error(`Missing generated directory for API search data for ${of}`);
-      }
-
-      snapshot = readSnapshot(getTypesPath(config.generatedDir, of));
+      snapshot = readSnapshot(getTypesPath(generatedDir, of));
       snapshots.set(of, snapshot);
     }
 
@@ -231,13 +214,12 @@ function getApi(
   return { parts, types };
 }
 
-export function generateSearch(
-  config: SearchConfig,
-  pages: { file: string; tree: Root }[],
+export async function generateSearch(
+  options: DocsConfig & { scope?: 'pages' | 'all' },
   links: Record<string, string> = {},
   modules: Partial<Record<string, ReferenceSnapshot>> = {},
-): SearchPage[] {
-  const getUrl = config.pageUrl ?? ((file) => pageUrl(config.root, file));
+): Promise<SearchPage[]> {
+  const { pages = [], root, generatedDir } = normalizeConfig(options, options.root);
   const snapshots = new Map<string, ReferenceSnapshot>();
   const typesByPage = new Map<string, TypeAnchors>();
 
@@ -249,29 +231,44 @@ export function generateSearch(
     typesByPage.set(url, anchors);
   }
 
-  return pages.map(({ file, tree }) => {
-    const url = getUrl(file);
-    const metadata = readMetadata(tree);
-    const title = metadata.title || url;
-    const { sections, references } = headingTree(tree, url);
+  return Promise.all(
+    pages.map(async ({ file, url }) => {
+      if (typeof url !== 'string' || !url.trim()) {
+        throw new Error(`Missing public URL for ${file}`);
+      }
 
-    const page = {
-      title,
-      url,
-      slug: slugify(title),
-      description: readDescription(tree, metadata),
-      keywords: metadata.keywords,
-      audience: metadata.audience,
-      tags: metadata.tags,
-      sections,
-    };
+      const filename = path.resolve(root, file);
+      const tree = parsePage(await readFile(filename, 'utf8'), filename);
+      const metadata = readMetadata(tree);
+      const title = metadata.title || url;
+      const { sections, references } = headingTree(tree, url);
 
-    if (config.scope === 'pages') {
-      return page;
-    }
+      const page = {
+        title,
+        url,
+        slug: slugify(title),
+        description: readDescription(tree, metadata),
+        keywords: metadata.keywords,
+        audience: metadata.audience,
+        tags: metadata.tags,
+        sections,
+      };
 
-    const api = getApi(config, references, url, sections, snapshots, typesByPage.get(url), modules);
+      if (options.scope === 'pages') {
+        return page;
+      }
 
-    return { ...page, ...api };
-  });
+      const api = getApi(
+        generatedDir,
+        references,
+        url,
+        sections,
+        snapshots,
+        typesByPage.get(url),
+        modules,
+      );
+
+      return { ...page, ...api };
+    }),
+  );
 }

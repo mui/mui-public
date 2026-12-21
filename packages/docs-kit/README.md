@@ -11,6 +11,9 @@ Create `docs-kit.config.mjs` beside `next.config.mjs`. With webpack, it can't us
 const docsConfig = {
   // Append the site name to page titles inferred from MDX headings.
   titleSuffix: ' | Docs',
+
+  // Optional. List each searchable MDX file with its public URL.
+  pages: [{ file: 'src/app/guide/page.mdx', url: '/guide' }],
 };
 
 export default docsConfig;

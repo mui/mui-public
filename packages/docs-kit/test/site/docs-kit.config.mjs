@@ -1,5 +1,10 @@
+import { navigation } from './src/navigation.mjs';
+
 /** @satisfies {import('@mui/internal-docs-kit/node').DocsConfig} */
 const docsConfig = {
+  // Index only the pages listed in the storefront navigation.
+  pages: navigation.flatMap((group) => group.pages),
+
   // Highlight the first code block on each page at compile time. Defer the rest to the browser.
   prehighlightCodeBlockCount: 1,
 
