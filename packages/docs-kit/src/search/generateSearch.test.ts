@@ -1,21 +1,13 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { createFixture } from '../../test/createFixture.js';
 import { generateSearch } from '../node.js';
 
-it('indexes only listed pages in order and uses their URLs for sections and types', async ({
-  onTestFinished,
-}) => {
-  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
-  onTestFinished(() => rm(root, { recursive: true, force: true }));
-
-  await writeFile(join(root, 'draft.mdx'), '# Draft');
-  await writeFile(join(root, 'home.mdx'), '# Guide\n\n- [Draft](/draft)');
-  await writeFile(
-    join(root, 'setup.mdx'),
-    "export const metadata = { title: 'Installation' };\n\n## Start",
-  );
+it('indexes only listed pages in order and uses their URLs for sections and types', async () => {
+  const root = await createFixture({
+    'draft.mdx': '# Draft',
+    'home.mdx': '# Guide\n\n- [Draft](/draft)',
+    'setup.mdx': "export const metadata = { title: 'Installation' };\n\n## Start",
+  });
 
   const pages = [
     { file: 'setup.mdx', url: '/guide/install' },
@@ -24,15 +16,44 @@ it('indexes only listed pages in order and uses their URLs for sections and type
 
   const records = await generateSearch({ root, pages }, { Options: '/guide/install#start' });
 
-  expect(records).toMatchObject([
-    {
-      title: 'Installation',
-      url: '/guide/install',
-      sections: [{ title: 'Start', url: '/guide/install#start' }],
-      types: { start: ['Options'] },
-    },
-    { title: 'Guide', url: '/' },
-  ]);
+  expect(records).toMatchInlineSnapshot(`
+    [
+      {
+        "audience": undefined,
+        "description": "",
+        "keywords": undefined,
+        "parts": [],
+        "sections": [
+          {
+            "children": [],
+            "title": "Start",
+            "url": "/guide/install#start",
+          },
+        ],
+        "slug": "installation",
+        "tags": undefined,
+        "title": "Installation",
+        "types": {
+          "start": [
+            "Options",
+          ],
+        },
+        "url": "/guide/install",
+      },
+      {
+        "audience": undefined,
+        "description": "",
+        "keywords": undefined,
+        "parts": [],
+        "sections": [],
+        "slug": "guide",
+        "tags": undefined,
+        "title": "Guide",
+        "types": {},
+        "url": "/",
+      },
+    ]
+  `);
 });
 
 it('returns no records when the site omits its page list', async () => {
