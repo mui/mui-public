@@ -2,7 +2,6 @@
 /// <reference types="../untyped-plugins" />
 
 import { findWorkspaceDir } from '@pnpm/find-workspace-dir';
-import { isPlainObject } from 'es-toolkit/predicate';
 import { $ } from 'execa';
 import { globby } from 'globby';
 import { statSync } from 'node:fs';
@@ -10,42 +9,10 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { BASE_IGNORES } from './build.mjs';
 import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
-import { readPackageJson } from './pnpm.mjs';
 import { getReleaseDate } from './releaseDate.mjs';
 
 // Relative to the workspace root, not the current package.
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
-
-/**
- * @typedef {{path?: string, detection?: 'opt-in' | 'opt-out'}} ErrorCodeSettings
- */
-
-/**
- * @param {string} workspaceDir
- * @returns {Promise<ErrorCodeSettings>}
- */
-async function getWorkspaceErrorCodes(workspaceDir) {
-  const manifest = path.join(workspaceDir, 'package.json');
-  if (!statSync(manifest, { throwIfNoEntry: false })) {
-    return {};
-  }
-
-  const pkg = await readPackageJson(workspaceDir);
-  const config = /** @type {{ build?: { 'error-codes'?: ErrorCodeSettings } }} */ (
-    pkg['code-infra']
-  );
-  const settings = config?.build?.['error-codes'];
-  if (settings === undefined) {
-    return {};
-  }
-  if (!isPlainObject(settings)) {
-    throw new Error(`Expected code-infra.build.error-codes in ${manifest} to be an object.`);
-  }
-  if (settings.path === undefined && settings.detection === undefined) {
-    return {};
-  }
-  return { path: settings.path, detection: settings.detection ?? 'opt-out' };
-}
 
 /**
  * @param {string} workspaceDir
@@ -53,18 +20,15 @@ async function getWorkspaceErrorCodes(workspaceDir) {
  * @param {string | undefined} pathFlag
  * @param {'opt-in' | 'opt-out' | undefined} detectionFlag
  */
-export async function resolveErrorCodes(workspaceDir, cwd, pathFlag, detectionFlag) {
-  const defaults = await getWorkspaceErrorCodes(workspaceDir);
-  const file = pathFlag ?? defaults.path;
-  const detection = detectionFlag ?? defaults.detection;
-  if (file === undefined && detection === undefined) {
+export function resolveErrorCodes(workspaceDir, cwd, pathFlag, detectionFlag) {
+  if (pathFlag === undefined && detectionFlag === undefined) {
     return undefined;
   }
 
-  const codesPath = file ?? DEFAULT_ERROR_CODES_PATH;
+  const codesPath = pathFlag ?? DEFAULT_ERROR_CODES_PATH;
   return {
     errorCodesPath: path.resolve(/^\.{1,2}[\\/]/.test(codesPath) ? cwd : workspaceDir, codesPath),
-    detection,
+    detection: detectionFlag ?? 'opt-out',
   };
 }
 
@@ -92,7 +56,7 @@ export async function getBabelConfig(cwd, packageJson, args) {
   if (!workspaceDir) {
     throw new Error('Workspace directory not found');
   }
-  const errorCodes = await resolveErrorCodes(
+  const errorCodes = resolveErrorCodes(
     workspaceDir,
     cwd,
     args['error-codes-path'],
@@ -103,7 +67,7 @@ export async function getBabelConfig(cwd, packageJson, args) {
     if (statSync(configFile, { throwIfNoEntry: false })) {
       if (errorCodes) {
         throw new Error(
-          `Remove ${name} to use code-infra.build.error-codes or the error-code flags, or configure error minification in ${name} instead.`,
+          `Remove ${name} to use the error-code flags, or configure error minification in ${name} instead.`,
         );
       }
       return { configFile };
@@ -114,7 +78,7 @@ export async function getBabelConfig(cwd, packageJson, args) {
   if (!errorCodes) {
     if (Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
       throw new Error(
-        'This package declares #formatErrorMessage. Set code-infra.build.error-codes in the workspace package.json or pass --error-codes-path or --error-codes-detection.',
+        'This package declares #formatErrorMessage. Pass --error-codes-path or --error-codes-detection.',
       );
     }
     return { configFile };
@@ -137,7 +101,7 @@ export async function getBabelConfig(cwd, packageJson, args) {
   return {
     configFile,
     errorCodesPath,
-    detection: detection ?? 'opt-out',
+    detection,
   };
 }
 

@@ -42,16 +42,14 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     if (!workspaceDir) {
       throw new Error('Workspace directory not found');
     }
-    const errorCodes = await resolveErrorCodes(
+    const errorCodes = resolveErrorCodes(
       workspaceDir,
       cwd,
       args.path ?? args.errorCodesPath,
       args.detection,
     );
     if (!errorCodes) {
-      throw new Error(
-        'Pass --path or --detection, or set code-infra.build.error-codes in the workspace package.json.',
-      );
+      throw new Error('Pass --path or --detection.');
     }
     const commandName = /** @type {string} */ (args._[0]);
     await markFn(commandName, async () => {
