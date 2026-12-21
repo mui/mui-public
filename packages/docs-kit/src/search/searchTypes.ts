@@ -1,17 +1,12 @@
-export interface Sitemap {
-  data: Record<string, { pages: SitemapPage[] }>;
-}
-
-export interface SitemapPage {
+export interface SearchPage {
   title: string;
   slug: string;
-  path: string;
   url: string;
   description?: string;
   keywords?: string | string[];
   tags?: string[];
   audience?: string;
-  sections?: SearchHeading[];
+  sections: SearchHeading[];
   parts?: SearchPart[];
   types?: Record<string, string[] | undefined>;
 }
