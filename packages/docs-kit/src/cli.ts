@@ -50,7 +50,6 @@ async function prepare() {
   return generateDocsData(config, {
     mode,
     watchMode: values.watch ? 'watch' : 'once',
-    startup: nextDev ? 'progressive' : 'complete',
   });
 }
 

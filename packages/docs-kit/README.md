@@ -106,4 +106,21 @@ Add `.docs-kit/` to `.gitignore` and update your scripts in `package.json`.
 
 For API data alone, run `pnpm exec docs-kit generate --mode types`.
 
+## Use search data
+
+Import the listed pages from the config file. In development, the import updates when generation finishes.
+
+```tsx
+import search from '../docs-kit.config.mjs?search';
+```
+
+Declare the module once for TypeScript.
+
+```ts
+declare module '*/docs-kit.config.mjs?search' {
+  const pages: import('@mui/internal-docs-kit').SearchPage[];
+  export default pages;
+}
+```
+
 [How Docs Kit works](./HOW_IT_WORKS.md)
