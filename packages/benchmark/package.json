@@ -25,12 +25,12 @@
     "typescript": "tsc -noEmit"
   },
   "dependencies": {
-    "@babel/runtime": "^8.1.5",
+    "@babel/runtime": "^8.1.8",
     "@pnpm/find-workspace-dir": "^1000.1.5",
     "@vitejs/plugin-react": "^6.3.1",
     "chalk": "^6.0.1",
     "env-ci": "^11.2.0",
-    "es-toolkit": "^1.53.2",
+    "es-toolkit": "^1.54.0",
     "execa": "^10.2.1",
     "globby": "^17.0.0",
     "sirv": "^3.0.2",
@@ -49,12 +49,12 @@
     "vitest": ">=4.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/env-ci": "3.1.4",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/yargs": "17.0.35",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "publishConfig": {
