@@ -671,3 +671,45 @@ export const helper = true;
     expect(codeSandboxValues.query).toBe('file=src/App.js');
   });
 });
+
+describe('useDemo export metadata', () => {
+  const sourceUrl = 'https://github.com/mui/mui-x/tree/abc123/docs/data/MyComponent.tsx';
+  const contentProps: ContentProps<{}> = {
+    name: 'Test Demo',
+    code: {
+      default: {
+        url: sourceUrl,
+        fileName: 'MyComponent.tsx',
+        source: 'export default function MyComponent() { return <div>Hello</div>; }',
+      },
+    },
+  };
+
+  it('describes a hosted demo with its source URL', () => {
+    const { result } = renderHook(() => useDemo(contentProps));
+
+    result.current.openStackBlitz();
+    result.current.openCodeSandbox();
+
+    const stackBlitz = formValues(createdForms[0]);
+    expect(stackBlitz['project[description]']).toBe(`# Test Demo\n${sourceUrl}`);
+    expect(JSON.parse(decodeStackBlitzFiles(createdForms[0])['package.json']).description).toBe(
+      sourceUrl,
+    );
+
+    const codeSandbox = decodeCodeSandboxFiles(formValues(createdForms[1]).parameters);
+    expect(JSON.parse(codeSandbox['package.json'].content).description).toBe(sourceUrl);
+  });
+
+  it('titles the StackBlitz project with the configured affixes', () => {
+    const { result } = renderHook(() =>
+      useDemo(contentProps, { export: { titleSuffix: ' demo — MUI X' } }),
+    );
+
+    result.current.openStackBlitz();
+
+    const stackBlitz = formValues(createdForms[0]);
+    expect(stackBlitz['project[title]']).toBe('Test Demo demo — MUI X');
+    expect(stackBlitz['project[description]']).toBe(`# Test Demo demo — MUI X\n${sourceUrl}`);
+  });
+});

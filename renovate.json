@@ -28,6 +28,13 @@
       "matchDepNames": ["tsdown", "rolldown", "@typescript/native"]
     },
     {
+      "groupName": "tsdown",
+      "description": "The Next.js apps install the real `typescript` 7. Its bump re-resolves the root `@typescript/native` range in the lockfile, so it joins the tsdown PR.",
+      "matchDepTypes": ["devDependencies"],
+      "matchDepNames": ["typescript"],
+      "matchPackageNames": ["typescript"]
+    },
+    {
       "description": "The extractor needs the TypeScript 7.1 API (`typescript/sync`). Skip 7.0.x, so that the first 7.x PR opens when 7.1.0 is released.",
       "matchFileNames": ["packages/typescript-api-extractor/package.json"],
       "matchDepTypes": ["peerDependencies"],

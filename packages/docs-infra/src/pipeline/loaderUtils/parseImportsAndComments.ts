@@ -112,6 +112,122 @@ function isStringStart(ch: string, withinMdx?: boolean): boolean {
   return ch === '"' || ch === "'" || ch === '`';
 }
 
+const REGEX_PRECEDING_CHARS = new Set([
+  '(',
+  ',',
+  '=',
+  ':',
+  '[',
+  '!',
+  '&',
+  '|',
+  '?',
+  ';',
+  '{',
+  '~',
+  '+',
+  '-',
+  '*',
+  '%',
+  '^',
+]);
+
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return',
+  'typeof',
+  'case',
+  'do',
+  'else',
+  'in',
+  'of',
+  'new',
+  'delete',
+  'void',
+  'throw',
+  'instanceof',
+  'yield',
+  'await',
+]);
+
+/**
+ * Checks whether the `/` at `pos` starts a regex literal rather than a division.
+ * `<` and `}` are left out: in JSX they precede the `/` of a closing tag.
+ */
+function startsRegex(text: string, pos: number): boolean {
+  let prev = pos - 1;
+
+  while (prev >= 0 && isWhitespace(text[prev])) {
+    prev -= 1;
+  }
+
+  if (prev < 0) {
+    return true;
+  }
+
+  const prevChar = text[prev];
+
+  if (prevChar === '>') {
+    return text[prev - 1] === '=';
+  }
+
+  if (REGEX_PRECEDING_CHARS.has(prevChar)) {
+    return true;
+  }
+
+  let wordStart = prev;
+
+  while (wordStart >= 0 && isIdentifierChar(text[wordStart])) {
+    wordStart -= 1;
+  }
+
+  return REGEX_PRECEDING_KEYWORDS.has(text.slice(wordStart + 1, prev + 1));
+}
+
+/**
+ * Returns the position after the regex literal (with its flags) starting at `start`,
+ * or -1 when the line ends first.
+ */
+function findRegexEnd(text: string, start: number): number {
+  let inClass = false;
+
+  for (let pos = start + 1; pos < text.length; pos += 1) {
+    const ch = text[pos];
+
+    if (ch === '\n') {
+      return -1;
+    }
+
+    if (ch === '\\') {
+      pos += 1;
+      continue;
+    }
+
+    if (ch === '[') {
+      inClass = true;
+      continue;
+    }
+
+    if (ch === ']') {
+      inClass = false;
+      continue;
+    }
+
+    if (ch !== '/' || inClass) {
+      continue;
+    }
+
+    let end = pos + 1;
+
+    while (end < text.length && isIdentifierChar(text[end])) {
+      end += 1;
+    }
+
+    return end;
+  }
+
+  return -1;
+}
+
 /**
  * Checks if a comment matches any of the specified prefixes for removal.
  * @param commentText - The full comment text including comment markers
@@ -284,6 +400,21 @@ function scanForImports(
         state = 'multiline-comment';
         i += 2;
         continue;
+      }
+
+      if (ch === '/' && !isMdxFile && startsRegex(sourceCode, i)) {
+        const regexEnd = findRegexEnd(sourceCode, i);
+
+        if (regexEnd !== -1) {
+          if (shouldProcessComments) {
+            positionMapping.set(i, processedPos);
+            result += sourceCode.slice(i, regexEnd);
+            processedPos += regexEnd - i;
+          }
+
+          i = regexEnd;
+          continue;
+        }
       }
       // Start of string
       if (isStringStart(ch, isMdxFile)) {
@@ -515,10 +646,16 @@ function scanForImports(
         outputLine += 1;
         lineStartPos = i + 1;
       }
-      if (ch === '\\\\') {
+
+      if (ch === '\\') {
         if (shouldProcessComments) {
           result += sourceCode.slice(i, i + 2);
           processedPos += 2;
+        }
+
+        if (next === '\n') {
+          outputLine += 1;
+          lineStartPos = i + 2;
         }
         i += 2;
         continue;
@@ -549,10 +686,16 @@ function scanForImports(
         i += 1;
         continue;
       }
-      if (ch === '\\\\') {
+
+      if (ch === '\\') {
         if (shouldProcessComments) {
           result += sourceCode.slice(i, i + 2);
           processedPos += 2;
+        }
+
+        if (next === '\n') {
+          outputLine += 1;
+          lineStartPos = i + 2;
         }
         i += 2;
         continue;

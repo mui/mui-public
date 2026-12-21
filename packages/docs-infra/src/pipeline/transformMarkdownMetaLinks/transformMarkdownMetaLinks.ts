@@ -9,7 +9,8 @@ interface MdxJsxFlowElement {
   children: Array<any>;
 }
 
-const META_LINK_TEXTS = ['See Demo', 'See Setup', 'See Types'];
+// Matched case-insensitively, so sentence-case variants such as "See setup" are removed too.
+const META_LINK_TEXTS = new Set(['see demo', 'see setup', 'see types']);
 
 /**
  * Remark plugin that cleans up meta link patterns in markdown.
@@ -154,7 +155,8 @@ export const transformMarkdownMetaLinks: Plugin = () => {
           return (
             child.type === 'link' &&
             child.children.some(
-              (linkChild) => linkChild.type === 'text' && META_LINK_TEXTS.includes(linkChild.value),
+              (linkChild) =>
+                linkChild.type === 'text' && META_LINK_TEXTS.has(linkChild.value.toLowerCase()),
             )
           );
         });

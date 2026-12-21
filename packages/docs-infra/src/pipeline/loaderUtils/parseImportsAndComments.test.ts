@@ -2460,6 +2460,48 @@ console.log('codeB');`);
     expect(result.externals).toEqual({});
   });
 
+  it('strips comments after a string with an escaped quote', () => {
+    const code = `const text = 'hasn\\'t "arrived"';
+// @focus-start
+const a = 1;`;
+
+    const result = parseImportsAndComments(code, '/src/Demo.tsx', {
+      removeCommentsWithPrefix: ['@focus'],
+    });
+
+    expect(result.code).toBe(`const text = 'hasn\\'t "arrived"';
+const a = 1;`);
+    expect(result.comments).toEqual({ 2: ['@focus-start'] });
+  });
+
+  it('strips comments after a template literal with an escaped backtick', () => {
+    const code = `const text = \`a \\\` b\`;
+// @focus-start
+const a = 1;`;
+
+    const result = parseImportsAndComments(code, '/src/Demo.tsx', {
+      removeCommentsWithPrefix: ['@focus'],
+    });
+
+    expect(result.code).toBe(`const text = \`a \\\` b\`;
+const a = 1;`);
+    expect(result.comments).toEqual({ 2: ['@focus-start'] });
+  });
+
+  it('strips comments after a regex literal with quotes', () => {
+    const code = `const isString = (part) => /^["'\`]/.test(part);
+// @focus-start
+const a = <div>{isString('a') ? 'a' : 'b'}</div>;`;
+
+    const result = parseImportsAndComments(code, '/src/Demo.tsx', {
+      removeCommentsWithPrefix: ['@focus'],
+    });
+
+    expect(result.code).toBe(`const isString = (part) => /^["'\`]/.test(part);
+const a = <div>{isString('a') ? 'a' : 'b'}</div>;`);
+    expect(result.comments).toEqual({ 2: ['@focus-start'] });
+  });
+
   it('should strip multi-line comments with matching prefix on their own lines', async () => {
     const code = `console.log('codeA');
 /*

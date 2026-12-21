@@ -22,7 +22,7 @@
   },
   "homepage": "https://github.com/mui/mui-public",
   "devDependencies": {
-    "@babel/core": "8.1.5",
+    "@babel/core": "8.1.8",
     "@babel/preset-env": "8.1.5",
     "@babel/preset-react": "8.1.5"
   },
