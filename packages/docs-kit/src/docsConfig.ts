@@ -44,6 +44,8 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
 
   /** Text appended to titles inferred from the first H1. Explicit metadata titles take precedence. */
   titleSuffix?: string;
+
+  /** TypeScript project and display settings for API references. */
   types?: ReferenceConfig;
 }
 

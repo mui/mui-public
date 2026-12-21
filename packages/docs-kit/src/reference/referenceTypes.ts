@@ -91,25 +91,50 @@ export interface ReferenceInput {
 }
 
 export interface ReferenceOrdering {
+  /** Prop names in display order. */
   props?: readonly string[];
+
+  /** Data attributes in display order, including the data- prefix. */
   dataAttributes?: readonly string[];
+
+  /** CSS variables in display order, including the -- prefix. */
   cssVariables?: readonly string[];
+
+  /** Additional type names without the owning export prefix, such as State or Actions. */
   typeSuffixes?: readonly string[];
+
+  /** Currently unused. */
   namespaceParts?: readonly string[];
 }
 
 export interface ReferenceReplacement {
+  /** Regular expression source without delimiters. */
   pattern: string;
+
+  /** Replacement text. Use $1, $2, etc. for captured groups. */
   replacement: string;
+
+  /** Regular expression flags. Use g to replace every match. */
   flags?: string;
 }
 
 export interface ReferenceConfig {
+  /** Map callback prop names and parameter names to type suffixes, e.g. { render: { state: 'State' } }. */
   propParameterTypes?: Record<string, Record<string, string>>;
+
+  /** Convert an exported name to the name shown in API tables and type links. */
   formatExportName?: (name: string) => string;
+
+  /** TypeScript project path relative to the docs root. Defaults to tsconfig.json. */
   tsconfig?: string;
+
+  /** Override the TypeScript project's rootDir relative to the docs root. */
   rootDir?: string;
+
+  /** Use __EVERYTHING_ELSE__ to place unlisted names. Otherwise they follow listed names. */
   ordering?: ReferenceOrdering;
+
+  /** Rewrite documentation descriptions in array order. */
   descriptionReplacements?: readonly ReferenceReplacement[];
 }
 
