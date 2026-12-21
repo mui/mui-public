@@ -4,7 +4,7 @@ import { ResolverFactory } from 'rolldown/experimental';
 import { Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
 import type { NormalizedConfig, VariantConfig } from '../docsConfig.js';
-import { parseProgram } from '../modules/parseProgram.js';
+import { parseProgram } from '../utils/parseProgram.js';
 import type { DemoFile } from './useDemo.js';
 
 interface DemoOptions {

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { relativeImport } from '../modules/relativeImport.js';
+import { relativeImport } from '../utils/relativeImport.js';
 import { resolveVariants } from '../demo/resolveVariants.js';
 import { createLoader } from './createLoader.js';
 
