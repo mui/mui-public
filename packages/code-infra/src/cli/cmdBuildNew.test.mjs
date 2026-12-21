@@ -8,9 +8,10 @@ import cmdBuildNew from './cmdBuildNew.mjs';
 /**
  * @param {Record<string, string>} sources
  * @param {object} [manifest] Extra package.json fields.
+ * @param {Record<string, string>} [rootFiles] Files at the workspace root.
  * @returns {Promise<string>} The output directory.
  */
-async function buildPackage(sources, manifest) {
+async function buildPackage(sources, manifest, rootFiles) {
   const root = await makeTempFiles({
     'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
     'package.json': JSON.stringify({ name: 'root', private: true }),
@@ -23,6 +24,7 @@ async function buildPackage(sources, manifest) {
       publishConfig: { directory: 'build' },
       ...manifest,
     }),
+    ...rootFiles,
     ...Object.fromEntries(
       Object.entries(sources).map(([name, contents]) => [`packages/pkg/${name}`, contents]),
     ),
@@ -71,6 +73,28 @@ describe('build-new', () => {
     const cjs = await fs.readFile(path.join(outDir, 'index.cjs'), 'utf8');
     expect(cjs).toMatch(/^"use strict";\s*["']use client["'];/m);
   }, 60_000);
+
+  it.each([
+    ['minifies', 'declares', { imports: { '#formatErrorMessage': './src/formatErrorMessage.ts' } }],
+    ['keeps', 'does not declare', {}],
+  ])(
+    '%s errors without flags when the package %s #formatErrorMessage',
+    async (verb, _, manifest) => {
+      const outDir = await buildPackage(
+        {
+          'src/index.ts': "export function fail() {\n  throw new Error('MUI: broken');\n}",
+          'src/formatErrorMessage.ts':
+            'export default function format(code: number) {\n  return String(code);\n}',
+        },
+        manifest,
+        { 'docs/data/errors/error-codes.json': JSON.stringify({ 7: 'MUI: broken' }) },
+      );
+
+      const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
+      expect(esm.includes('format(7)')).toBe(verb === 'minifies');
+    },
+    60_000,
+  );
 
   it('inlines local midnight as the release date', async () => {
     vi.stubEnv('TZ', 'Asia/Kolkata');

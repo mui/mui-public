@@ -43,8 +43,8 @@ describe('extract-error-codes', () => {
     expect(await readCodes(root, 'codes.json')).toEqual({ 1: 'MUI: unmarked' });
   });
 
-  it('writes the default file when only detection is passed', async () => {
-    const root = await extract(['--detection', 'opt-out']);
+  it('writes the default file without flags', async () => {
+    const root = await extract([]);
     expect(await readCodes(root, 'docs/data/errors/error-codes.json')).toEqual({
       1: 'MUI: unmarked',
     });

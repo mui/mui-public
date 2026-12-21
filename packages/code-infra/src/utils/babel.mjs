@@ -21,10 +21,6 @@ export const DEFAULT_ERROR_CODES_PATH = 'docs/data/errors/error-codes.json';
  * @param {'opt-in' | 'opt-out' | undefined} detectionFlag
  */
 export function resolveErrorCodes(workspaceDir, cwd, pathFlag, detectionFlag) {
-  if (pathFlag === undefined && detectionFlag === undefined) {
-    return undefined;
-  }
-
   const codesPath = pathFlag ?? DEFAULT_ERROR_CODES_PATH;
   return {
     errorCodesPath: path.resolve(/^\.{1,2}[\\/]/.test(codesPath) ? cwd : workspaceDir, codesPath),
@@ -36,13 +32,12 @@ export const errorCodesOptions = /** @type {const} */ ({
   'error-codes-path': {
     type: 'string',
     requiresArg: true,
-    description:
-      'Error codes JSON relative to the workspace. Prefix with ./ or ../ for a package-relative path.',
+    description: `Error codes JSON relative to the workspace (defaults to ${DEFAULT_ERROR_CODES_PATH}). Prefix with ./ or ../ for a package-relative path.`,
   },
   'error-codes-detection': {
     type: 'string',
     choices: ['opt-in', 'opt-out'],
-    description: `Which errors to minify (defaults to opt-out). Without a path, uses ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
+    description: 'Which errors to minify (defaults to opt-out).',
   },
 });
 
@@ -56,16 +51,13 @@ export async function getBabelConfig(cwd, packageJson, args) {
   if (!workspaceDir) {
     throw new Error('Workspace directory not found');
   }
-  const errorCodes = resolveErrorCodes(
-    workspaceDir,
-    cwd,
-    args['error-codes-path'],
-    args['error-codes-detection'],
-  );
+  const pathFlag = args['error-codes-path'];
+  const detectionFlag = args['error-codes-detection'];
+  const hasFlags = pathFlag !== undefined || detectionFlag !== undefined;
   for (const name of ['babel.config.js', 'babel.config.mjs']) {
     const configFile = path.join(workspaceDir, name);
     if (statSync(configFile, { throwIfNoEntry: false })) {
-      if (errorCodes) {
+      if (hasFlags) {
         throw new Error(
           `Remove ${name} to use the error-code flags, or configure error minification in ${name} instead.`,
         );
@@ -75,16 +67,18 @@ export async function getBabelConfig(cwd, packageJson, args) {
   }
 
   const configFile = path.join(import.meta.dirname, '../babel-config.mjs');
-  if (!errorCodes) {
-    if (Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
-      throw new Error(
-        'This package declares #formatErrorMessage. Pass --error-codes-path or --error-codes-detection.',
-      );
-    }
+  // Minified errors call the package's `#formatErrorMessage`, so a package without one can only
+  // opt in explicitly.
+  if (!hasFlags && !Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
     return { configFile };
   }
 
-  const { errorCodesPath, detection } = errorCodes;
+  const { errorCodesPath, detection } = resolveErrorCodes(
+    workspaceDir,
+    cwd,
+    pathFlag,
+    detectionFlag,
+  );
   if (!statSync(errorCodesPath, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(
       `Missing error codes at ${errorCodesPath}. Pass --error-codes-path pointing to the error codes JSON file.`,

@@ -98,12 +98,15 @@ const define = { 'process.env.MUI_RELEASE_DATE': JSON.stringify(getReleaseDate()
 
 ### Minifying errors
 
-`build`, `build-new`, and `extract-error-codes` minify or extract errors only when you pass a
-flag. Pass the same values to each of them, for example in each package's `build` script:
+`extract-error-codes` always extracts error codes. With the built-in Babel config, `build` and
+`build-new` minify errors in packages that declare `#formatErrorMessage` in `imports`, and in any
+package given an error-code flag. Without flags, they use `docs/data/errors/error-codes.json` at
+the workspace root and `opt-out` detection. Pass the same values to every command when the
+defaults don't fit:
 
 ```bash
-code-infra build --error-codes-path docs/src/error-codes.json --error-codes-detection opt-out
-code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-out
+code-infra build --error-codes-path docs/src/error-codes.json --error-codes-detection opt-in
+code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-in
 ```
 
 - `--error-codes-path` (`--path` for extraction) selects the JSON file. Bare paths start at the
@@ -111,13 +114,11 @@ code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-
   `--errorCodesPath` is a deprecated alias of `--path`.
 - `--error-codes-detection` (`--detection` for extraction) defaults to `opt-out`, which minifies
   all eligible errors except those marked with `/* minify-error-disabled */`. Use `opt-in` to
-  minify only errors marked with `/* minify-error */`. Passing only detection selects
-  `docs/data/errors/error-codes.json` at the workspace root.
+  minify only errors marked with `/* minify-error */`.
 
-The built-in config enables minification when either flag is present. Packages that declare
-`#formatErrorMessage` in `imports` require at least one. A workspace Babel config controls
-minification itself. Remove it in the same change that adds these flags. Support for workspace
-configs can be removed once Material UI, Base UI and MUI X have deleted theirs.
+A workspace Babel config controls minification itself, so the builds reject the error-code flags
+while one exists. Remove it in the same change that relies on these defaults or flags. Support for
+workspace configs can be removed once Material UI, Base UI and MUI X have deleted theirs.
 
 ## Upcoming tsdown builds
 

@@ -15,8 +15,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     return yargs
       .option('path', {
         type: 'string',
-        describe:
-          'Output JSON relative to the workspace. Prefix with ./ or ../ for a path relative to the current directory.',
+        describe: `Output JSON relative to the workspace (defaults to ${DEFAULT_ERROR_CODES_PATH}). Prefix with ./ or ../ for a path relative to the current directory.`,
         requiresArg: true,
       })
       .option('errorCodesPath', {
@@ -27,7 +26,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       })
       .option('detection', {
         type: 'string',
-        describe: `Detection strategy (defaults to opt-out). Without a path, writes ${DEFAULT_ERROR_CODES_PATH} in the workspace.`,
+        describe: `Detection strategy (defaults to opt-out).`,
         choices: ['opt-in', 'opt-out'],
       })
       .option('skip', {
@@ -48,9 +47,6 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       args.path ?? args.errorCodesPath,
       args.detection,
     );
-    if (!errorCodes) {
-      throw new Error('Pass --path or --detection.');
-    }
     const commandName = /** @type {string} */ (args._[0]);
     await markFn(commandName, async () => {
       const module = await import('../utils/extractErrorCodes.mjs');
