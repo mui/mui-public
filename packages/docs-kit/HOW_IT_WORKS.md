@@ -2,6 +2,12 @@
 
 [Setup](./README.md)
 
+## Generation
+
+`docs-kit generate` reads the configured pages and writes API snapshots, `links.json` and `search.json` to `.docs-kit/`. The `types` mode skips `search.json`.
+
+With `--watch -- next dev`, Next.js starts immediately. On a clean start, `withDocs` waits for the page list. API results follow after type extraction. Watch mode rereads edited pages and reuses the API data for prose-only edits.
+
 ## Demo variants
 
 `./hero` resolves to a file before a directory index, trying `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs` in order. Use `./hero/` for the directory or name the file explicitly (`./hero.ts`, `./hero/index.ts`).

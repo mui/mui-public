@@ -22,6 +22,9 @@
     "./nextjs": "./src/nextjs.ts",
     "./syntax.css": "./src/syntax.css"
   },
+  "bin": {
+    "docs-kit": "./src/cli.ts"
+  },
   "scripts": {
     "build": "code-infra build-new --bundle esm --copy src/syntax.css",
     "typescript": "tsc --noEmit"
@@ -39,6 +42,7 @@
     "@stackblitz/sdk": "^1.11.1",
     "@types/estree": "^1.0.11",
     "@types/mdast": "^4.0.4",
+    "chokidar": "^6.0.1",
     "clipboard-copy": "^4.0.1",
     "lz-string": "^1.5.0",
     "mdast-util-mdx": "^3.0.0",

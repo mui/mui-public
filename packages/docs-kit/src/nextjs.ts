@@ -1,14 +1,20 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { normalizeConfig } from './docsConfig.js';
 import type { DocsConfig } from './docsConfig.js';
+import { waitForInput } from './generation/waitForInput.js';
 import { demoExtensions } from './demo/resolveDemoEntry.js';
 
 export { withDeploymentConfig } from './deploymentConfig.js';
 
-export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
+export function withDocs(
+  nextConfig: NextConfig,
+  docsConfig: DocsConfig,
+): NextConfig | Promise<NextConfig> {
   const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
-  const options = { root: path.resolve(root ?? '.') };
+  const config = normalizeConfig(docsConfig, path.resolve(root ?? '.'));
+  const options = { root: config.root };
 
   const demoVariantsLoader = {
     loader: fileURLToPath(new URL('./loaders/demoVariantsLoader.ts', import.meta.url)),
@@ -27,7 +33,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
   const existingRules = nextConfig.turbopack?.rules?.[routeFiles];
   const demoFile = new RegExp(`\\.(?:${demoExtensions.join('|')})$`);
 
-  return {
+  const result: NextConfig = {
     ...nextConfig,
     turbopack: {
       ...nextConfig.turbopack,
@@ -51,4 +57,8 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
       return webpack;
     },
   };
+
+  const pending = waitForInput(path.join(config.generatedDir, 'search.json'));
+
+  return pending ? pending.then(() => result) : result;
 }

@@ -91,4 +91,19 @@ import Tailwind from './hero/tailwind';
 export default { CssModules, Tailwind };
 ```
 
+## Run
+
+Add `.docs-kit/` to `.gitignore` and update your scripts in `package.json`.
+
+```json
+{
+  "scripts": {
+    "dev": "docs-kit generate --watch -- next dev",
+    "build": "docs-kit generate && next build"
+  }
+}
+```
+
+For API data alone, run `pnpm exec docs-kit generate --mode types`.
+
 [How Docs Kit works](./HOW_IT_WORKS.md)
