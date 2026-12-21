@@ -61,13 +61,14 @@ it('links search results to the IDs rendered by Remark', async () => {
   expect(Array.from(view.matchAll(/<h2 id="([^"]+)"/g), ([, id]) => id)).toEqual(ids);
 });
 
-it('indexes the storefront navigation and leaves the home page out of search', async () => {
+it('uses the navigation title for search and keeps the page URL and headings', async () => {
   const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
   const pages = await generateSearch({ ...docs, root, scope: 'pages' });
 
   expect(pages).toMatchObject([
     {
-      title: 'Prices',
+      title: 'Pricing',
+      slug: 'pricing',
       url: '/price',
       tags: ['New'],
       sections: [{ title: 'Example', url: '/price#example' }],
