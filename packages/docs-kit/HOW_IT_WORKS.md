@@ -18,6 +18,8 @@ Local files keep their paths. Shared files use their basename plus enough parent
 
 `generateSearch` from `@mui/internal-docs-kit/node` returns one `SearchPage` per input, in order. Titles come from `metadata.title`, the first H1 or the page URL. Use `scope: 'pages'` to skip API references.
 
+Remark and search use the same heading IDs. Repeated headings get suffixes such as `#setup-1` and `#setup-2`. Existing IDs are preserved.
+
 The site controls visibility, grouping and order. See [navigation.ts](./test/site/src/navigation.ts) for an example using `metadata.other.audience` and `metadata.other.tags`.
 
 ## Syntax highlighting

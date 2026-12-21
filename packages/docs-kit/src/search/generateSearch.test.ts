@@ -31,18 +31,16 @@ it('uses custom URLs for sections and API types on a page with an explicit title
     "export const metadata = { title: 'Installation' };\n\n## Start",
   );
 
-  const records = generateSearch(
-    { root, pageUrl: () => '/install', slugifyHeading: (title) => title.toUpperCase() },
-    [setup],
-    { Options: '/install#START' },
-  );
+  const records = generateSearch({ root, pageUrl: () => '/install' }, [setup], {
+    Options: '/install#start',
+  });
 
   expect(records).toMatchObject([
     {
       title: 'Installation',
       url: '/install',
-      sections: [{ title: 'Start', url: '/install#START' }],
-      types: { START: ['Options'] },
+      sections: [{ title: 'Start', url: '/install#start' }],
+      types: { start: ['Options'] },
     },
   ]);
 });
