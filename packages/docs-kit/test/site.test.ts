@@ -160,6 +160,11 @@ it('uses the navigation title for search and keeps the page URL and headings', a
             "title": "Example",
             "url": "/price#example",
           },
+          {
+            "children": [],
+            "title": "API reference",
+            "url": "/price#api-reference",
+          },
         ],
         "slug": "pricing",
         "tags": [

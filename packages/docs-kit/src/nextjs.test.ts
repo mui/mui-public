@@ -37,9 +37,9 @@ const rule = { condition: { query: /^\?custom$/ }, loaders: ['custom-loader'], a
 it.each([
   { name: 'a single rule', existing: rule },
   { name: 'a rule array', existing: [rule] },
-])('preserves $name for the demo file glob', async ({ existing }) => {
+])('preserves $name for the demo file glob', ({ existing }) => {
   const glob = '*.{ts,tsx,js,jsx,mts,mjs}';
-  const config = await withDocs({ turbopack: { rules: { [glob]: existing } } }, {});
+  const config = withDocs({ turbopack: { rules: { [glob]: existing } } }, {});
 
   expect(config.turbopack?.rules?.[glob]).toMatchObject([
     rule,
