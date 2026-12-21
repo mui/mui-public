@@ -14,14 +14,10 @@ import { Reference } from '../../test/site/src/Reference.js';
 const root = join(import.meta.dirname, '../../test/site');
 
 it('renders the exported TypeScript signature with a site component', () => {
-  const model = parseFile(
-    join(root, 'price.ts'),
-    { rootDir: root, types: [] },
-    { typeOperatorOutput: 'syntaxOnly' },
-  );
+  const model = parseFile(join(root, 'price.ts'), { rootDir: root, types: [] });
 
   const [entry] = model.exports;
-  const data = createPart(entry, model.exports, new Map(), {}, { name: entry.name });
+  const data = createPart(entry, model.exports, new Map(), {});
 
   expect(ReactDOM.renderToStaticMarkup(React.createElement(Reference, { data }))).toBe(
     '<code>formatPrice(cents: number): string</code>',

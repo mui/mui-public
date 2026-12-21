@@ -5,6 +5,114 @@ import { expect, it } from 'vitest';
 import { createTypeGenerator } from './createTypeGenerator.js';
 import { getTypesPath } from './snapshotKeys.js';
 
+it('keeps module names local and preserves linked documentation across edits', async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const of = '@test/merge';
+  await writeFile(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@test/*': ['./*'] }, types: [] } }),
+  );
+  await writeFile(
+    join(root, 'ui.ts'),
+    'export function Input() {}\nexport namespace Input { export interface Props { text: string } }',
+  );
+  await writeFile(
+    join(root, 'merge.ts'),
+    [
+      'type InputProps = { value: string };',
+      'export function merge(value: string) { return value; }',
+      '/** Calls {@link merge} with {@link hidden}. */',
+      'export function mergeAll(props: InputProps[]) { return props; }',
+    ].join('\n'),
+  );
+
+  const references = [
+    { of, name: 'merge' },
+    { of, name: 'mergeAll' },
+  ];
+
+  const generator = createTypeGenerator({ root, references, types: {} });
+  const initial = await generator.generate();
+
+  const updated = await generator.generate(
+    [],
+    [...references, { of: '@test/ui', name: 'Input', url: '/input' }],
+  );
+
+  const { mergeAll } = updated.modules[of].parts;
+
+  expect.soft(mergeAll).toEqual(initial.modules[of].parts.mergeAll);
+  expect(mergeAll).toMatchObject({
+    description: 'Calls [`merge`](#merge) with `hidden`.',
+    signatures: [{ parameters: [{ type: 'InputProps[]' }] }],
+  });
+});
+
+it('formats API rows and keeps module types separate from the default export', async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const of = '@test/actions';
+  await writeFile(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { [of]: ['./actions.ts'] }, types: [] } }),
+  );
+  await writeFile(
+    join(root, 'actions.ts'),
+    [
+      'type Keys = { first: string; last: number };',
+      'declare namespace JSX { interface IntrinsicElements { p: string; div: string } }',
+      'export interface Subset extends Omit<Keys, "first"> {}',
+      'type Group = { name: string };',
+      "type Order = 'asc' | 'desc';",
+      'type Callback<T> = (value: T) => void;',
+      'export type Options = {',
+      '  /** Sort key.\n   * @see https://www.example.com/keys\n   * @see Keys\n   */',
+      '  sort: keyof Keys;',
+      '  tag: keyof JSX.IntrinsicElements;',
+      '  subset: Omit<Keys, "last">;',
+      '  items: Group[] | { text: string }[];',
+      '  onChange: Callback<string>;',
+      '  /** Sort order.\n   * @default asc\n   * @deprecated\n   */',
+      '  order: Order;',
+      '};',
+      'type Result<T> = { enabled: T };',
+      'export declare function run<T extends {}>(options: Options): Result<T>;',
+    ].join('\n'),
+  );
+  const generator = createTypeGenerator({ root, types: {}, references: [{ of }] });
+  const { modules } = await generator.generate();
+  const snapshot = modules[of];
+
+  expect.soft(snapshot.parts.default.additionalTypes).toEqual([]);
+  expect.soft(snapshot.additionalTypes.map((type) => type.name)).toEqual(['Options', 'Subset']);
+  expect(snapshot.additionalTypes[0].code).toContain('onChange: (value: string) => void;');
+  expect(snapshot.additionalTypes[0].code).toContain(
+    '   * @default asc\n   * @deprecated\n   */\n  order: Order;',
+  );
+  expect(snapshot.parts.default).toMatchObject({
+    signatures: [
+      {
+        expandedProperties: {
+          sort: {
+            type: "'first' | 'last'",
+            see: '- See [example.com](https://www.example.com/keys)\n- See Keys',
+          },
+          items: { type: '({ text: string })[] | Group[]' },
+          tag: { type: 'keyof JSX.IntrinsicElements' },
+          subset: { type: "Omit<Keys, 'last'>" },
+          onChange: { type: 'Callback<string>' },
+        },
+        returnValue: { type: 'Result<{}>' },
+      },
+    ],
+  });
+});
+
 it('updates through a transitive JSDoc edit and leaves unchanged snapshots untouched', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-types-'));
   const outputDir = join(root, 'generated');

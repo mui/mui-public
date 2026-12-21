@@ -7,6 +7,7 @@ export interface ReferenceRow {
   description?: string;
   defaultValue?: string;
   example?: string;
+  see?: string;
   readonly?: boolean;
   isStatic?: boolean;
 }
