@@ -2,11 +2,12 @@ import type { Heading } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 
 const HEADING_TAG = /\s+\[(New|Preview)\]\s*$/;
+const SLUG_LOCALE = 'en';
 
 export function slugify(title: string) {
   return (
     title
-      .toLowerCase()
+      .toLocaleLowerCase(SLUG_LOCALE)
       .replace(/['’‘/]/g, '')
       .replace(/&/g, ' and ')
       .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
