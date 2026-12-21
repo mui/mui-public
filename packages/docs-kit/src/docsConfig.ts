@@ -53,9 +53,6 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
 
   /** Map a page file to its public URL. Defaults to the App Router path. */
   pageUrl?: (file: string) => string;
-
-  /** Generate page slugs and heading IDs. Parent headings are nearest first. */
-  slugifyHeading?: (title: string, parents: string[]) => string;
 }
 
 export type NormalizedConfig = DocsConfig & ConfigDefaults & { configFile: string };

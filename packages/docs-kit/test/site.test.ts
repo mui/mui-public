@@ -49,6 +49,33 @@ it('server renders the first fence highlighted and the next as plain text', asyn
   `);
 });
 
+it('links search results to the IDs rendered by Remark', async () => {
+  const file = join(root, 'src/app/guide/page.mdx');
+
+  const value = [
+    '# Design & UI',
+    "## A user's guide",
+    '## shadcn/ui [Preview]',
+    '## shadcn/ui',
+    '## shadcnui 1',
+    '> ### Notes',
+    '## Notes',
+  ].join('\n\n');
+
+  const page = await evaluate(
+    { path: file, value },
+    { ...runtime, remarkPlugins: [[remarkDocs, { root }]] },
+  );
+
+  const view = ReactDOM.renderToStaticMarkup(page.default({}));
+  const [guide] = generateSearch({ root }, [{ file, tree: parsePage(value, file) }]);
+  const ids = ['a-users-guide', 'shadcnui', 'shadcnui-1', 'shadcnui-1-1', 'notes-1'];
+
+  expect(guide.slug).toBe('design-and-ui');
+  expect(guide.sections.map(({ url }) => url)).toEqual(ids.map((id) => `/guide#${id}`));
+  expect(Array.from(view.matchAll(/<h2 id="([^"]+)"/g), ([, id]) => id)).toEqual(ids);
+});
+
 it('lets the site build navigation from the same pages used for search', async () => {
   const sources = await Promise.all(['', 'price'].map(readPage));
 

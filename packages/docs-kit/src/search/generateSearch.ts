@@ -1,8 +1,9 @@
 import path from 'node:path';
-import { toString } from 'mdast-util-to-string';
 import type { Root } from 'mdast';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
+import { visit } from 'unist-util-visit';
+import { createHeadingSlugger, slugify } from '../mdx/headingSlug.js';
 import type { DocsConfig } from '../docsConfig.js';
 import { readMetadata, readReference } from '../mdx/readMetadata.js';
 import type { DocumentMetadata } from '../mdx/readMetadata.js';
@@ -17,7 +18,6 @@ import type {
 } from '../reference/referenceTypes.js';
 import type { SearchPage } from './searchTypes.js';
 
-const HEADING_TAG = /\s+\[(New|Preview)\]\s*$/;
 const markdown = unified().use(remarkStringify);
 
 type SearchHeading = SearchPage['sections'][number];
@@ -26,9 +26,7 @@ type SearchPart = NonNullable<SearchPage['parts']>[number];
 
 type TypeAnchors = Record<string, string[]>;
 
-type HeadingSlug = NonNullable<DocsConfig['slugifyHeading']>;
-
-type SearchConfig = Pick<DocsConfig, 'pageUrl' | 'slugifyHeading'> & {
+type SearchConfig = Pick<DocsConfig, 'pageUrl'> & {
   root: string;
   generatedDir?: string;
   scope?: 'pages' | 'all';
@@ -59,13 +57,6 @@ function readDescription(tree: Root, metadata: DocumentMetadata) {
   return metadata.subtitle || metadata.description;
 }
 
-export function slugify(title: string) {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 export function pageUrl(root: string, file: string) {
   const segments = path.relative(root, file).split(path.sep);
   const start = segments.indexOf('app') + 1;
@@ -81,14 +72,14 @@ interface HeadingTree {
   references: HeadingReference[];
 }
 
-export function headingTree(tree: Root, url: string, slugifyHeading: HeadingSlug): HeadingTree {
+export function headingTree(tree: Root, url: string): HeadingTree {
   const sections: SearchHeading[] = [];
   const stack: (SearchHeading & { depth: number })[] = [];
-  const used = new Set<string | number>();
+  const headingSlug = createHeadingSlugger();
   const references: HeadingReference[] = [];
 
-  for (const node of tree.children) {
-    if (node.type === 'mdxJsxFlowElement' && node.name === 'Reference') {
+  visit(tree, (node, _, container) => {
+    if (container === tree && node.type === 'mdxJsxFlowElement' && node.name === 'Reference') {
       const { of, ...props } = readReference(node);
 
       if (of !== undefined) {
@@ -97,47 +88,29 @@ export function headingTree(tree: Root, url: string, slugifyHeading: HeadingSlug
     }
 
     if (node.type !== 'heading') {
-      continue;
+      return;
     }
 
-    const text = toString(node);
-    const tag = node.depth > 1 ? HEADING_TAG.exec(text) : null;
-    const title = tag ? text.slice(0, tag.index) : text;
+    const { title, id, tag } = headingSlug(node);
+
+    if (container !== tree) {
+      return;
+    }
 
     while ((stack.at(-1)?.depth ?? 0) >= node.depth) {
       stack.pop();
     }
 
-    const base = slugifyHeading(title, []);
-    const properties = node.data?.hProperties;
-
-    const value =
-      typeof properties === 'object' && properties !== null && 'id' in properties
-        ? properties.id
-        : undefined;
-
-    const explicitId = typeof value === 'string' || typeof value === 'number' ? value : undefined;
-    let id = explicitId ?? base;
-
-    if (!explicitId) {
-      for (let suffix = 1; used.has(id); suffix += 1) {
-        id = `${base}-${suffix}`;
-      }
-    }
-
-    used.add(id);
-
     const parent = stack.at(-1);
-    const contextual = slugifyHeading(title, stack.map((heading) => heading.title).reverse());
 
     const heading: SearchHeading = {
       title,
-      url: `${url}#${contextual === base ? id : contextual}`,
+      url: `${url}#${id}`,
       children: [],
     };
 
     if (tag) {
-      heading.tags = [tag[1]];
+      heading.tags = [tag];
     }
 
     if (parent && parent.depth > 1) {
@@ -147,7 +120,7 @@ export function headingTree(tree: Root, url: string, slugifyHeading: HeadingSlug
     }
 
     stack.push({ ...heading, depth: node.depth });
-  }
+  });
 
   return { sections, references };
 }
@@ -265,7 +238,6 @@ export function generateSearch(
   modules: Partial<Record<string, ReferenceSnapshot>> = {},
 ): SearchPage[] {
   const getUrl = config.pageUrl ?? ((file) => pageUrl(config.root, file));
-  const slugifyHeading = config.slugifyHeading ?? slugify;
   const snapshots = new Map<string, ReferenceSnapshot>();
   const typesByPage = new Map<string, TypeAnchors>();
 
@@ -281,12 +253,12 @@ export function generateSearch(
     const url = getUrl(file);
     const metadata = readMetadata(tree);
     const title = metadata.title || url;
-    const { sections, references } = headingTree(tree, url, slugifyHeading);
+    const { sections, references } = headingTree(tree, url);
 
     const page = {
       title,
       url,
-      slug: slugifyHeading(title, []),
+      slug: slugify(title),
       description: readDescription(tree, metadata),
       keywords: metadata.keywords,
       audience: metadata.audience,
