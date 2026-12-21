@@ -68,8 +68,37 @@ it('imports references and wraps inline code in type links', async () => {
   );
 
   const output = String(page);
-  expect(output).toContain('./docs-kit.config.mjs?types=%40site%2Fui');
-  expect(output).toContain('./docs-kit.config.mjs?links');
+
+  expect(output.slice(0, output.indexOf('export default function MDXContent')))
+    .toMatchInlineSnapshot(`
+    "import {Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs} from "react/jsx-runtime";
+    import __DocsTypeLink from "./docs-kit.config.mjs?links";
+    export const {metadata} = {
+      metadata: {}
+    };
+    import __docs0 from "./docs-kit.config.mjs?types=%40site%2Fui";
+    function _createMdxContent(props) {
+      const _components = {
+        code: "code",
+        p: "p",
+        ...props.components
+      }, {Reference} = _components;
+      if (!Reference) _missingMdxReference("Reference", true);
+      return _jsxs(_Fragment, {
+        children: [_jsx(Reference, {
+          of: "@site/ui",
+          data: __docs0 && __docs0.parts["default"]
+        }), "\\n", _jsx(_components.p, {
+          children: _jsx(_components.code, {
+            children: _jsx(__DocsTypeLink, {
+              children: "Button"
+            })
+          })
+        })]
+      });
+    }
+    "
+  `);
 });
 
 it('preserves explicit metadata and fills in the title from the page', async () => {
