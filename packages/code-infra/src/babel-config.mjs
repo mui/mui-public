@@ -105,7 +105,6 @@ export function getBaseConfig({
       {
         include: [
           'MUI_VERSION',
-          'MUI_RELEASE_DATE',
           'MUI_MAJOR_VERSION',
           'MUI_MINOR_VERSION',
           'MUI_PATCH_VERSION',

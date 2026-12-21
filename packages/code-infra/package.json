@@ -33,10 +33,6 @@
       "types": "./build/utils/github.d.mts",
       "default": "./src/utils/github.mjs"
     },
-    "./release-date": {
-      "types": "./build/utils/releaseDate.d.mts",
-      "default": "./src/utils/releaseDate.mjs"
-    },
     "./remark": {
       "types": "./build/remark/config.d.mts",
       "default": "./src/remark/config.mjs"
