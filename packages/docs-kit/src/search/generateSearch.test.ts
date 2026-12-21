@@ -1,46 +1,47 @@
-import path from 'node:path';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { generateSearch, parsePage } from '../node.js';
+import { generateSearch } from '../node.js';
 
-const root = process.cwd();
+it('indexes only listed pages in order and uses their URLs for sections and types', async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
 
-function page(file: string, source: string) {
-  return { file: path.resolve(root, file), tree: parsePage(source, file) };
-}
-
-it('returns each input page in order, regardless of depth or audience', () => {
-  const pages = [
-    page('src/app/(docs)/guide/releases/v1/page.mdx', '# Version 1'),
-    page('src/app/(docs)/guide/page.mdx', '# Guide\n\n- Read [this](/guide) first.'),
-    page(
-      'src/app/draft/page.mdx',
-      "export const metadata = { other: { audience: 'private', tags: ['Draft'] } };\n\n# Notes",
-    ),
-  ];
-
-  expect(generateSearch({ root }, pages)).toMatchObject([
-    { title: 'Version 1', url: '/guide/releases/v1' },
-    { title: 'Guide', url: '/guide' },
-    { title: 'Notes', url: '/draft', audience: 'private', tags: ['Draft'] },
-  ]);
-});
-
-it('uses custom URLs for sections and API types on a page with an explicit title', () => {
-  const setup = page(
-    'src/app/setup/page.mdx',
+  await writeFile(join(root, 'draft.mdx'), '# Draft');
+  await writeFile(join(root, 'home.mdx'), '# Guide\n\n- [Draft](/draft)');
+  await writeFile(
+    join(root, 'setup.mdx'),
     "export const metadata = { title: 'Installation' };\n\n## Start",
   );
 
-  const records = generateSearch({ root, pageUrl: () => '/install' }, [setup], {
-    Options: '/install#start',
-  });
+  const pages = [
+    { file: 'setup.mdx', url: '/guide/install' },
+    { file: 'home.mdx', url: '/' },
+  ];
+
+  const records = await generateSearch({ root, pages }, { Options: '/guide/install#start' });
 
   expect(records).toMatchObject([
     {
       title: 'Installation',
-      url: '/install',
-      sections: [{ title: 'Start', url: '/install#start' }],
+      url: '/guide/install',
+      sections: [{ title: 'Start', url: '/guide/install#start' }],
       types: { start: ['Options'] },
     },
+    { title: 'Guide', url: '/' },
   ]);
+});
+
+it('returns no records when the site omits its page list', async () => {
+  expect(await generateSearch({})).toEqual([]);
+});
+
+it('reports the file when a page lacks a public URL', async () => {
+  const file = 'setup.mdx';
+  await expect(generateSearch({ pages: [{ file, url: '' }] })).rejects.toThrow(
+    'Missing public URL for setup.mdx',
+  );
 });

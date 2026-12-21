@@ -7,19 +7,12 @@ import { expect, it } from 'vitest';
 import remarkDocs from '@mui/internal-docs-kit/remark';
 import { generateSearch, parsePage, readMetadata } from '@mui/internal-docs-kit/node';
 import { CodeBlock } from './site/src/CodeBlock';
-import { navigation } from './site/src/navigation';
 
 const root = join(import.meta.dirname, 'site');
 
-async function readPage(route: string) {
-  const path = join(root, 'src/app', route, 'page.mdx');
-  const value = await readFile(path, 'utf8');
-
-  return { path, value };
-}
-
 async function loadPage() {
-  const { path, value } = await readPage('');
+  const path = join(root, 'src/app/page.mdx');
+  const value = await readFile(path, 'utf8');
 
   const page = await evaluate(
     { path, value },
@@ -50,25 +43,17 @@ it('server renders the first fence highlighted and the next as plain text', asyn
 });
 
 it('links search results to the IDs rendered by Remark', async () => {
-  const file = join(root, 'src/app/guide/page.mdx');
-
-  const value = [
-    '# Design & UI',
-    "## A user's guide",
-    '## shadcn/ui [Preview]',
-    '## shadcn/ui',
-    '## shadcnui 1',
-    '> ### Notes',
-    '## Notes',
-  ].join('\n\n');
+  const file = 'headings.mdx';
+  const path = join(root, file);
+  const value = await readFile(path, 'utf8');
 
   const page = await evaluate(
-    { path: file, value },
+    { path, value },
     { ...runtime, remarkPlugins: [[remarkDocs, { root }]] },
   );
 
   const view = ReactDOM.renderToStaticMarkup(page.default({}));
-  const [guide] = generateSearch({ root }, [{ file, tree: parsePage(value, file) }]);
+  const [guide] = await generateSearch({ root, pages: [{ file, url: '/guide' }] });
   const ids = ['a-users-guide', 'shadcnui', 'shadcnui-1', 'shadcnui-1-1', 'notes-1'];
 
   expect(guide.slug).toBe('design-and-ui');
@@ -76,17 +61,16 @@ it('links search results to the IDs rendered by Remark', async () => {
   expect(Array.from(view.matchAll(/<h2 id="([^"]+)"/g), ([, id]) => id)).toEqual(ids);
 });
 
-it('lets the site build navigation from the same pages used for search', async () => {
-  const sources = await Promise.all(['', 'price'].map(readPage));
+it('indexes the storefront navigation and leaves the home page out of search', async () => {
+  const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
+  const pages = await generateSearch({ ...docs, root, scope: 'pages' });
 
-  const pages = generateSearch(
-    { root, scope: 'pages' },
-    sources.map(({ path, value }) => ({ file: path, tree: parsePage(value, path) })),
-  );
-
-  expect(pages.map((page) => page.title)).toEqual(['Guides', 'Prices']);
-  expect(pages[1].sections[0]).toMatchObject({ title: 'Example', url: '/price#example' });
-  expect(navigation(pages)).toEqual({
-    Guides: [{ title: 'Prices', url: '/price', tags: ['New'] }],
-  });
+  expect(pages).toMatchObject([
+    {
+      title: 'Prices',
+      url: '/price',
+      tags: ['New'],
+      sections: [{ title: 'Example', url: '/price#example' }],
+    },
+  ]);
 });
