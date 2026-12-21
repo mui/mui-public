@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DocsConfig } from '../docsConfig.js';
-import { parseProgram } from '../modules/parseProgram.js';
+import { parseProgram } from '../utils/parseProgram.js';
 import { createResolver } from './collectDemo.js';
 import { resolveDemoEntry } from './resolveDemoEntry.js';
 
