@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { watch } from 'chokidar';
 import { writeChanged } from './writeChanged.js';
@@ -13,23 +12,16 @@ interface GenerateDocsDataOptions {
 
   /** Run once or return a watcher for listed pages and TypeScript dependencies. */
   watchMode?: 'once' | 'watch';
-
-  /** On a clean start, progressive mode writes page search results before API extraction. */
-  startup?: 'progressive' | 'complete';
 }
 
 export async function generateDocsData(
   options: DocsConfig,
-  { mode = 'docs', watchMode = 'once', startup = 'complete' }: GenerateDocsDataOptions = {},
+  { mode = 'docs', watchMode = 'once' }: GenerateDocsDataOptions = {},
 ) {
   const config = normalizeConfig(options, options.root);
   const searchFile = path.join(config.generatedDir, 'search.json');
   let sources = await readPages(config);
   const pageFiles = new Set(sources.flatMap(({ file }) => file ?? []));
-
-  if (startup === 'progressive' && mode === 'docs' && !existsSync(searchFile)) {
-    await writeChanged(searchFile, JSON.stringify(sources.map(({ page }) => page)));
-  }
 
   const { createTypeGenerator } = await import('../reference/createTypeGenerator.js');
 

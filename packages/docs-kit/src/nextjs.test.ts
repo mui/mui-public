@@ -20,12 +20,16 @@ it.each([
   },
   { name: 'the Turbopack root', docs: {}, next: { turbopack: { root: site } }, root: site },
   { name: 'the working directory', docs: {}, next: {}, root: process.cwd() },
-])('uses $name for both demo loaders', async ({ docs, next, root }) => {
-  const config = await withDocs(next, docs);
+])('uses $name for all loaders', ({ docs, next, root }) => {
+  const config = withDocs(next, docs);
   const rules = Object.values(config.turbopack?.rules ?? {}).flat();
   const loader = { options: { root } };
 
-  expect(rules).toMatchObject([{ loaders: [loader] }, { loaders: [loader] }]);
+  expect(rules).toMatchObject([
+    { loaders: [loader] },
+    { loaders: [loader] },
+    { loaders: [loader] },
+  ]);
 });
 
 const rule = { condition: { query: /^\?custom$/ }, loaders: ['custom-loader'], as: '*.js' };
@@ -41,5 +45,14 @@ it.each([
     rule,
     { condition: { query: /^\?variants(?:&eager)?$/ } },
     { condition: { query: /^\?demo=[^&]+(?:&eager)?$/ } },
+  ]);
+});
+
+it('preserves existing rules for the config file', () => {
+  const config = withDocs({ turbopack: { rules: { 'docs-kit.config.mjs': rule } } }, {});
+
+  expect(config.turbopack?.rules?.['docs-kit.config.mjs']).toMatchObject([
+    rule,
+    { condition: { query: /^\?search$/ } },
   ]);
 });

@@ -6,7 +6,7 @@
 
 `docs-kit generate` reads the configured pages and writes API snapshots, `links.json` and `search.json` to `.docs-kit/`. The `types` mode skips `search.json`.
 
-With `--watch -- next dev`, Next.js starts immediately. On a clean start, `withDocs` waits for the page list. API results follow after type extraction. Watch mode rereads edited pages and reuses the API data for prose-only edits.
+With `--watch -- next dev`, Next.js starts immediately. Until the first `search.json` exists, `?search` imports return page results without API data, and the bundler rebuilds them when the file appears. Watch mode rereads edited pages and reuses the API data for prose-only edits.
 
 ## Demo variants
 
