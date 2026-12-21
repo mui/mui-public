@@ -48,11 +48,12 @@ it.each([
   ]);
 });
 
-it('preserves existing rules for the config file', () => {
-  const config = withDocs({ turbopack: { rules: { 'docs-kit.config.mjs': rule } } }, {});
+it('preserves existing rules for the search index file', () => {
+  const glob = '**/searchIndex.ts';
+  const config = withDocs({ turbopack: { rules: { [glob]: rule } } }, {});
 
-  expect(config.turbopack?.rules?.['docs-kit.config.mjs']).toMatchObject([
+  expect(config.turbopack?.rules?.[glob]).toMatchObject([
     rule,
-    { condition: { query: /^\?search$/ } },
+    { condition: { content: /@mui\/internal-docs-kit\/search-index/ } },
   ]);
 });
