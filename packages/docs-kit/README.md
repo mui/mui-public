@@ -74,6 +74,18 @@ export function useMDXComponents() {
 
 Use `useDemo` and `useCodeBlock` from `@mui/internal-docs-kit` in client renderers. `Reference` receives `data: null` while API extraction is pending.
 
+Inline code that names a documented export links to its API reference as `<code><a href>…</a></code>`. To render it differently, register `TypeLink`. It receives `href`, `name` and `children`. Unlinked inline code renders through `code`.
+
+```tsx
+function TypeLink({ href, name, children }) {
+  return (
+    <a href={href} className="type-link" data-type={name}>
+      <code>{children}</code>
+    </a>
+  );
+}
+```
+
 ## Add a demo and API reference
 
 Reference a demo module and a package your TypeScript project can resolve.

@@ -250,7 +250,7 @@ export const rehypeTypeLinks: Plugin<[{ root?: string }?], HastRoot> = function 
   return (tree, file) => {
     let used = false;
 
-    visit(tree, (node) => {
+    visit(tree, (node, index, parent) => {
       if (node.type !== 'element') {
         return undefined;
       }
@@ -262,17 +262,17 @@ export const rehypeTypeLinks: Plugin<[{ root?: string }?], HastRoot> = function 
       if (
         node.tagName === 'code' &&
         node.children.length === 1 &&
-        node.children[0].type === 'text'
+        node.children[0].type === 'text' &&
+        parent &&
+        index !== undefined
       ) {
         used = true;
-        node.children = [
-          {
-            type: 'mdxJsxTextElement',
-            name: '__DocsTypeLink',
-            attributes: [],
-            children: node.children,
-          },
-        ];
+        parent.children[index] = {
+          type: 'mdxJsxTextElement',
+          name: '__DocsTypeLink',
+          attributes: [],
+          children: node.children,
+        };
 
         return SKIP;
       }

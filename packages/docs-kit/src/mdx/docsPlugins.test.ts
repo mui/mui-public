@@ -58,7 +58,7 @@ it('rejects dynamic eager values at compile time', async () => {
   ).rejects.toThrow('Demo eager must be a boolean literal');
 });
 
-it('imports references and wraps inline code in type links', async () => {
+it('imports references and replaces inline code with type links', async () => {
   const page = await compile(
     { path: '/site/page.mdx', value: '<Reference of="@site/ui" />\n\n`Button`' },
     {
@@ -79,7 +79,6 @@ it('imports references and wraps inline code in type links', async () => {
     import __docs0 from "./docs-kit.config.mjs?types=%40site%2Fui";
     function _createMdxContent(props) {
       const _components = {
-        code: "code",
         p: "p",
         ...props.components
       }, {Reference} = _components;
@@ -89,10 +88,8 @@ it('imports references and wraps inline code in type links', async () => {
           of: "@site/ui",
           data: __docs0 && __docs0.parts["default"]
         }), "\\n", _jsx(_components.p, {
-          children: _jsx(_components.code, {
-            children: _jsx(__DocsTypeLink, {
-              children: "Button"
-            })
+          children: _jsx(__DocsTypeLink, {
+            children: "Button"
           })
         })]
       });
