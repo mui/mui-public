@@ -112,7 +112,7 @@ code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-
 - `--error-codes-detection` (`--detection` for extraction) defaults to `opt-out`, which minifies
   all eligible errors except those marked with `/* minify-error-disabled */`. Use `opt-in` to
   minify only errors marked with `/* minify-error */`. Passing only detection selects
-  `docs/data/error-codes.json` at the workspace root.
+  `docs/data/errors/error-codes.json` at the workspace root.
 
 The built-in config enables minification when either flag is present. Packages that declare
 `#formatErrorMessage` in `imports` require at least one. A workspace Babel config controls

@@ -12,7 +12,7 @@ import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
 import { getReleaseDate } from './releaseDate.mjs';
 
 // Relative to the workspace root, not the current package.
-export const DEFAULT_ERROR_CODES_PATH = 'docs/data/error-codes.json';
+export const DEFAULT_ERROR_CODES_PATH = 'docs/data/errors/error-codes.json';
 
 /**
  * @param {string} workspaceDir
