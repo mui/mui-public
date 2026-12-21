@@ -8,7 +8,6 @@ import { statSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { BASE_IGNORES } from './build.mjs';
-import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
 
 // Relative to the workspace root, not the current package.
 export const DEFAULT_ERROR_CODES_PATH = 'docs/data/errors/error-codes.json';
@@ -80,13 +79,6 @@ export async function getBabelConfig(cwd, packageJson, args) {
     throw new Error(
       `Missing error codes at ${errorCodesPath}. Pass --error-codes-path pointing to the error codes JSON file.`,
     );
-  }
-
-  const contents = await fs.readFile(errorCodesPath, 'utf8');
-  try {
-    getErrorCodeEntries(JSON.parse(contents));
-  } catch (error) {
-    throw new Error(`Invalid error codes in ${errorCodesPath}: ${String(error)}`, { cause: error });
   }
 
   return {

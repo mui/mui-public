@@ -1,5 +1,3 @@
-import { getErrorCodeEntries } from './getErrorCodeEntries.mjs';
-
 /**
  * Returns a code fence that can't be closed by a backtick run inside `text`.
  * @param {string} text
@@ -31,7 +29,16 @@ export function errorCodesToMarkdown(
   errorCodes,
   { formatError = (code, message) => message } = {},
 ) {
-  const sections = getErrorCodeEntries(errorCodes)
+  const entries = Object.entries(errorCodes);
+  for (const [code, message] of entries) {
+    if (typeof message !== 'string') {
+      throw new Error(
+        `Invalid error code entry ${JSON.stringify(code)}: expected a string message.`,
+      );
+    }
+  }
+
+  const sections = entries
     .sort(([codeA], [codeB]) => Number(codeA) - Number(codeB))
     .map(([code, message]) => {
       const text = formatError(Number(code), message);
