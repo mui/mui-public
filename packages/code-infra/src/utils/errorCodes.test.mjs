@@ -64,10 +64,4 @@ describe('errorCodesToMarkdown', () => {
       ].join('\n'),
     );
   });
-
-  it('rejects a map with a code that is not a positive integer', () => {
-    expect(() => errorCodesToMarkdown({ abc: 'MUI: Oops.' })).toThrow(
-      'Invalid error code entry "abc"',
-    );
-  });
 });

@@ -17,7 +17,7 @@ const PLAIN_TS_EXTENSION = /\.[cm]?ts$/;
  * @typedef {Object} Args
  * @property {string} errorCodesPath - The output path to write the extracted error codes.
  * @property {string[]} [skip=[]] - List of package names to skip. By default, all workspace packages are considered.
- * @property {import('@mui/internal-babel-plugin-minify-errors').Options['detection']} [detection='opt-in'] - The detection strategy to use when extracting error codes.
+ * @property {import('@mui/internal-babel-plugin-minify-errors').Options['detection']} [detection='opt-out'] - The detection strategy to use when extracting error codes.
  */
 
 /**
@@ -52,9 +52,9 @@ async function getFilesForPackage(pkg) {
  * Extracts error codes from all files in a directory.
  * @param {string[]} files
  * @param {Set<string | Error>} errors
- * @param {import('@mui/internal-babel-plugin-minify-errors').Options['detection']} [detection='opt-in']
+ * @param {import('@mui/internal-babel-plugin-minify-errors').Options['detection']} [detection='opt-out']
  */
-export async function extractErrorCodesForFiles(files, errors, detection = 'opt-in') {
+export async function extractErrorCodesForFiles(files, errors, detection = 'opt-out') {
   await mapAsync(
     files,
     async (fullPath) => {
@@ -95,7 +95,7 @@ export default async function extractErrorCodes(args) {
   const basePackages = await getWorkspacePackages({
     publicOnly: true,
   });
-  const { skip: skipPackages = [], errorCodesPath, detection = 'opt-in' } = args;
+  const { skip: skipPackages = [], errorCodesPath, detection = 'opt-out' } = args;
   const packages = basePackages.filter(
     (pkg) =>
       // Ignore obvious packages that do not have user-facing errors
