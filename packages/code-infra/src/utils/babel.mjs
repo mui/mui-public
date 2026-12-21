@@ -54,22 +54,16 @@ export async function getBabelConfig(cwd, packageJson, args) {
   const pathFlag = args['error-codes-path'];
   const detectionFlag = args['error-codes-detection'];
   const hasFlags = pathFlag !== undefined || detectionFlag !== undefined;
-  for (const name of ['babel.config.js', 'babel.config.mjs']) {
-    const configFile = path.join(workspaceDir, name);
-    if (statSync(configFile, { throwIfNoEntry: false })) {
-      if (hasFlags) {
-        throw new Error(
-          `Remove ${name} to use the error-code flags, or configure error minification in ${name} instead.`,
-        );
-      }
-      return { configFile };
-    }
-  }
-
-  const configFile = path.join(import.meta.dirname, '../babel-config.mjs');
+  const workspaceConfig = ['babel.config.js', 'babel.config.mjs']
+    .map((name) => path.join(workspaceDir, name))
+    .find((file) => statSync(file, { throwIfNoEntry: false }));
+  const configFile = workspaceConfig ?? path.join(import.meta.dirname, '../babel-config.mjs');
   // Minified errors call the package's `#formatErrorMessage`, so a package without one can only
-  // opt in explicitly.
-  if (!hasFlags && !Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage')) {
+  // opt in explicitly. Workspace configs may add the minify plugin themselves, so they only get
+  // the error codes passed in as flags; defaults would configure it twice.
+  const useDefaults =
+    !workspaceConfig && Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage');
+  if (!hasFlags && !useDefaults) {
     return { configFile };
   }
 

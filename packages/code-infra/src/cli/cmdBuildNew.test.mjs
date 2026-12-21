@@ -2,16 +2,21 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import yargs from 'yargs';
+
 import { makeTempFiles } from '../utils/testUtils.mjs';
 import cmdBuildNew from './cmdBuildNew.mjs';
+
+const BASE_CONFIG = path.join(import.meta.dirname, '../babel-config.mjs');
 
 /**
  * @param {Record<string, string>} sources
  * @param {object} [manifest] Extra package.json fields.
  * @param {Record<string, string>} [rootFiles] Files at the workspace root.
+ * @param {string[]} [flags] Command-line flags.
  * @returns {Promise<string>} The output directory.
  */
-async function buildPackage(sources, manifest, rootFiles) {
+async function buildPackage(sources, manifest, rootFiles, flags = []) {
   const root = await makeTempFiles({
     'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
     'package.json': JSON.stringify({ name: 'root', private: true }),
@@ -34,14 +39,11 @@ async function buildPackage(sources, manifest, rootFiles) {
   process.chdir(cwd);
   onTestFinished(() => process.chdir(previousCwd));
 
-  await /** @type {(args: object) => Promise<void>} */ (cmdBuildNew.handler)({
-    bundle: ['esm', 'cjs'],
-    copy: [],
-    buildTypes: false,
-    enableReactCompiler: false,
-    cjsCopy: false,
-    expand: true,
-  });
+  await yargs(['build-new', '--no-buildTypes', ...flags])
+    .command(cmdBuildNew)
+    .exitProcess(false)
+    .fail(false)
+    .parseAsync();
   return path.join(cwd, 'build');
 }
 
@@ -92,6 +94,32 @@ describe('build-new', () => {
 
       const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
       expect(esm.includes('format(7)')).toBe(verb === 'minifies');
+    },
+    60_000,
+  );
+
+  it.each([
+    ['minifies', 'with', ['--error-codes-path', 'codes.json'], true],
+    ['keeps', 'without', [], false],
+  ])(
+    '%s errors in a workspace Babel config %s error-code flags',
+    async (_verb, _with, flags, minified) => {
+      const outDir = await buildPackage(
+        {
+          'src/index.ts': "export function fail() {\n  throw new Error('MUI: broken');\n}",
+          'src/formatErrorMessage.ts':
+            'export default function format(code: number) {\n  return String(code);\n}',
+        },
+        { imports: { '#formatErrorMessage': './src/formatErrorMessage.ts' } },
+        {
+          'babel.config.mjs': `export { default } from ${JSON.stringify(BASE_CONFIG)};`,
+          'codes.json': JSON.stringify({ 7: 'MUI: broken' }),
+        },
+        flags,
+      );
+
+      const esm = await fs.readFile(path.join(outDir, 'index.js'), 'utf8');
+      expect(esm.includes('format(7)')).toBe(minified);
     },
     60_000,
   );

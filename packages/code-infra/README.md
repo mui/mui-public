@@ -116,9 +116,11 @@ code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-
   all eligible errors except those marked with `/* minify-error-disabled */`. Use `opt-in` to
   minify only errors marked with `/* minify-error */`.
 
-A workspace Babel config controls minification itself, so the builds reject the error-code flags
-while one exists. Remove it in the same change that relies on these defaults or flags. Support for
-workspace configs can be removed once Material UI, Base UI and MUI X have deleted theirs.
+A workspace Babel config gets only the error codes passed as flags, through the
+`MUI_ERROR_CODES_PATH` and `MUI_ERROR_CODES_DETECTION` environment variables that the built-in config
+reads, so a config extending it minifies with them. Without flags, a workspace config controls
+minification itself. Support for workspace configs can be removed once Material UI,
+Base UI and MUI X have deleted theirs.
 
 ## Upcoming tsdown builds
 
