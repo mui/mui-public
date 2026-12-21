@@ -160,6 +160,14 @@ export function getBaseConfig({
     plugins.push([pluginOptimizeClsx, {}, 'babel-plugin-optimize-clsx']);
   }
 
+  if (hoistStaticJsx) {
+    plugins.push([
+      pluginReactConstantElements,
+      {},
+      '@babel/plugin-transform-react-constant-elements',
+    ]);
+  }
+
   if (bundle === 'esm' && !noResolveImports) {
     plugins.push([
       pluginResolveImports,
@@ -167,15 +175,6 @@ export function getBaseConfig({
       '@mui/internal-babel-plugin-resolve-imports',
     ]);
   }
-
-  const hoistOverrides = hoistStaticJsx
-    ? [
-        {
-          exclude: /\.(test|spec)(\.[^.]+$|[\\/])/,
-          plugins: [pluginReactConstantElements],
-        },
-      ]
-    : [];
 
   /** @type {import('@babel/core').InputOptions} */
   const config = {
@@ -209,7 +208,6 @@ export function getBaseConfig({
     ],
     plugins,
     overrides: [
-      ...hoistOverrides,
       {
         // Babel 8 keeps the JSX parser on for every file the React preset touches, which
         // misparses generic arrows like `<T = unknown>(x) => x` in plain `.ts` files.
@@ -232,7 +230,6 @@ export function getBaseConfig({
   return {
     assumptions: config.assumptions,
     ignore: config.ignore,
-    overrides: hoistOverrides,
     plugins: [
       ...plugins.filter(
         (plugin) => !OXC_HANDLED_PLUGINS.has(/** @type {[unknown, unknown, string]} */ (plugin)[2]),

@@ -124,6 +124,15 @@ describe('build-new', () => {
     60_000,
   );
 
+  it('rejects error-code flags in a package without #formatErrorMessage', async () => {
+    await expect(
+      buildPackage({ 'src/index.ts': 'export const value = 1;' }, {}, {}, [
+        '--error-codes-detection',
+        'opt-out',
+      ]),
+    ).rejects.toThrow('Error-code flags need #formatErrorMessage');
+  });
+
   it('inlines local midnight as the release date', async () => {
     vi.stubEnv('TZ', 'Asia/Kolkata');
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T01:30:00.000+05:30') });

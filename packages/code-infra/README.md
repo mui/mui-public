@@ -81,8 +81,7 @@ The agent skills previously shipped with this package now live at the repository
 ## Building packages
 
 `code-infra build` and `code-infra build-new` use `babel.config.mjs` at the workspace root
-when present. Otherwise, the built-in Babel config hoists static JSX outside test files in packages
-that list `react` in `dependencies` or `peerDependencies`, and adds development display names for React, Base UI and MUI X component wrappers.
+when present. Otherwise, the built-in Babel config hoists static JSX in packages that list `react` in `dependencies` or `peerDependencies`, and adds development display names for React, Base UI and MUI X component wrappers.
 Both commands inline `process.env.MUI_RELEASE_DATE` alongside `process.env.MUI_VERSION` and its parts.
 The date is a decimal string of milliseconds since the Unix epoch at local midnight on the build day,
 computed once for all bundles.
@@ -99,8 +98,8 @@ const define = { 'process.env.MUI_RELEASE_DATE': JSON.stringify(getReleaseDate()
 ### Minifying errors
 
 `extract-error-codes` always extracts error codes. With the built-in Babel config, `build` and
-`build-new` minify errors in packages that declare `#formatErrorMessage` in `imports`, and in any
-package given an error-code flag. Without flags, they use `docs/data/errors/error-codes.json` at
+`build-new` minify errors in packages that declare `#formatErrorMessage` in `imports`, which
+minified errors call. They reject error-code flags in any other package. Without flags, they use `docs/data/errors/error-codes.json` at
 the workspace root and `opt-out` detection. Pass the same values to every command when the
 defaults don't fit:
 

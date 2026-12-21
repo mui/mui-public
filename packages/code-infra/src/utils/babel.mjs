@@ -58,12 +58,16 @@ export async function getBabelConfig(cwd, packageJson, args) {
     .map((name) => path.join(workspaceDir, name))
     .find((file) => statSync(file, { throwIfNoEntry: false }));
   const configFile = workspaceConfig ?? path.join(import.meta.dirname, '../babel-config.mjs');
-  // Minified errors call the package's `#formatErrorMessage`, so a package without one can only
-  // opt in explicitly. Workspace configs may add the minify plugin themselves, so they only get
-  // the error codes passed in as flags; defaults would configure it twice.
-  const useDefaults =
-    !workspaceConfig && Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage');
-  if (!hasFlags && !useDefaults) {
+  // Minified errors call the package's `#formatErrorMessage`.
+  const hasFormatter = Object.hasOwn(packageJson.imports ?? {}, '#formatErrorMessage');
+  if (hasFlags && !hasFormatter) {
+    throw new Error(
+      'Error-code flags need #formatErrorMessage in the package.json imports, which minified errors call.',
+    );
+  }
+  // Workspace configs may add the minify plugin themselves, so they only get the error codes
+  // passed in as flags; defaults would configure it twice.
+  if (!hasFormatter || (workspaceConfig && !hasFlags)) {
     return { configFile };
   }
 
