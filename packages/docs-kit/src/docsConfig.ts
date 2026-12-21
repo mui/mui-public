@@ -23,7 +23,7 @@ interface ConfigDefaults {
 }
 
 export interface VariantConfig {
-  /** Display name for this variant. Defaults to its key in the demo index. */
+  /** Display name for this variant. Defaults to its key in the demo module. */
   label?: string;
 
   /** Derive JSON metadata from the variant's parsed JS and TS files using Rolldown's visitor. */
@@ -34,7 +34,7 @@ export interface VariantConfig {
 }
 
 export interface DocsConfig extends Partial<ConfigDefaults> {
-  /** Shared settings keyed by variant name in the demo index. */
+  /** Shared settings keyed by variant name in the demo module. */
   variants?: Record<string, VariantConfig>;
 
   /** Text appended to titles inferred from the first H1. Explicit metadata titles take precedence. */

@@ -10,7 +10,7 @@ import { relativeImport } from '../modules/relativeImport.js';
 import { loadConfig, normalizeConfig } from '../docsConfig.js';
 import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 import { parseProgram } from '../modules/parseProgram.js';
-import { findDemoIndex } from '../demo/findDemoIndex.js';
+import { demoExtensions, resolveDemoEntry } from '../demo/resolveDemoEntry.js';
 import { getCodeBlockProps } from '../codeBlock/getCodeBlockProps.js';
 import { highlightCode } from '../codeBlock/highlightCode.js';
 
@@ -136,14 +136,14 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
             throw new Error('Demo needs an MDX file path to resolve its src');
           }
 
-          const directory = path.dirname(file.path);
-          const demo = path.resolve(directory, src);
+          const directory = path.dirname(path.resolve(file.path));
+          const demo = path.join(directory, src);
           const prehighlight = eager ?? demos < config.prehighlightDemoCount;
           const query = prehighlight ? '?variants&eager' : '?variants';
           demos += 1;
 
           const variants = addImport(demo + query, async () => {
-            const entry = await findDemoIndex(demo);
+            const entry = await resolveDemoEntry(demo);
 
             return relativeImport(directory, entry) + query;
           });
@@ -161,7 +161,9 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
           );
 
           if (!id) {
-            expression(node, 'id', JSON.stringify(path.basename(demo)));
+            const { dir, base, name, ext } = path.parse(demo);
+            const stem = demoExtensions.includes(ext.slice(1)) ? name : base;
+            expression(node, 'id', JSON.stringify(stem === 'index' ? path.basename(dir) : stem));
           }
         }
 

@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import type { DocsConfig } from './docsConfig.js';
-import { demoExtensions } from './demo/findDemoIndex.js';
+import { demoExtensions } from './demo/resolveDemoEntry.js';
 
 export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
   const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
