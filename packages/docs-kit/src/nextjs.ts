@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
@@ -33,7 +34,8 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
   const searchIndex = fileURLToPath(new URL('./search/searchIndex.ts', import.meta.url));
   const searchIndexGlob = `**/${path.basename(searchIndex)}`;
   const existingSearchRules = nextConfig.turbopack?.rules?.[searchIndexGlob];
-  const searchIndexMarker = /@mui\/internal-docs-kit\/search-index/;
+  const searchIndexText = readFileSync(searchIndex, 'utf8').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const searchIndexSource = new RegExp(`^${searchIndexText}$`);
 
   const routeFiles = `*.{${demoExtensions.join(',')}}`;
   const existingRules = nextConfig.turbopack?.rules?.[routeFiles];
@@ -52,7 +54,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
         ],
         [searchIndexGlob]: [
           ...[existingSearchRules ?? []].flat(),
-          { condition: { content: searchIndexMarker }, loaders: [searchLoader], as: '*.js' },
+          { condition: { content: searchIndexSource }, loaders: [searchLoader], as: '*.js' },
         ],
       },
     },
