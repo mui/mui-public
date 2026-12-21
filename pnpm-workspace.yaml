@@ -24,8 +24,6 @@ minimumReleaseAgeExclude:
   - '@mui/*'
   # Renovate security update: postcss@8.5.23
   - postcss@8.5.23
-  # Security update: GHSA-4x64-245j-54h4
-  - node-html-parser@9.0.20
   # Security update: GHSA-c6wh-w8c3-cv3g
   - eslint-mdx@3.10.2
   # Security update: GHSA-c6wh-w8c3-cv3g
