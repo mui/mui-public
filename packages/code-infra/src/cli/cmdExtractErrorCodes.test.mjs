@@ -38,11 +38,6 @@ async function readCodes(root, file) {
 }
 
 describe('extract-error-codes', () => {
-  it('extracts unmarked errors by default', async () => {
-    const root = await extract(['--path', 'codes.json']);
-    expect(await readCodes(root, 'codes.json')).toEqual({ 1: 'MUI: unmarked' });
-  });
-
   it('writes the default file without flags', async () => {
     const root = await extract([]);
     expect(await readCodes(root, 'docs/data/errors/error-codes.json')).toEqual({

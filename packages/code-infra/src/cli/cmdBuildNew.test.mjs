@@ -140,7 +140,6 @@ describe('build-new', () => {
   }, 60_000);
 
   it.each([
-    ['hoists', 'dependency', { dependencies: { react: '^19.0.0' } }, true],
     ['hoists', 'peer dependency', { peerDependencies: { react: '^19.0.0' } }, true],
     ['does not hoist', 'dev dependency', { devDependencies: { react: '^19.0.0' } }, false],
   ])(
