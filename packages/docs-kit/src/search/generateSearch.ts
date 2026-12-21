@@ -232,7 +232,7 @@ export async function generateSearch(
   }
 
   return Promise.all(
-    pages.map(async ({ file, url }) => {
+    pages.map(async ({ file, url, title: pageTitle }) => {
       if (typeof url !== 'string' || !url.trim()) {
         throw new Error(`Missing public URL for ${file}`);
       }
@@ -240,7 +240,7 @@ export async function generateSearch(
       const filename = path.resolve(root, file);
       const tree = parsePage(await readFile(filename, 'utf8'), filename);
       const metadata = readMetadata(tree);
-      const title = metadata.title || url;
+      const title = pageTitle || metadata.title || url;
       const { sections, references } = headingTree(tree, url);
 
       const page = {
