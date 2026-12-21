@@ -5,7 +5,7 @@ import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { normalizeConfig } from '../docsConfig.js';
-import type { DocsConfig } from '../docsConfig.js';
+import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 import { createHeadingSlugger, slugify } from '../mdx/headingSlug.js';
 import { parsePage } from '../mdx/parsePage.js';
 import { readMetadata, readReference } from '../mdx/readMetadata.js';
@@ -29,7 +29,7 @@ type SearchPart = NonNullable<SearchPage['parts']>[number];
 
 type TypeAnchors = Record<string, string[]>;
 
-export interface HeadingReference extends Pick<ReferenceInput, 'of' | 'name' | 'part' | 'line'> {
+interface HeadingReference extends ReferenceInput {
   hideDescription?: boolean;
   showAdditionalTypes?: string[];
   heading?: SearchHeading;
@@ -59,7 +59,7 @@ interface HeadingTree {
   references: HeadingReference[];
 }
 
-export function headingTree(
+function headingTree(
   tree: Root,
   url: string,
   getHeadingId?: DocsConfig['getHeadingId'],
@@ -218,32 +218,30 @@ function getApi(
   return { parts, types };
 }
 
-export async function generateSearch(
-  options: DocsConfig & { scope?: 'pages' | 'all' },
-  links: Record<string, string> = {},
-  modules: Partial<Record<string, ReferenceSnapshot>> = {},
-): Promise<SearchPage[]> {
-  const { pages = [], root, generatedDir, getHeadingId } = normalizeConfig(options, options.root);
-  const snapshots = new Map<string, ReferenceSnapshot>();
-  const typesByPage = new Map<string, TypeAnchors>();
+interface SourcePage {
+  file?: string;
+  page: SearchPage;
+  references: HeadingReference[];
+}
 
-  for (const [name, href] of Object.entries(links)) {
-    const [url, anchor = ''] = href.split('#');
-    const anchors: TypeAnchors = typesByPage.get(url) ?? emptyAnchors();
-    anchors[anchor] ??= [];
-    anchors[anchor].push(name);
-    typesByPage.set(url, anchors);
-  }
-
+export function readPages(
+  { root, pages = [], getHeadingId }: NormalizedConfig,
+  previous?: { sources: SourcePage[]; changed: Set<string> },
+): Promise<SourcePage[]> {
   return Promise.all(
-    pages.map(async ({ file, url, title: pageTitle }) => {
+    pages.map(async ({ file, url, title: pageTitle }, index) => {
       if (typeof url !== 'string' || !url.trim()) {
         throw new Error(`Missing public URL for ${file ?? pageTitle}`);
       }
 
-      const filename = file === undefined ? url : path.resolve(root, file);
-      const source = file === undefined ? '' : await readFile(filename, 'utf8');
-      const tree = parsePage(source, filename);
+      const filename = file === undefined ? undefined : path.resolve(root, file);
+
+      if (previous && !(filename && previous.changed.has(filename))) {
+        return previous.sources[index];
+      }
+
+      const source = filename ? await readFile(filename, 'utf8') : '';
+      const tree = parsePage(source, filename ?? url);
       const metadata = readMetadata(tree);
       const title = pageTitle || metadata.title || url;
       const { sections, references } = headingTree(tree, url, getHeadingId);
@@ -259,21 +257,63 @@ export async function generateSearch(
         sections,
       };
 
-      if (options.scope === 'pages') {
-        return page;
-      }
-
-      const api = getApi(
-        generatedDir,
-        references,
-        url,
-        sections,
-        snapshots,
-        typesByPage.get(url),
-        modules,
-      );
-
-      return { ...page, ...api };
+      return {
+        file: filename,
+        page,
+        references: references.map((ref) => ({
+          ...ref,
+          file: filename,
+          url,
+          anchor: ref.heading?.url.split('#')[1],
+        })),
+      };
     }),
   );
+}
+
+export function addSearchApi(
+  sources: SourcePage[],
+  generatedDir: string,
+  links: Record<string, string>,
+  modules: Partial<Record<string, ReferenceSnapshot>>,
+): SearchPage[] {
+  const snapshots = new Map<string, ReferenceSnapshot>();
+  const typesByPage = new Map<string, TypeAnchors>();
+
+  for (const [name, href] of Object.entries(links)) {
+    const [url, anchor = ''] = href.split('#');
+    const anchors: TypeAnchors = typesByPage.get(url) ?? emptyAnchors();
+    anchors[anchor] ??= [];
+    anchors[anchor].push(name);
+    typesByPage.set(url, anchors);
+  }
+
+  return sources.map(({ page, references }) => {
+    const api = getApi(
+      generatedDir,
+      references,
+      page.url,
+      page.sections,
+      snapshots,
+      typesByPage.get(page.url),
+      modules,
+    );
+
+    return { ...page, ...api };
+  });
+}
+
+export async function generateSearch(
+  options: DocsConfig & { scope?: 'pages' | 'all' },
+  links: Record<string, string> = {},
+  modules: Partial<Record<string, ReferenceSnapshot>> = {},
+): Promise<SearchPage[]> {
+  const config = normalizeConfig(options, options.root);
+  const sources = await readPages(config);
+
+  if (options.scope === 'pages') {
+    return sources.map(({ page }) => page);
+  }
+
+  return addSearchApi(sources, config.generatedDir, links, modules);
 }

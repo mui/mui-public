@@ -20,25 +20,26 @@ it.each([
   },
   { name: 'the Turbopack root', docs: {}, next: { turbopack: { root: site } }, root: site },
   { name: 'the working directory', docs: {}, next: {}, root: process.cwd() },
-])('uses $name for both demo loaders', ({ docs, next, root }) => {
-  const config = withDocs(next, docs);
+])('uses $name for both demo loaders', async ({ docs, next, root }) => {
+  const config = await withDocs(next, docs);
   const rules = Object.values(config.turbopack?.rules ?? {}).flat();
   const loader = { options: { root } };
 
   expect(rules).toMatchObject([{ loaders: [loader] }, { loaders: [loader] }]);
 });
 
-it('preserves existing rules for the demo file glob', () => {
+const rule = { condition: { query: /^\?custom$/ }, loaders: ['custom-loader'], as: '*.js' };
+
+it.each([
+  { name: 'a single rule', existing: rule },
+  { name: 'a rule array', existing: [rule] },
+])('preserves $name for the demo file glob', async ({ existing }) => {
   const glob = '*.{ts,tsx,js,jsx,mts,mjs}';
-  const rule = { condition: { query: /^\?custom$/ }, loaders: ['custom-loader'], as: '*.js' };
+  const config = await withDocs({ turbopack: { rules: { [glob]: existing } } }, {});
 
-  for (const existing of [rule, [rule]]) {
-    const config = withDocs({ turbopack: { rules: { [glob]: existing } } }, {});
-
-    expect(config.turbopack?.rules?.[glob]).toMatchObject([
-      rule,
-      { condition: { query: /^\?variants(?:&eager)?$/ } },
-      { condition: { query: /^\?demo=[^&]+(?:&eager)?$/ } },
-    ]);
-  }
+  expect(config.turbopack?.rules?.[glob]).toMatchObject([
+    rule,
+    { condition: { query: /^\?variants(?:&eager)?$/ } },
+    { condition: { query: /^\?demo=[^&]+(?:&eager)?$/ } },
+  ]);
 });
