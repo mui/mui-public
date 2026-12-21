@@ -117,7 +117,7 @@ code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-
 The built-in config enables minification when either flag is present. Packages that declare
 `#formatErrorMessage` in `imports` require at least one. A workspace Babel config controls
 minification itself. Remove it in the same change that adds these flags. Support for workspace
-configs can be removed once Material UI, Base UI and MUI X have deleted theirs.
+configs can be removed once Material UI, Base UI and MUI X have deleted theirs.
 
 ## Upcoming tsdown builds
 
