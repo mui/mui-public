@@ -1,3 +1,3 @@
-import Price from './Price';
+import Price from './hero/Price';
 
 export default { Basic: Price };

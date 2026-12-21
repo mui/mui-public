@@ -126,6 +126,32 @@ it.each(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs'])('resolves variants in index.%s
   expect(String(page)).toContain(`./hero/index.${ext}?variants&eager`);
 });
 
+it.each([
+  ['hero', 'hero.ts', 'Price'],
+  ['hero.ts', 'hero.ts', 'Price'],
+  ['hero/', 'hero/index.ts', 'Basic'],
+  ['hero/index.ts', 'hero/index.ts', 'Basic'],
+])('resolves ./%s to %s in MDX and Node', async (src, entry, name) => {
+  const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
+  directories.push(root);
+  const demo = join(root, 'hero');
+  await mkdir(demo);
+  await writeFile(join(demo, 'Price.tsx'), 'export default null;');
+  await writeFile(`${demo}.ts`, "import Price from './hero/Price'; export default { Price };");
+  await writeFile(join(demo, 'index.ts'), "import Basic from './Price'; export default { Basic };");
+
+  const page = await compile(
+    { path: join(root, 'page.mdx'), value: `<Demo src="./${src}" />` },
+    { remarkPlugins: [[remarkDocs, { root, config: {} }]] },
+  );
+
+  expect(String(page)).toContain(`./${entry}?variants&eager`);
+  expect(String(page)).toContain('id: "hero"');
+  expect(await variantsFor(join(root, src), {})).toEqual([
+    { name, label: name, entry: join(demo, 'Price.tsx') },
+  ]);
+});
+
 it('reports a variant without a default import at the demo index', async () => {
   const root = await mkdtemp(join(tmpdir(), 'docs-kit-'));
   directories.push(root);

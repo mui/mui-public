@@ -4,7 +4,9 @@
 
 ## Demo variants
 
-Docs Kit reads the first matching `index` file (`.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs`) without executing it. The default export sets variant order. The first variant is the default. Configure labels and metadata with `variants`.
+`./hero` resolves to a file before a directory index, trying `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs` in order. Use `./hero/` for the directory or name the file explicitly (`./hero.ts`, `./hero/index.ts`).
+
+Docs Kit reads the module without executing it. The default export sets variant order. The first variant is the default. Configure labels and metadata with `variants`.
 
 `useDemo` exposes the live variant, its files and controls. Demos with the same ordered variant names share a saved preference. Pass an explicit list to share across subsets.
 
