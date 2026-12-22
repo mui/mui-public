@@ -108,7 +108,7 @@ Code-infra owns error minification. A workspace Babel config must extend the bas
 `@mui/internal-babel-plugin-minify-errors` itself, or the plugin runs twice. The flags, or their
 defaults, configure the base config's plugin through the `MUI_ERROR_CODES_PATH` and
 `MUI_ERROR_CODES_DETECTION` environment variables, whichever config the build uses. Support for
-workspace configs can be removed once MUI X has deleted its own.
+workspace configs can be removed once MUI X has deleted its own.
 
 ## Upcoming tsdown builds
 
