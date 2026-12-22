@@ -103,14 +103,9 @@ code-infra extract-error-codes --path docs/src/error-codes.json --detection opt-
   all eligible errors except those marked with `/* minify-error-disabled */`. Use `opt-in` to
   minify only errors marked with `/* minify-error */`.
 
-Code-infra owns error minification. A workspace Babel config must extend the config returned by
-the default export of `@mui/internal-code-infra/babel-config`, called with Babel's `api`, and must
-not add `@mui/internal-babel-plugin-minify-errors` itself, or the plugin runs twice. The flags, or
-their defaults, configure that config's plugin through the `MUI_ERROR_CODES_PATH` and
-`MUI_ERROR_CODES_DETECTION` environment variables. The named `getBaseConfig` export doesn't read
-them, so a config built on it minifies errors only when it passes `errorCodesPath` and
-`errorCodesDetection` itself. Support for workspace configs can be removed once MUI X has
-deleted its own.
+Code-infra owns error minification: workspace Babel configs must not add
+`@mui/internal-babel-plugin-minify-errors` themselves. Support for workspace configs can be
+removed once MUI X has deleted its own.
 
 ## Upcoming tsdown builds
 
