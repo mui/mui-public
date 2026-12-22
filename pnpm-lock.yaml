@@ -252,9 +252,6 @@ importers:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
     devDependencies:
-      '@babel/plugin-transform-react-constant-elements':
-        specifier: 8.1.5
-        version: 8.1.5(@babel/core@8.1.8)
       '@vitest/browser-playwright':
         specifier: 5.1.2
         version: 5.1.2(playwright@1.66.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
@@ -671,6 +668,9 @@ importers:
         specifier: ^8.1.5
         version: 8.1.5(@babel/core@8.1.8)
       '@babel/plugin-syntax-typescript':
+        specifier: ^8.1.5
+        version: 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-react-constant-elements':
         specifier: ^8.1.5
         version: 8.1.5(@babel/core@8.1.8)
       '@babel/plugin-transform-react-pure-annotations':

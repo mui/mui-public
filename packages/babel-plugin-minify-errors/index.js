@@ -298,6 +298,10 @@ function resolveRuntimeModule(runtimeModule, state, visitedModules = new Set()) 
  * @returns
  */
 function transformExtension(importSpecifier, outExtension = '.js') {
+  // External subpaths are public export keys, even when they end in a file extension.
+  if (!importSpecifier.startsWith('.')) {
+    return importSpecifier;
+  }
   return importSpecifier.replace(/\.[a-zA-Z0-9]+$/, outExtension);
 }
 

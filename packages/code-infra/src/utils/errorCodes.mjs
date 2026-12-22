@@ -31,9 +31,9 @@ export function errorCodesToMarkdown(
 ) {
   const entries = Object.entries(errorCodes);
   for (const [code, message] of entries) {
-    if (!/^[1-9]\d*$/.test(code) || typeof message !== 'string') {
+    if (typeof message !== 'string') {
       throw new Error(
-        `Invalid error code entry ${JSON.stringify(code)}: expected a positive integer code with a string message.`,
+        `Invalid error code entry ${JSON.stringify(code)}: expected a string message.`,
       );
     }
   }
