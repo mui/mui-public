@@ -123,3 +123,32 @@ it('reports a failed index and builds it again on the next mount', async () => {
   await waitFor(() => expect(retried.current.isReady).toBe(true));
   expect(retried.current.error).toBeUndefined();
 });
+
+it('loads the index once pages are passed and keeps it when they are not', async () => {
+  let loads = 0;
+
+  const pages = async () => {
+    loads += 1;
+
+    return { default: [page('Dialog', 'dialog')] };
+  };
+
+  const { result, rerender, unmount } = renderHook(
+    ({ search }) => useSearch({ pages: search === 'open' ? pages : undefined, query: '' }),
+    { initialProps: { search: 'closed' } },
+  );
+
+  onTestFinished(unmount);
+
+  expect([loads, result.current.isReady]).toEqual([0, false]);
+
+  rerender({ search: 'open' });
+  await waitFor(() => expect(result.current.isReady).toBe(true));
+
+  rerender({ search: 'closed' });
+  expect(result.current.isReady).toBe(true);
+  expect(result.current.defaultResults.results).toHaveLength(1);
+
+  rerender({ search: 'open' });
+  expect(result.current.isReady).toBe(true);
+});
