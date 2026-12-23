@@ -6,6 +6,8 @@ import * as ReactDOM from 'react-dom/server';
 import { expect, it } from 'vitest';
 import remarkDocs from '@mui/internal-docs-kit/remark';
 import { generateSearch, parsePage, readMetadata } from '@mui/internal-docs-kit/node';
+import type { DocsConfig } from '@mui/internal-docs-kit/node';
+import { createFixture } from './createFixture.js';
 import { CodeBlock } from './site/src/CodeBlock';
 
 const root = join(import.meta.dirname, 'site');
@@ -99,6 +101,47 @@ it('links search results to the IDs rendered by Remark', async () => {
       },
     ]
   `);
+});
+
+it('uses custom heading IDs in the page and in search', async () => {
+  const value = [
+    '# Forms',
+    '## React Hook Form',
+    '### Validation',
+    '### Validation',
+    '## Validation',
+  ].join('\n\n');
+
+  const root = await createFixture({ 'forms.mdx': value });
+
+  const config: DocsConfig = {
+    pages: [{ file: 'forms.mdx', url: '/forms' }],
+    getHeadingId: ({ depth, parents }) =>
+      depth === 3 ? `${parents.join('-').replaceAll(' ', '-').toLowerCase()}-rules` : undefined,
+  };
+
+  const page = await evaluate(
+    { path: join(root, 'forms.mdx'), value },
+    { ...runtime, remarkPlugins: [[remarkDocs, { root, config }]] },
+  );
+
+  const view = ReactDOM.renderToStaticMarkup(page.default({}));
+  const [{ sections }] = await generateSearch({ ...config, root });
+  const ids = sections.flatMap(({ url, children }) => [url, ...children.map((item) => item.url)]);
+
+  expect(Array.from(view.matchAll(/ id="([^"]+)"/g), ([, id]) => id)).toEqual([
+    'forms',
+    'react-hook-form',
+    'forms-react-hook-form-rules',
+    'forms-react-hook-form-rules-1',
+    'validation',
+  ]);
+  expect(ids).toEqual([
+    '/forms#react-hook-form',
+    '/forms#forms-react-hook-form-rules',
+    '/forms#forms-react-hook-form-rules-1',
+    '/forms#validation',
+  ]);
 });
 
 it('uses the navigation title for search and keeps the page URL and headings', async () => {

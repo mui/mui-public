@@ -18,9 +18,14 @@ Local files keep their paths. Shared files use their basename plus enough parent
 
 `await generateSearch(docsConfig)` from `@mui/internal-docs-kit/node` reads only the files listed in `pages`, relative to `root`. It returns a `SearchPage[]` in list order. Use `scope: 'pages'` to skip API references.
 
-The [example config](./test/site/docs-kit.config.mjs) maps URLs from [navigation.mjs](./test/site/src/navigation.mjs) to files. An optional `title` sets the search title and slug. Otherwise, Docs Kit uses `metadata.title`, the first H1 or the URL, in that order.
+The [example config](./test/site/docs-kit.config.mjs) maps URLs from [navigation.mjs](./test/site/src/navigation.mjs) to files. An optional `title` sets the search title and slug. Otherwise, Docs Kit uses `metadata.title`, the first H1 or the URL, in that order. Omit `file` to index a URL without an MDX page, such as `/llms.txt`.
 
-Remark and search use the same heading IDs. Repeated headings get suffixes such as `#setup-1` and `#setup-2`. Existing IDs are preserved.
+Remark and search use the same heading IDs. Repeated headings get suffixes such as `#setup-1` and `#setup-2`. Existing IDs are preserved. To change the rest, set `getHeadingId`. It receives the heading's `title`, `depth` and the titles of its `parents`.
+
+```js
+getHeadingId: ({ title, depth, parents }) =>
+  depth === 3 ? toSlug(`${parents.at(-1)} ${title}`) : undefined,
+```
 
 ## Syntax highlighting
 

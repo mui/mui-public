@@ -15,13 +15,30 @@ export function slugify(title: string) {
   );
 }
 
-export function createHeadingSlugger() {
+export interface HeadingContext {
+  title: string;
+  depth: number;
+  /** Titles of the enclosing headings, outermost first. */
+  parents: string[];
+}
+
+export type GetHeadingId = (heading: HeadingContext) => string | undefined;
+
+export function createHeadingSlugger(getHeadingId?: GetHeadingId) {
   const counts = new Map<string, number>();
+  const stack: { title: string; depth: number }[] = [];
 
   return (node: Heading) => {
     const text = toString(node);
     const match = node.depth > 1 ? HEADING_TAG.exec(text) : null;
     const title = match ? text.slice(0, match.index) : text;
+
+    while (stack.length > 0 && stack[stack.length - 1].depth >= node.depth) {
+      stack.pop();
+    }
+
+    const parents = stack.map((heading) => heading.title);
+    stack.push({ title, depth: node.depth });
     const explicit = node.data?.hProperties?.id;
 
     if (typeof explicit === 'string' || typeof explicit === 'number') {
@@ -31,7 +48,7 @@ export function createHeadingSlugger() {
       return { title, id, tag: match?.[1] };
     }
 
-    const base = slugify(title);
+    const base = getHeadingId?.({ title, depth: node.depth, parents }) || slugify(title);
     let id = base;
     let suffix = counts.get(base) ?? 0;
 

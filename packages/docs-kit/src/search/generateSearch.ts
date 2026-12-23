@@ -59,10 +59,14 @@ interface HeadingTree {
   references: HeadingReference[];
 }
 
-export function headingTree(tree: Root, url: string): HeadingTree {
+export function headingTree(
+  tree: Root,
+  url: string,
+  getHeadingId?: DocsConfig['getHeadingId'],
+): HeadingTree {
   const sections: SearchHeading[] = [];
   const stack: (SearchHeading & { depth: number })[] = [];
-  const headingSlug = createHeadingSlugger();
+  const headingSlug = createHeadingSlugger(getHeadingId);
   const references: HeadingReference[] = [];
 
   visit(tree, (node, _, container) => {
@@ -219,7 +223,7 @@ export async function generateSearch(
   links: Record<string, string> = {},
   modules: Partial<Record<string, ReferenceSnapshot>> = {},
 ): Promise<SearchPage[]> {
-  const { pages = [], root, generatedDir } = normalizeConfig(options, options.root);
+  const { pages = [], root, generatedDir, getHeadingId } = normalizeConfig(options, options.root);
   const snapshots = new Map<string, ReferenceSnapshot>();
   const typesByPage = new Map<string, TypeAnchors>();
 
@@ -234,14 +238,15 @@ export async function generateSearch(
   return Promise.all(
     pages.map(async ({ file, url, title: pageTitle }) => {
       if (typeof url !== 'string' || !url.trim()) {
-        throw new Error(`Missing public URL for ${file}`);
+        throw new Error(`Missing public URL for ${file ?? pageTitle}`);
       }
 
-      const filename = path.resolve(root, file);
-      const tree = parsePage(await readFile(filename, 'utf8'), filename);
+      const filename = file === undefined ? url : path.resolve(root, file);
+      const source = file === undefined ? '' : await readFile(filename, 'utf8');
+      const tree = parsePage(source, filename);
       const metadata = readMetadata(tree);
       const title = pageTitle || metadata.title || url;
-      const { sections, references } = headingTree(tree, url);
+      const { sections, references } = headingTree(tree, url, getHeadingId);
 
       const page = {
         title,
