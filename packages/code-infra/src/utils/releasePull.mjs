@@ -64,5 +64,14 @@ export async function findReleasePull(octokit, repository) {
 
   const { data } = await octokit.pulls.get({ ...repository, pull_number: latest.number });
 
-  return data;
+  // REST API version 2026-03-10 leaves `merge_commit_sha` out of pull requests. The event of the
+  // merge still has it.
+  const events = await octokit.paginate(octokit.issues.listEvents, {
+    ...repository,
+    issue_number: latest.number,
+    per_page: 100,
+  });
+  const merged = events.find(({ event }) => event === 'merged');
+
+  return { ...data, merge_commit_sha: merged?.commit_id ?? null };
 }
