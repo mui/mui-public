@@ -5,6 +5,7 @@ import { Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
 import type { NormalizedConfig, VariantConfig } from '../docsConfig.js';
 import { parseProgram } from '../utils/parseProgram.js';
+import { stripLintComments } from '../utils/stripLintComments.js';
 import type { DemoFile } from './useDemo.js';
 
 interface DemoOptions {
@@ -204,6 +205,10 @@ export async function collectDemo(
     const replacement = path.extname(value) ? request : request.replace(/\.[jt]sx?$/, '');
     importer.source =
       importer.source.slice(0, start + 1) + replacement + importer.source.slice(end - 1);
+  }
+
+  for (const file of output) {
+    file.source = stripLintComments(file.source);
   }
 
   return {

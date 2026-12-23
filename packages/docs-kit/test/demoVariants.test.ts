@@ -188,6 +188,23 @@ it.each([
   expect(await variantsFor(src, { root })).toEqual(variants);
 });
 
+it('removes lint comments after rewriting imports', async () => {
+  const files = await collectFiles(
+    {
+      'hero/index.tsx': [
+        '/* eslint-disable no-console */',
+        '// @ts-ignore',
+        "import { log } from '../log';",
+        'log(); // eslint-disable-line',
+      ].join('\n'),
+      'log.ts': 'export const log = console.log;',
+    },
+    'hero/index.tsx',
+  );
+
+  expect(files[0].source).toBe("import { log } from './log';\nlog();");
+});
+
 it('requires a docs root for relative demo paths', async () => {
   await expect(variantsFor('./hero.ts', {})).rejects.toThrow('requires an absolute config.root');
 });
