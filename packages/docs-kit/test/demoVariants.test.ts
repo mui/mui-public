@@ -68,6 +68,19 @@ it('rejects unregistered components with the MDX location', async () => {
   );
 });
 
+it('closes the fence right after a demo file that ends with a newline', async () => {
+  const root = await createFixture({
+    'hero/index.ts': "import Example from './example'; export default { Example };",
+    'hero/example.tsx': 'export default 1;\n',
+  });
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), {
+    root,
+  });
+
+  expect(markdown).toBe('```tsx example.tsx\nexport default 1;\n```\n');
+});
+
 it('removes markers from demo files and keeps their lines', async () => {
   const root = await createFixture({
     'index.tsx':
