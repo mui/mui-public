@@ -133,7 +133,7 @@ Import the listed pages. In development, the import updates when generation fini
 import search from '@mui/internal-docs-kit/search-index';
 ```
 
-To search pages, headings and API entries from a client component, pass a loader to `useSearch`. Set `visibility: 'all'` to include private pages.
+To search pages, headings and API entries from a client component, pass a loader to `useSearch`. Pages are grouped by their `group`, or under `Pages`. Set `visibility: 'all'` to include private pages. `error` is set when the data or index fails to load; the next mount retries.
 
 ```tsx
 'use client';

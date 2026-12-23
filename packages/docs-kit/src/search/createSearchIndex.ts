@@ -28,6 +28,7 @@ function scoreMatch(entry: Entry, query: string, score: number) {
 
 const schema = {
   name: 'string',
+  slug: 'string',
   page: 'string',
   keywords: 'string[]',
   description: 'string',
@@ -94,7 +95,7 @@ function apiTerms(part: NonNullable<SearchPage['parts']>[number], page: SearchPa
 export async function createSearchIndex(pages: SearchPage[], visibility: 'all' | 'public') {
   const db = create({ schema, components: { tokenizer: { stemming: true } } });
   const entries: Entry[] = [];
-  const items: SearchResult[] = [];
+  const groups = new Map<string, SearchResult[]>();
 
   for (const page of pages) {
     if (visibility === 'public' && page.audience === 'private') {
@@ -110,10 +111,11 @@ export async function createSearchIndex(pages: SearchPage[], visibility: 'all' |
     };
 
     const keywords = typeof page.keywords === 'string' ? [page.keywords] : (page.keywords ?? []);
-    items.push(result);
+    const group = page.group ?? PAGES_GROUP;
+    groups.set(group, [...(groups.get(group) ?? []), result]);
     entries.push({
       ...result,
-      group: PAGES_GROUP,
+      group,
       name: page.title,
       page: '',
       description: page.description ?? '',
@@ -143,20 +145,24 @@ export async function createSearchIndex(pages: SearchPage[], visibility: 'all' |
     }
   }
 
-  const defaultResults: SearchResults = items.length ? [{ group: PAGES_GROUP, items }] : [];
+  const defaultResults: SearchResults = Array.from(groups, ([group, items]) => ({ group, items }));
 
   const entryById = new Map(entries.map((entry) => [entry.id, entry]));
   await insertMultiple(
     db,
-    Array.from(entryById.values(), ({ id, name, page, keywords, description, terms, props }) => ({
-      id,
-      name,
-      page,
-      keywords,
-      description,
-      terms,
-      props,
-    })),
+    Array.from(
+      entryById.values(),
+      ({ id, name, slug, page, keywords, description, terms, props }) => ({
+        id,
+        name,
+        slug,
+        page,
+        keywords,
+        description,
+        terms,
+        props,
+      }),
+    ),
   );
 
   return {

@@ -43,24 +43,57 @@ export function useSearch({ pages, query, visibility = 'public' }: SearchOptions
     index: SearchIndex;
   }>();
 
+  const [failed, setFailed] = React.useState<{
+    pages: SearchOptions['pages'];
+    visibility: SearchOptions['visibility'];
+    error: unknown;
+  }>();
+
   const index =
     loaded?.pages === pages && loaded.visibility === visibility ? loaded.index : undefined;
 
+  const error =
+    failed?.pages === pages && failed.visibility === visibility ? failed.error : undefined;
+
   React.useEffect(() => {
     let active = true;
-    void pages().then(async ({ default: data }) => {
+
+    async function build() {
+      const { default: data } = await pages();
       const variants = indexes.get(data) ?? {};
       indexes.set(data, variants);
       variants[visibility] ??= import('./createSearchIndex.js').then(({ createSearchIndex }) =>
         createSearchIndex(data, visibility),
       );
 
-      const nextIndex = await variants[visibility];
+      const pending = variants[visibility];
 
-      if (active) {
-        setLoaded({ pages, visibility, index: nextIndex });
+      try {
+        return await pending;
+      } catch (reason) {
+        if (variants[visibility] === pending) {
+          delete variants[visibility];
+        }
+
+        throw reason;
       }
-    });
+    }
+
+    async function load() {
+      try {
+        const nextIndex = await build();
+
+        if (active) {
+          setLoaded({ pages, visibility, index: nextIndex });
+        }
+      } catch (reason) {
+        if (active) {
+          setFailed({ pages, visibility, error: reason });
+        }
+      }
+    }
+
+    void load();
 
     return () => {
       active = false;
@@ -103,8 +136,9 @@ export function useSearch({ pages, query, visibility = 'public' }: SearchOptions
     results: term && currentMatch ? currentMatch : defaultResults,
     defaultResults,
     isReady: Boolean(index),
+    error,
     hasQuery: Boolean(term),
-    isSearchPending: Boolean(term) && (!index || term !== currentMatch?.term),
+    isSearchPending: Boolean(term) && !error && (!index || term !== currentMatch?.term),
     buildResultUrl,
   };
 }
