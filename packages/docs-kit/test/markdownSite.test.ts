@@ -1,23 +1,11 @@
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { mdxToMarkdown, preparePages } from '@mui/internal-docs-kit/node';
+import { exportPage } from './exportPage.js';
 
 it('exports the demo and API description together without running Next.js', async () => {
   const root = join(import.meta.dirname, 'site');
   const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
-  const { pages, snapshots } = await preparePages({ ...docs, root });
-  const price = pages.find((page) => page.url === '/price');
-
-  if (!price) {
-    throw new Error('Missing /price in the storefront pages');
-  }
-
-  const { markdown } = await mdxToMarkdown(price.source, price.file, {
-    ...docs,
-    root,
-    tree: price.tree,
-    snapshots,
-  });
+  const markdown = await exportPage({ ...docs, root }, '/price');
 
   expect(markdown).toMatchInlineSnapshot(`
     "# Prices
