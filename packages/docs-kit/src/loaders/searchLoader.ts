@@ -28,7 +28,9 @@ const searchLoader = createLoader(async (loader, config) => {
   loader.addMissingDependency(input);
 
   for (const { file } of config.pages ?? []) {
-    loader.addDependency(path.resolve(config.root, file));
+    if (file) {
+      loader.addDependency(path.resolve(config.root, file));
+    }
   }
 
   const pages = await generateSearch({ ...config, scope: 'pages' });

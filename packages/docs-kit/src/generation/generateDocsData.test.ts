@@ -64,7 +64,13 @@ it('refreshes search after prose edits and relinks references after heading edit
   await writePage('Usage', 'Before');
 
   const watcher = await generate(
-    { root, pages: [{ file: 'example.mdx', url: '/docs/example' }] },
+    {
+      root,
+      pages: [
+        { file: 'example.mdx', url: '/docs/example' },
+        { url: '/llms.txt', title: 'llms.txt' },
+      ],
+    },
     { watchMode: 'watch' },
   );
 
