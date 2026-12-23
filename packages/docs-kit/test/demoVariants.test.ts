@@ -2,9 +2,10 @@ import { join } from 'node:path';
 import { compile } from '@mdx-js/mdx';
 import { expect, it } from 'vitest';
 import { remarkDocs } from '../src/mdx.js';
-import { collectDemo, mdxToMarkdown, preparePages, variantsFor } from '../src/node.js';
+import { collectDemo, mdxToMarkdown, variantsFor } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
 import { createFixture } from './createFixture.js';
+import { exportPage } from './exportPage.js';
 
 async function collectFiles(files: Record<string, string>, entry: string) {
   const root = await createFixture(files);
@@ -41,18 +42,24 @@ it('converts demos to Markdown including imports shared across variants', async 
     'src/app/button/demos/icons.tsx': 'export function Icon(){return <svg/>;}',
   });
 
-  const config = { root, pages: [{ file: 'src/app/button/page.mdx', url: '/button' }] };
-  const { pages, snapshots } = await preparePages(config);
-  const [button] = pages;
+  const markdown = await exportPage(
+    { root, pages: [{ file: 'src/app/button/page.mdx', url: '/button' }] },
+    '/button',
+  );
 
-  const { markdown } = await mdxToMarkdown(button.source, button.file, {
-    ...config,
-    tree: button.tree,
-    snapshots,
-  });
+  expect(markdown).toMatchInlineSnapshot(`
+    "# Button
 
-  expect(markdown).toContain("import {Icon} from './icons'");
-  expect(markdown).toContain('export function Icon()');
+    \`\`\`tsx index.tsx
+    import {Icon} from './icons';
+    export default function Button(){return <Icon/>;}
+    \`\`\`
+
+    \`\`\`tsx icons.tsx
+    export function Icon(){return <svg/>;}
+    \`\`\`
+    "
+  `);
 });
 
 it('rejects unregistered components with the MDX location', async () => {
@@ -131,9 +138,16 @@ it('includes site aliases in Markdown and preserves workspace imports', async ()
 
   const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), config);
 
-  expect(markdown).toContain("import './theme.css'; import '@ui/button';");
-  expect(markdown).toContain('.button {}');
-  expect(markdown).not.toContain('workspace = true');
+  expect(markdown).toMatchInlineSnapshot(`
+    "\`\`\`tsx index.tsx
+    import './theme.css'; import '@ui/button';
+    \`\`\`
+
+    \`\`\`css theme.css
+    .button {}
+    \`\`\`
+    "
+  `);
 });
 
 it('keeps local paths when a shared filename collides', async () => {
