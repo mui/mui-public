@@ -223,3 +223,31 @@ it('preserves public names and expands aliases in reference details', async () =
 
   expect(modules[of].parts).toMatchSnapshot();
 });
+
+it('shows the values of undocumented unions in declarations', async () => {
+  const of = '@test/popup';
+
+  const root = await createFixture({
+    'tsconfig.json': tsconfig({ [of]: ['./popup.ts'] }),
+    'popup.ts': [
+      "type Side = 'top' | 'bottom';",
+      "export type Order = 'asc' | 'desc';",
+      'export function Popup() {}',
+      'export namespace Popup {',
+      '  export interface State { side: Side; tried: Side[]; next?: Side; order: Order }',
+      '}',
+    ].join('\n'),
+  });
+
+  const generator = createTypeGenerator({ root, types: {}, references: [{ of, name: 'Popup' }] });
+  const { modules } = await generator.generate();
+
+  expect(modules[of].parts.Popup.additionalTypes[0].code).toMatchInlineSnapshot(`
+    "type PopupState = {
+      side: 'top' | 'bottom';
+      tried: ('top' | 'bottom')[];
+      next?: 'top' | 'bottom';
+      order: Order;
+    };"
+  `);
+});

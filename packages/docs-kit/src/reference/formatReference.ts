@@ -270,7 +270,7 @@ function isLiteralUnion(type: ModelType): boolean {
   return type.types.every((member) => member.kind === 'literal');
 }
 
-function displayName(type: ModelType, view: TypeView = 'summary') {
+function displayName(type: ModelType, view: TypeView = 'summary', aliases?: Aliases) {
   if (type.kind === 'array') {
     return undefined;
   }
@@ -279,11 +279,16 @@ function displayName(type: ModelType, view: TypeView = 'summary') {
     return undefined;
   }
 
-  if (view === 'detail' && isLiteralUnion(type)) {
-    return undefined;
+  const typeName = 'typeName' in type ? type.typeName : undefined;
+
+  if (!typeName || view === 'summary' || !isLiteralUnion(type)) {
+    return typeName;
   }
 
-  return 'typeName' in type ? type.typeName : undefined;
+  const { name, namespaces = [] } = typeName;
+  const isDocumented = aliases?.has([...namespaces, name].join('.'));
+
+  return view === 'inlineCallbacks' && isDocumented ? typeName : undefined;
 }
 
 function unionMembers(member: ModelType, aliases: Aliases): readonly ModelType[] {
@@ -302,7 +307,7 @@ function formatType(
   mode?: 'optional' | 'declaration',
   view: TypeView = 'summary',
 ): string {
-  const typeName = mode === 'declaration' ? undefined : displayName(type, view);
+  const typeName = mode === 'declaration' ? undefined : displayName(type, view, aliases);
 
   if (type.kind === 'typeOperator' && type.resolutionKind === 'exact' && !typeName) {
     const operand = displayName(type.type);
@@ -342,7 +347,7 @@ function formatType(
       const rendered = formatType(member, aliases, undefined, view);
 
       const grouped =
-        !displayName(member, view) &&
+        !displayName(member, view, aliases) &&
         (member.kind === 'function' || (type.kind === 'intersection' && member.kind === 'union'));
 
       return grouped ? `(${rendered})` : rendered;
@@ -382,7 +387,7 @@ function formatType(
     const item = formatType(type.elementType, aliases, undefined, view);
 
     const groupItem =
-      !displayName(type.elementType, view) &&
+      !displayName(type.elementType, view, aliases) &&
       ['union', 'intersection', 'function', 'object'].includes(type.elementType.kind);
 
     return `${type.isReadonly ? 'readonly ' : ''}${groupItem ? `(${item})` : item}[]`;
@@ -626,14 +631,14 @@ function declaration(entry: ModelExport, context: FormatContext) {
     ?.map((argument) => argument.type)
     .filter((argument) => argument.kind === 'typeParameter');
 
-  const generic = formatGenerics(parameters, context.aliases);
+  const generic = formatGenerics(parameters, context.publicNames);
 
   if (type.kind === 'object' && !type.propertiesOmitted) {
-    return `type ${name}${generic} = ${formatObject(type, context.aliases, 'declaration')};`;
+    return `type ${name}${generic} = ${formatObject(type, context.publicNames, 'declaration')};`;
   }
 
-  const union = type.kind === 'union' ? formatObjectUnion(type, context.aliases) : undefined;
-  const text = union ?? formatType(type, context.aliases, 'declaration', 'inlineCallbacks');
+  const union = type.kind === 'union' ? formatObjectUnion(type, context.publicNames) : undefined;
+  const text = union ?? formatType(type, context.publicNames, 'declaration', 'inlineCallbacks');
 
   return text ? `type ${name}${generic} = ${text};` : undefined;
 }
@@ -823,35 +828,11 @@ function propAliases(
   return local;
 }
 
-export function getModuleTypes(
+function getPublicNames(
   exports: readonly ModelExport[],
   aliases: Aliases,
   config: ReferenceConfig,
-  parts: ReadonlyMap<string, ReferencePart>,
-): AdditionalType[] {
-  const context = {
-    aliases,
-    publicNames: aliases,
-    formatExportName: config.formatExportName,
-    ordering: config.ordering ?? {},
-    replacements: config.descriptionReplacements ?? [],
-  };
-
-  const rendered = new Set(
-    Array.from(parts.values()).flatMap((part) => part.additionalTypes.map((entry) => entry.name)),
-  );
-
-  return [...enumTypes(exports), ...getAdditional(undefined, exports, context, 'module')]
-    .filter((entry) => !rendered.has(entry.name))
-    .sort((left, right) => left.name.localeCompare(right.name, 'en'));
-}
-
-export function createPart(
-  entry: ModelExport | undefined,
-  exports: readonly ModelExport[],
-  aliases: Aliases,
-  config: ReferenceConfig,
-): ReferencePart {
+) {
   const publicNames = new Map(aliases);
 
   for (const item of exports) {
@@ -873,6 +854,40 @@ export function createPart(
       publicNames.set(source, item.name);
     }
   }
+
+  return publicNames;
+}
+
+export function getModuleTypes(
+  exports: readonly ModelExport[],
+  aliases: Aliases,
+  config: ReferenceConfig,
+  parts: ReadonlyMap<string, ReferencePart>,
+): AdditionalType[] {
+  const context = {
+    aliases,
+    publicNames: getPublicNames(exports, aliases, config),
+    formatExportName: config.formatExportName,
+    ordering: config.ordering ?? {},
+    replacements: config.descriptionReplacements ?? [],
+  };
+
+  const rendered = new Set(
+    Array.from(parts.values()).flatMap((part) => part.additionalTypes.map((entry) => entry.name)),
+  );
+
+  return [...enumTypes(exports), ...getAdditional(undefined, exports, context, 'module')]
+    .filter((entry) => !rendered.has(entry.name))
+    .sort((left, right) => left.name.localeCompare(right.name, 'en'));
+}
+
+export function createPart(
+  entry: ModelExport | undefined,
+  exports: readonly ModelExport[],
+  aliases: Aliases,
+  config: ReferenceConfig,
+): ReferencePart {
+  const publicNames = getPublicNames(exports, aliases, config);
 
   const context = {
     publicNames,
