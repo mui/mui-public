@@ -18,7 +18,7 @@
     "stylelint": "stylelint --report-invalid-scope-disables --report-needless-disables \"**/*.?(c|m)[jt]s?(x)\" \"**/*.css\" --ignore-path .lintignore",
     "valelint": "pnpm code-infra vale sync --vale-version $npm_package_config_valeVersion && git ls-files | grep -E \"\\.(md|mdx)$\" | xargs pnpm code-infra vale --vale-version $npm_package_config_valeVersion --filter='.Level==\"error\"'",
     "vale:fix": "pnpm valelint --auto-fix all",
-    "typescript": "pnpm -r run typescript",
+    "typescript": "pnpm -r run typescript && tsc -p scripts/tsconfig.json",
     "release:build": "pnpm -r -F \"./packages/*\" run build",
     "size:snapshot": "pnpm -F ./test/bundle-size check",
     "size:why": "pnpm size:snapshot --analyze",
@@ -31,7 +31,8 @@
     "docs:lint": "pnpm -F \"./docs\" run lint",
     "docs:lib": "pnpm -F \"{./packages/docs-infra}...\" run build",
     "test:benchmark": "pnpm -F ./test/benchmark benchmark",
-    "org-versions": "tsx scripts/orgVersions.mts"
+    "org-versions": "tsx scripts/orgVersions.mts",
+    "test:lint-rules": "vitest run packages/code-infra/src/eslint scripts"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",

@@ -665,4 +665,5 @@ const runValidate: CommandModule<{}, Args> = {
   },
 };
 
+// eslint-disable-next-line docs-infra-conventions/named-exports -- The CLI command loader consumes the default export.
 export default runValidate;
