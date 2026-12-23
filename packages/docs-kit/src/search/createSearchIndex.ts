@@ -1,6 +1,5 @@
 import { create, insertMultiple, search } from 'zbsearch';
-import type { SearchPage } from './searchTypes.js';
-import type { SearchResult, SearchResults } from './useSearch.js';
+import type { SearchPage, SearchResult, SearchResults } from './searchTypes.js';
 
 const LIMIT = 20;
 const MAX_PER_GROUP = 5;

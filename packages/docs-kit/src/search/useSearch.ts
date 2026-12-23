@@ -1,18 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { SearchPage } from './searchTypes.js';
-
-export interface SearchResult {
-  id: string;
-  title: string;
-  slug: string;
-  url: string;
-  type: 'page' | 'heading' | 'api';
-  score?: number;
-}
-
-export type SearchResults = { group: string; items: SearchResult[] }[];
+import type { SearchPage, SearchResult, SearchResults } from './searchTypes.js';
 
 interface SearchIndex {
   defaultResults: SearchResults;
