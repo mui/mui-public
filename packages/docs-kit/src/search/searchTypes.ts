@@ -27,3 +27,14 @@ interface SearchPart {
   cssVariables?: Record<string, string | undefined>;
   parameters?: Record<string, string | undefined>;
 }
+
+export interface SearchResult {
+  id: string;
+  title: string;
+  slug: string;
+  url: string;
+  type: 'page' | 'heading' | 'api';
+  score?: number;
+}
+
+export type SearchResults = { group: string; items: SearchResult[] }[];
