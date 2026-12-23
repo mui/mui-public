@@ -8,6 +8,8 @@
 
 With `--watch -- next dev`, Next.js starts immediately. Until the first `search.json` exists, `@mui/internal-docs-kit/search-index` returns page results without API data, and the bundler rebuilds them when the file appears. Watch mode rereads edited pages and reuses the API data for prose-only edits.
 
+Extracted types are saved in `.docs-kit/.cache/`. The next run extracts only modules whose sources changed. A new file, an upgraded package or a changed setting extracts everything again. To speed up CI builds, keep `.docs-kit/.cache/` between them.
+
 ## Demo variants
 
 `./hero` resolves to a file before a directory index, trying `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs` in order. Use `./hero/` for the directory or name the file explicitly (`./hero.ts`, `./hero/index.ts`).
