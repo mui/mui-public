@@ -7,6 +7,9 @@ const jwks = createRemoteJWKSet(
   new URL(`https://oidc.circleci.com/org/${CIRCLECI_ORG_ID}/.well-known/jwks-pub.json`),
 );
 
+// A pull request ref checks out the PR head, which can be fork code, also in a mui org pipeline.
+const PULL_REQUEST_REF_REGEX = /^refs\/(?:heads\/)?pull\//;
+
 // Note on fork builds: org-id is always the upstream org's ID, even for fork PRs.
 // However, vcs-origin will be the fork (e.g. "github.com/user/repo" instead of
 // "github.com/mui/repo") and vcs-ref will be "refs/heads/pull/<number>" rather than
@@ -23,13 +26,14 @@ export interface OidcVerificationResult {
   provider: string;
   /** The source repository in "owner/repo" format — the repo the build runs from */
   sourceRepo: string;
-  /** Whether the source repo belongs to the mui org (fully trusted) */
+  /** Whether the build runs mui org code: a mui org repo, on a ref that isn't a pull request */
   isTrusted: boolean;
   /** The VCS ref from the CI build (e.g. "refs/heads/my-branch" or "refs/heads/pull/123") */
   ref: string;
   /**
-   * The branch a trusted build runs on, read from its verified ref; `null` for a fork, whose ref
-   * names a pull request rather than its branch, and for a ref that isn't a branch, such as a tag.
+   * The branch a trusted build runs on, read from its verified ref; `null` for a fork or a pull
+   * request ref, which names a pull request rather than its branch, and for a ref that isn't a
+   * branch, such as a tag.
    */
   branch: string | null;
   /** All verified JWT claims (provider-specific) */
@@ -56,7 +60,7 @@ export async function verifyOidcToken(token: string): Promise<OidcVerificationRe
   const sourceRepo = vcsOrigin.replace(/^github\.com\//, '');
 
   const ref = claims['oidc.circleci.com/vcs-ref'];
-  const isTrusted = sourceRepo.startsWith('mui/');
+  const isTrusted = sourceRepo.startsWith('mui/') && !PULL_REQUEST_REF_REGEX.test(ref);
   return {
     provider: 'circleci',
     sourceRepo,

@@ -12,9 +12,15 @@ export interface FindAssociatedPrOptions {
    * Defaults to `oidcResult.sourceRepo` for non-fork builds.
    */
   targetRepo?: string;
+  /**
+   * Resolve the pull/<number>/head checkout of the post-deploy preview job. The PR comes from the
+   * job's own mui org repo, and `targetRepo` is ignored.
+   */
+  includePreviewRef?: boolean;
 }
 
 const FORK_PR_REF_REGEX = /^refs\/heads\/pull\/(\d+)$/;
+const PREVIEW_PR_REF_REGEX = /^refs\/(?:heads\/)?pull\/(\d+)(?:\/head)?$/;
 
 /**
  * Finds the PR associated with a CI build based on OIDC claims.
@@ -25,6 +31,9 @@ const FORK_PR_REF_REGEX = /^refs\/heads\/pull\/(\d+)$/;
  * For fork builds: parses the PR number from the ref (which CircleCI sets to
  * "refs/heads/pull/<number>") and fetches the PR directly.
  *
+ * For the post-deploy preview job (`includePreviewRef`): a mui org pipeline on
+ * "pull/<number>/head" checks out that PR of its own repo, and the PR head can be a fork.
+ *
  * Returns null if no associated PR is found. Does not validate PR state or
  * commit SHA — callers decide what checks to apply.
  */
@@ -33,10 +42,14 @@ export async function findAssociatedPr(
   options?: FindAssociatedPrOptions,
 ): Promise<AssociatedPr | null> {
   const octokit = getOctokit();
-  const repo = options?.targetRepo ?? oidcResult.sourceRepo;
+  const previewRef =
+    options?.includePreviewRef && oidcResult.sourceRepo.startsWith('mui/')
+      ? PREVIEW_PR_REF_REGEX.exec(oidcResult.ref)
+      : null;
+  const repo = previewRef ? oidcResult.sourceRepo : (options?.targetRepo ?? oidcResult.sourceRepo);
   const [owner, repoName] = repo.split('/');
 
-  if (oidcResult.isTrusted) {
+  if (oidcResult.isTrusted && !previewRef) {
     // Non-fork: look up PR by branch name
     const { branch } = oidcResult;
     if (branch === null) {
@@ -58,8 +71,8 @@ export async function findAssociatedPr(
     return prs[0] as AssociatedPr;
   }
 
-  // Fork: parse PR number from ref ("refs/heads/pull/<number>")
-  const match = FORK_PR_REF_REGEX.exec(oidcResult.ref);
+  // Both fork builds and post-deploy checkouts identify the PR in the verified ref.
+  const match = previewRef ?? FORK_PR_REF_REGEX.exec(oidcResult.ref);
   if (!match) {
     return null;
   }
@@ -73,8 +86,9 @@ export async function findAssociatedPr(
 
   // Ensure the PR was opened from the same repo that the CI build is running on.
   // Without this check, a fork build could send a different `targetRepo` in the
-  // request body and interact with PRs in repos it doesn't own.
-  if (pr.head.repo?.full_name !== oidcResult.sourceRepo) {
+  // request body and interact with PRs in repos it doesn't own. The preview job skips it:
+  // its PR comes from its own verified repo and ref, and the head can be a fork.
+  if (!previewRef && pr.head.repo?.full_name !== oidcResult.sourceRepo) {
     throw new Error(
       `PR #${prNumber} head repo (${pr.head.repo?.full_name}) does not match the CI source repo (${oidcResult.sourceRepo})`,
     );
