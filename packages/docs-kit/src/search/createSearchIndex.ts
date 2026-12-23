@@ -4,30 +4,38 @@ import type { SearchPage, SearchResult, SearchResults } from './searchTypes.js';
 const LIMIT = 20;
 const MAX_PER_GROUP = 5;
 const BREADCRUMB = ' ‣ ';
-const EXACT_WEIGHT = 3;
-const PAGE_TITLE_WEIGHT = 3;
-const HEADING_START_WEIGHT = 4;
+const PAGE_WEIGHT = 3;
 const PAGES_GROUP = 'Pages';
 
-function scoreMatch(entry: Entry, query: string, score: number) {
-  const term = query.toLowerCase();
-  const exactName = entry.name.toLowerCase() === term;
-  const exactPage = entry.page.toLowerCase() === term;
-  const titleWeight = entry.type === 'page' ? PAGE_TITLE_WEIGHT : 1;
+// Ranking by field length favors parts with few props over earlier, equally relevant ones.
+const RELEVANCE = { b: 0 };
 
-  const startsWithTerm =
-    entry.type === 'heading' && entry.name.toLowerCase().startsWith(`${term} `);
+const matchTiers = { exact: 0, start: 1, contains: 2, other: 3 };
 
-  if (startsWithTerm) {
-    return score * HEADING_START_WEIGHT;
+function normalize(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[-\s]+/g, ' ')
+    .trim();
+}
+
+function matchTier(entry: Entry, term: string) {
+  const labels = [normalize(entry.title), normalize(entry.slug)];
+
+  if (labels.includes(term)) {
+    return matchTiers.exact;
   }
 
-  return score * titleWeight * (exactName || exactPage ? EXACT_WEIGHT : 1);
+  if (labels.some((label) => label.startsWith(term))) {
+    return matchTiers.start;
+  }
+
+  return labels.some((label) => label.includes(term)) ? matchTiers.contains : matchTiers.other;
 }
 
 const schema = {
   name: 'string',
-  slug: 'string',
+  path: 'string',
   page: 'string',
   keywords: 'string[]',
   description: 'string',
@@ -36,6 +44,7 @@ const schema = {
 } as const;
 
 type Entry = SearchResult & {
+  path: string;
   group: string;
   page: string;
   name: string;
@@ -54,9 +63,11 @@ function addHeadings(
 ) {
   for (const heading of headings) {
     const titles = [...parents, heading.title];
+    const slug = heading.url.split('#')[1];
     entries.push({
       id: `heading:${heading.url}`,
-      slug: heading.url.split('#')[1],
+      slug,
+      path: `${page.slug} ${slug}`,
       title: titles.join(BREADCRUMB),
       url: heading.url,
       type: 'heading',
@@ -114,6 +125,7 @@ export async function createSearchIndex(pages: SearchPage[], visibility: 'all' |
     groups.set(group, [...(groups.get(group) ?? []), result]);
     entries.push({
       ...result,
+      path: page.slug,
       group,
       name: page.title,
       page: '',
@@ -131,6 +143,7 @@ export async function createSearchIndex(pages: SearchPage[], visibility: 'all' |
         id: `api:${part.url}:${part.title}`,
         type: 'api',
         slug: part.url.split('#')[1] ?? page.slug,
+        path: `${page.slug} ${part.title}`,
         title: isStandalone ? part.title : `${page.title}${BREADCRUMB}${part.title}`,
         url: part.url,
         group: 'API Reference',
@@ -151,10 +164,10 @@ export async function createSearchIndex(pages: SearchPage[], visibility: 'all' |
     db,
     Array.from(
       entryById.values(),
-      ({ id, name, slug, page, keywords, description, terms, props }) => ({
+      ({ id, name, path, page, keywords, description, terms, props }) => ({
         id,
         name,
-        slug,
+        path,
         page,
         keywords,
         description,
@@ -167,20 +180,29 @@ export async function createSearchIndex(pages: SearchPage[], visibility: 'all' |
   return {
     defaultResults,
     async search(query: string): Promise<SearchResults> {
+      const normalized = normalize(query);
+
       const { hits } = await search(db, {
         term: query,
         tolerance: 0,
         limit: entryById.size,
         boost: { name: 12, page: 5, description: 1, keywords: 2, terms: 1 },
+        relevance: RELEVANCE,
       });
 
       const ranked = hits
         .flatMap(({ id, score }) => {
           const entry = entryById.get(id);
 
-          return entry ? [{ entry, score: scoreMatch(entry, query, score) }] : [];
+          if (!entry) {
+            return [];
+          }
+
+          const weight = entry.type === 'page' ? PAGE_WEIGHT : 1;
+
+          return [{ entry, tier: matchTier(entry, normalized), score: score * weight }];
         })
-        .sort((a, b) => b.score - a.score);
+        .sort((a, b) => a.tier - b.tier || b.score - a.score);
 
       const groups = new Map<string, SearchResult[]>();
       let count = 0;
