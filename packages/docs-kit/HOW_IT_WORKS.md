@@ -62,6 +62,8 @@ Local files keep their paths. Shared files use their basename plus enough parent
 
 The types loader selects a snapshot by module specifier and looks up the requested `name` and `part`. A single top-level export needs neither. The resulting `ReferencePart` identifies a component, function, class or additional type through `data.kind`.
 
+When `<Reference of="…" />` is the only reference to a module, its `additionalTypes` also include the types the module exports on their own, such as `ButtonDataAttributes`. Otherwise, add `<Reference of="…" part="$additional" />` to show them.
+
 `types.formatExportName` changes display names. `types.propParameterTypes` maps callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
 
 ## Search data
