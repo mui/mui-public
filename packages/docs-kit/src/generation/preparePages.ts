@@ -23,12 +23,9 @@ export async function preparePages(options: DocsConfig) {
 
   const { modules } = await types.generate();
 
-  const pages: PreparedPage[] = sources.map(({ file, source, tree, page }) => ({
-    file,
-    url: page.url,
-    source,
-    tree,
-  }));
+  const pages = sources.flatMap(({ file, source, tree, page }): PreparedPage[] =>
+    file ? [{ file, url: page.url, source, tree }] : [],
+  );
 
   return { pages, snapshots: new Map(Object.entries(modules)) };
 }
