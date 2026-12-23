@@ -24,7 +24,7 @@ exports[`formats API rows and keeps module types separate from the default expor
    * @default asc
    * @deprecated
    */
-  order: Order;
+  order: 'asc' | 'desc';
 };",
       "id": "options",
       "label": "Options",
