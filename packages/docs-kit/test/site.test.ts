@@ -37,7 +37,7 @@ it('server renders the first fence highlighted and the next as plain text', asyn
 
   expect(view).toMatchInlineSnapshot(`
     "<h1>Guides</h1>
-    <pre><span class="dk-function">formatPrice</span><span class="dk-bracket">(</span><span class="dk-number">250</span><span class="dk-bracket">)</span><span class="dk-delimiter">;</span></pre>
+    <pre><span class="dk-function">formatPrice</span>(<span class="dk-number">250</span>);</pre>
     <pre>formatPrice(500);</pre>"
   `);
 });

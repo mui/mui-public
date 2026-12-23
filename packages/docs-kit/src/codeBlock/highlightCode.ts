@@ -11,13 +11,9 @@ type Token = Pick<ThemedToken, 'content' | 'color'>;
 
 const langs = [typescript, css, html, json, shell];
 
-const syntax = {
+const sharedSyntax = {
   keyword: 'keyword',
   operator: 'operator',
-  'punctuation.bracket': 'bracket',
-  'punctuation.bracket.html': 'html-bracket',
-  'punctuation.bracket.jsx': 'jsx-bracket',
-  'punctuation.delimiter': 'delimiter',
   'punctuation.delimiter.jsx': 'attr-equals',
   'punctuation.delimiter.html': 'attr-equals',
   string: 'string',
@@ -27,8 +23,6 @@ const syntax = {
   'variable.special': 'this',
   type: 'type',
   'type.builtin': 'builtin-type',
-  property: 'property',
-  'property.json_key': 'json-key',
   namespace: 'namespace',
   comment: 'comment',
   constant: 'constant',
@@ -37,15 +31,19 @@ const syntax = {
   boolean: 'boolean',
   tag: 'tag',
   'tag.component.jsx': 'jsx',
-  'text.jsx': 'jsx-text',
   function: 'function',
   constructor: 'constructor',
   attribute: 'attribute',
 };
 
+const syntax = {
+  ...sharedSyntax,
+  property: 'property',
+  'property.json_key': 'json-key',
+};
+
 const cssSyntax = {
-  ...syntax,
-  property: 'css-property',
+  ...sharedSyntax,
   variable: 'css-variable',
   constant: 'css-value',
   'constant.builtin': 'css-value',

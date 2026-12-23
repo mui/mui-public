@@ -141,12 +141,12 @@ it('prehighlights marked blocks and defers later fences', async () => {
 
   expect(first.title).toBe('Dialog');
   expect(first.html).toMatchInlineSnapshot(
-    `"<span class="dk-line"><span class="dk-jsx-bracket">&lt;</span><span class="dk-jsx">Dialog.Root </span><span class="dk-attribute"><mark class="dk-mark">open</mark> </span><span class="dk-jsx-bracket">/&gt;</span></span>"`,
+    `"<span class="dk-line">&lt;<span class="dk-jsx">Dialog.Root </span><span class="dk-attribute"><mark class="dk-mark">open</mark> </span>/&gt;</span>"`,
   );
   expect(second.html).toBeUndefined();
 });
 
-it('emits independently themeable tokens', async () => {
+it('wraps only tokens that have a color', async () => {
   const source = [
     '```tsx',
     '<Dialog.Root open={true}><div tabIndex={1} /></Dialog.Root>',
@@ -173,11 +173,11 @@ it('emits independently themeable tokens', async () => {
 
   expect(blocks.map(({ html }) => html)).toMatchInlineSnapshot(`
     [
-      "<span class="dk-jsx-bracket">&lt;</span><span class="dk-jsx">Dialog.Root </span><span class="dk-attribute">open</span><span class="dk-attr-equals">=</span><span class="dk-bracket">{</span><span class="dk-boolean">true</span><span class="dk-bracket">}</span><span class="dk-jsx-bracket">&gt;&lt;</span><span class="dk-tag">div </span><span class="dk-attribute">tabIndex</span><span class="dk-attr-equals">=</span><span class="dk-bracket">{</span><span class="dk-number">1</span><span class="dk-bracket">} </span><span class="dk-jsx-bracket">/&gt;&lt;/</span><span class="dk-jsx">Dialog.Root</span><span class="dk-jsx-bracket">&gt;</span>",
-      "<span class="dk-jsx-bracket">&lt;</span><span class="dk-jsx">User </span><span class="dk-attribute">name</span><span class="dk-attr-equals">=</span><span class="dk-bracket">{</span><span class="dk-variable">user</span><span class="dk-delimiter">.</span><span class="dk-property">name</span><span class="dk-bracket">} </span><span class="dk-jsx-bracket">/&gt;</span>",
-      "<span class="dk-jsx-bracket">&lt;</span><span class="dk-tag">p</span><span class="dk-jsx-bracket">&gt;</span><span class="dk-jsx-text">Hello</span><span class="dk-jsx-bracket">&lt;/</span><span class="dk-tag">p</span><span class="dk-jsx-bracket">&gt;</span>",
-      "<span class="dk-html-bracket">&lt;</span><span class="dk-tag">p </span><span class="dk-attribute">title</span><span class="dk-attr-equals">=</span><span class="dk-string">"Hi"</span><span class="dk-html-bracket">&gt;</span>Hello<span class="dk-html-bracket">&lt;/</span><span class="dk-tag">p</span><span class="dk-html-bracket">&gt;</span>",
-      "<span class="dk-selector">.Popup </span><span class="dk-bracket">{ </span><span class="dk-css-property">padding</span><span class="dk-delimiter">: </span><span class="dk-number">2</span><span class="dk-unit">rem</span><span class="dk-delimiter">; </span><span class="dk-css-property">opacity</span><span class="dk-delimiter">: </span><span class="dk-number">1e-3</span><span class="dk-delimiter">; </span><span class="dk-bracket">}</span>",
+      "&lt;<span class="dk-jsx">Dialog.Root </span><span class="dk-attribute">open</span><span class="dk-attr-equals">=</span>{<span class="dk-boolean">true</span>}&gt;&lt;<span class="dk-tag">div </span><span class="dk-attribute">tabIndex</span><span class="dk-attr-equals">=</span>{<span class="dk-number">1</span>} /&gt;&lt;/<span class="dk-jsx">Dialog.Root</span>&gt;",
+      "&lt;<span class="dk-jsx">User </span><span class="dk-attribute">name</span><span class="dk-attr-equals">=</span>{<span class="dk-variable">user</span>.<span class="dk-property">name</span>} /&gt;",
+      "&lt;<span class="dk-tag">p</span>&gt;Hello&lt;/<span class="dk-tag">p</span>&gt;",
+      "&lt;<span class="dk-tag">p </span><span class="dk-attribute">title</span><span class="dk-attr-equals">=</span><span class="dk-string">"Hi"</span>&gt;Hello&lt;/<span class="dk-tag">p</span>&gt;",
+      "<span class="dk-selector">.Popup </span>{ padding: <span class="dk-number">2</span><span class="dk-unit">rem</span>; opacity: <span class="dk-number">1e-3</span>; }",
     ]
   `);
 });

@@ -148,30 +148,6 @@
   color: var(--dk-selector, var(--color-prettylights-syntax-entity));
 }
 
-.dk-bracket {
-  color: var(--dk-bracket, inherit);
-}
-
-.dk-html-bracket {
-  color: var(--dk-html-bracket, inherit);
-}
-
-.dk-jsx-bracket {
-  color: var(--dk-jsx-bracket, inherit);
-}
-
-.dk-delimiter {
-  color: var(--dk-delimiter, inherit);
-}
-
-.dk-jsx-text {
-  color: var(--dk-jsx-text, inherit);
-}
-
-.dk-css-property {
-  color: var(--dk-css-property, inherit);
-}
-
 .dk-line,
 .dk-mark {
   background-color: var(--dk-highlight);

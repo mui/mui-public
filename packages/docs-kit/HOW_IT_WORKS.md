@@ -17,4 +17,4 @@ Displayed code also omits `prettier-ignore`, `eslint-disable`, `@ts-ignore`, `@t
 
 The Prettylights theme follows the system preference unless `<html>` sets `data-mode="light"` or `data-mode="dark"`. Group colors use `--color-prettylights-syntax-*` variables. A `--dk-<token>` override takes precedence for a single token class.
 
-Tag brackets (`--dk-html-bracket`, `--dk-jsx-bracket`), JSX text (`--dk-jsx-text`), and general punctuation (`--dk-bracket`, `--dk-delimiter`) inherit the surrounding color by default. Attribute equals signs use `--dk-attr-equals`.
+Tag brackets, JSX text, general punctuation and CSS property names inherit the surrounding color and get no markup of their own. Attribute equals signs use `--dk-attr-equals`.
