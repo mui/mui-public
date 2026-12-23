@@ -249,6 +249,89 @@ ruleTester.run(
   },
 );
 
+ruleTester.run(
+  'no-native-element-closest',
+  /** @type {any} */ (muiPlugin.rules?.['no-native-element-closest']),
+  {
+    valid: [],
+    invalid: [
+      {
+        name: 'reports inherited native closest and allows custom methods',
+        code: `export const native = (node?: HTMLButtonElement) => node?.closest('form');
+        export const custom = (node: { closest(selector: string): string }) => node.closest('form');`,
+        errors: [{ line: 1, messageId: 'native' }],
+      },
+    ],
+  },
+);
+
+ruleTester.run(
+  'no-native-node-contains',
+  /** @type {any} */ (muiPlugin.rules?.['no-native-node-contains']),
+  {
+    valid: [],
+    invalid: [
+      {
+        name: 'reports native contains on node types and allows token lists and custom methods',
+        code: `export function check(doc: Document, text: Text | undefined, node: Element) {
+          const classes = node.classList;
+          return [
+            doc.contains(text ?? null),
+            text?.['contains'](node),
+            node.classList.contains('open'),
+            classes.contains('open'),
+          ];
+        }
+        export const custom = (node: { contains(value: string): boolean }) => node.contains('open');`,
+        errors: [
+          { line: 4, messageId: 'native' },
+          { line: 5, messageId: 'native' },
+        ],
+      },
+    ],
+  },
+);
+
+ruleTester.run(
+  'no-native-active-element',
+  /** @type {any} */ (muiPlugin.rules?.['no-native-active-element']),
+  {
+    valid: [],
+    invalid: [
+      {
+        name: 'reports native activeElement and allows custom properties',
+        code: `export const read = (root?: Document | ShadowRoot) => root?.['activeElement'];
+        export const focused = document.activeElement;
+        export const framed = window.document.activeElement;
+        export const global = globalThis.document?.activeElement;
+        export const custom = (state: { activeElement: string }) => state.activeElement;`,
+        errors: [
+          { line: 1, messageId: 'native' },
+          { line: 2, messageId: 'native' },
+          { line: 3, messageId: 'native' },
+          { line: 4, messageId: 'native' },
+        ],
+      },
+      {
+        name: 'reports destructured native focus properties and allows custom objects',
+        code: `export function read(doc: Document, root: ShadowRoot, custom: { activeElement: string }) {
+        const { activeElement } = doc;
+        const { ['activeElement']: focused } = root;
+        let assigned;
+        ({ activeElement: assigned } = root);
+        const { activeElement: label } = custom;
+        return [activeElement, focused, assigned, label];
+      }`,
+        errors: [
+          { line: 2, messageId: 'native' },
+          { line: 3, messageId: 'native' },
+          { line: 5, messageId: 'native' },
+        ],
+      },
+    ],
+  },
+);
+
 ruleTester.run('no-global-timers', /** @type {any} */ (muiPlugin.rules?.['no-global-timers']), {
   valid: [
     {

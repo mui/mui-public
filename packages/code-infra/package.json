@@ -29,9 +29,6 @@
       "types": "./build/eslint/index.d.mts",
       "default": "./src/eslint/index.mjs"
     },
-    "./eslint/base-ui-dom-deprecations": {
-      "types": "./src/eslint/baseUiDomDeprecations.d.ts"
-    },
     "./github": {
       "types": "./build/utils/github.d.mts",
       "default": "./src/utils/github.mjs"

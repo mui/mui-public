@@ -344,41 +344,55 @@ const noGlobalDomInstanceof = {
   },
 };
 
-/** @type {RuleModule} */
-const noEventTarget = {
-  meta: {
-    type: 'problem',
-    schema: [],
-    messages: {
-      native:
-        'Use `getTarget(event)` from `@base-ui/utils/shadowDom` to get the original target across shadow roots.',
-    },
-  },
-  create(context) {
-    const types = getTypeServices(context);
-    return {
-      MemberExpression(node) {
+/**
+ * @param {string} name
+ * @param {string} interfaceName
+ * @param {'method' | 'property'} kind
+ * @param {string} message
+ * @returns {RuleModule}
+ */
+function restrictNativeDomMember(name, interfaceName, kind, message) {
+  return {
+    meta: { type: 'problem', schema: [], messages: { native: message } },
+    create(context) {
+      const types = getTypeServices(context);
+
+      /** @param {MemberExpression} node */
+      function check(node) {
         if (
-          memberName(node) === 'target' &&
-          isNativeDomMember(types, node.object, 'target', 'Event')
+          memberName(node) === name &&
+          isNativeDomMember(types, node.object, name, interfaceName)
         ) {
           context.report({ node, messageId: 'native' });
         }
-      },
-      ObjectPattern(node) {
-        for (const property of node.properties) {
-          if (
-            property.type === 'Property' &&
-            staticKey(property.key, property.computed) === 'target' &&
-            isNativeDomMember(types, destructuredSource(node) ?? node, 'target', 'Event')
-          ) {
-            context.report({ node: property, messageId: 'native' });
+      }
+
+      if (kind === 'property') {
+        return {
+          MemberExpression: check,
+          ObjectPattern(node) {
+            for (const property of node.properties) {
+              if (
+                property.type === 'Property' &&
+                staticKey(property.key, property.computed) === name &&
+                isNativeDomMember(types, destructuredSource(node) ?? node, name, interfaceName)
+              ) {
+                context.report({ node: property, messageId: 'native' });
+              }
+            }
+          },
+        };
+      }
+      return {
+        CallExpression(node) {
+          if (node.callee.type === 'MemberExpression') {
+            check(node.callee);
           }
-        }
-      },
-    };
-  },
-};
+        },
+      };
+    },
+  };
+}
 
 /** @type {RuleModule} */
 const noGlobalTimers = {
@@ -598,7 +612,30 @@ const noReactUseLayoutEffect = {
 export const baseUiUtilsRules = {
   'no-global-realm-access': noGlobalRealmAccess,
   'no-global-dom-instanceof': noGlobalDomInstanceof,
-  'no-event-target': noEventTarget,
+  'no-native-element-closest': restrictNativeDomMember(
+    'closest',
+    'Element',
+    'method',
+    'Use `closest(node, selector)` from `@base-ui/utils/shadowDom` to cross shadow roots.',
+  ),
+  'no-native-node-contains': restrictNativeDomMember(
+    'contains',
+    'Node',
+    'method',
+    'Use `contains(parent, child)` from `@base-ui/utils/shadowDom` to cross shadow roots.',
+  ),
+  'no-native-active-element': restrictNativeDomMember(
+    'activeElement',
+    'DocumentOrShadowRoot',
+    'property',
+    'Use `activeElement(doc)` from `@base-ui/utils/shadowDom` to descend into nested shadow roots.',
+  ),
+  'no-event-target': restrictNativeDomMember(
+    'target',
+    'Event',
+    'property',
+    'Use `getTarget(event)` from `@base-ui/utils/shadowDom` to get the original target across shadow roots.',
+  ),
   'no-global-timers': noGlobalTimers,
   'no-react-use-layout-effect': noReactUseLayoutEffect,
 };

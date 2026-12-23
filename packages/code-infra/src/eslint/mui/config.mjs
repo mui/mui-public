@@ -363,7 +363,7 @@ const airbnbJsxA11y = {
  * @param {Object} [options]
  * @param {boolean} [options.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [options.consistentTypeImports] - Whether to enforce consistent type imports.
- * @param {string} [options.baseUiUtilsProject] - Lint-only tsconfig path with the Base UI DOM deprecation overlay. Enables the Base UI utility rules for package source.
+ * @param {boolean} [options.baseUiUtils] - Whether to enable Base UI utility rules for package source.
  * @param {string} [options.baseDirectory] - The root directory of the TypeScript projects.
  * @param {boolean} [options.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
  * @returns {import('eslint').Linter.Config[]}
@@ -567,7 +567,7 @@ export function createCoreConfig(options = {}) {
         '@typescript-eslint/consistent-type-imports': 'off',
       },
     },
-    options.baseUiUtilsProject
+    options.baseUiUtils
       ? {
           name: 'mui-base/base-ui-utils',
           files: [`packages/*/src/**/*${EXTENSION_TS}`],
@@ -580,9 +580,7 @@ export function createCoreConfig(options = {}) {
           languageOptions: {
             parserOptions: {
               tsconfigRootDir: options.baseDirectory,
-              project: options.baseUiUtilsProject,
-              projectService: false,
-              jsDocParsingMode: 'all',
+              projectService: true,
             },
           },
           rules: {
@@ -591,7 +589,9 @@ export function createCoreConfig(options = {}) {
             'no-restricted-syntax': ['error', ...sharedRestrictedSyntax],
             'mui/no-global-realm-access': 'error',
             'mui/no-global-dom-instanceof': 'error',
-            '@typescript-eslint/no-deprecated': 'error',
+            'mui/no-native-element-closest': 'error',
+            'mui/no-native-node-contains': 'error',
+            'mui/no-native-active-element': 'error',
             'mui/no-event-target': 'error',
             'mui/no-global-timers': 'error',
             'mui/no-react-use-layout-effect': 'error',
