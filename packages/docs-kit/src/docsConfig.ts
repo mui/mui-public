@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { ESTree, Visitor } from 'rolldown/utils';
 import type { JsonValue } from './demo/exportDemo.js';
 import type * as ImportConfig from './importConfig.js';
+import type { GetHeadingId } from './mdx/headingSlug.js';
 import type { ReferenceConfig } from './reference/referenceTypes.js';
 
 export const CONFIG_FILE = 'docs-kit.config.mjs';
@@ -51,9 +52,16 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
   /** TypeScript project and display settings for API references. */
   types?: ReferenceConfig;
 
-  /** Pages to index, in order. File paths are relative to root. */
+  /**
+   * Set a heading's ID on the page and in search. Return undefined for the default.
+   * Repeated IDs get a numeric suffix.
+   */
+  getHeadingId?: GetHeadingId;
+
+  /** Pages to index, in order. */
   pages?: readonly {
-    file: string;
+    /** MDX file relative to root. Omit it for a URL without an MDX page, such as /llms.txt. */
+    file?: string;
     url: string;
     /** Search title. Defaults to metadata.title, then the first H1, then the URL. */
     title?: string;

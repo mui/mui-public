@@ -56,6 +56,14 @@ it('indexes only listed pages in order and uses their URLs for sections and type
   `);
 });
 
+it('indexes pages without an MDX file by title', async () => {
+  const pages = [{ url: '/llms.txt', title: 'llms.txt' }];
+
+  expect(await generateSearch({ pages })).toMatchObject([
+    { url: '/llms.txt', title: 'llms.txt', slug: 'llms-txt', sections: [], parts: [] },
+  ]);
+});
+
 it('returns no records when the site omits its page list', async () => {
   expect(await generateSearch({})).toEqual([]);
 });

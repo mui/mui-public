@@ -100,7 +100,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
   return async (tree, file) => {
     const config = options ? normalizeConfig(options, root) : await loadConfig(root);
     const statements: string[] = [];
-    const headingSlug = createHeadingSlugger();
+    const headingSlug = createHeadingSlugger(config.getHeadingId);
     const tasks: Promise<void>[] = [];
     const modules = new Map<string, { id: string; resolve: () => string | Promise<string> }>();
     let demos = 0;
