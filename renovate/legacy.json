@@ -85,17 +85,17 @@
       "versioningTemplate": "node"
     },
     {
-      "description": "Custom manager for the Node.js version passed to the publish-prepare action",
+      "description": "Custom manager for the Node.js version passed to mui-public actions and reusable workflows",
       "customType": "regex",
       "fileMatch": ["(^|/)\\.github/workflows/.+\\.ya?ml$"],
       "matchStringsStrategy": "recursive",
       "matchStrings": [
-        // Scoped to publish-prepare so actions/setup-node inputs stay with the built-in github-actions
-        // manager. Both call forms: the local "./" path mui-public itself uses, and the pinned
-        // "mui/mui-public/...@<ref>" form consumer repos use. The local form has no "@<ref>" suffix.
-        // Renovate compiles these with RE2, so no look-around: intervening lines may not start with "-", which ends the match at the next step.
-        "uses: (?:\\./|mui/mui-public/)\\.github/actions/publish-prepare[^\\n]*\\n(?:[ \\t]*(?:[^-\\s\\n][^\\n]*)?\\n)*?[ \\t]*node-version:\\s*'?[^'\\s]+'?",
-        "node-version:\\s*'?(?<currentValue>[^'\\s]+)'?"
+        // Scoped to mui-public's own actions and workflows so actions/setup-node inputs stay with the built-in github-actions
+        // manager. The "./" form belongs in the config of mui-public itself: elsewhere it is the repo's own workflows.
+        // Renovate compiles these with RE2, so no look-around: a line may not start with "-" (the next step) or be a key
+        // without a value (the next job), otherwise the match reaches a node-version that belongs to something else.
+        "uses: mui/mui-public/\\.github/[^\\n]*\\n(?:[ \\t]*permissions:[ \\t]*\\n|[ \\t]*(?:#[^\\n]*|[^-\\s:\\n][^:\\n]*(?::[ \\t]*[^\\s#][^\\n]*)?)?\\n)*?[ \\t]*with:[ \\t]*\\n(?:[ \\t]*(?:#[^\\n]*|[^-\\s:\\n][^:\\n]*(?::[ \\t]*[^\\s#][^\\n]*)?)?\\n)*?[ \\t]*node-version:\\s*['\"]?[^'\"\\s]+['\"]?",
+        "node-version:\\s*['\"]?(?<currentValue>[^'\"\\s]+)['\"]?"
       ],
       "depNameTemplate": "node",
       "datasourceTemplate": "node-version",
@@ -197,18 +197,18 @@
       "groupName": "node",
       "description": "Restricts Node.js version bumps in Github Actions workflows.",
       "extends": ["group:nodeJs"],
-      "allowedVersions": "22"
+      "allowedVersions": "24"
     },
     {
       "groupName": "node",
       "matchDepTypes": ["uses-with"],
       "matchDepNames": ["node"],
-      "allowedVersions": "22"
+      "allowedVersions": "24"
     },
     {
       "groupName": "node",
       "matchPackageNames": ["@types/node"],
-      "allowedVersions": "22"
+      "allowedVersions": "24"
     },
     {
       "matchDepTypes": ["engines"],

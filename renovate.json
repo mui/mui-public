@@ -5,6 +5,30 @@
   "lockFileMaintenance": {
     "schedule": "* 0-4 3 * *"
   },
+  "customManagers": [
+    {
+      "description": "Custom manager for Node.js version in render.yaml NODE_VERSION",
+      "customType": "regex",
+      "managerFilePatterns": ["render.yaml"],
+      "matchStrings": ["key: NODE_VERSION\\n\\s*value: (?<currentValue>\\S+)"],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "node"
+    },
+    {
+      "description": "The shared preset's manager for the Node.js version passed to mui-public actions and reusable workflows, for the local ./ form that only this repository uses. Keep the pattern in sync with renovate/legacy.json.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStringsStrategy": "recursive",
+      "matchStrings": [
+        "uses: \\./\\.github/[^\\n]*\\n(?:[ \\t]*permissions:[ \\t]*\\n|[ \\t]*(?:#[^\\n]*|[^-\\s:\\n][^:\\n]*(?::[ \\t]*[^\\s#][^\\n]*)?)?\\n)*?[ \\t]*with:[ \\t]*\\n(?:[ \\t]*(?:#[^\\n]*|[^-\\s:\\n][^:\\n]*(?::[ \\t]*[^\\s#][^\\n]*)?)?\\n)*?[ \\t]*node-version:\\s*['\"]?[^'\"\\s]+['\"]?",
+        "node-version:\\s*['\"]?(?<currentValue>[^'\"\\s]+)['\"]?"
+      ],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "node"
+    }
+  ],
   "packageRules": [
     {
       "description": "gh-aw generates these lock files and pins their actions itself. Bump the actions in the .md sources and gh-aw itself by hand, then recompile with `gh aw compile`.",
