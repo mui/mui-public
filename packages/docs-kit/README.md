@@ -16,10 +16,10 @@ const docsConfig = {
   // Append the site name to page titles inferred from MDX headings.
   titleSuffix: ' | Docs',
 
-  // Optional. Map navigation URLs to searchable MDX files.
-  pages: Object.values(navigation)
-    .flat()
-    .map((page) => ({ ...page, file: `src/app${page.url}/page.mdx` })),
+  // Optional. Map navigation URLs to searchable MDX files and group them by section.
+  pages: Object.entries(navigation).flatMap(([group, pages]) =>
+    pages.map((page) => ({ ...page, group, file: `src/app${page.url}/page.mdx` })),
+  ),
 };
 
 export default docsConfig;
