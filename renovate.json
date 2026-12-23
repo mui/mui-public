@@ -7,13 +7,10 @@
   },
   "customManagers": [
     {
-      "description": "Node.js versions that the shared preset does not track: NODE_VERSION in render.yaml and the claude-triage workflow input.",
+      "description": "Custom manager for Node.js version in render.yaml NODE_VERSION",
       "customType": "regex",
-      "managerFilePatterns": ["render.yaml", ".github/workflows/claude-triage-mui-public.yml"],
-      "matchStrings": [
-        "key: NODE_VERSION\\n\\s*value: (?<currentValue>\\S+)",
-        "node-version: (?<currentValue>\\S+)"
-      ],
+      "managerFilePatterns": ["render.yaml"],
+      "matchStrings": ["key: NODE_VERSION\\n\\s*value: (?<currentValue>\\S+)"],
       "depNameTemplate": "node",
       "datasourceTemplate": "node-version",
       "versioningTemplate": "node"
