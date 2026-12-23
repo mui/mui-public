@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
 import { createTypeGenerator } from './createTypeGenerator.js';
+import type { ReferenceConfig } from './referenceTypes.js';
 import { getTypesPath } from './snapshotKeys.js';
 
 function tsconfig(paths: Record<string, string[]>) {
@@ -272,4 +273,81 @@ it('links module types when a page has the only reference to a module', async ()
   const split = await generator.generate([], [{ of, url, name: 'Button' }]);
 
   expect(split.links).toEqual({ Button: '/button' });
+});
+
+async function createCachedSite() {
+  const root = await createFixture({
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        noLib: true,
+        paths: { '@test/*': ['./*'] },
+        types: [],
+      },
+    }),
+    'dialog/index.ts': [
+      "import type { Options } from '../shared';",
+      '/** Opens. */',
+      'export function open(options: Options) {}',
+    ].join('\n'),
+    'menu/index.ts': '/** Closes. */\nexport function close() {}',
+    'shared/index.ts': 'export type Options = { modal: boolean };',
+  });
+
+  const outputDir = join(root, '.docs-kit');
+  const cacheFile = join(outputDir, '.cache/types.json');
+
+  const references = [
+    { of: '@test/dialog', name: 'open' },
+    { of: '@test/menu', name: 'close' },
+  ];
+
+  async function describeParts(types: ReferenceConfig = {}) {
+    const { modules } = await createTypeGenerator({
+      root,
+      outputDir,
+      references,
+      types,
+    }).generate();
+
+    return Object.values(modules).flatMap(({ parts }) =>
+      Object.values(parts).map(({ name, description }) => `${name}: ${description}`),
+    );
+  }
+
+  expect(await describeParts()).toEqual(['open: Opens.', 'close: Closes.']);
+
+  // Mark the saved copy to tell reused types from extracted ones.
+  const cache = await readFile(cacheFile, 'utf8');
+  await writeFile(cacheFile, cache.replace('Opens.', 'Saved.').replace('Closes.', 'Saved.'));
+
+  return { root, describeParts };
+}
+
+it('extracts only modules whose sources changed since the last run', async () => {
+  const { root, describeParts } = await createCachedSite();
+
+  expect(await describeParts()).toEqual(['open: Saved.', 'close: Saved.']);
+
+  await writeFile(join(root, 'menu/index.ts'), '/** Hides. */\nexport function close() {}');
+
+  expect(await describeParts()).toEqual(['open: Saved.', 'close: Hides.']);
+
+  await writeFile(join(root, 'shared.ts'), 'export type Options = { nested: boolean };');
+
+  expect(await describeParts()).toEqual(['open: Opens.', 'close: Hides.']);
+});
+
+it('extracts every module again when the name formatter changes', async () => {
+  const { describeParts } = await createCachedSite();
+
+  expect(await describeParts({ formatExportName: (name) => name.toUpperCase() })).toEqual([
+    'OPEN: Opens.',
+    'CLOSE: Closes.',
+  ]);
+  expect(await describeParts({ formatExportName: (name) => name })).toEqual([
+    'open: Opens.',
+    'close: Closes.',
+  ]);
 });
