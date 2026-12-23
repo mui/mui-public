@@ -1,5 +1,10 @@
 import type { Code } from 'mdast';
+import { stripLintComments } from '../utils/stripLintComments.js';
 import type { CodeBlockProps } from './useCodeBlock.js';
+
+const jsxLanguages = ['jsx', 'tsx'];
+
+const jsxSemicolon = /((?:^|\n)(?:<.*)?(?:\/|<\/[\w.]*)>);$/;
 
 const directive =
   /\s*(?:\{?\/\*|\/\/|<!--)\s*@highlight(?:-(start|end|text))?(?=\s|$|\*\/|-->)(.*)$/;
@@ -78,9 +83,13 @@ function parseHighlights(value: string) {
 }
 
 export function getCodeBlockProps(node: Code): CodeBlockProps {
+  const language = node.lang ?? 'text';
+  const { source, marks } = parseHighlights(stripLintComments(node.value));
+
   return {
-    language: node.lang ?? 'text',
+    language,
     title: node.meta?.match(/(?:^|\s)title="([^"]+)"/)?.[1],
-    ...parseHighlights(node.value),
+    source: jsxLanguages.includes(language) ? source.replace(jsxSemicolon, '$1') : source,
+    marks,
   };
 }

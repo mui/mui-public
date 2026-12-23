@@ -84,6 +84,46 @@ it('leaves unrelated comments and unknown directives in the source', async () =>
   });
 });
 
+it('removes lint comments and keeps highlights on their lines', async () => {
+  expect(
+    await parseBlock(
+      "'use client'; // eslint-disable-line",
+      '/* eslint-disable no-console,',
+      '   no-alert */',
+      '<div>',
+      '  {/* prettier-ignore */}',
+      '  {children} // @highlight',
+      '</div>',
+      '<!-- prettier-ignore -->',
+      '// @ts-expect-error untyped',
+      'load(/* @ts-ignore */ id);',
+      '// see prettier-ignore',
+    ),
+  ).toEqual({
+    source: [
+      "'use client';",
+      '<div>',
+      '  {children}',
+      '</div>',
+      'load( id);',
+      '// see prettier-ignore',
+    ].join('\n'),
+    marks: [{ line: 2 }],
+  });
+});
+
+it.each([
+  ['<Field.Root />;', '<Field.Root />'],
+  ['<>\n  <Icon />\n</>;', '<>\n  <Icon />\n</>'],
+  ['<Form\n  noValidate\n/>;', '<Form\n  noValidate\n/>'],
+  ['const icon = <Icon />;', 'const icon = <Icon />;'],
+  ['type Items = Array<Item>;', 'type Items = Array<Item>;'],
+])('drops a trailing semicolon only after a JSX expression: %j', async (value, expected) => {
+  const [{ source }] = await codeBlocks(`# Example\n\n\`\`\`tsx\n${value}\n\`\`\``, 0);
+
+  expect(source).toBe(expected);
+});
+
 it('prehighlights marked blocks and defers later fences', async () => {
   const source = [
     '```tsx title="Dialog"',
