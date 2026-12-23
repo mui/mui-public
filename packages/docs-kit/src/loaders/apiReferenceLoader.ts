@@ -1,5 +1,5 @@
 import { isPending } from '../generation/isPending.js';
-import { getTypesPath } from '../reference/snapshotKeys.js';
+import { getTypesPath, isSingleExport } from '../reference/snapshotKeys.js';
 import { readSnapshot } from '../reference/readSnapshot.js';
 import { createLoader } from './createLoader.js';
 
@@ -14,7 +14,12 @@ const apiReferenceLoader = createLoader((loader, config) => {
   }
 
   loader.addDependency(input);
-  const { parts } = readSnapshot(input);
+  const { parts, additionalTypes } = readSnapshot(input);
+
+  if (isSingleExport(Object.keys(parts))) {
+    const [part] = Object.values(parts);
+    part.additionalTypes.push(...additionalTypes);
+  }
 
   return `export default ${JSON.stringify({ parts })};`;
 });
