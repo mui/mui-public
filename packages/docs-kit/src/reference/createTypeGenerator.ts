@@ -10,6 +10,8 @@ import {
   TYPES_VERSION,
   validateModuleName,
 } from './snapshotKeys.js';
+import { createTypeCache, hostQueries } from './typeCache.js';
+import type { TypeCache } from './typeCache.js';
 import { createPart, getModuleTypes, makeTypeAliases } from './formatReference.js';
 import { CONFIG_FILE } from '../docsConfig.js';
 import { writeChanged } from '../generation/writeChanged.js';
@@ -155,8 +157,17 @@ function groupReferences(refs: readonly ReferenceInput[]) {
   return groups;
 }
 
-function createHost(options: ts.CompilerOptions) {
+function createHost(options: ts.CompilerOptions, cache?: TypeCache) {
   const host = ts.createCompilerHost(options);
+
+  for (const name of hostQueries) {
+    const query = host[name]?.bind(host);
+
+    if (cache && query) {
+      Object.assign(host, { [name]: cache.record<ReturnType<typeof query>>(name, query) });
+    }
+  }
+
   const originalGetSource = host.getSourceFile.bind(host);
   const sources = new Map<string, ts.SourceFile>();
 
@@ -418,7 +429,14 @@ function createSnapshot(
   };
 }
 
-export function createTypeGenerator({ root, outputDir, types, references = [] }: GeneratorOptions) {
+export function createTypeGenerator({
+  root,
+  outputDir,
+  types: settings,
+  references = [],
+}: GeneratorOptions) {
+  let types = settings;
+  let cache: TypeCache | undefined;
   let config: ReturnType<typeof readConfig> | undefined;
   let compiler: ReturnType<typeof createHost> | undefined;
   let lastProgram: ts.Program | undefined;
@@ -427,6 +445,49 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
   const supplements = new Map<string, ReferenceSupplement>();
   const parsedModules = new Map<string, { exports: ModelExport[]; aliases: Aliases }>();
   const dependencies = new Map<string, ReadonlySet<string>>();
+  let sourceFiles: string[] = [];
+
+  function hasParts(of: string, group: readonly ReferenceInput[]) {
+    const keys = new Set(group.map(({ name, part }) => referenceKey(name, part)));
+
+    return Array.from(partCache.get(of)?.keys() ?? []).join() === [...keys].join();
+  }
+
+  async function restore() {
+    const saved = await cache?.restore();
+
+    if (!saved) {
+      return undefined;
+    }
+
+    for (const [of, entry] of Object.entries(saved.modules)) {
+      modules.set(of, entry.file);
+      dependencies.set(entry.file, new Set(entry.dependencies));
+      partCache.set(of, new Map(Object.entries(entry.parts)));
+      supplements.set(of, entry.supplement);
+    }
+
+    sourceFiles = saved.files;
+
+    return saved.changed;
+  }
+
+  async function save() {
+    await cache?.save({
+      files: sourceFiles,
+      modules: Object.fromEntries(
+        Array.from(modules, ([of, file]) => [
+          of,
+          {
+            file,
+            dependencies: [...requireEntry(dependencies, file)],
+            parts: Object.fromEntries(requireEntry(partCache, of)),
+            supplement: requireEntry(supplements, of),
+          },
+        ]),
+      ),
+    });
+  }
 
   function getParts(
     program: ts.Program,
@@ -522,6 +583,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
     }
 
     const groups = groupReferences(refs);
+    let changes = changedFiles;
     const previousConfigFile = config?.configFile;
 
     if (
@@ -533,12 +595,21 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
           file === previousConfigFile || /(?:^|\/)(?:package|tsconfig[^/]*)\.json$/.test(file),
       )
     ) {
-      config = readConfig(root, types);
-      compiler = createHost(config.options);
+      const isFirstRun = !config;
+      config = readConfig(root, settings);
+      cache = outputDir
+        ? createTypeCache(outputDir, { root, options: config.options, types: settings })
+        : undefined;
+      types = cache?.recordNames(settings) ?? settings;
+      compiler = createHost(config.options, cache);
       lastProgram = undefined;
       parsedModules.clear();
       dependencies.clear();
       partCache.clear();
+
+      if (isFirstRun) {
+        changes = await restore();
+      }
     }
 
     const nextModules = resolveModules(root, groups, config.options, compiler.host);
@@ -549,16 +620,23 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
 
     let program = lastProgram;
 
-    if (!program || modulesChanged || (changedFiles?.length ?? 0) > 0) {
-      for (const file of changedFiles ?? []) {
+    const isMissing = Array.from(groups).some(
+      ([of, group]) => !parsedModules.has(of) && !hasParts(of, group),
+    );
+
+    if (isMissing || modulesChanged || (changes?.length ?? 0) > 0) {
+      for (const file of changes ?? []) {
         compiler.sources.delete(file);
       }
 
-      const unknownChange = changedFiles?.some(
-        (file) => !program?.getSourceFile(file) && /\.[cm]?tsx?$/.test(file),
+      const unknownChange = changes?.some(
+        (file) =>
+          /\.[cm]?tsx?$/.test(file) &&
+          !program?.getSourceFile(file) &&
+          !Array.from(dependencies.values()).some((files) => files.has(file)),
       );
 
-      const editedFile = changedFiles?.length === 1 && changedFiles[0];
+      const editedFile = changes?.length === 1 && changes[0];
       program = ts.createProgram({
         rootNames: [...new Set(nextModules.values())],
         options: config.options,
@@ -600,10 +678,10 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
         const previous = dependencies.get(file);
 
         if (
-          parsedModules.has(of) &&
+          (parsedModules.has(of) || hasParts(of, requireEntry(groups, of))) &&
           modules.get(of) === file &&
           !unknownChange &&
-          !changedFiles?.some((path) => previous?.has(path))
+          !changes?.some((path) => previous?.has(path))
         ) {
           continue;
         }
@@ -620,12 +698,25 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       }
 
       modules = nextModules;
+
+      sourceFiles = program
+        .getSourceFiles()
+        .map((source) => source.fileName)
+        .filter((file) => !file.includes('/node_modules/'));
     }
 
     const snapshots: Record<string, ReferenceSnapshot> = {};
     Object.setPrototypeOf(snapshots, null);
 
     for (const [of, group] of groups) {
+      if (hasParts(of, group)) {
+        continue;
+      }
+
+      if (!program) {
+        throw new Error(`Missing TypeScript program for "${of}".`);
+      }
+
       const file = requireEntry(modules, of);
       const parts = getParts(program, group, file, partCache.get(of));
       partCache.set(of, parts);
@@ -646,6 +737,8 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
       );
     }
 
+    await save();
+
     const links = index.canonical;
 
     for (const aliases of index.local.values()) {
@@ -657,10 +750,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
     return {
       modules: snapshots,
       links,
-      files: program
-        .getSourceFiles()
-        .map((source) => source.fileName)
-        .filter((file) => !file.includes('/node_modules/')),
+      files: sourceFiles,
     };
   }
 
