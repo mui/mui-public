@@ -18,7 +18,6 @@ it('exports the demo and API description together without running Next.js', asyn
     export default function Price() {
       return <output>$2.50</output>;
     }
-
     \`\`\`
 
     \`\`\`tsx Price.tsx
@@ -27,7 +26,6 @@ it('exports the demo and API description together without running Next.js', asyn
     export default function Price() {
       return <output>$2.50</output>;
     }
-
     \`\`\`
 
     Use \`formatPrice\` to display a price.

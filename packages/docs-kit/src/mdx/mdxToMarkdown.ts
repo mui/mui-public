@@ -57,7 +57,7 @@ const demo: MarkdownSerializer = async (node, { file, config }) => {
         type: 'code' as const,
         lang: item.language,
         meta: variants.length > 1 ? `${label}/${item.name}` : item.name,
-        value: item.source,
+        value: item.source.replace(/(?:\r?\n)+$/, ''),
       }));
     }),
   );
