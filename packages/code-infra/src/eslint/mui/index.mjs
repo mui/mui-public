@@ -15,6 +15,14 @@ import flattenParentheses from './rules/flatten-parentheses.mjs';
 import noPresentationRole from './rules/no-presentation-role.mjs';
 import noFloatingCleanup from './rules/no-floating-cleanup.mjs';
 import noConstructorAssignedField from './rules/no-constructor-assigned-field.mjs';
+import noGlobalRealmAccess from './rules/no-global-realm-access.mjs';
+import noGlobalDomInstanceof from './rules/no-global-dom-instanceof.mjs';
+import noNativeElementClosest from './rules/no-native-element-closest.mjs';
+import noNativeNodeContains from './rules/no-native-node-contains.mjs';
+import noNativeActiveElement from './rules/no-native-active-element.mjs';
+import noEventTarget from './rules/no-event-target.mjs';
+import noGlobalTimers from './rules/no-global-timers.mjs';
+import noReactUseLayoutEffect from './rules/no-react-use-layout-effect.mjs';
 
 /** @type {import('eslint').ESLint.Plugin} */
 const muiPlugin = {
@@ -41,6 +49,15 @@ const muiPlugin = {
     'no-presentation-role': noPresentationRole,
     'no-floating-cleanup': /** @type {any} */ (noFloatingCleanup),
     'no-constructor-assigned-field': /** @type {any} */ (noConstructorAssignedField),
+    // TODO: Review these rules when Base UI adds utilities so the lint guidance stays in sync.
+    'no-global-realm-access': noGlobalRealmAccess,
+    'no-global-dom-instanceof': noGlobalDomInstanceof,
+    'no-native-element-closest': noNativeElementClosest,
+    'no-native-node-contains': noNativeNodeContains,
+    'no-native-active-element': noNativeActiveElement,
+    'no-event-target': noEventTarget,
+    'no-global-timers': noGlobalTimers,
+    'no-react-use-layout-effect': noReactUseLayoutEffect,
   },
 };
 

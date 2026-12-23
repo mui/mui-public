@@ -10,6 +10,31 @@ This is stored in the `docs` top-level directory.
 
 [Read in Browser](https://mui-internal.netlify.app/code-infra)
 
+## Base UI utility lint rules
+
+Pass `baseUiUtils: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
+enable the `mui` rules for realm-sensitive DOM APIs, shadow DOM traversal, global
+timers, and React layout effects. The preset applies to package source under
+`packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
+service needs a tsconfig that includes the linted source files.
+
+The `mui/no-event-target` rule recommends `getTarget(event)` for native DOM
+events to recover the original target across shadow roots. If you intentionally
+need the retargeted value, use a targeted ESLint exemption.
+
+ESLint can fix direct React layout-effect calls when the React import has
+another use and the utility import can be added or reused safely.
+
+When a utility implements one of the recommended APIs, an inline prehydration
+script runs before imports are available, or a shared scheduler intentionally
+outlives a component, disable only the applicable rule at the call site and
+explain why the native behavior is needed.
+
+```ts
+// eslint-disable-next-line mui/no-global-timers -- This shared scheduler outlives individual components.
+setTimeout(flushQueue, 0);
+```
+
 ## Publishing packages
 
 1. Go to the publish action -
