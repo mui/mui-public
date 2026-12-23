@@ -12,11 +12,11 @@ This is stored in the `docs` top-level directory.
 
 ## Base UI utility lint rules
 
-Pass `baseUiUtils: true` to `createBaseConfig` from `@mui/internal-code-infra/eslint` to
-enable the `mui` rules for realm-sensitive DOM APIs, shadow DOM traversal, global
+Set `baseUiUtilsProject` in `createBaseConfig` from `@mui/internal-code-infra/eslint` to
+enable the rules for realm-sensitive DOM APIs, shadow DOM traversal, global
 timers, and React layout effects. The preset applies to package source under
-`packages/*/src` and excludes tests, specs, and test helpers. TypeScript's project
-service needs a tsconfig that includes the linted source files.
+`packages/*/src` and excludes tests, specs, and test helpers. It needs a
+[lint-only tsconfig](#set-up-the-lint-only-project).
 
 The `mui/no-event-target` rule recommends `getTarget(event)` for native DOM
 events to recover the original target across shadow roots. If you intentionally
@@ -35,11 +35,12 @@ explain why the native behavior is needed.
 setTimeout(flushQueue, 0);
 ```
 
-### Use a lint-only DOM deprecation overlay
+### Set up the lint-only project
 
-To use `@typescript-eslint/no-deprecated` for `closest`, `contains`, and
-`activeElement`, add an `eslint-env.d.ts` file at the repository root with the
-following import. Include this file only in the ESLint TypeScript project.
+The preset reports `closest`, `contains`, and `activeElement` through
+`@typescript-eslint/no-deprecated`. To mark them as deprecated, add an
+`eslint-env.d.ts` file at the repository root with the following import. Include
+this file only in the ESLint TypeScript project.
 
 ```ts
 import '@mui/internal-code-infra/eslint/base-ui-dom-deprecations';
@@ -59,8 +60,7 @@ repository. Enable `allowJs` if the preset lints JavaScript sources.
 }
 ```
 
-Set `baseUiUtilsProject` to enable the preset with that config. The project path
-is relative to `baseDirectory`. Set `baseUiUtils: false` to disable the preset.
+Set `baseUiUtilsProject` to the path of that config, relative to `baseDirectory`.
 
 ```js
 import { createBaseConfig } from '@mui/internal-code-infra/eslint';
@@ -71,11 +71,9 @@ export default createBaseConfig({
 });
 ```
 
-In this mode, `no-deprecated` replaces the three native member rules. It also
-reports other deprecated APIs and can flag method references as well as calls.
-Update targeted exemptions for intentional uses of these members to
-`@typescript-eslint/no-deprecated`. The realm, timer, constructor, event target, and React
-rules continue to use their own checks. Keep the overlay out of build and
+`no-deprecated` also reports other deprecated APIs and can flag method references
+as well as calls. It doesn't report `closest` calls on a union of element types,
+such as `HTMLElement | SVGElement`. Keep the overlay out of build and
 editor tsconfigs to scope the deprecation annotations to linting.
 
 ## Publishing packages

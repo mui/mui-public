@@ -9,18 +9,14 @@ import { createBaseConfig } from './index.mjs';
 
 /**
  * @param {string} code
- * @param {{ baseUiUtils?: boolean, file?: string, baseUiUtilsProject?: string, lib?: string[] }} [options]
+ * @param {{ file?: string, baseUiUtilsProject?: string, lib?: string[] }} [options]
  */
 async function lint(code, options = {}) {
   const {
-    baseUiUtils,
     baseUiUtilsProject,
     lib = ['es2022', 'dom'],
     file = 'packages/react/src/component.ts',
-  } = {
-    baseUiUtils: true,
-    ...options,
-  };
+  } = { baseUiUtilsProject: './tsconfig.eslint.json', ...options };
   const cwd = await makeTempFiles({
     '.browserslistrc': '[stable]\nchrome 120\n',
     'package.json': JSON.stringify({ name: 'base-ui-lint-fixture', type: 'module' }),
@@ -34,6 +30,8 @@ async function lint(code, options = {}) {
         compilerOptions: { module: 'esnext', moduleResolution: 'bundler', noEmit: true },
         include: ['packages/**/*', 'dom-deprecations.d.ts'],
       }),
+    }),
+    ...(lib.includes('dom') && {
       'dom-deprecations.d.ts': "import '@mui/internal-code-infra/eslint/base-ui-dom-deprecations';",
     }),
     [file]: code.trim(),
@@ -66,7 +64,7 @@ async function lint(code, options = {}) {
   return linter
     .verify(
       code.trim(),
-      createBaseConfig({ baseDirectory: cwd, markdown: false, baseUiUtils, baseUiUtilsProject }),
+      createBaseConfig({ baseDirectory: cwd, markdown: false, baseUiUtilsProject }),
       {
         filename: path.join(cwd, file),
       },
@@ -90,10 +88,10 @@ describe('Base UI utility preset', () => {
       export const frame = globalThis.self.requestAnimationFrame(() => {});
     `),
     ).toEqual([
-      ['mui/no-native-node-contains', 2, expect.stringContaining('contains(parent, child)')],
-      ['mui/no-native-node-contains', 3, expect.stringContaining('contains(parent, child)')],
-      ['mui/no-native-node-contains', 4, expect.stringContaining('contains(parent, child)')],
-      ['mui/no-native-node-contains', 5, expect.stringContaining('contains(parent, child)')],
+      ['@typescript-eslint/no-deprecated', 2, expect.stringContaining('contains(parent, child)')],
+      ['@typescript-eslint/no-deprecated', 3, expect.stringContaining('contains(parent, child)')],
+      ['@typescript-eslint/no-deprecated', 4, expect.stringContaining('contains(parent, child)')],
+      ['@typescript-eslint/no-deprecated', 5, expect.stringContaining('contains(parent, child)')],
       ['mui/no-global-timers', 6, expect.stringContaining('useAnimationFrame')],
     ]);
   });
@@ -103,7 +101,7 @@ describe('Base UI utility preset', () => {
       await lint(`
         // eslint-disable-next-line mui/no-global-realm-access -- The inline script runs before owner utilities are available.
         export const title = document.title;
-        // eslint-disable-next-line mui/no-native-active-element -- The utility reads focus one root at a time.
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- The utility reads focus one root at a time.
         export const nativeActiveElement = document.activeElement;
         // eslint-disable-next-line mui/no-global-timers -- The shared scheduler outlives individual components.
         export const schedule = () => setTimeout(() => {}, 0);
@@ -122,35 +120,29 @@ describe('Base UI utility preset', () => {
         `
           export function read() {
             // eslint-disable-next-line mui/no-global-realm-access -- The inline script runs before owner utilities are available.
-            const script = document.currentScript;
+            const script = document.querySelector('script');
             return script?.closest('div');
           }
         `,
         { file: 'packages/react/src/tabs/indicator/prehydrationScript.template.js' },
       ),
     ).toEqual([
-      ['mui/no-native-element-closest', 4, expect.stringContaining('closest(node, selector)')],
+      ['@typescript-eslint/no-deprecated', 4, expect.stringContaining('closest(node, selector)')],
     ]);
   });
 
-  it.each([undefined, './tsconfig.eslint.json'])(
-    'reports DOM event targets with lint project %s',
-    async (baseUiUtilsProject) => {
-      expect(
-        await lint(
-          `
-          export const read = (click: MouseEvent) => click.target;
-          export const progress = (event: ProgressEvent<HTMLDivElement>) => event.target;
-          export const intersection = (entry: IntersectionObserverEntry) => entry.target;
-          `,
-          { baseUiUtilsProject },
-        ),
-      ).toEqual([
-        ['mui/no-event-target', 1, expect.stringContaining('getTarget(event)')],
-        ['mui/no-event-target', 2, expect.stringContaining('getTarget(event)')],
-      ]);
-    },
-  );
+  it('reports DOM event targets and allows observer entry targets', async () => {
+    expect(
+      await lint(`
+        export const read = (click: MouseEvent) => click.target;
+        export const progress = (event: ProgressEvent<HTMLDivElement>) => event.target;
+        export const intersection = (entry: IntersectionObserverEntry) => entry.target;
+      `),
+    ).toEqual([
+      ['mui/no-event-target', 1, expect.stringContaining('getTarget(event)')],
+      ['mui/no-event-target', 2, expect.stringContaining('getTarget(event)')],
+    ]);
+  });
 
   it('allows worker globals and event targets', async () => {
     expect(
@@ -179,7 +171,6 @@ describe('Base UI utility preset', () => {
         export const available = typeof globalThis.window !== 'undefined';
         export type Timer = typeof setTimeout;
       `,
-        { baseUiUtils: undefined, baseUiUtilsProject: './tsconfig.eslint.json' },
       ),
     ).toEqual([
       [
@@ -205,18 +196,16 @@ describe('Base UI utility preset', () => {
     ]);
   });
 
-  it('keeps the shared window timer restriction when Base UI utility rules are disabled', async () => {
+  it('keeps the shared window timer restriction without a Base UI utility project', async () => {
     expect(
       await lint('export const schedule = () => window.setTimeout(() => {}, 0);', {
-        baseUiUtils: false,
+        baseUiUtilsProject: undefined,
       }),
     ).toEqual([['no-restricted-syntax', 1, 'Use global setTimeout instead of window.setTimeout.']]);
   });
 
   it.each([
-    { baseUiUtils: false },
-    { baseUiUtils: false, baseUiUtilsProject: './tsconfig.eslint.json' },
-    { baseUiUtils: undefined },
+    { baseUiUtilsProject: undefined },
     { file: 'packages/react/src/component.test.ts' },
     { file: 'packages/react/src/component.spec.ts' },
     { file: 'packages/react/test/describeConformance.ts' },
