@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderHook, waitFor } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import type { SearchPage } from './searchTypes.js';
 import { useSearch } from './useSearch.js';
 
@@ -9,7 +9,7 @@ function page(title: string, slug: string, group?: string): SearchPage {
   return { title, slug, url: `/${slug}`, group, sections: [] };
 }
 
-it('groups pages by their group and finds them by slug', async ({ onTestFinished }) => {
+it('groups pages by their group and finds them by slug', async () => {
   const data = [
     page('Alert Dialog', 'alert-dialog', 'Components'),
     page('Quick start', 'quick-start', 'Overview'),
@@ -36,7 +36,56 @@ it('groups pages by their group and finds them by slug', async ({ onTestFinished
   expect(result.current.results.results[0].items[0].url).toBe('/alert-dialog');
 });
 
-it('reports a failed index and builds it again on the next mount', async ({ onTestFinished }) => {
+it.each([
+  {
+    name: 'finds the sections and parts of a hyphenated page slug',
+    query: 'alert-dialog',
+    urls: ['/alert-dialog', '/alert-dialog#usage', '/alert-dialog#root', '/alert-dialog#popup'],
+  },
+  {
+    name: 'keeps page order for parts that match equally',
+    query: 'data-open',
+    urls: ['/alert-dialog#root', '/alert-dialog#popup', '/menu#item'],
+  },
+  {
+    name: 'ranks exact titles first, then titles that start with the query',
+    query: 'styling',
+    urls: ['/styling', '/styling-guide', '/basic-styling'],
+  },
+])('$name', async ({ query, urls }) => {
+  const part = (url: string, ...attributes: string[]) => ({
+    title: url.split('#')[1],
+    url,
+    dataAttributes: Object.fromEntries(attributes.map((attribute) => [attribute, ''])),
+  });
+
+  const data: SearchPage[] = [
+    {
+      ...page('Alert Dialog', 'alert-dialog'),
+      sections: [{ title: 'Usage', url: '/alert-dialog#usage', children: [] }],
+      parts: [
+        part('/alert-dialog#root', 'data-open', 'data-side', 'data-align'),
+        part('/alert-dialog#popup', 'data-open', 'data-nested'),
+      ],
+    },
+    { ...page('Menu', 'menu'), parts: [part('/menu#item', 'data-open')] },
+    page('Basic styling', 'basic-styling'),
+    page('Styling guide', 'styling-guide'),
+    page('Styling', 'styling'),
+  ];
+
+  const pages = async () => ({ default: data });
+  const { result, unmount } = renderHook(() => useSearch({ pages, query }));
+  onTestFinished(unmount);
+
+  await waitFor(() => expect(result.current.isSearchPending).toBe(false));
+
+  expect(
+    result.current.results.results.flatMap(({ items }) => items.map((item) => item.url)),
+  ).toEqual(urls);
+});
+
+it('reports a failed index and builds it again on the next mount', async () => {
   let broken = true;
 
   const data = [
