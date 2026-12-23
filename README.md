@@ -109,6 +109,16 @@ The reusable [Ahrefs audit workflow](./.github/workflows/ahrefs-audit-workflow.m
 
 Repositories call its compiled `ahrefs-audit-workflow.lock.yml` with their Site Audit `project_id` and the site paths they build (`include_paths`, `exclude_paths`). It needs the same setup as the Dependabot fix workflow, plus an `AHREFS_API_KEY` secret in the `code-infra-auditor` environment, which the caller passes along. Each run costs about 550 Ahrefs API units. After editing it, recompile it with `gh aw compile ahrefs-audit-workflow`.
 
+### Fixed workarounds
+
+The reusable [workaround fix workflow](./.github/workflows/todo-fix-workflow.md) looks for `TODO [<condition>]` comments, in the syntax the `todoConditions` ESLint option lints, whose condition is met. It verifies the condition and opens one draft pull request per item, up to the shared limits. Closing a pull request allows the workflow to propose it again. Edit the source comment to withdraw the request or update the condition. The tracking issue reports what the latest run assessed and what it deferred.
+
+Comments in top-level dot-folders (such as `.github/`), `DESIGN.md`, `AGENTS.md` and `CLAUDE.md` are report-only: the tracking issue lists the finished ones for a person to change. This is deliberate, so an agent never edits CI configuration or agent instructions.
+
+The workflow only acts on comments it recognizes. [Writing comments the workflow can act on](./.github/workflows/scripts/todoFix/README.md) describes the syntax with examples.
+
+Calling repositories need the same setup as the Dependabot fix workflow. MUI Public [runs it weekly](./.github/workflows/todo-fix.yml). Callers can set `max_prs` and `max_open_prs`. After editing the workflow, recompile it with `gh aw compile todo-fix-workflow --strict`.
+
 ## Versioning
 
 Steps:
