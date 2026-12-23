@@ -10,6 +10,7 @@ import reactPlugin from 'eslint-plugin-react';
 import * as mdx from 'eslint-plugin-mdx';
 import { configs as reactCompilerPluginConfigs } from 'eslint-plugin-react-compiler';
 import reactHooks from 'eslint-plugin-react-hooks';
+import unicornPlugin from 'eslint-plugin-unicorn';
 import globals from 'globals';
 import * as path from 'node:path';
 import * as tseslint from 'typescript-eslint';
@@ -39,6 +40,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {boolean} [params.baseUiUtils] - Whether to enable Base UI utility rules for package source. Defaults to true when baseUiUtilsProject is set.
  * @param {string} [params.baseUiUtilsProject] - Lint-only tsconfig path for Base UI DOM deprecation annotations.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
+ * @param {boolean} [params.todoConditions] - Whether to report TODO comments whose condition is met, like `TODO [next@>=16]: …`. Defaults to `false`.
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
  * @param {boolean} [params.markdown] - @deprecated Markdown/MDX linting is enabled by default; this option no longer needs to be passed. To skip markdown linting, use eslint ignore patterns for the relevant files.
  * @returns {import('eslint').Linter.Config[]}
@@ -49,6 +51,7 @@ export function createBaseConfig({
   materialUi = false,
   baseUiUtilsProject,
   baseUiUtils = Boolean(baseUiUtilsProject),
+  todoConditions = false,
   markdown = true,
   baseDirectory = process.cwd(),
 } = {}) {
@@ -169,6 +172,17 @@ export function createBaseConfig({
         },
       ]),
     },
+    todoConditions
+      ? {
+          name: 'TODO conditions',
+          // Registered with the option only, so that upgrading can't conflict with a repository
+          // that registers its own instance of the plugin.
+          plugins: { unicorn: unicornPlugin },
+          rules: {
+            'unicorn/expiring-todo-comments': 'error',
+          },
+        }
+      : [],
     {
       name: 'ESM JS files',
       files: ['**/*.mjs'],

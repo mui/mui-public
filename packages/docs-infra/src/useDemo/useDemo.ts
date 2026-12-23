@@ -47,6 +47,21 @@ function usesTypescript(variant: ResolvedActionVariant['variant']): boolean {
   return fileNames.some((fileName) => fileName?.endsWith('.ts') || fileName?.endsWith('.tsx'));
 }
 
+const HOSTED_URL = /^https?:\/\//;
+
+/** Links an exported project back to its hosted source, so issue reproductions can be traced. */
+function describeExport(title: string, url: string | undefined): string {
+  if (url && HOSTED_URL.test(url)) {
+    return url;
+  }
+
+  return `${title} demo`;
+}
+
+function joinAffixes(prefix: string | undefined, value: string, suffix: string | undefined) {
+  return [prefix, value, suffix].filter(Boolean).join('');
+}
+
 /** Runs an action synchronously when transforms are warm, or after their lazy engine loads. */
 function runResolvedAction(
   resolved: ResolvedActionVariant | Promise<ResolvedActionVariant>,
@@ -175,8 +190,9 @@ export function useDemo<T extends {} = {}>(contentProps: ContentProps<T>, opts?:
     }
 
     const title = contentProps.name || 'Demo';
-    const description = `${title} demo`;
     runResolvedAction(resolvedAction, ({ variant }) => {
+      const description = describeExport(title, variant.url);
+
       const mergedConfig: ExportConfig = {
         ...commonExportConfig,
         ...stackBlitzExportConfig,
@@ -189,8 +205,12 @@ export function useDemo<T extends {} = {}>(contentProps: ContentProps<T>, opts?:
       const { exported, rootFile } = exportFunction(variant, mergedConfig);
       const flattenedFiles = flattenCodeVariant(exported);
       const stackBlitzDemo = createStackBlitz({
-        title,
-        description,
+        title: joinAffixes(mergedConfig.titlePrefix, title, mergedConfig.titleSuffix),
+        description: joinAffixes(
+          mergedConfig.descriptionPrefix,
+          description,
+          mergedConfig.descriptionSuffix,
+        ),
         flattenedFiles,
         rootFile,
       });
@@ -213,8 +233,9 @@ export function useDemo<T extends {} = {}>(contentProps: ContentProps<T>, opts?:
     }
 
     const title = contentProps.name || 'Demo';
-    const description = `${title} demo`;
     runResolvedAction(resolvedAction, ({ variant }) => {
+      const description = describeExport(title, variant.url);
+
       const mergedConfig: ExportConfig = {
         ...commonExportConfig,
         ...codeSandboxExportConfig,

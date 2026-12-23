@@ -20,6 +20,53 @@ npm install @mui/internal-code-infra
 
 TODO
 
+## ESLint
+
+`createBaseConfig` is the ESLint config that MUI repositories share. It needs ESLint 10.4 or later:
+
+```js title="eslint.config.mjs"
+import { defineConfig } from 'eslint/config';
+import { createBaseConfig } from '@mui/internal-code-infra/eslint';
+
+export default defineConfig(createBaseConfig({ baseDirectory: import.meta.dirname }));
+```
+
+### TODO conditions
+
+Set `todoConditions: true` to report TODO comments whose condition is met. It's off by default. A TODO without a condition, such as an idea, is accepted.
+
+```js title="eslint.config.mjs"
+createBaseConfig({ baseDirectory: import.meta.dirname, todoConditions: true });
+```
+
+It applies to every file type that the config lints and that has comments: JavaScript, TypeScript, JSONC, JSON5 and MDX.
+
+Write `TODO [<condition>]: <what to do>`. `FIXME` and `XXX` work the same way. A comma means that any condition is enough.
+
+| Condition                   | Example                                                            | Checked by |
+| :-------------------------- | :----------------------------------------------------------------- | :--------- |
+| Node.js version             | `TODO [engine:node@>=24]: …`                                       | Lint       |
+| Minimum peer version        | `TODO [peer:react@>=20]: …`                                        | Lint       |
+| Dependency version          | `TODO [next@>=16]: …`                                              | Lint       |
+| Dependency added or removed | `TODO [+foo]: …`, `TODO [-foo]: …`                                 | Lint       |
+| This package's version      | `TODO [>=9]: …`                                                    | Lint       |
+| Issue or pull request       | `TODO [acme/lib#17]: …`, or `TODO [#17]: …` in the same repository | A person   |
+| Any link                    | `TODO [https://github.com/acme/lib/issues/17]: …`                  | A person   |
+| Anything else checkable     | `TODO [when: all index files are migrated]: …`                     | A person   |
+
+Lint never reports a link or a `when:` condition as met, so a person has to check them. The same goes for any other text in the brackets that the rule doesn't recognize. Next to a version, as in `[next@>=16, acme/lib#17]`, lint still reports the version once it is met.
+
+The rule has limits to know about:
+
+- HTML comments in `.md` files aren't checked, nor are files that the config doesn't lint, such as CSS and YAML.
+- Dates, such as `TODO [2027-01-01]: …`, are only checked when you set the `checkDates` option of the rule.
+- Conditions are about the nearest `package.json`. In a monorepo that is the package the file is in, not the root.
+- A pre-release already meets a major version: `[>=10]` is met by `10.0.0-alpha.0`. To wait for the stable release, write `[>=10.0.0]`.
+- A version condition on a package that isn't in its `dependencies` or `devDependencies` is accepted, but never reported. For `peer:`, the package has to be in `peerDependencies`.
+- A version condition on a `catalog:` dependency is reported as unsupported right away. `[+foo]` and `[-foo]` do work.
+
+To migrate a repository, turn the option on and add conditions to the TODOs that wait for something, for example `TODO v9: remove this` becomes `TODO [>=9]: remove this`. A condition that is already met is reported right away.
+
 ## Changelog data
 
 `fetchChangelogData` collects what happened in a release as plain data: the release, its changes and its packages. Turn it into a changelog with code in your own repository:
@@ -130,7 +177,7 @@ The data is serializable: save it to format a release again, or to test the code
 `extract-error-codes` adds the codes of new messages to the map:
 
 ```bash
-pnpm code-infra extract-error-codes --errorCodesPath docs/data/error-codes.json
+pnpm code-infra extract-error-codes --path docs/data/error-codes.json
 ```
 
 `errorCodesToMarkdown` renders the map as markdown, one section per code, so an agent can look up `errors.md#3` for error #3. Call it from the script that generates the markdown docs, and list `errors.md` in their index:

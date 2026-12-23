@@ -41,38 +41,37 @@
     "@mui/internal-code-infra": "workspace:*",
     "@mui/internal-docs-infra": "workspace:*",
     "@mui/internal-netlify-cache": "workspace:*",
-    "@next/eslint-plugin-next": "16.5.1",
+    "@next/eslint-plugin-next": "16.5.3",
     "@octokit/rest": "^22.0.1",
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^22.20.8",
     "@types/semver": "^7.8.0",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "eslint": "^10.16.0",
-    "jsdom": "^31.2.0",
-    "prettier": "3.10.2",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "prettier": "3.10.3",
     "pretty-quick": "^4.2.2",
     "semver": "^7.8.6",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "devDependencies": {
-    "@babel/plugin-transform-react-constant-elements": "8.1.5",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
-    "baseline-browser-mapping": "2.11.43",
+    "baseline-browser-mapping": "2.11.45",
     "pkg-pr-new": "0.0.95",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "stylelint": "18.2.0",
     "vitest": "5.1.2"
   },
   "config": {
-    "valeVersion": "3.31.0"
+    "valeVersion": "3.32.0"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
-    "pnpm": "12.29.0",
+    "pnpm": "12.30.1",
     "node": ">=22.24.0"
   }
 }
