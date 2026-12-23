@@ -9,7 +9,8 @@ interface SearchIndex {
 }
 
 interface SearchOptions {
-  pages: () => Promise<{ default: SearchPage[] }>;
+  /** Leave out until search opens to defer loading. A loaded index is kept. */
+  pages?: () => Promise<{ default: SearchPage[] }>;
   query: string;
   visibility?: 'public' | 'all';
 }
@@ -39,16 +40,23 @@ export function useSearch({ pages, query, visibility = 'public' }: SearchOptions
   }>();
 
   const index =
-    loaded?.pages === pages && loaded.visibility === visibility ? loaded.index : undefined;
+    (!pages || loaded?.pages === pages) && loaded?.visibility === visibility
+      ? loaded.index
+      : undefined;
 
   const error =
-    failed?.pages === pages && failed.visibility === visibility ? failed.error : undefined;
+    failed && failed.pages === pages && failed.visibility === visibility ? failed.error : undefined;
 
   React.useEffect(() => {
+    if (!pages) {
+      return undefined;
+    }
+
+    const loadPages = pages;
     let active = true;
 
     async function build() {
-      const { default: data } = await pages();
+      const { default: data } = await loadPages();
       const variants = indexes.get(data) ?? {};
       indexes.set(data, variants);
       variants[visibility] ??= import('./createSearchIndex.js').then(({ createSearchIndex }) =>

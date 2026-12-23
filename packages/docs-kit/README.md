@@ -144,4 +144,6 @@ const loadPages = () => import('@mui/internal-docs-kit/search-index');
 const { results } = useSearch({ pages: loadPages, query });
 ```
 
+The index loads on mount. To load it when search first opens, pass `pages: open ? loadPages : undefined`.
+
 [How Docs Kit works](./HOW_IT_WORKS.md)
