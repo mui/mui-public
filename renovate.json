@@ -5,6 +5,20 @@
   "lockFileMaintenance": {
     "schedule": "* 0-4 3 * *"
   },
+  "customManagers": [
+    {
+      "description": "Node.js versions that the shared preset does not track: NODE_VERSION in render.yaml and the claude-triage workflow input.",
+      "customType": "regex",
+      "managerFilePatterns": ["render.yaml", ".github/workflows/claude-triage-mui-public.yml"],
+      "matchStrings": [
+        "key: NODE_VERSION\\n\\s*value: (?<currentValue>\\S+)",
+        "node-version: (?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "node"
+    }
+  ],
   "packageRules": [
     {
       "description": "gh-aw generates these lock files and pins their actions itself. Bump the actions in the .md sources and gh-aw itself by hand, then recompile with `gh aw compile`.",

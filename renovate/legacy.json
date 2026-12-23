@@ -73,17 +73,6 @@
       "versioningTemplate": "node"
     },
     {
-      "description": "Custom manager for Node.js version in render.yaml NODE_VERSION",
-      "customType": "regex",
-      "fileMatch": ["(^|/)render\\.ya?ml$"],
-      "matchStrings": [
-        "key:\\s*NODE_VERSION\\s*\\n\\s*value:\\s*['\"]?(?<currentValue>[^'\"\\s]+)['\"]?"
-      ],
-      "depNameTemplate": "node",
-      "datasourceTemplate": "node-version",
-      "versioningTemplate": "node"
-    },
-    {
       "description": "Custom manager for Node.js versions in CircleCI configurations",
       "customType": "regex",
       "fileMatch": ["(^|/)\\.circleci/.+\\.ya?ml$"],
@@ -96,16 +85,16 @@
       "versioningTemplate": "node"
     },
     {
-      "description": "Custom manager for the Node.js version passed to the publish-prepare action and the claude-triage workflow",
+      "description": "Custom manager for the Node.js version passed to the publish-prepare action",
       "customType": "regex",
       "fileMatch": ["(^|/)\\.github/workflows/.+\\.ya?ml$"],
       "matchStringsStrategy": "recursive",
       "matchStrings": [
-        // Scoped to publish-prepare and claude-triage so actions/setup-node inputs stay with the built-in github-actions
+        // Scoped to publish-prepare so actions/setup-node inputs stay with the built-in github-actions
         // manager. Both call forms: the local "./" path mui-public itself uses, and the pinned
         // "mui/mui-public/...@<ref>" form consumer repos use. The local form has no "@<ref>" suffix.
         // Renovate compiles these with RE2, so no look-around: intervening lines may not start with "-", which ends the match at the next step.
-        "uses: (?:\\./|mui/mui-public/)\\.github/(?:actions/publish-prepare|workflows/claude-triage\\.yml)[^\\n]*\\n(?:[ \\t]*(?:[^-\\s\\n][^\\n]*)?\\n)*?[ \\t]*node-version:\\s*'?[^'\\s]+'?",
+        "uses: (?:\\./|mui/mui-public/)\\.github/actions/publish-prepare[^\\n]*\\n(?:[ \\t]*(?:[^-\\s\\n][^\\n]*)?\\n)*?[ \\t]*node-version:\\s*'?[^'\\s]+'?",
         "node-version:\\s*'?(?<currentValue>[^'\\s]+)'?"
       ],
       "depNameTemplate": "node",
