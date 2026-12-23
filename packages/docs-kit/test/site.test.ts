@@ -153,6 +153,7 @@ it('uses the navigation title for search and keeps the page URL and headings', a
       {
         "audience": undefined,
         "description": "",
+        "group": "Guides",
         "keywords": undefined,
         "sections": [
           {

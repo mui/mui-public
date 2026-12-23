@@ -229,7 +229,7 @@ export function readPages(
   previous?: { sources: SourcePage[]; changed: Set<string> },
 ): Promise<SourcePage[]> {
   return Promise.all(
-    pages.map(async ({ file, url, title: pageTitle }, index) => {
+    pages.map(async ({ file, url, title: pageTitle, group }, index) => {
       if (typeof url !== 'string' || !url.trim()) {
         throw new Error(`Missing public URL for ${file ?? pageTitle}`);
       }
@@ -249,6 +249,7 @@ export function readPages(
       const page = {
         title,
         url,
+        group,
         slug: slugify(title),
         description: readDescription(tree, metadata),
         keywords: metadata.keywords,
