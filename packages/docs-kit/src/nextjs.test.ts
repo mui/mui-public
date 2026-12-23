@@ -23,37 +23,27 @@ it.each([
 ])('uses $name for all loaders', ({ docs, next, root }) => {
   const config = withDocs(next, docs);
   const rules = Object.values(config.turbopack?.rules ?? {}).flat();
-  const loader = { options: { root } };
 
-  expect(rules).toMatchObject([
-    { loaders: [loader] },
-    { loaders: [loader] },
-    { loaders: [loader] },
-  ]);
+  expect(rules).toMatchObject(Array(3).fill({ loaders: [{ options: { root } }] }));
 });
 
 const rule = { condition: { query: /^\?custom$/ }, loaders: ['custom-loader'], as: '*.js' };
+const demoGlob = '*.{ts,tsx,js,jsx,mts,mjs}';
+const searchGlob = '**/searchIndex.ts';
 
 it.each([
   { name: 'a single rule', existing: rule },
   { name: 'a rule array', existing: [rule] },
-])('preserves $name for the demo file glob', ({ existing }) => {
-  const glob = '*.{ts,tsx,js,jsx,mts,mjs}';
-  const config = withDocs({ turbopack: { rules: { [glob]: existing } } }, {});
+])('keeps $name ahead of Docs Kit rules', ({ existing }) => {
+  const rules = { [demoGlob]: existing, [searchGlob]: existing };
+  const config = withDocs({ turbopack: { rules } }, {});
 
-  expect(config.turbopack?.rules?.[glob]).toMatchObject([
-    rule,
-    { condition: { query: /^\?variants(?:&eager)?$/ } },
-    { condition: { query: /^\?demo=[^&]+(?:&eager)?$/ } },
-  ]);
-});
-
-it('preserves existing rules for the search index file', () => {
-  const glob = '**/searchIndex.ts';
-  const config = withDocs({ turbopack: { rules: { [glob]: rule } } }, {});
-
-  expect(config.turbopack?.rules?.[glob]).toMatchObject([
-    rule,
-    { condition: { content: expect.any(RegExp) } },
-  ]);
+  expect(config.turbopack?.rules).toMatchObject({
+    [demoGlob]: [
+      rule,
+      { condition: { query: /^\?variants(?:&eager)?$/ } },
+      { condition: { query: /^\?demo=[^&]+(?:&eager)?$/ } },
+    ],
+    [searchGlob]: [rule, { condition: { content: expect.any(RegExp) } }],
+  });
 });
