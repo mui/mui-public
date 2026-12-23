@@ -251,3 +251,25 @@ it('shows the values of undocumented unions in declarations', async () => {
     };"
   `);
 });
+
+it('links module types when a page has the only reference to a module', async () => {
+  const of = '@test/button';
+  const url = '/button';
+
+  const root = await createFixture({
+    'tsconfig.json': tsconfig({ [of]: ['./button.ts'] }),
+    'button.ts':
+      'export function Button(options: ButtonOptions) {}\nexport interface ButtonOptions { id: string }',
+  });
+
+  const generator = createTypeGenerator({ root, types: {} });
+  const single = await generator.generate([], [{ of, url }]);
+  const link = { ButtonOptions: '/button#buttonoptions' };
+
+  expect(single.links).toEqual({ Button: '/button', ...link });
+  expect(single.modules[of].parts.default.links).toMatchObject(link);
+
+  const split = await generator.generate([], [{ of, url, name: 'Button' }]);
+
+  expect(split.links).toEqual({ Button: '/button' });
+});

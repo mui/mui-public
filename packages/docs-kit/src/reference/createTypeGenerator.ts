@@ -5,6 +5,7 @@ import type { ResolvedModuleNode } from '@mui/internal-typescript-api-extractor'
 import {
   ADDITIONAL_PART,
   getTypesPath,
+  isSingleExport,
   referenceKey,
   TYPES_VERSION,
   validateModuleName,
@@ -291,7 +292,12 @@ function findExport(
   );
 }
 
-function partLinks(part: ReferencePart, links: Links, aliases: Links): Links {
+function partLinks(
+  part: ReferencePart,
+  moduleTypes: readonly AdditionalType[],
+  links: Links,
+  aliases: Links,
+): Links {
   const names = new Set([part.name]);
 
   for (const entry of part.additionalTypes) {
@@ -300,7 +306,7 @@ function partLinks(part: ReferencePart, links: Links, aliases: Links): Links {
     }
   }
 
-  const tokens = JSON.stringify(part).matchAll(/[\w$]+(?:\.[\w$]+)*/g);
+  const tokens = JSON.stringify([part, moduleTypes]).matchAll(/[\w$]+(?:\.[\w$]+)*/g);
 
   for (const [token] of tokens) {
     names.add(token);
@@ -344,7 +350,27 @@ function linkPart(links: Links, aliases: Links, part: ReferencePart, reference: 
   }
 }
 
-function getLinks(groups: Groups, partsByModule: ReadonlyMap<string, Parts>) {
+function linkModuleTypes(
+  aliases: Links,
+  types: readonly AdditionalType[],
+  { url }: ReferenceInput,
+) {
+  if (!url) {
+    return;
+  }
+
+  for (const { id, name, aliases: names } of types) {
+    for (const label of [name, ...names]) {
+      aliases[label] ??= `${url}#${id}`;
+    }
+  }
+}
+
+function getLinks(
+  groups: Groups,
+  partsByModule: ReadonlyMap<string, Parts>,
+  supplements: ReadonlyMap<string, ReferenceSupplement>,
+) {
   const links: Links = {};
   Object.setPrototypeOf(links, null);
   const local = new Map<string, Links>();
@@ -362,6 +388,10 @@ function getLinks(groups: Groups, partsByModule: ReadonlyMap<string, Parts>) {
         linkPart(links, aliases, part, reference);
       }
     }
+
+    if (parts && isSingleExport(parts.keys())) {
+      linkModuleTypes(aliases, supplements.get(of)?.additionalTypes ?? [], group[0]);
+    }
   }
 
   return { canonical: links, local };
@@ -374,6 +404,7 @@ function createSnapshot(
   supplement: ReferenceSupplement,
 ): ReferenceSnapshot {
   const aliases = requireEntry(index.local, of);
+  const moduleTypes = isSingleExport(parts.keys()) ? supplement.additionalTypes : [];
 
   return {
     version: TYPES_VERSION,
@@ -381,7 +412,7 @@ function createSnapshot(
     parts: Object.fromEntries(
       Array.from(parts, ([key, part]) => [
         key,
-        { ...part, links: partLinks(part, index.canonical, aliases) },
+        { ...part, links: partLinks(part, moduleTypes, index.canonical, aliases) },
       ]),
     ),
   };
@@ -393,6 +424,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
   let lastProgram: ts.Program | undefined;
   let modules = new Map<string, string>();
   const partCache = new Map<string, Parts>();
+  const supplements = new Map<string, ReferenceSupplement>();
   const parsedModules = new Map<string, { exports: ModelExport[]; aliases: Aliases }>();
   const dependencies = new Map<string, ReadonlySet<string>>();
 
@@ -554,15 +586,12 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
         const [of, file] = owner;
         extract(program, of, file);
         const parts = getParts(program, requireEntry(groups, of), file);
+        const supplement = getSupplement(program, of, file, parts);
         partCache.set(of, parts);
+        supplements.set(of, supplement);
         await writeSnapshot(
           getTypesPath(outputDir, of),
-          createSnapshot(
-            parts,
-            of,
-            getLinks(groups, partCache),
-            getSupplement(program, of, file, parts),
-          ),
+          createSnapshot(parts, of, getLinks(groups, partCache, supplements), supplement),
         );
         entries.splice(entries.indexOf(owner), 1);
       }
@@ -586,6 +615,7 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
         if (!nextModules.has(of)) {
           parsedModules.delete(of);
           partCache.delete(of);
+          supplements.delete(of);
         }
       }
 
@@ -596,18 +626,16 @@ export function createTypeGenerator({ root, outputDir, types, references = [] }:
     Object.setPrototypeOf(snapshots, null);
 
     for (const [of, group] of groups) {
-      partCache.set(of, getParts(program, group, requireEntry(modules, of), partCache.get(of)));
+      const file = requireEntry(modules, of);
+      const parts = getParts(program, group, file, partCache.get(of));
+      partCache.set(of, parts);
+      supplements.set(of, getSupplement(program, of, file, parts));
     }
 
-    const index = getLinks(groups, partCache);
+    const index = getLinks(groups, partCache, supplements);
 
     for (const [of, parts] of partCache) {
-      snapshots[of] = createSnapshot(
-        parts,
-        of,
-        index,
-        getSupplement(program, of, requireEntry(modules, of), parts),
-      );
+      snapshots[of] = createSnapshot(parts, of, index, requireEntry(supplements, of));
     }
 
     if (outputDir) {
