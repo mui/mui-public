@@ -37,22 +37,21 @@ it('groups pages by their group and finds them by slug', async ({ onTestFinished
 });
 
 it('reports a failed index and builds it again on the next mount', async ({ onTestFinished }) => {
-  const failing = page('Dialog', 'dialog');
-  let reads = 0;
+  let broken = true;
 
-  Object.defineProperty(failing, 'sections', {
-    get() {
-      reads += 1;
+  const data = [
+    {
+      ...page('Dialog', 'dialog'),
+      get sections() {
+        if (broken) {
+          throw new Error('Unreadable sections');
+        }
 
-      if (reads === 1) {
-        throw new Error('Unreadable sections');
-      }
-
-      return [];
+        return [];
+      },
     },
-  });
+  ];
 
-  const data = [failing];
   const pages = async () => ({ default: data });
 
   const { result: failed, unmount: unmountFailed } = renderHook(() =>
@@ -63,6 +62,8 @@ it('reports a failed index and builds it again on the next mount', async ({ onTe
 
   await waitFor(() => expect(failed.current.error).toBeInstanceOf(Error));
   expect(failed.current.isSearchPending).toBe(false);
+
+  broken = false;
 
   const { result: retried, unmount: unmountRetried } = renderHook(() =>
     useSearch({ pages, query: 'dialog' }),

@@ -25,8 +25,10 @@ it('finds the API section by a parameter from the generated search data', async 
 
   await waitFor(() => expect(result.current.isSearchPending).toBe(false));
 
-  const results = result.current.results.results.flatMap((group) => group.items);
-  expect(results).toContainEqual(
-    expect.objectContaining({ type: 'api', url: '/price#api-reference' }),
-  );
+  expect(result.current.results.results).toMatchObject([
+    {
+      group: 'API Reference',
+      items: [{ type: 'api', title: 'Pricing ‣ formatPrice', url: '/price#api-reference' }],
+    },
+  ]);
 });
