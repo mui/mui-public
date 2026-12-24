@@ -3,8 +3,9 @@ import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
+import { CONFIG_FILE } from '../docsConfig.js';
+import apiReferenceLoader from '../loaders/apiReferenceLoader.js';
 import { createTypeGenerator } from './createTypeGenerator.js';
-import { markOpened } from './openedPages.js';
 import type { ReferenceConfig } from './referenceTypes.js';
 import { getTypesPath } from './snapshotKeys.js';
 
@@ -185,6 +186,7 @@ async function createSharedSite() {
   const shared = (type: string) => `export type Options = { value: ${type} };`;
 
   const root = await createFixture({
+    [CONFIG_FILE]: 'export default {};',
     'tsconfig.json': tsconfig({ '@test/*': ['./*'] }),
     'shared.ts': shared('string'),
     ...Object.fromEntries(
@@ -230,7 +232,26 @@ async function createSharedSite() {
     return Object.fromEntries(extracted);
   }
 
-  return { root, outputDir, generator, editShared, updated };
+  async function compilePage(name: string) {
+    const output = await apiReferenceLoader.call(
+      {
+        resourcePath: join(root, CONFIG_FILE),
+        resourceQuery: `?types=${encodeURIComponent(`@test/${name}`)}`,
+        getResolve: () => async () => false,
+        cacheable() {},
+        getOptions: () => ({ root }),
+        addDependency() {},
+        addMissingDependency() {},
+      },
+      '',
+    );
+
+    const { default: data } = await import(`data:text/javascript,${encodeURIComponent(output)}`);
+
+    return () => data.parts;
+  }
+
+  return { root, generator, editShared, updated, compilePage };
 }
 
 it('writes one module affected by a shared edit before extracting the rest', async () => {
@@ -239,11 +260,19 @@ it('writes one module affected by a shared edit before extracting the rest', asy
   expect(await editShared()).toEqual({ first: [], second: ['first'], third: ['first'] });
 });
 
-it('starts with the module of the last opened page', async () => {
-  const { outputDir, editShared } = await createSharedSite();
-  await markOpened(outputDir, '@test/third', 'session');
+it('starts with the module of the page rendered last', async () => {
+  const { editShared, compilePage } = await createSharedSite();
+  const renderThird = await compilePage('third');
+  const renderSecond = await compilePage('second');
 
-  expect(await editShared()).toEqual({ third: [], first: ['third'], second: ['third'] });
+  renderThird();
+  expect(Object.keys(await editShared())[0]).toBe('third');
+
+  renderSecond();
+  expect(Object.keys(await editShared())[0]).toBe('second');
+
+  renderThird();
+  expect(Object.keys(await editShared())[0]).toBe('third');
 });
 
 it('updates the remaining modules after an edit that fails', async () => {

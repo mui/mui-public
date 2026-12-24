@@ -35,8 +35,8 @@ async function loadTypes(page: string) {
     '',
   );
 
-  const data: Pick<ReferenceSnapshot, 'parts'> = JSON.parse(
-    output.slice('export default '.length, -1),
+  const { default: data }: { default: Pick<ReferenceSnapshot, 'parts'> } = await import(
+    `data:text/javascript,${encodeURIComponent(output)}`
   );
 
   return Object.values(data.parts).map((part) => part.additionalTypes.map(({ name }) => name));

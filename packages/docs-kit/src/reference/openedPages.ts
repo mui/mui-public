@@ -1,15 +1,27 @@
 import { statSync } from 'node:fs';
-import { join } from 'node:path';
-import { writeChanged } from '../generation/writeChanged.js';
+import { dirname, join } from 'node:path';
 import { getTypesPath } from './snapshotKeys.js';
 
 function getMarker(generatedDir: string, of: string) {
   return getTypesPath(join(generatedDir, '.cache/opened'), of);
 }
 
-/** Dates the first time a dev session compiles a page with this module, not later updates. */
-export function markOpened(generatedDir: string, of: string, session: string) {
-  return writeChanged(getMarker(generatedDir, of), JSON.stringify(session));
+// Next.js caches loader output, so only rendering shows a repeat visit. The module can also load in
+// a browser, where `node:fs` doesn't exist.
+export function trackOpened(generatedDir: string, of: string, parts: string) {
+  const marker = getMarker(generatedDir, of);
+
+  return `const fs = globalThis.process?.getBuiltinModule?.('node:fs');
+const parts = ${parts};
+
+export default {
+  get parts() {
+    fs?.mkdirSync(${JSON.stringify(dirname(marker))}, { recursive: true });
+    fs?.writeFileSync(${JSON.stringify(marker)}, '{}');
+
+    return parts;
+  },
+};`;
 }
 
 export function getOpenedAt(generatedDir: string, of: string) {
