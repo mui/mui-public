@@ -20,10 +20,38 @@ async function Example({ source }) {
 }
 ```
 
-Put a highlight comment after the code or on the line above it. Docs Kit removes these comments from the displayed source.
+### Highlight and focus lines
 
-- `@highlight` marks a line. `@highlight-start` and `@highlight-end` mark a range. Both boundary lines are included when they contain code.
-- `@highlight-text "open" 'close'` marks every occurrence of either string.
+Put a marker comment on its own line in fenced code. Docs Kit removes it from the displayed source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
+
+- `@highlight` highlights the next line. `@highlight-start` and `@highlight-end` highlight the lines between them.
+- `@highlight-text "open" 'close'` highlights every occurrence of either string in the next line.
+- `@focus` picks the next line as the collapsed preview. `@focus-start` and `@focus-end` pick the lines between them. A block can have one focus region.
+
+```tsx
+export default function Example() {
+  return (
+    // @focus-start
+    // @highlight
+    <Dialog.Root open>
+      <Dialog.Trigger />
+    </Dialog.Root>
+    // @focus-end
+  );
+}
+```
+
+The renderer receives the region as `focus: { line, count }`, where `line` starts at 0. It is `undefined` without a marker. The site chooses its preview. This one shows the focused lines, or the first six, before and after highlighting:
+
+```tsx
+const { line, count } = focus ?? { line: 0, count: 6 };
+
+<div style={expanded ? undefined : { overflow: 'hidden', height: `${count}lh` }}>
+  <pre style={{ margin: 0, marginTop: expanded ? 0 : `${-line}lh` }}>…</pre>
+</div>;
+```
+
+The `div` and `pre` need the same font size and line height.
 
 Displayed code also omits `prettier-ignore`, `eslint-disable`, `eslint-enable`, `@ts-ignore`, `@ts-expect-error` and `@ts-nocheck` comments, and the semicolon Prettier adds after a JSX expression in `jsx` and `tsx` blocks.
 

@@ -10,6 +10,7 @@ export interface CodeBlockProps {
   title?: string;
   html?: string;
   marks?: { line: number; start?: number; end?: number }[];
+  focus?: { line: number; count: number };
   className?: string;
 }
 

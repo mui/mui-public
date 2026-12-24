@@ -17,7 +17,7 @@ interface Options {
 }
 
 function program(source: string): Program {
-  return parseProgram('mdx.mjs', source) as Program;
+  return parseProgram('mdx.mjs', source, { preserveParens: false }) as Program;
 }
 
 function expression(node: MdxElement, name: string, value: string) {
@@ -27,7 +27,7 @@ function expression(node: MdxElement, name: string, value: string) {
     value: {
       type: 'mdxJsxAttributeValueExpression',
       value,
-      data: { estree: program(value) },
+      data: { estree: program(`(${value})`) },
     },
   });
 }

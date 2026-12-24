@@ -23,40 +23,70 @@ async function codeBlocks(source: string, prehighlightCodeBlockCount: number) {
 }
 
 async function parseBlock(...lines: string[]) {
-  const [{ source, marks }] = await codeBlocks(
+  const [{ source, marks, focus }] = await codeBlocks(
     ['# Example', '', '```', ...lines, '```'].join('\n'),
     0,
   );
 
-  return { source, marks };
+  return { source, marks, focus };
 }
 
-it('applies standalone and trailing line highlights once', async () => {
-  expect(await parseBlock('// @highlight', 'one', 'two', 'three /* @highlight */', 'four')).toEqual(
-    { source: 'one\ntwo\nthree\nfour', marks: [{ line: 0 }, { line: 2 }] },
-  );
-});
-
-it('includes both inline range boundaries and keeps the outer range active', async () => {
+it('marks the next line or a range in every comment style', async () => {
   expect(
     await parseBlock(
-      'one // @highlight-start',
-      '<!-- @highlight-start -->',
+      '// @highlight',
+      'one',
+      '  {/* @highlight-start */}',
       'two',
-      '<!-- @highlight-end -->',
       'three',
-      'four // @highlight-end',
+      '  {/* @highlight-end */}',
+      '/** @highlight */',
+      'four',
+      '<!-- @highlight -->',
       'five',
+      'six',
     ),
   ).toEqual({
-    source: 'one\ntwo\nthree\nfour\nfive',
-    marks: [{ line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }],
+    source: 'one\ntwo\nthree\nfour\nfive\nsix',
+    marks: [{ line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }, { line: 4 }],
   });
+});
+
+it('reports the focused lines without counting markers', async () => {
+  expect(
+    await parseBlock(
+      'one',
+      '// @focus-start',
+      'two',
+      '// @highlight',
+      'three',
+      '// @focus-end',
+      'four',
+    ),
+  ).toEqual({
+    source: 'one\ntwo\nthree\nfour',
+    marks: [{ line: 2 }],
+    focus: { line: 1, count: 2 },
+  });
+
+  expect(await parseBlock('one', '// @focus', 'two', 'three')).toEqual({
+    source: 'one\ntwo\nthree',
+    marks: [],
+    focus: { line: 1, count: 1 },
+  });
+});
+
+it.each([
+  [['// @focus-start', 'one']],
+  [['one', '// @focus-end']],
+  [['// @focus', 'one', '// @focus', 'two']],
+])('rejects focus markers that do not form one region: %j', async (lines) => {
+  await expect(parseBlock(...lines)).rejects.toThrow('Expected one @focus region');
 });
 
 it('@highlight-text marks every match in source order without highlighting the whole line', async () => {
   expect(
-    await parseBlock(`open now open {/* @highlight-text 'now' "open" "open" */}`, 'open'),
+    await parseBlock(`{/* @highlight-text 'now' "open" "open" */}`, 'open now open', 'open'),
   ).toEqual({
     source: 'open now open\nopen',
     marks: [
@@ -69,20 +99,20 @@ it('@highlight-text marks every match in source order without highlighting the w
 
 it('preserves escaped quotes and ignores empty or absent text matches', async () => {
   expect(
-    await parseBlock(
-      String.raw`// @highlight-text "" "a\"b" 'missing'`,
-      String.raw`x a\"b`,
-      '// @highlight-text unquoted',
-      'unquoted',
-    ),
-  ).toEqual({ source: 'x a\\"b\nunquoted', marks: [{ line: 0, start: 2, end: 6 }] });
+    await parseBlock(String.raw`// @highlight-text "" "a\"b" 'missing'`, String.raw`x a\"b`),
+  ).toEqual({ source: 'x a\\"b', marks: [{ line: 0, start: 2, end: 6 }] });
 });
 
-it('leaves unrelated comments and unknown directives in the source', async () => {
-  expect(await parseBlock('// note', 'example // @highlight-other')).toEqual({
-    source: '// note\nexample // @highlight-other',
-    marks: [],
-  });
+it('leaves everything but a marker on its own line in the source', async () => {
+  const lines = [
+    '// note',
+    '// @highlight-other',
+    '// @focus-start @padding 2',
+    '/* @highlight */ one',
+    'two // @highlight',
+  ];
+
+  expect(await parseBlock(...lines)).toEqual({ source: lines.join('\n'), marks: [] });
 });
 
 it('removes lint comments and keeps highlights on their lines', async () => {
@@ -93,7 +123,8 @@ it('removes lint comments and keeps highlights on their lines', async () => {
       '   no-alert */',
       '<div>',
       '  {/* prettier-ignore */}',
-      '  {children} // @highlight',
+      '  {/* @highlight */}',
+      '  {children}',
       '</div>',
       '<!-- prettier-ignore -->',
       '// @ts-expect-error untyped',
