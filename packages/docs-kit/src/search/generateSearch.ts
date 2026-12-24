@@ -220,6 +220,8 @@ function getApi(
 
 interface SourcePage {
   file?: string;
+  source: string;
+  tree: Root;
   page: SearchPage;
   references: HeadingReference[];
 }
@@ -260,6 +262,8 @@ export function readPages(
 
       return {
         file: filename,
+        source,
+        tree,
         page,
         references: references.map((ref) => ({
           ...ref,

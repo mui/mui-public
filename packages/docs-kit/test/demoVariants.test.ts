@@ -2,9 +2,10 @@ import { join } from 'node:path';
 import { compile } from '@mdx-js/mdx';
 import { expect, it } from 'vitest';
 import { remarkDocs } from '../src/mdx.js';
-import { collectDemo, variantsFor } from '../src/node.js';
+import { collectDemo, mdxToMarkdown, variantsFor } from '../src/node.js';
 import { anchorForFile } from '../src/index.js';
 import { createFixture } from './createFixture.js';
+import { exportPage } from './exportPage.js';
 
 async function collectFiles(files: Record<string, string>, entry: string) {
   const root = await createFixture(files);
@@ -31,6 +32,55 @@ it('keeps shared file anchors stable', () => {
   );
 });
 
+it('converts demos to Markdown including imports shared across variants', async () => {
+  const root = await createFixture({
+    'src/app/button/page.mdx': '# Button\n\n<Demo src="./demos/hero" />',
+    'src/app/button/demos/hero/index.ts':
+      "import Button from './tailwind'; export default { Button };",
+    'src/app/button/demos/hero/tailwind/index.tsx':
+      "import {Icon} from '../../icons';\nexport default function Button(){return <Icon/>;}",
+    'src/app/button/demos/icons.tsx': 'export function Icon(){return <svg/>;}',
+  });
+
+  const markdown = await exportPage(
+    { root, pages: [{ file: 'src/app/button/page.mdx', url: '/button' }] },
+    '/button',
+  );
+
+  expect(markdown).toMatchInlineSnapshot(`
+    "# Button
+
+    \`\`\`tsx index.tsx
+    import {Icon} from './icons';
+    export default function Button(){return <Icon/>;}
+    \`\`\`
+
+    \`\`\`tsx icons.tsx
+    export function Icon(){return <svg/>;}
+    \`\`\`
+    "
+  `);
+});
+
+it('rejects unregistered components with the MDX location', async () => {
+  await expect(mdxToMarkdown('# Button\n\n<Example />', 'button.mdx')).rejects.toThrow(
+    'button.mdx:3: Unknown component: Example',
+  );
+});
+
+it('closes the fence right after a demo file that ends with a newline', async () => {
+  const root = await createFixture({
+    'hero/index.ts': "import Example from './example'; export default { Example };",
+    'hero/example.tsx': 'export default 1;\n',
+  });
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), {
+    root,
+  });
+
+  expect(markdown).toBe('```tsx example.tsx\nexport default 1;\n```\n');
+});
+
 it('removes markers from demo files and keeps their lines', async () => {
   const root = await createFixture({
     'index.tsx':
@@ -48,6 +98,12 @@ it('removes markers from demo files and keeps their lines', async () => {
     },
     { source: '.a {}\n', marks: [{ line: 0 }] },
   ]);
+});
+
+it('removes markers from code blocks in Markdown', async () => {
+  const { markdown } = await mdxToMarkdown('```ts\n// @highlight\nopen();\n```', 'page.mdx');
+
+  expect(markdown).toBe('```ts\nopen();\n```\n');
 });
 
 it('names the demo file with an invalid focus region', async () => {
@@ -77,6 +133,40 @@ it('uses the supplied entry and visits shared and circular imports once', async 
 
   expect(inputs).toEqual([join(root, 'shared.ts')]);
   expect(demo.files.map((file) => file.name)).toEqual(['index.tsx', 'shared.ts']);
+});
+
+it('includes site aliases in Markdown and preserves workspace imports', async () => {
+  const repoRoot = await createFixture({
+    'docs/tsconfig.json': JSON.stringify({
+      compilerOptions: { paths: { '@demo/*': ['./*'], '@ui/button': ['../button.ts'] } },
+    }),
+    'button.ts': 'export const workspace = true;',
+    'docs/hero/index.ts': "import Demo from '@demo/hero/tailwind'; export default { Demo };",
+    'docs/theme.css': '.button {}',
+    'docs/hero/tailwind/index.tsx': "import '@demo/theme.css'; import '@ui/button';",
+  });
+
+  const root = join(repoRoot, 'docs');
+  const config = { root, repoRoot };
+  const { files } = await collectDemo(join(root, 'hero/tailwind/index.tsx'), config);
+
+  expect(files.map((file) => file.path)).toEqual([
+    'docs/hero/tailwind/index.tsx',
+    'docs/theme.css',
+  ]);
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), config);
+
+  expect(markdown).toMatchInlineSnapshot(`
+    "\`\`\`tsx index.tsx
+    import './theme.css'; import '@ui/button';
+    \`\`\`
+
+    \`\`\`css theme.css
+    .button {}
+    \`\`\`
+    "
+  `);
 });
 
 it('keeps local paths when a shared filename collides', async () => {
@@ -192,6 +282,19 @@ it.each(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs'])('resolves variants in index.%s
   expect(await demoImports(root, '<Demo src="./hero" />')).toEqual([
     `import __docs0 from "./hero/index.${ext}?variants&eager";`,
   ]);
+
+  const { markdown } = await mdxToMarkdown('<Demo src="./hero" />', join(root, 'page.mdx'), config);
+
+  expect(markdown).toMatchInlineSnapshot(`
+    "\`\`\`tsx Plain/example.tsx
+    export default 'plain';
+    \`\`\`
+
+    \`\`\`jsx Custom styles/custom.jsx
+    export default 'custom';
+    \`\`\`
+    "
+  `);
 });
 
 it.each([

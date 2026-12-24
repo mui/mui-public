@@ -2,6 +2,7 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
+import { exportPage } from '../../test/exportPage.js';
 import { check, generate, prepare } from '../node.js';
 
 it('generates only listed pages in order, including literal route groups', async () => {
@@ -161,6 +162,7 @@ it('prepares site data from the committed API data alone', async () => {
   });
   expect(await readFile(join(generated, 'search.json'), 'utf8')).toContain('/button#details');
   expect(await readFile(join(generated, '@test/button.json'), 'utf8')).toContain('Committed.');
+  expect(await exportPage(site, '/button')).toContain('Committed.');
 });
 
 it('reports the reference that is missing from the committed API data', async () => {
