@@ -1,4 +1,5 @@
-const directives = 'prettier-ignore|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck';
+const directives =
+  'prettier-ignore|eslint-disable|eslint-enable|@ts-ignore|@ts-expect-error|@ts-nocheck';
 
 const block = `/\\*+\\s*(?:${directives})(?:(?!\\*/)[\\s\\S])*\\*/`;
 

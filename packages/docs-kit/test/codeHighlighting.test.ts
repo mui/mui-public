@@ -97,6 +97,8 @@ it('removes lint comments and keeps highlights on their lines', async () => {
       '<!-- prettier-ignore -->',
       '// @ts-expect-error untyped',
       'load(/* @ts-ignore */ id);',
+      '// eslint-disable-next-line no-console',
+      '/* eslint-enable */',
       '// see prettier-ignore',
     ),
   ).toEqual({
