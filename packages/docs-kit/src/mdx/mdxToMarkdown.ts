@@ -10,6 +10,7 @@ import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
 import { parsePage } from './parsePage.js';
 import { attributes, isMdxElement, readMetadata, readReference } from './readMetadata.js';
 import type { MdxElement } from './readMetadata.js';
+import { parseMarkers } from '../codeBlock/parseMarkers.js';
 import { collectDemo } from '../demo/collectDemo.js';
 import { variantsFor } from '../demo/resolveVariants.js';
 import { serializeReference, serializeReferenceExtras } from '../reference/serializeReference.js';
@@ -129,6 +130,10 @@ const serialize: Plugin<[SerializeOptions], Root> = function serialize(context) 
   async function replace(node: RootContent): Promise<RootContent[]> {
     if (node.type === 'mdxjsEsm') {
       return [];
+    }
+
+    if (node.type === 'code') {
+      return [{ ...node, value: parseMarkers(node.value).source }];
     }
 
     if (isMdxElement(node) && node.name) {

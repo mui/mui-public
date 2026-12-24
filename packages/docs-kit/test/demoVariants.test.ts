@@ -100,6 +100,12 @@ it('removes markers from demo files and keeps their lines', async () => {
   ]);
 });
 
+it('removes markers from code blocks in Markdown', async () => {
+  const { markdown } = await mdxToMarkdown('```ts\n// @highlight\nopen();\n```', 'page.mdx');
+
+  expect(markdown).toBe('```ts\nopen();\n```\n');
+});
+
 it('names the demo file with an invalid focus region', async () => {
   const root = await createFixture({ 'index.tsx': '// @focus-start\nexport default 1;' });
 
