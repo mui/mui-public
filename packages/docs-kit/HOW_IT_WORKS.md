@@ -2,9 +2,24 @@
 
 [Setup](./README.md)
 
+## Demo variants
+
+`./hero` resolves to a file before a directory index, trying `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs` in order. Use `./hero/` for the directory or name the file explicitly (`./hero.ts`, `./hero/index.ts`).
+
+MDX resolves paths relative to the page. `variantsFor(src, config)` accepts an absolute path or a path relative to an absolute `config.root`.
+
+Docs Kit reads the module without executing it. The default export sets variant order. The first variant is the default. Configure labels and metadata with `variants`.
+
+`useDemo` exposes the live variant, its files and controls. Demos with the same ordered variant names share a saved preference. Pass an explicit list to share across subsets.
+
+Local files keep their paths. Shared files use their basename plus enough parent folders to avoid collisions. `_index.*` becomes `index.*` when available.
+
 ## Syntax highlighting
 
-- `prehighlightCodeBlockCount` selects the first N fenced code blocks. Remark highlights them directly and passes the HTML to `CodeBlock`.
+Each page prehighlights the first two demos and first two code blocks by default.
+
+- `prehighlightDemoCount` counts demos in page order, including those with an `eager` override. Remark adds `&eager` to selected `?variants` imports. The loaders highlight only the first variant's entry file. All live components and sources still load.
+- `prehighlightCodeBlockCount` controls how many fenced blocks receive HTML from Remark.
 
 `useCodeBlock` observes the element attached to its `ref`. Deferred blocks display plain source until the element comes within 300px of the viewport and highlighting finishes.
 
@@ -35,11 +50,11 @@ Added lines get the class `dk-added` and removed lines get `dk-removed`. Change 
 
 ### Highlight and focus lines
 
-Put a marker comment on its own line in fenced code. Docs Kit removes it from the displayed source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
+Put a marker comment on its own line, in demo files or fenced code. Docs Kit removes it from the displayed and copied source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
 
 - `@highlight` highlights the next line. `@highlight-start` and `@highlight-end` highlight the lines between them.
 - `@highlight-text "open" 'close'` highlights every occurrence of either string in the next line.
-- `@focus` picks the next line as the collapsed preview. `@focus-start` and `@focus-end` pick the lines between them. A block can have one focus region.
+- `@focus` picks the next line as the collapsed preview. `@focus-start` and `@focus-end` pick the lines between them. A file can have one focus region.
 
 ```tsx
 export default function Example() {
@@ -57,7 +72,7 @@ export default function Example() {
 The renderer receives the region as `focus: { line, count }`, where `line` starts at 0. It is `undefined` without a marker. The site chooses its preview. This one shows the focused lines, or the first six, before and after highlighting:
 
 ```tsx
-const { line, count } = focus ?? { line: 0, count: 6 };
+const { line, count } = file.focus ?? { line: 0, count: 6 };
 
 <div style={expanded ? undefined : { overflow: 'hidden', height: `${count}lh` }}>
   <pre style={{ margin: 0, marginTop: expanded ? 0 : `${-line}lh` }}>…</pre>

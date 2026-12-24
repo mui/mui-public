@@ -19,6 +19,7 @@
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
     "./remark": "./src/mdx/remark.ts",
+    "./nextjs": "./src/nextjs.ts",
     "./syntax.css": "./src/syntax.css"
   },
   "scripts": {
@@ -34,8 +35,11 @@
   },
   "dependencies": {
     "@pierre/highlights": "0.7.0",
+    "@stackblitz/sdk": "^1.11.1",
     "@types/estree": "^1.0.11",
     "@types/mdast": "^4.0.4",
+    "clipboard-copy": "^4.0.1",
+    "lz-string": "^1.5.0",
     "mdast-util-mdx": "^3.0.0",
     "mdast-util-to-string": "^4.0.0",
     "remark-gfm": "^4.0.1",
@@ -46,14 +50,28 @@
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
+    "@mdx-js/loader": "3.1.1",
     "@mdx-js/mdx": "3.1.1",
+    "@mdx-js/react": "3.1.1",
+    "@next/mdx": "16.5.1",
     "@types/node": "^22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "peerDependencies": {
+    "@types/react": "^19.0.0",
+    "next": "^16",
     "react": "^19"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
   }
 }
