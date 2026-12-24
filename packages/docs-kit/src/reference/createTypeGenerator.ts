@@ -1,4 +1,4 @@
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
 import type { ResolvedModuleNode } from '@mui/internal-typescript-api-extractor';
@@ -16,6 +16,7 @@ import { createTypeCache, hostQueries } from './typeCache.js';
 import type { TypeCache } from './typeCache.js';
 import { createPart, getModuleTypes, makeTypeAliases } from './formatReference.js';
 import { CONFIG_FILE } from '../docsConfig.js';
+import { getOpenedAt } from './openedPages.js';
 import { writeSnapshot } from './readSnapshot.js';
 
 import type {
@@ -282,6 +283,7 @@ export function createTypeGenerator({
   const supplements = new Map<string, ReferenceSupplement>();
   const parsedModules = new Map<string, { exports: ModelExport[]; aliases: Aliases }>();
   const dependencies = new Map<string, ReadonlySet<string>>();
+  const outdated = new Set<string>();
   let sourceFiles: string[] = [];
 
   function hasParts(of: string, group: readonly ReferenceInput[]) {
@@ -374,7 +376,6 @@ export function createTypeGenerator({
     const exports = model.exports.filter((entry) => !entry.documentation?.hasTag('ignore'));
     parsedModules.set(of, { exports, aliases: makeTypeAliases(exports, types.formatExportName) });
     dependencies.set(file, getDependencies(program, file));
-    partCache.delete(of);
   }
 
   function getSupplement(
@@ -409,6 +410,16 @@ export function createTypeGenerator({
         completeType(program, file, entry),
       ),
     };
+  }
+
+  function sortByOpened(names: ReadonlySet<string>) {
+    if (!outputDir) {
+      return [...names];
+    }
+
+    return Array.from(names, (of) => ({ of, openedAt: getOpenedAt(outputDir, of) }))
+      .sort((a, b) => b.openedAt - a.openedAt)
+      .map(({ of }) => of);
   }
 
   async function generate(
@@ -461,7 +472,7 @@ export function createTypeGenerator({
       ([of, group]) => !parsedModules.has(of) && !hasParts(of, group),
     );
 
-    if (isMissing || modulesChanged || (changes?.length ?? 0) > 0) {
+    if (isMissing || modulesChanged || outdated.size > 0 || (changes?.length ?? 0) > 0) {
       for (const file of changes ?? []) {
         compiler.sources.delete(file);
       }
@@ -473,7 +484,6 @@ export function createTypeGenerator({
           !Array.from(dependencies.values()).some((files) => files.has(file)),
       );
 
-      const editedFile = changes?.length === 1 && changes[0];
       program = ts.createProgram({
         rootNames: [...new Set(nextModules.values())],
         options: config.options,
@@ -483,30 +493,7 @@ export function createTypeGenerator({
 
       lastProgram = program;
 
-      const entries = [...nextModules];
-
-      const owner =
-        editedFile &&
-        entries.find(
-          ([of, file]) => partCache.has(of) && editedFile.startsWith(dirname(file) + sep),
-        );
-
-      if (owner && outputDir) {
-        const [of, file] = owner;
-        extract(program, of, file);
-        const parts = getParts(program, requireEntry(groups, of), file);
-        const supplement = getSupplement(program, of, file, parts);
-        partCache.set(of, parts);
-        supplements.set(of, supplement);
-        await writeSnapshot(
-          outputDir,
-          of,
-          createSnapshot(parts, of, getLinks(groups, partCache, supplements), supplement),
-        );
-        entries.splice(entries.indexOf(owner), 1);
-      }
-
-      for (const [of, file] of entries) {
+      for (const [of, file] of nextModules) {
         const previous = dependencies.get(file);
 
         if (
@@ -518,7 +505,7 @@ export function createTypeGenerator({
           continue;
         }
 
-        extract(program, of, file);
+        outdated.add(of);
       }
 
       for (const of of modules.keys()) {
@@ -526,6 +513,7 @@ export function createTypeGenerator({
           parsedModules.delete(of);
           partCache.delete(of);
           supplements.delete(of);
+          outdated.delete(of);
         }
       }
 
@@ -535,6 +523,27 @@ export function createTypeGenerator({
         .getSourceFiles()
         .map((source) => source.fileName)
         .filter((file) => !file.includes('/node_modules/'));
+
+      // Links need the types of every module.
+      const canLink = Array.from(groups.keys()).every((of) => partCache.has(of));
+      const names = sortByOpened(outdated);
+
+      for (const of of names) {
+        const file = requireEntry(modules, of);
+        extract(program, of, file);
+        const parts = getParts(program, requireEntry(groups, of), file);
+        const supplement = getSupplement(program, of, file, parts);
+        partCache.set(of, parts);
+        supplements.set(of, supplement);
+        outdated.delete(of);
+
+        // Each write can refresh every open page, so the other modules are written together below.
+        if (outputDir && canLink && of === names[0]) {
+          const links = getLinks(groups, partCache, supplements);
+          // eslint-disable-next-line no-await-in-loop -- Extraction blocks, so finish this write first.
+          await writeSnapshot(outputDir, of, createSnapshot(parts, of, links, supplement));
+        }
+      }
     }
 
     for (const [of, group] of groups) {

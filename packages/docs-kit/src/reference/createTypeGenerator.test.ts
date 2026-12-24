@@ -1,8 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
 import { createTypeGenerator } from './createTypeGenerator.js';
+import { markOpened } from './openedPages.js';
 import type { ReferenceConfig } from './referenceTypes.js';
 import { getTypesPath } from './snapshotKeys.js';
 
@@ -176,6 +178,87 @@ it('updates through a transitive JSDoc edit and leaves unchanged snapshots untou
     initial.replace('Open the dialog.', 'Open the modal.'),
   );
   expect((await stat(other)).mtimeMs).toBe(original.mtimeMs);
+});
+
+async function createSharedSite() {
+  const names = ['first', 'second', 'third'];
+  const shared = (type: string) => `export type Options = { value: ${type} };`;
+
+  const root = await createFixture({
+    'tsconfig.json': tsconfig({ '@test/*': ['./*'] }),
+    'shared.ts': shared('string'),
+    ...Object.fromEntries(
+      names.map((name) => [
+        `${name}.ts`,
+        `import type { Options } from './shared';\nexport function ${name}(options: Options) {}`,
+      ]),
+    ),
+  });
+
+  const outputDir = join(root, '.docs-kit');
+  const references = names.map((name) => ({ of: `@test/${name}` }));
+  const extracted = new Map<string, string[]>();
+
+  const updated = () =>
+    names.filter((name) => {
+      const file = getTypesPath(outputDir, `@test/${name}`);
+
+      return existsSync(file) && readFileSync(file, 'utf8').includes('number');
+    });
+
+  // Runs whenever a module is extracted.
+  const formatExportName = (name: string) => {
+    extracted.set(name, extracted.get(name) ?? updated());
+
+    return name;
+  };
+
+  const generator = createTypeGenerator({
+    root,
+    outputDir,
+    references,
+    types: { formatExportName },
+  });
+
+  await generator.generate();
+
+  async function editShared() {
+    extracted.clear();
+    await writeFile(join(root, 'shared.ts'), shared('number'));
+    await generator.generate([join(root, 'shared.ts')]);
+
+    return Object.fromEntries(extracted);
+  }
+
+  return { root, outputDir, generator, editShared, updated };
+}
+
+it('writes one module affected by a shared edit before extracting the rest', async () => {
+  const { editShared } = await createSharedSite();
+
+  expect(await editShared()).toEqual({ first: [], second: ['first'], third: ['first'] });
+});
+
+it('starts with the module of the last opened page', async () => {
+  const { outputDir, editShared } = await createSharedSite();
+  await markOpened(outputDir, '@test/third', 'session');
+
+  expect(await editShared()).toEqual({ third: [], first: ['third'], second: ['third'] });
+});
+
+it('updates the remaining modules after an edit that fails', async () => {
+  const { root, generator, editShared, updated } = await createSharedSite();
+  const first = join(root, 'first.ts');
+  const source = await readFile(first, 'utf8');
+
+  await writeFile(first, "import './shared';");
+  await generator.generate([first]).catch(() => {});
+  await expect(editShared()).rejects.toThrow('no documented export');
+
+  await writeFile(first, source);
+  await generator.generate([first]);
+
+  expect(updated()).toEqual(['first', 'second', 'third']);
 });
 
 it('keeps namespace names unless the site supplies an export formatter', async () => {
