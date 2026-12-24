@@ -2,6 +2,21 @@
 
 [Setup](./README.md)
 
+## Generation
+
+API data goes through two steps:
+
+1. `docs-kit generate` extracts types and writes one YAML file per module to `reference/`. Commit these files. Files for modules that no page uses are removed.
+2. `docs-kit prepare` reads the YAML and the configured pages, and writes what the loaders need to `.docs-kit/`: linked API snapshots, `links.json` and `search.json`. It doesn't load TypeScript. It fails when a page uses an export that the YAML lacks.
+
+`generate` also does the second step. The `types` mode skips `search.json`. Links are left out of the YAML because they change with page URLs and headings.
+
+With `--watch -- next dev`, Next.js starts immediately and serves the committed data. Types are then extracted in the background, and pages with outdated data reload. Until the first `search.json` exists, `@mui/internal-docs-kit/search-index` returns page results without API data, and the bundler rebuilds them when the file appears. Watch mode rereads edited pages and reuses the API data for prose-only edits.
+
+`docs-kit generate --check` extracts every module and lists the YAML files that differ, without changing them. Formatting is ignored.
+
+Extracted types are also saved in `.docs-kit/.cache/`. The next `generate` extracts only modules whose sources changed. A new file, an upgraded package or a changed setting extracts everything again.
+
 ## Demo variants
 
 `./hero` resolves to a file before a directory index, trying `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs` in order. Use `./hero/` for the directory or name the file explicitly (`./hero.ts`, `./hero/index.ts`).

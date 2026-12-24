@@ -2,6 +2,7 @@ export interface SearchPage {
   title: string;
   slug: string;
   url: string;
+  group?: string;
   description?: string;
   keywords?: string | string[];
   tags?: string[];

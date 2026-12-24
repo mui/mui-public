@@ -153,12 +153,18 @@ it('uses the navigation title for search and keeps the page URL and headings', a
       {
         "audience": undefined,
         "description": "",
+        "group": "Guides",
         "keywords": undefined,
         "sections": [
           {
             "children": [],
             "title": "Example",
             "url": "/price#example",
+          },
+          {
+            "children": [],
+            "title": "API reference",
+            "url": "/price#api-reference",
           },
         ],
         "slug": "pricing",

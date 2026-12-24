@@ -16,10 +16,10 @@ const docsConfig = {
   // Append the site name to page titles inferred from MDX headings.
   titleSuffix: ' | Docs',
 
-  // Optional. Map navigation URLs to searchable MDX files.
-  pages: Object.values(navigation)
-    .flat()
-    .map((page) => ({ ...page, file: `src/app${page.url}/page.mdx` })),
+  // Optional. Map navigation URLs to searchable MDX files and group them by section.
+  pages: Object.entries(navigation).flatMap(([group, pages]) =>
+    pages.map((page) => ({ ...page, group, file: `src/app${page.url}/page.mdx` })),
+  ),
 };
 
 export default docsConfig;
@@ -89,6 +89,32 @@ import CssModules from './hero/css-modules';
 import Tailwind from './hero/tailwind';
 
 export default { CssModules, Tailwind };
+```
+
+## Run
+
+Add `.docs-kit/` to `.gitignore` and update your scripts in `package.json`.
+
+```json
+{
+  "scripts": {
+    "dev": "docs-kit generate --watch -- next dev",
+    "build": "docs-kit prepare && next build",
+    "docs:api": "docs-kit generate"
+  }
+}
+```
+
+Commit the `reference/` folder. It holds the API data as YAML, one file per module, and `next build` uses it without reading types. The dev script updates it as types change. Set `referenceDir` to move it.
+
+In CI, run `docs-kit generate --check` to fail when the committed files are outdated.
+
+## Use search data
+
+Import the listed pages. In development, the import updates when generation finishes.
+
+```tsx
+import search from '@mui/internal-docs-kit/search-index';
 ```
 
 [How Docs Kit works](./HOW_IT_WORKS.md)
