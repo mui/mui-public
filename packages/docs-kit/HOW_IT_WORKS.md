@@ -20,6 +20,19 @@ async function Example({ source }) {
 }
 ```
 
+### Diffs
+
+A `diff` block colors added and removed lines and highlights the code inside them as TSX. Set another language with `lang`:
+
+````md
+```diff lang="css"
+-.Popup { gap: 1px; }
++.Popup { gap: 2px; }
+```
+````
+
+Added lines get the class `dk-added` and removed lines get `dk-removed`. Change their backgrounds with `--dk-added` and `--dk-removed`.
+
 ### Highlight and focus lines
 
 Put a marker comment on its own line in fenced code. Docs Kit removes it from the displayed source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
