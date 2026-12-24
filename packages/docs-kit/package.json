@@ -15,6 +15,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./highlight": "./src/codeBlock/highlightCode.ts",
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
     "./remark": "./src/mdx/remark.ts",

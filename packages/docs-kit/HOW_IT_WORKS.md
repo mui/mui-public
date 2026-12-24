@@ -8,6 +8,18 @@
 
 `useCodeBlock` observes the element attached to its `ref`. Deferred blocks display plain source until the element comes within 300px of the viewport and highlighting finishes.
 
+To highlight other code at build time, such as an API example, call `highlightCode` in a server component and pass the HTML to your client renderer.
+
+```tsx
+import { highlightCode } from '@mui/internal-docs-kit/highlight';
+
+async function Example({ source }) {
+  const html = await highlightCode({ source, language: 'tsx' });
+
+  return <CodeBlock source={source} language="tsx" html={html} />;
+}
+```
+
 Put a highlight comment after the code or on the line above it. Docs Kit removes these comments from the displayed source.
 
 - `@highlight` marks a line. `@highlight-start` and `@highlight-end` mark a range. Both boundary lines are included when they contain code.

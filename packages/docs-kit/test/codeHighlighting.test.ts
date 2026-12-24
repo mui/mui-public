@@ -2,6 +2,7 @@ import { evaluate } from '@mdx-js/mdx';
 import * as React from 'react';
 import * as runtime from 'react/jsx-runtime';
 import { expect, it } from 'vitest';
+import { highlightCode } from '@mui/internal-docs-kit/highlight';
 import type { CodeBlockProps } from '../src/index.js';
 import { remarkDocs } from '../src/mdx.js';
 
@@ -182,4 +183,10 @@ it('wraps only tokens that have a color', async () => {
       "<span class="dk-selector">.Popup </span>{ padding: <span class="dk-number">2</span><span class="dk-unit">rem</span>; opacity: <span class="dk-number">1e-3</span>; }",
     ]
   `);
+});
+
+it('highlights code outside MDX', async () => {
+  expect(await highlightCode({ source: '<Item value="a" />', language: 'tsx' })).toBe(
+    '&lt;<span class="dk-jsx">Item </span><span class="dk-attribute">value</span><span class="dk-attr-equals">=</span><span class="dk-string">"a" </span>/&gt;',
+  );
 });
