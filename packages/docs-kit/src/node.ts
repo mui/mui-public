@@ -8,7 +8,11 @@ export { parsePage } from './mdx/parsePage.js';
 
 export { getTypesPath, referenceKey } from './reference/snapshotKeys.js';
 
-export { generateDocsData as generate } from './generation/generateDocsData.js';
+export {
+  checkDocsData as check,
+  generateDocsData as generate,
+  prepareDocsData as prepare,
+} from './generation/generateDocsData.js';
 
 export { writeChanged } from './generation/writeChanged.js';
 

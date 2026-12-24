@@ -9,7 +9,7 @@ async function readSearch(input: string) {
     return await readFile(input, 'utf8');
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      throw new Error(`Missing ${input}. Run "docs-kit generate".`);
+      throw new Error(`Missing ${input}. Run "docs-kit prepare".`);
     }
 
     throw error;

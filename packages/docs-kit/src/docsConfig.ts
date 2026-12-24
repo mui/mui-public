@@ -24,6 +24,9 @@ interface ConfigDefaults {
   /** Directory for generated files, relative to the docs root. Defaults to .docs-kit. */
   generatedDir: string;
 
+  /** Directory for the committed API data, relative to the docs root. Defaults to reference. */
+  referenceDir: string;
+
   /** Prehighlight the first N demos per page. Defaults to 2. A demo's eager prop overrides this. */
   prehighlightDemoCount: number;
 
@@ -81,6 +84,7 @@ export function normalizeConfig(options: DocsConfig, root = process.cwd()): Norm
     repoRoot: path.resolve(root, options.repoRoot ?? '..'),
     configFile: path.join(root, CONFIG_FILE),
     generatedDir: path.resolve(root, options.generatedDir ?? '.docs-kit'),
+    referenceDir: path.resolve(root, options.referenceDir ?? 'reference'),
   };
 }
 

@@ -5,7 +5,7 @@ import * as runtime from 'react/jsx-runtime';
 import * as ReactDOM from 'react-dom/server';
 import { expect, it } from 'vitest';
 import remarkDocs from '@mui/internal-docs-kit/remark';
-import { generateSearch, parsePage, readMetadata } from '@mui/internal-docs-kit/node';
+import { check, generateSearch, parsePage, readMetadata } from '@mui/internal-docs-kit/node';
 import type { DocsConfig } from '@mui/internal-docs-kit/node';
 import { createFixture } from './createFixture.js';
 import { CodeBlock } from './site/src/CodeBlock';
@@ -176,4 +176,10 @@ it('uses the navigation title for search and keeps the page URL and headings', a
       },
     ]
   `);
+});
+
+it('has up-to-date API data', async () => {
+  const { default: docs } = await import(join(root, 'docs-kit.config.mjs'));
+
+  await expect(check({ ...docs, root })).resolves.toBeUndefined();
 });
