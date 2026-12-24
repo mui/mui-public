@@ -4,6 +4,8 @@ import type { NextConfig } from 'next';
 import type { DocsConfig } from './docsConfig.js';
 import { demoExtensions } from './demo/resolveDemoEntry.js';
 
+export { withDeploymentConfig } from './deploymentConfig.js';
+
 export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
   const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
   const options = { root: path.resolve(root ?? '.') };
