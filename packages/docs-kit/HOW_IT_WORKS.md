@@ -15,7 +15,7 @@ With `--watch -- next dev`, Next.js starts immediately and serves the committed 
 
 `docs-kit generate --check` extracts every module and lists the YAML files that differ, without changing them. Formatting is ignored.
 
-When an edit affects several modules, the one on the most recently opened page is extracted and written first. The rest are written together, because each write can refresh the open page. A page counts as opened when Next.js first compiles it in a dev session, so going back to an earlier page doesn't move it to the front.
+When an edit affects several modules, the one on the most recently opened page is extracted and written first. The rest are written together. Next.js refreshes the open page when any visited page changes, so one edit can refresh it twice. In development, a page records the date each time it renders on the server. The browser's back button shows a page without rendering it, so the first edit after going back can still start with another module. That edit refreshes the page, which records it.
 
 Extracted types are also saved in `.docs-kit/.cache/`. The next `generate` extracts only modules whose sources changed. A new file, an upgraded package or a changed setting extracts everything again.
 
