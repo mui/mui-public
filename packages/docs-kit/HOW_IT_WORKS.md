@@ -44,7 +44,7 @@ flowchart TD
   Code --> Render
 ```
 
-A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The links and types loaders track these files so the bundler can update the page when they appear.
+A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI writes the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The links and types loaders track these files so the bundler can update the page when they appear.
 
 During development, editing a demo's index file updates the list of variants. Editing a variant updates its live component and displayed source through Fast Refresh.
 
@@ -151,6 +151,6 @@ Tag brackets, JSX text, general punctuation and CSS property names inherit the s
 
 Markdown publishing runs separately from the docs build. The `@mui/internal-docs-kit/node` entry point exposes three helpers for a site's export script.
 
-- `preparePages` reads the MDX files in the configured `pages` and keeps API snapshots in memory. It shares the saved types in `.docs-kit/.cache/` with `docs-kit generate`.
+- `preparePages` reads the MDX files in the configured `pages` and the committed API data.
 - `mdxToMarkdown` converts a page using those snapshots. The default demo serializer emits fenced blocks in variant order, entry file first. Custom serializers receive the MDX node and context and return Markdown nodes.
 - `writeChanged` writes files such as `public/llms.txt` only when their contents change.

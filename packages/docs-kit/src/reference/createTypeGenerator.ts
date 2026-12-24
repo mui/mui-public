@@ -35,8 +35,6 @@ type Aliases = ReadonlyMap<string, string>;
 interface GeneratorOptions {
   root: string;
   outputDir?: string;
-  /** Saves extracted types between runs. Defaults to outputDir. */
-  cacheDir?: string;
   types: ReferenceConfig;
   references?: readonly ReferenceInput[];
 }
@@ -272,7 +270,6 @@ function findExport(
 export function createTypeGenerator({
   root,
   outputDir,
-  cacheDir = outputDir,
   types: settings,
   references = [],
 }: GeneratorOptions) {
@@ -448,8 +445,8 @@ export function createTypeGenerator({
     ) {
       const isFirstRun = !config;
       config = readConfig(root, settings);
-      cache = cacheDir
-        ? createTypeCache(cacheDir, { root, options: config.options, types: settings })
+      cache = outputDir
+        ? createTypeCache(outputDir, { root, options: config.options, types: settings })
         : undefined;
       types = cache?.recordNames(settings) ?? settings;
       compiler = createHost(config.options, cache);
