@@ -1,9 +1,13 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import type { ESTree, Visitor } from 'rolldown/utils';
 import type { JsonValue } from './demo/exportDemo.js';
+import type * as ImportConfig from './importConfig.js';
 
 export const CONFIG_FILE = 'docs-kit.config.mjs';
+
+const requireModule = createRequire(import.meta.url);
 
 interface ConfigDefaults {
   /**
@@ -54,9 +58,20 @@ export function normalizeConfig(options: DocsConfig, root = process.cwd()): Norm
   };
 }
 
+async function readConfig(file: string): Promise<{ default: DocsConfig }> {
+  if (!process.env.TURBOPACK) {
+    return requireModule(file);
+  }
+
+  // A static import would let webpack scan the computed import() and warn on every build.
+  const helper = fileURLToPath(new URL('./importConfig.ts', import.meta.url));
+  const { importConfig }: typeof ImportConfig = requireModule(helper);
+
+  return importConfig(file);
+}
+
 export async function loadConfig(root: string) {
-  const file = path.join(root, CONFIG_FILE);
-  const options: { default: DocsConfig } = await import(pathToFileURL(file).href);
+  const options = await readConfig(path.join(root, CONFIG_FILE));
 
   return normalizeConfig(options.default, root);
 }
