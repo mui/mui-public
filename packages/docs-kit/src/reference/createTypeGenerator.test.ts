@@ -232,10 +232,11 @@ it('shows the values of undocumented unions in declarations', async () => {
     'tsconfig.json': tsconfig({ [of]: ['./popup.ts'] }),
     'popup.ts': [
       "type Side = 'top' | 'bottom';",
+      'type Size = number | string;',
       "export type Order = 'asc' | 'desc';",
       'export function Popup() {}',
       'export namespace Popup {',
-      '  export interface State { side: Side; tried: Side[]; next?: Side; order: Order }',
+      '  export interface State { side: Side; tried: Side[]; next?: Side; size: Size; order: Order }',
       '}',
     ].join('\n'),
   });
@@ -248,6 +249,7 @@ it('shows the values of undocumented unions in declarations', async () => {
       side: 'top' | 'bottom';
       tried: ('top' | 'bottom')[];
       next?: 'top' | 'bottom';
+      size: number | string;
       order: Order;
     };"
   `);
