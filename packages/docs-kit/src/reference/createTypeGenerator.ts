@@ -2,19 +2,21 @@ import { dirname, join, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
 import type { ResolvedModuleNode } from '@mui/internal-typescript-api-extractor';
+import { ADDITIONAL_PART, referenceKey } from './snapshotKeys.js';
 import {
-  ADDITIONAL_PART,
-  getTypesPath,
-  isSingleExport,
-  referenceKey,
-  TYPES_VERSION,
-  validateModuleName,
-} from './snapshotKeys.js';
+  createSnapshot,
+  fail,
+  getLinks,
+  groupReferences,
+  linkModules,
+  requireEntry,
+} from './linkReferences.js';
+import type { Groups, Parts } from './linkReferences.js';
 import { createTypeCache, hostQueries } from './typeCache.js';
 import type { TypeCache } from './typeCache.js';
 import { createPart, getModuleTypes, makeTypeAliases } from './formatReference.js';
 import { CONFIG_FILE } from '../docsConfig.js';
-import { writeChanged } from '../generation/writeChanged.js';
+import { writeSnapshot } from './readSnapshot.js';
 
 import type {
   AdditionalType,
@@ -22,17 +24,10 @@ import type {
   ReferenceGeneration,
   ReferenceInput,
   ReferencePart,
-  ReferenceSnapshot,
   ReferenceSupplement,
 } from './referenceTypes.js';
 
 type ModelExport = ResolvedModuleNode['exports'][number];
-
-type Groups = ReadonlyMap<string, readonly ReferenceInput[]>;
-
-type Parts = ReadonlyMap<string, ReferencePart>;
-
-type Links = Record<string, string>;
 
 type Aliases = ReadonlyMap<string, string>;
 
@@ -52,16 +47,6 @@ interface ProgramResolutions extends ts.Program {
 
 function hasResolutions(program: ts.Program): program is ProgramResolutions {
   return 'forEachResolvedModule' in program && typeof program.forEachResolvedModule === 'function';
-}
-
-function requireEntry<T>(map: ReadonlyMap<string, T>, key: string): T {
-  const value = map.get(key);
-
-  if (value === undefined) {
-    throw new Error(`Missing type data for "${key}".`);
-  }
-
-  return value;
 }
 
 function readConfig(root: string, types: ReferenceConfig) {
@@ -106,15 +91,10 @@ function readConfig(root: string, types: ReferenceConfig) {
       noEmit: true,
       incremental: false,
       composite: false,
+      // Otherwise the order of shared unions depends on which modules are extracted.
+      stableTypeOrdering: true,
     },
   };
-}
-
-function fail(reference: ReferenceInput, message: string) {
-  const source = reference.file ?? reference.path;
-  const location = source ? `${source}${reference.line ? `:${reference.line}` : ''}: ` : '';
-
-  return new Error(`${location}${message}`);
 }
 
 function resolveModules(
@@ -142,19 +122,6 @@ function resolveModules(
       return [of, module.resolvedFileName];
     }),
   );
-}
-
-function groupReferences(refs: readonly ReferenceInput[]) {
-  const groups = new Map<string, ReferenceInput[]>();
-
-  for (const reference of refs) {
-    validateModuleName(reference.of);
-    const group = groups.get(reference.of) ?? [];
-    group.push(reference);
-    groups.set(reference.of, group);
-  }
-
-  return groups;
 }
 
 function createHost(options: ts.CompilerOptions, cache?: TypeCache) {
@@ -253,10 +220,6 @@ function getDependencies(program: ts.Program, file: string) {
   return visited;
 }
 
-function writeSnapshot(file: string, snapshot: ReferenceSnapshot) {
-  return writeChanged(file, `${JSON.stringify(snapshot)}\n`);
-}
-
 function referenceable(exports: readonly ModelExport[]) {
   return exports.filter(
     (entry) =>
@@ -301,132 +264,6 @@ function findExport(
     reference,
     `Reference "${of}" has no documented export for "${key}". Available exports: ${values.map((entry) => entry.name).join(', ')}.`,
   );
-}
-
-function partLinks(
-  part: ReferencePart,
-  moduleTypes: readonly AdditionalType[],
-  links: Links,
-  aliases: Links,
-): Links {
-  const names = new Set([part.name]);
-
-  for (const entry of part.additionalTypes) {
-    if (entry.reExportOf) {
-      names.add(entry.reExportOf);
-    }
-  }
-
-  const tokens = JSON.stringify([part, moduleTypes]).matchAll(/[\w$]+(?:\.[\w$]+)*/g);
-
-  for (const [token] of tokens) {
-    names.add(token);
-  }
-
-  return Object.fromEntries(
-    Array.from(names)
-      .filter((name) => Object.hasOwn(links, name) || Object.hasOwn(aliases, name))
-      .sort()
-      .map((name) => [name, aliases[name] ?? links[name]]),
-  );
-}
-
-function linkPart(links: Links, aliases: Links, part: ReferencePart, reference: ReferenceInput) {
-  if (!reference.url) {
-    return;
-  }
-
-  const href = reference.anchor ? `${reference.url}#${reference.anchor}` : reference.url;
-
-  if (part.kind !== 'additional') {
-    links[part.name] ??= href;
-
-    for (const name of part.aliases) {
-      aliases[name] ??= href;
-    }
-
-    if (part.kind === 'component') {
-      links[`${part.name}.Props`] ??= href;
-    }
-  }
-
-  for (const entry of part.additionalTypes) {
-    const typeHref = entry.reExportOf ? href : `${reference.url}#${entry.id}`;
-
-    links[entry.name] ??= typeHref;
-
-    for (const name of entry.aliases) {
-      aliases[name] ??= typeHref;
-    }
-  }
-}
-
-function linkModuleTypes(
-  aliases: Links,
-  types: readonly AdditionalType[],
-  { url }: ReferenceInput,
-) {
-  if (!url) {
-    return;
-  }
-
-  for (const { id, name, aliases: names } of types) {
-    for (const label of [name, ...names]) {
-      aliases[label] ??= `${url}#${id}`;
-    }
-  }
-}
-
-function getLinks(
-  groups: Groups,
-  partsByModule: ReadonlyMap<string, Parts>,
-  supplements: ReadonlyMap<string, ReferenceSupplement>,
-) {
-  const links: Links = {};
-  Object.setPrototypeOf(links, null);
-  const local = new Map<string, Links>();
-
-  for (const [of, group] of groups) {
-    const parts = partsByModule.get(of);
-    const aliases: Links = {};
-    Object.setPrototypeOf(aliases, null);
-    local.set(of, aliases);
-
-    for (const reference of group) {
-      const part = parts?.get(referenceKey(reference.name, reference.part));
-
-      if (part) {
-        linkPart(links, aliases, part, reference);
-      }
-    }
-
-    if (parts && isSingleExport(parts.keys())) {
-      linkModuleTypes(aliases, supplements.get(of)?.additionalTypes ?? [], group[0]);
-    }
-  }
-
-  return { canonical: links, local };
-}
-
-function createSnapshot(
-  parts: Parts,
-  of: string,
-  index: ReturnType<typeof getLinks>,
-  supplement: ReferenceSupplement,
-): ReferenceSnapshot {
-  const aliases = requireEntry(index.local, of);
-  const moduleTypes = isSingleExport(parts.keys()) ? supplement.additionalTypes : [];
-
-  return {
-    version: TYPES_VERSION,
-    ...supplement,
-    parts: Object.fromEntries(
-      Array.from(parts, ([key, part]) => [
-        key,
-        { ...part, links: partLinks(part, moduleTypes, index.canonical, aliases) },
-      ]),
-    ),
-  };
 }
 
 export function createTypeGenerator({
@@ -646,13 +483,7 @@ export function createTypeGenerator({
 
       lastProgram = program;
 
-      // TypeScript reuses the first resolved order of shared unions. Resolve the
-      // most documented modules before smaller consumers of the same types.
-      const entries = [...nextModules].sort(
-        ([left], [right]) =>
-          requireEntry(groups, right).length - requireEntry(groups, left).length ||
-          left.localeCompare(right, 'en'),
-      );
+      const entries = [...nextModules];
 
       const owner =
         editedFile &&
@@ -668,7 +499,8 @@ export function createTypeGenerator({
         partCache.set(of, parts);
         supplements.set(of, supplement);
         await writeSnapshot(
-          getTypesPath(outputDir, of),
+          outputDir,
+          of,
           createSnapshot(parts, of, getLinks(groups, partCache, supplements), supplement),
         );
         entries.splice(entries.indexOf(owner), 1);
@@ -705,9 +537,6 @@ export function createTypeGenerator({
         .filter((file) => !file.includes('/node_modules/'));
     }
 
-    const snapshots: Record<string, ReferenceSnapshot> = {};
-    Object.setPrototypeOf(snapshots, null);
-
     for (const [of, group] of groups) {
       if (hasParts(of, group)) {
         continue;
@@ -723,29 +552,15 @@ export function createTypeGenerator({
       supplements.set(of, getSupplement(program, of, file, parts));
     }
 
-    const index = getLinks(groups, partCache, supplements);
-
-    for (const [of, parts] of partCache) {
-      snapshots[of] = createSnapshot(parts, of, index, requireEntry(supplements, of));
-    }
+    const { modules: snapshots, links } = linkModules(groups, partCache, supplements);
 
     if (outputDir) {
       await Promise.all(
-        Object.entries(snapshots).map(([of, snapshot]) =>
-          writeSnapshot(getTypesPath(outputDir, of), snapshot),
-        ),
+        Object.entries(snapshots).map(([of, snapshot]) => writeSnapshot(outputDir, of, snapshot)),
       );
     }
 
     await save();
-
-    const links = index.canonical;
-
-    for (const aliases of index.local.values()) {
-      for (const [name, href] of Object.entries(aliases)) {
-        links[name] ??= href;
-      }
-    }
 
     return {
       modules: snapshots,
