@@ -353,3 +353,38 @@ it('extracts every module again when the name formatter changes', async () => {
     'close: Closes.',
   ]);
 });
+
+it('orders unions the same way no matter which modules are extracted', async () => {
+  const root = await createFixture({
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: { noLib: true, paths: { '@test/*': ['./*'] }, types: [] },
+    }),
+    'shared.ts': [
+      'export interface A { a: 1 }',
+      'export interface B { b: 1 }',
+      'export interface Values { a: A; b: B }',
+    ].join('\n'),
+    'first.ts': [
+      "import type { A, B } from './shared';",
+      'export function first(b: B, a: A) {}',
+    ].join('\n'),
+    'second.ts': [
+      "import type { Values } from './shared';",
+      'export function second(value: Values[keyof Values]) {}',
+    ].join('\n'),
+  });
+
+  async function describeSecond(...modules: string[]) {
+    const generator = createTypeGenerator({
+      root,
+      types: {},
+      references: modules.map((of) => ({ of })),
+    });
+
+    return (await generator.generate()).modules['@test/second'];
+  }
+
+  expect(await describeSecond('@test/first', '@test/second')).toEqual(
+    await describeSecond('@test/second'),
+  );
+});

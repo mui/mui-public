@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { TYPES_VERSION } from './snapshotKeys.js';
+import { writeChanged } from '../generation/writeChanged.js';
+import { getTypesPath, TYPES_VERSION } from './snapshotKeys.js';
 import type { ReferenceSnapshot } from './referenceTypes.js';
 
 export function readSnapshot(file: string): ReferenceSnapshot {
@@ -16,4 +17,8 @@ export function readSnapshot(file: string): ReferenceSnapshot {
   }
 
   throw new Error(`Missing or outdated ${file}. Run "docs-kit generate --mode types".`);
+}
+
+export function writeSnapshot(outputDir: string, of: string, snapshot: ReferenceSnapshot) {
+  return writeChanged(getTypesPath(outputDir, of), `${JSON.stringify(snapshot)}\n`);
 }
