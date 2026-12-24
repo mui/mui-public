@@ -1,8 +1,8 @@
-import type { Documentation, SyntaxOnlyModuleNode } from '@mui/internal-typescript-api-extractor';
+import ts from 'typescript';
+import type { Documentation, ResolvedModuleNode } from '@mui/internal-typescript-api-extractor';
 import type {
   AdditionalType,
   ReferenceConfig,
-  ReferenceInput,
   ReferenceOrdering,
   ReferencePart,
   ReferenceReplacement,
@@ -10,7 +10,7 @@ import type {
   ReferenceSignature,
 } from './referenceTypes.js';
 
-type ModelExport = SyntaxOnlyModuleNode['exports'][number];
+type ModelExport = ResolvedModuleNode['exports'][number];
 
 type ModelType = ModelExport['type'];
 
@@ -20,14 +20,15 @@ type ModelCall = ModelFunction['callSignatures'][number];
 
 type TypeParameter = Extract<ModelType, { kind: 'typeParameter' }>;
 
-type TypeView = 'summary' | 'detail';
+type TypeView = 'summary' | 'detail' | 'inlineCallbacks';
 
 type Aliases = ReadonlyMap<string, string>;
 
 interface FormatContext {
   formatExportName?: ReferenceConfig['formatExportName'];
   aliases: Aliases;
-  publicNames?: Aliases;
+  publicNames: Aliases;
+  propParameterTypes?: ReferenceConfig['propParameterTypes'];
   replacements: readonly ReferenceReplacement[];
 }
 
@@ -55,6 +56,7 @@ interface EnumMember {
   documentation?: Documentation;
 }
 
+const builtinNamespaces = new Set(['React', 'JSX', 'HTML', 'CSS', 'SVG']);
 const FALLBACK_ORDER = '__EVERYTHING_ELSE__';
 const enumSuffixes = { dataAttributes: 'DataAttributes', cssVariables: 'CssVariables' };
 
@@ -84,40 +86,99 @@ function visible({ documentation }: { documentation?: Documentation }) {
   );
 }
 
-function description(
-  documentation: Documentation | undefined,
-  replacements: readonly ReferenceReplacement[],
-) {
-  return replacements.reduce(
+function linkUrl(url: string, label?: string) {
+  const host = URL.parse(url)?.hostname.replace(/^www\./, '');
+
+  return `[${label || host || url}](${url})`;
+}
+
+function seeAlso(doc?: Documentation) {
+  const lines = doc?.tags.flatMap(({ name, value }) => {
+    if (name !== 'see' || !value?.trim()) {
+      return [];
+    }
+
+    const text = value
+      .trim()
+      .replace(/\{@link\s+([^|}\s]+)(?:\s*\|\s*([^}]+))?\}/g, (_, url: string, label?: string) =>
+        linkUrl(url, label),
+      )
+      .replace(/^https?:\/\/\S+/, (url) => linkUrl(url));
+
+    return [`- See ${text}`];
+  });
+
+  return lines?.join('\n') || undefined;
+}
+
+function description(doc: Documentation | undefined, context: FormatContext) {
+  const text = ts.getTextOfJSDocComment(doc?.description) ?? '';
+
+  const linked = text.replace(
+    /\{@link(?:code|plain)?\s+([^|}\s]+)(?:\s*\|?\s*([^}]*))?\}/g,
+    (_, symbol: string, label?: string) => {
+      if (/^https?:\/\//.test(symbol)) {
+        return linkUrl(symbol, label);
+      }
+
+      const name = context.publicNames.get(symbol);
+      const code = label || `\`${name ?? symbol}\``;
+
+      return name ? `[${code}](#${name.toLowerCase()})` : code;
+    },
+  );
+
+  return context.replacements.reduce(
     (result, { pattern, replacement, flags }) =>
       result.replace(new RegExp(pattern, flags), replacement),
-    String(documentation?.description ?? ''),
+    formatAlias(linked, context.publicNames),
   );
 }
 
 export function makeTypeAliases(
-  modules: ReadonlyMap<string, readonly ModelExport[]>,
+  entries: readonly ModelExport[],
   formatExportName?: ReferenceConfig['formatExportName'],
 ) {
   const aliases = new Map<string, string>();
+  const names = new Set(entries.map((entry) => entry.name));
 
-  for (const entries of modules.values()) {
-    for (const entry of entries) {
-      if (!entry.name.includes('.') || !entry.isPublic()) {
-        continue;
-      }
+  for (const entry of entries) {
+    if (!entry.name.includes('.') || !entry.isPublic()) {
+      continue;
+    }
 
-      const name = formatExportName?.(entry.name) ?? entry.name;
+    const name = formatExportName?.(entry.name) ?? entry.name;
+    const flat = entry.name.replaceAll('.', '');
+    const [namespace, ...rest] = entry.name.split('.');
+
+    if (rest.length > 1) {
+      aliases.set(`${namespace}${rest[0]}.${rest.slice(1).join('.')}`, name);
+    }
+
+    if (!aliases.has(entry.name)) {
       aliases.set(entry.name, name);
-      aliases.set(name.replaceAll('.', ''), name);
-      const [namespace, ...rest] = name.split('.');
+      aliases.set(flat, name);
+    }
+  }
 
-      if (rest.length > 1) {
-        aliases.set(`${namespace}${rest[0]}.${rest.slice(1).join('.')}`, name);
+  for (const entry of entries) {
+    if (!entry.isPublic()) {
+      continue;
+    }
+
+    const name = aliases.get(entry.name) ?? entry.name;
+
+    const sources = [entry.reexportedFrom];
+
+    if (aliases.has(entry.name)) {
+      for (const base of entry.extendsTypes ?? []) {
+        sources.push(base.name, base.resolvedName);
       }
+    }
 
-      if (entry.reexportedFrom && !aliases.has(entry.reexportedFrom)) {
-        aliases.set(entry.reexportedFrom, name);
+    for (const source of sources) {
+      if (source && !names.has(source) && !aliases.has(source)) {
+        aliases.set(source, name);
       }
     }
   }
@@ -175,16 +236,22 @@ function formatSignature(signature: ModelCall, aliases: Aliases, view: TypeView)
   const generics = formatGenerics(signature.typeParameters, aliases);
 
   const parameters = signature.parameters
-    .map(
-      (parameter) =>
-        `${parameter.name}${parameter.optional ? '?' : ''}: ${formatType(parameter.type, aliases, parameter.optional ? 'optional' : undefined, view)}`,
-    )
+    .map((parameter) => {
+      const { type, optional } = parameter;
+
+      const input =
+        type.kind === 'typeParameter' && type.constraint && !generics ? type.constraint : type;
+
+      const text = formatType(input, aliases, optional ? 'optional' : undefined, view);
+
+      return `${parameter.name}${optional ? '?' : ''}: ${text}`;
+    })
     .join(', ');
 
   return `${generics}(${parameters}) => ${formatType(signature.returnValueType, aliases, undefined, view)}`;
 }
 
-function isLiteralUnion(type: ModelType): boolean {
+function isSimpleUnion(type: ModelType): boolean {
   if (type.kind !== 'union') {
     return false;
   }
@@ -197,30 +264,31 @@ function isLiteralUnion(type: ModelType): boolean {
     second.kind === 'intrinsic' &&
     second.intrinsic === 'undefined'
   ) {
-    return isLiteralUnion(first);
+    return isSimpleUnion(first);
   }
 
-  return type.types.every((member) => member.kind === 'literal');
+  return type.types.every((member) => member.kind === 'literal' || member.kind === 'intrinsic');
 }
 
-function displayName(type: ModelType, view: TypeView = 'summary') {
+function displayName(type: ModelType, view: TypeView = 'summary', aliases?: Aliases) {
   if (type.kind === 'array') {
     return undefined;
   }
 
-  if (
-    type.kind === 'function' &&
-    type.callSignatures.length === 1 &&
-    (view === 'detail' || type.typeName?.typeArguments?.length)
-  ) {
+  if (type.kind === 'function' && type.callSignatures.length === 1 && view !== 'summary') {
     return undefined;
   }
 
-  if (view === 'detail' && isLiteralUnion(type)) {
-    return undefined;
+  const typeName = 'typeName' in type ? type.typeName : undefined;
+
+  if (!typeName || view === 'summary' || !isSimpleUnion(type)) {
+    return typeName;
   }
 
-  return 'typeName' in type ? type.typeName : undefined;
+  const { name, namespaces = [] } = typeName;
+  const isDocumented = aliases?.has([...namespaces, name].join('.'));
+
+  return view === 'inlineCallbacks' && isDocumented ? typeName : undefined;
 }
 
 function unionMembers(member: ModelType, aliases: Aliases): readonly ModelType[] {
@@ -239,9 +307,23 @@ function formatType(
   mode?: 'optional' | 'declaration',
   view: TypeView = 'summary',
 ): string {
-  const typeName = mode === 'declaration' ? undefined : displayName(type, view);
+  const typeName = mode === 'declaration' ? undefined : displayName(type, view, aliases);
+
+  if (type.kind === 'typeOperator' && type.resolutionKind === 'exact' && !typeName) {
+    const operand = displayName(type.type);
+
+    if (operand?.namespaces?.some((name) => builtinNamespaces.has(name))) {
+      return `${type.operator} ${operand}`;
+    }
+
+    return formatType(type.resolvedType, aliases, undefined, view);
+  }
 
   if (typeName) {
+    if (typeName.name === 'ReactElement' && typeName.namespaces?.[0] === 'React') {
+      return 'ReactElement';
+    }
+
     const { name, namespaces = [], typeArguments = [] } = typeName;
     const qualified = [...namespaces, name].join('.');
     const args = typeArguments.some((arg) => arg.equalToDefault === false) ? typeArguments : [];
@@ -265,7 +347,7 @@ function formatType(
       const rendered = formatType(member, aliases, undefined, view);
 
       const grouped =
-        !displayName(member, view) &&
+        !displayName(member, view, aliases) &&
         (member.kind === 'function' || (type.kind === 'intersection' && member.kind === 'union'));
 
       return grouped ? `(${rendered})` : rendered;
@@ -275,7 +357,11 @@ function formatType(
     if (
       view === 'summary' &&
       type.kind === 'union' &&
-      members.every((item) => ['object', 'intersection', 'external'].includes(item.kind))
+      members.every(
+        (item) =>
+          ['object', 'intersection', 'external'].includes(item.kind) ||
+          (item.kind === 'array' && item.elementType.kind === 'object'),
+      )
     ) {
       parts.sort();
     }
@@ -287,7 +373,7 @@ function formatType(
     return literalValue(type.value);
   }
 
-  if (type.kind === 'object' && !type.propertiesOmitted && type.properties.length) {
+  if (type.kind === 'object' && !type.propertiesOmitted) {
     return formatObject(type, aliases, 'inline', view);
   }
 
@@ -301,8 +387,8 @@ function formatType(
     const item = formatType(type.elementType, aliases, undefined, view);
 
     const groupItem =
-      !displayName(type.elementType, view) &&
-      ['union', 'intersection', 'function'].includes(type.elementType.kind);
+      !displayName(type.elementType, view, aliases) &&
+      ['union', 'intersection', 'function', 'object'].includes(type.elementType.kind);
 
     return `${type.isReadonly ? 'readonly ' : ''}${groupItem ? `(${item})` : item}[]`;
   }
@@ -316,12 +402,17 @@ function formatType(
 }
 
 function makeRow(entry: RowInput, owner: string, context: FormatContext): ReferenceRow {
-  const { aliases, replacements } = context;
+  const { aliases } = context;
   const doc = entry.documentation;
   const defaultValue = entry.defaultValue ?? doc?.defaultValue;
   const override = doc?.getTagValue('type');
   const mode = entry.optional ? 'optional' : undefined;
-  const type = override ?? formatType(entry.type, aliases, mode);
+  const view = context.propParameterTypes?.[entry.name] ? 'inlineCallbacks' : 'summary';
+  const text = formatType(entry.type, aliases, mode, view);
+
+  const type =
+    override ?? (entry.type.kind === 'function' && !entry.type.typeName ? `(${text})` : text);
+
   const detailedType = override ?? formatType(entry.type, aliases, mode, 'detail');
 
   return {
@@ -330,9 +421,10 @@ function makeRow(entry: RowInput, owner: string, context: FormatContext): Refere
     type,
     detailedType: detailedType === type ? undefined : detailedType,
     optional: entry.optional,
-    description: formatAlias(description(doc, replacements), context.publicNames),
+    description: description(doc, context),
     defaultValue: defaultValue === undefined ? undefined : String(defaultValue),
     example: doc?.getTagValue('example'),
+    see: seeAlso(doc),
     readonly: entry.readonly,
     isStatic: entry.isStatic,
   };
@@ -402,7 +494,7 @@ function getEnums(
               id: `${owner}-${value}`,
               name: value,
               type: entry.documentation?.getTagValue('type'),
-              description: description(entry.documentation, context.replacements),
+              description: description(entry.documentation, context),
               defaultValue: typeof defaultValue === 'string' ? defaultValue : undefined,
             },
           ],
@@ -420,15 +512,43 @@ interface ObjectMembers {
   indexSignature?: ObjectType['indexSignature'];
 }
 
+function propertyComment(doc?: Documentation) {
+  if (!doc) {
+    return '';
+  }
+
+  const lines = ts.getTextOfJSDocComment(doc.description)?.split('\n') ?? [];
+
+  if (doc.defaultValue !== undefined) {
+    lines.push(`@default ${String(doc.defaultValue)}`);
+  }
+
+  for (const { name, value } of doc.tags) {
+    lines.push(value ? `@${name} ${value}` : `@${name}`);
+  }
+
+  const text = lines.join('\n').replaceAll('*/', '* /');
+
+  if (!text) {
+    return '';
+  }
+
+  if (!text.includes('\n')) {
+    return `  /** ${text} */\n`;
+  }
+
+  const body = text.split('\n').map((line) => `   * ${line}`.trimEnd());
+
+  return `  /**\n${body.join('\n')}\n   */\n`;
+}
+
 function formatObject(
   type: ObjectMembers,
   aliases: Aliases,
   mode: 'inline' | 'declaration',
-  view: TypeView = 'detail',
+  view: TypeView = 'inlineCallbacks',
 ) {
   const properties = type.properties.filter(visible).map((entry) => {
-    const doc = entry.documentation?.description?.replaceAll('*/', '* /');
-
     const modifier = entry.optional ? '?' : '';
     const text = formatType(entry.type, aliases, entry.optional ? 'optional' : undefined, view);
     const property = `${entry.readonly ? 'readonly ' : ''}${entry.name}${modifier}: ${text}`;
@@ -437,11 +557,7 @@ function formatObject(
       return property;
     }
 
-    const comment = doc?.includes('\n')
-      ? `  /**\n   * ${doc.replaceAll('\n', '\n   * ')}\n   */\n`
-      : `  /** ${doc} */\n`;
-
-    return `${doc ? comment : ''}  ${property};`;
+    return `${propertyComment(entry.documentation)}  ${property};`;
   });
 
   if (type.indexSignature) {
@@ -451,7 +567,7 @@ function formatObject(
   }
 
   if (mode === 'inline') {
-    return `{ ${properties.join('; ')} }`;
+    return properties.length ? `{ ${properties.join('; ')} }` : '{}';
   }
 
   return properties.length === 0 ? '{}' : `{\n${properties.join('\n')}\n}`;
@@ -515,14 +631,14 @@ function declaration(entry: ModelExport, context: FormatContext) {
     ?.map((argument) => argument.type)
     .filter((argument) => argument.kind === 'typeParameter');
 
-  const generic = formatGenerics(parameters, context.aliases);
+  const generic = formatGenerics(parameters, context.publicNames);
 
   if (type.kind === 'object' && !type.propertiesOmitted) {
-    return `type ${name}${generic} = ${formatObject(type, context.aliases, 'declaration')};`;
+    return `type ${name}${generic} = ${formatObject(type, context.publicNames, 'declaration')};`;
   }
 
-  const union = type.kind === 'union' ? formatObjectUnion(type, context.aliases) : undefined;
-  const text = union ?? formatType(type, context.aliases, 'declaration');
+  const union = type.kind === 'union' ? formatObjectUnion(type, context.publicNames) : undefined;
+  const text = union ?? formatType(type, context.publicNames, 'declaration', 'inlineCallbacks');
 
   return text ? `type ${name}${generic} = ${text};` : undefined;
 }
@@ -569,20 +685,7 @@ function enumTypes(exports: readonly ModelExport[]): AdditionalType[] {
     aliases: [],
     code: `declare namespace ${name} {\n${members
       .map((entry) => {
-        const prose = entry.documentation?.description?.replaceAll('*/', '* /');
-
-        const tags =
-          entry.documentation?.tags.map(({ name: tag, value }) => `@${tag} ${value ?? ''}`) ?? [];
-
-        const lines = [...(prose?.split('\n') ?? []), ...tags];
-        let doc = '';
-
-        if (lines.length > 1) {
-          doc = `  /**\n${lines.map((line) => `   * ${line}`).join('\n')}\n   */\n`;
-        } else if (lines.length === 1) {
-          doc = `  /** ${lines[0]} */\n`;
-        }
-
+        const doc = propertyComment(entry.documentation);
         const value = literalValue(entry.type.value);
 
         return `${doc}  const ${entry.name}: ${value};`;
@@ -633,7 +736,7 @@ function getCallable(
     const aliases = new Map(context.aliases);
 
     for (const parameter of signature.typeParameters ?? []) {
-      if (parameter.constraint && displayName(parameter.constraint)) {
+      if (parameter.constraint) {
         aliases.set(parameter.name, formatType(parameter.constraint, aliases));
       }
     }
@@ -682,7 +785,6 @@ function propAliases(
   propParameterTypes: ReferenceConfig['propParameterTypes'],
 ) {
   const local = new Map(aliases);
-  local.set('React.ReactElement', 'ReactElement');
 
   for (const parameter of type.typeParameters ?? []) {
     if (parameter.constraint) {
@@ -693,11 +795,10 @@ function propAliases(
   for (const item of additionalTypes) {
     const suffix = item.name.slice(name.length);
     local.set(`${originalName}${suffix}`, item.name);
-    local.set(`${originalName}${suffix.replaceAll('.', '')}`, item.name);
   }
 
   for (const prop of type.props) {
-    const parameterTypes = propParameterTypes?.[prop.name];
+    const parameterTypes = originalName.includes('.') ? undefined : propParameterTypes?.[prop.name];
     const members = prop.type.kind === 'union' ? prop.type.types : [prop.type];
 
     for (const member of members) {
@@ -713,7 +814,11 @@ function propAliases(
         const suffix = parameterTypes[parameter.name];
         const source = displayName(parameter.type);
 
-        if (suffix && source && additionalTypes.some((item) => item.name === `${name}.${suffix}`)) {
+        if (!suffix || !source || aliases.has(String(source))) {
+          continue;
+        }
+
+        if (additionalTypes.some((item) => item.name === `${name}.${suffix}`)) {
           local.set(String(source), `${name}.${suffix}`);
         }
       }
@@ -721,6 +826,36 @@ function propAliases(
   }
 
   return local;
+}
+
+function getPublicNames(
+  exports: readonly ModelExport[],
+  aliases: Aliases,
+  config: ReferenceConfig,
+) {
+  const publicNames = new Map(aliases);
+
+  for (const item of exports) {
+    if (!item.isPublic()) {
+      continue;
+    }
+
+    if (!publicNames.has(item.name)) {
+      publicNames.set(item.name, config.formatExportName?.(item.name) ?? item.name);
+    }
+
+    if (!item.isType || item.isValue || item.name.includes('.')) {
+      continue;
+    }
+
+    const source = item.reexportedFrom ?? displayName(item.type)?.name;
+
+    if (source && source !== item.name && !publicNames.has(source)) {
+      publicNames.set(source, item.name);
+    }
+  }
+
+  return publicNames;
 }
 
 export function getModuleTypes(
@@ -731,6 +866,7 @@ export function getModuleTypes(
 ): AdditionalType[] {
   const context = {
     aliases,
+    publicNames: getPublicNames(exports, aliases, config),
     formatExportName: config.formatExportName,
     ordering: config.ordering ?? {},
     replacements: config.descriptionReplacements ?? [],
@@ -750,21 +886,8 @@ export function createPart(
   exports: readonly ModelExport[],
   aliases: Aliases,
   config: ReferenceConfig,
-  reference: Pick<ReferenceInput, 'name' | 'part'>,
 ): ReferencePart {
-  const publicNames = new Map<string, string>();
-
-  for (const item of exports) {
-    if (!item.isType || item.isValue || !item.isPublic() || item.name.includes('.')) {
-      continue;
-    }
-
-    const source = item.reexportedFrom ?? displayName(item.type)?.name;
-
-    if (source && source !== item.name) {
-      publicNames.set(source, item.name);
-    }
-  }
+  const publicNames = getPublicNames(exports, aliases, config);
 
   const context = {
     publicNames,
@@ -775,19 +898,16 @@ export function createPart(
     replacements: config.descriptionReplacements ?? [],
   };
 
-  const additionalTypes = entry ? getAdditional(entry, exports, context, 'part') : [];
-
-  if (!entry || (!reference.name && !reference.part)) {
-    additionalTypes.push(
+  if (!entry) {
+    const additionalTypes = [
       ...enumTypes(exports),
       ...getAdditional(undefined, exports, context, 'module'),
-    );
-  }
+    ];
 
-  if (!entry) {
     return { kind: 'additional', name: '', aliases: [], additionalTypes };
   }
 
+  const additionalTypes = getAdditional(entry, exports, context, 'part');
   const { type } = entry;
   const name = context.formatExportName?.(entry.name) ?? entry.name;
   const originalName = entry.reexportedFrom ?? entry.name;
@@ -795,7 +915,7 @@ export function createPart(
   const common = {
     name,
     aliases: [...new Set([entry.name, originalName])],
-    description: description(entry.documentation, context.replacements),
+    description: description(entry.documentation, context),
     additionalTypes,
   };
 
@@ -805,7 +925,7 @@ export function createPart(
       originalName,
       name,
       additionalTypes,
-      aliases,
+      publicNames,
       config.propParameterTypes,
     );
 
@@ -819,7 +939,7 @@ export function createPart(
           declared.properties.some((item) => item.name === prop.name),
       ),
       entry.name.replace('.', ''),
-      { ...context, aliases: local },
+      { ...context, aliases: local, propParameterTypes: config.propParameterTypes },
       context.ordering.props,
     );
 
@@ -858,7 +978,7 @@ export function createPart(
             id: `${name}-${method.name}`,
             name: method.name,
             isStatic: method.isStatic,
-            description: description(method.documentation, context.replacements),
+            description: description(method.documentation, context),
             ...getCallable(method, name, context),
             returnValueDescription: method.documentation?.getTagValue('returns'),
           },
