@@ -7,6 +7,8 @@ const highlightRootMargin = '300px';
 export interface CodeBlockProps {
   source: string;
   language: string;
+  /** Language of the code inside a diff. Defaults to tsx. */
+  diffLanguage?: string;
   title?: string;
   html?: string;
   marks?: { line: number; start?: number; end?: number }[];
@@ -14,7 +16,7 @@ export interface CodeBlockProps {
   className?: string;
 }
 
-export function useCodeBlock({ source, language, html, marks }: CodeBlockProps) {
+export function useCodeBlock({ source, language, diffLanguage, html, marks }: CodeBlockProps) {
   const [result, setResult] = React.useState<CodeBlockProps>();
 
   const ref = React.useCallback(
@@ -27,10 +29,10 @@ export function useCodeBlock({ source, language, html, marks }: CodeBlockProps) 
 
       async function load() {
         const { highlightCode } = await import('./highlightCode.js');
-        const output = await highlightCode({ source, language, marks });
+        const output = await highlightCode({ source, language, diffLanguage, marks });
 
         if (active) {
-          setResult({ source, language, marks, html: output });
+          setResult({ source, language, diffLanguage, marks, html: output });
         }
       }
 
@@ -51,12 +53,15 @@ export function useCodeBlock({ source, language, html, marks }: CodeBlockProps) 
         observer.disconnect();
       };
     },
-    [source, language, html, marks],
+    [source, language, diffLanguage, html, marks],
   );
 
   const output =
     html ??
-    (result?.source === source && result.language === language && result.marks === marks
+    (result?.source === source &&
+    result.language === language &&
+    result.diffLanguage === diffLanguage &&
+    result.marks === marks
       ? result.html
       : undefined);
 

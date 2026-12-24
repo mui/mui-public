@@ -10,6 +10,8 @@
   --color-prettylights-syntax-entity: light-dark(oklch(40% 60% 300deg), oklch(80% 60% 280deg));
   --dk-highlight: light-dark(hsl(205deg 100% 96%), hsl(205deg 45% 12%));
   --dk-highlight-strong: light-dark(hsl(205deg 100% 90%), hsl(205deg 55% 16%));
+  --dk-added: light-dark(hsl(140deg 60% 93%), hsl(140deg 45% 11%));
+  --dk-removed: light-dark(hsl(0deg 100% 96%), hsl(0deg 45% 14%));
 }
 
 :where(:root[data-mode='light']) {
@@ -146,6 +148,14 @@
 
 .dk-selector {
   color: var(--dk-selector, var(--color-prettylights-syntax-entity));
+}
+
+.dk-added {
+  background-color: var(--dk-added);
+}
+
+.dk-removed {
+  background-color: var(--dk-removed);
 }
 
 .dk-line,

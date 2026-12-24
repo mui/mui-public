@@ -11,6 +11,14 @@ type Token = Pick<ThemedToken, 'content' | 'color'>;
 
 const langs = [typescript, css, html, json, shell];
 
+const ADDED = '+';
+const REMOVED = '-';
+
+const changeClasses = new Map([
+  [ADDED, 'dk-added'],
+  [REMOVED, 'dk-removed'],
+]);
+
 const sharedSyntax = {
   keyword: 'keyword',
   operator: 'operator',
@@ -130,21 +138,60 @@ function renderLine(tokens: Token[], marks: NonNullable<CodeBlockProps['marks']>
     : line;
 }
 
-export async function highlightCode({ source, language, marks = [] }: CodeBlockProps) {
+async function tokenize(source: string, language: string): Promise<Token[][]> {
+  if (!langs.some((lang) => Object.hasOwn(lang.aliases, language))) {
+    return source.split('\n').map((content) => [{ content }]);
+  }
+
   const engine = await highlighter;
-
   const theme = Object.hasOwn(css.aliases, language) ? 'css' : 'kit';
+  const { tokens } = engine.codeToTokens(source, { lang: language, theme });
 
-  const lines = langs.some((lang) => Object.hasOwn(lang.aliases, language))
-    ? engine.codeToTokens(source, { lang: language, theme }).tokens
-    : source.split('\n').map((content) => [{ content }]);
+  return theme === 'css' ? tokens.map((line) => line.flatMap(splitUnits)) : tokens;
+}
+
+/** Tokenizes the old and new code separately, so that a removed line can't affect an added one. */
+async function tokenizeDiff(source: string, language: string) {
+  const lines = source.split('\n').map((line) => {
+    const sign = /^[-+ ]/.exec(line)?.[0] ?? '';
+
+    return { sign, code: line.slice(sign.length) };
+  });
+
+  async function tokenizeWithout(sign: string) {
+    const kept = lines.filter((line) => line.sign !== sign);
+    const tokens = await tokenize(kept.map(({ code }) => code).join('\n'), language);
+
+    return new Map(kept.map((line, index) => [line, tokens[index]]));
+  }
+
+  const [before, after] = await Promise.all([tokenizeWithout(ADDED), tokenizeWithout(REMOVED)]);
+
+  return lines.map((line) => [
+    { content: line.sign },
+    ...((line.sign === REMOVED ? before : after).get(line) ?? []),
+  ]);
+}
+
+export async function highlightCode({
+  source,
+  language,
+  diffLanguage = 'tsx',
+  marks = [],
+}: CodeBlockProps) {
+  const isDiff = language === 'diff';
+  const lines = await (isDiff ? tokenizeDiff(source, diffLanguage) : tokenize(source, language));
 
   return lines
-    .map((tokens, line) =>
-      renderLine(
-        theme === 'css' ? tokens.flatMap(splitUnits) : tokens,
-        marks.filter((mark) => mark.line === line),
-      ),
-    )
+    .map((tokens, index) => {
+      const line = renderLine(
+        tokens,
+        marks.filter((mark) => mark.line === index),
+      );
+
+      const change = isDiff ? changeClasses.get(tokens[0].content) : undefined;
+
+      return change ? `<span class="${change}">${line}</span>` : line;
+    })
     .join('\n');
 }

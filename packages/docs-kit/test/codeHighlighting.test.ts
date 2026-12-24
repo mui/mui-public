@@ -221,3 +221,30 @@ it('highlights code outside MDX', async () => {
     '&lt;<span class="dk-jsx">Item </span><span class="dk-attribute">value</span><span class="dk-attr-equals">=</span><span class="dk-string">"a" </span>/&gt;',
   );
 });
+
+it('highlights the code inside a diff', async () => {
+  const source = [
+    '```diff',
+    ' <Menu',
+    '-  title={`',
+    '+  label="a"',
+    ' />',
+    '```',
+    '',
+    '```diff lang="css"',
+    '-.a { gap: 1px; }',
+    '```',
+  ].join('\n');
+
+  const [tsx, css] = await codeBlocks(source, 2);
+
+  expect(tsx.html).toMatchInlineSnapshot(`
+    " &lt;<span class="dk-jsx">Menu</span>
+    <span class="dk-removed">-<span class="dk-jsx">  </span><span class="dk-attribute">title</span><span class="dk-attr-equals">=</span>{<span class="dk-string">\`</span></span>
+    <span class="dk-added">+<span class="dk-jsx">  </span><span class="dk-attribute">label</span><span class="dk-attr-equals">=</span><span class="dk-string">"a"</span></span>
+     /&gt;"
+  `);
+  expect(css.html).toMatchInlineSnapshot(
+    `"<span class="dk-removed">-<span class="dk-selector">.a </span>{ gap: <span class="dk-number">1</span><span class="dk-unit">px</span>; }</span>"`,
+  );
+});
