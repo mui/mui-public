@@ -16,7 +16,7 @@ async function loadTypes(page: string) {
       'export interface ButtonOptions { id: string }',
     ].join('\n'),
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { paths: { '@test/button': ['./button.ts'] }, types: [] },
+      compilerOptions: { paths: { '@test/button': ['./button.ts'] }, types: [], noLib: true },
     }),
   });
 
