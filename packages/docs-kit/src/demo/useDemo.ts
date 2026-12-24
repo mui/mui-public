@@ -17,7 +17,6 @@ export interface DemoVariant {
   files: DemoFile[];
   dependencies: string[];
   metadata?: Record<string, JsonValue>;
-  transforms?: Record<string, DemoFile[]>;
 }
 
 export interface DemoProps {
