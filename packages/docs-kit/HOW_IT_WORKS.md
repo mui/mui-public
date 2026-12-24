@@ -110,7 +110,7 @@ async function Example({ source }) {
 
 ### Highlight and focus lines
 
-Put a marker comment on its own line, in demo files or fenced code. Docs Kit removes it from the displayed and copied source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
+Put a marker comment on its own line, in demo files or fenced code. Docs Kit removes it from the displayed, copied and exported source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
 
 - `@highlight` highlights the next line. `@highlight-start` and `@highlight-end` highlight the lines between them.
 - `@highlight-text "open" 'close'` highlights every occurrence of either string in the next line.
