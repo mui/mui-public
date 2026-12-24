@@ -93,6 +93,14 @@ function descriptionCell(value?: string): PhrasingContent[] {
   });
 }
 
+function example(value: string): RootContent[] {
+  return value.includes('```') ? description(value) : [{ type: 'code', lang: 'typescript', value }];
+}
+
+function fullType({ type, detailedType }: ReferenceRow) {
+  return detailedType ?? type;
+}
+
 function table(headers: string[], rows: PhrasingContent[][][]): Table {
   return {
     type: 'table',
@@ -131,7 +139,7 @@ function addRows(
               ? code(entry.name)
               : text(`${entry.name}${entry.optional === false && nameLabel === 'Prop' ? '*' : ''}`),
           ],
-          [code(entry.type)],
+          [code(fullType(entry))],
           ...(defaultLabel
             ? [
                 [
@@ -141,11 +149,25 @@ function addRows(
                 ],
               ]
             : []),
-          descriptionCell(entry.description),
+          descriptionCell([entry.description, entry.see].filter(Boolean).join('\n\n')),
         ];
       }),
     ),
   );
+
+  for (const entry of entries) {
+    if (entry.example) {
+      children.push(
+        {
+          type: 'paragraph',
+          children: [
+            { type: 'strong', children: [code(entry.name), text(` ${nameLabel} Example:`)] },
+          ],
+        },
+        ...example(entry.example),
+      );
+    }
+  }
 }
 
 function addAdditional(
@@ -180,7 +202,10 @@ function methodOverloads(method: ReferenceMethod) {
   return method.signatures
     .map((signature) => {
       const parameters = signature.parameters
-        .map((parameter) => `${parameter.name}${parameter.optional ? '?' : ''}: ${parameter.type}`)
+        .map(
+          (parameter) =>
+            `${parameter.name}${parameter.optional ? '?' : ''}: ${fullType(parameter)}`,
+        )
         .join(', ');
 
       return `${method.name}(${parameters}): ${signature.returnValue.type}`;
