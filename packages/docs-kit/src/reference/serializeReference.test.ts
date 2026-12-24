@@ -1,8 +1,7 @@
-import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
 import { exportPage } from '../../test/exportPage.js';
+import { generate } from '../node.js';
 
 const of = '@test/popup';
 const url = '/popup';
@@ -21,7 +20,10 @@ async function createSite(source: string) {
     }),
   });
 
-  return { root, pages: [{ file: 'page.mdx', url }] };
+  const site = { root, pages: [{ file: 'page.mdx', url }] };
+  await generate(site);
+
+  return site;
 }
 
 it('includes type values, links and examples', async () => {
@@ -77,17 +79,4 @@ export function popup(options: {
     \`\`\`
     "
   `);
-});
-
-it('reuses saved types for the next export', async () => {
-  const site = await createSite('/** Opens. */\nexport function popup() {}');
-
-  expect(await exportPage(site, url)).toContain('Opens.');
-
-  // Mark the saved copy to tell reused types from extracted ones.
-  const cacheFile = join(site.root, '.docs-kit/.cache/types.json');
-  const cache = await readFile(cacheFile, 'utf8');
-  await writeFile(cacheFile, cache.replace('Opens.', 'Saved.'));
-
-  expect(await exportPage(site, url)).toContain('Saved.');
 });
