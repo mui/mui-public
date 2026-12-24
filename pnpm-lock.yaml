@@ -1248,8 +1248,8 @@ importers:
         specifier: ^22.20.8
         version: 22.20.8
       '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
+        specifier: 19.3.4
+        version: 19.3.4
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -4362,9 +4362,6 @@ packages:
     resolution: {integrity: sha512-8TV6R3h2j7a91c+1DXdJi3Syo69zzIZbz7Lg5tORM5LEJG7X/E6a1V3drRyBRZq7/utz7A+c4OgYLiLcYGHG6w==}
     peerDependencies:
       '@types/react': '*'
-
-  '@types/react@19.3.3':
-    resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
 
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
@@ -12209,10 +12206,6 @@ snapshots:
   '@types/react-transition-group@4.4.12(@types/react@19.3.4)':
     dependencies:
       '@types/react': 19.3.4
-
-  '@types/react@19.3.3':
-    dependencies:
-      csstype: 3.2.3
 
   '@types/react@19.3.4':
     dependencies:
