@@ -151,6 +151,6 @@ Tag brackets, JSX text, general punctuation and CSS property names inherit the s
 
 Markdown publishing runs separately from the docs build. The `@mui/internal-docs-kit/node` entry point exposes three helpers for a site's export script.
 
-- `preparePages` reads the MDX files in the configured `pages` and extracts API snapshots in memory.
+- `preparePages` reads the MDX files in the configured `pages` and keeps API snapshots in memory. It shares the saved types in `.docs-kit/.cache/` with `docs-kit generate`.
 - `mdxToMarkdown` converts a page using those snapshots. The default demo serializer emits fenced blocks in variant order, entry file first. Custom serializers receive the MDX node and context and return Markdown nodes.
 - `writeChanged` writes files such as `public/llms.txt` only when their contents change.

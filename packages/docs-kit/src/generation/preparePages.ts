@@ -17,6 +17,7 @@ export async function preparePages(options: DocsConfig) {
 
   const types = createTypeGenerator({
     root: config.root,
+    cacheDir: config.generatedDir,
     types: config.types ?? {},
     references: sources.flatMap((source) => source.references),
   });

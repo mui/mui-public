@@ -58,6 +58,7 @@ size-snapshot.json
 next-env.d.ts
 
 .next/
+.docs-kit/
 
 # vale downloaded config
 .github/styles/
