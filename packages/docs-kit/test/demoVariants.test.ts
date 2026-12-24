@@ -31,6 +31,33 @@ it('keeps shared file anchors stable', () => {
   );
 });
 
+it('removes markers from demo files and keeps their lines', async () => {
+  const root = await createFixture({
+    'index.tsx':
+      "import './index.css';\n// @focus-start\n// @highlight\nexport default 1;\n// @focus-end\n",
+    'index.css': '/* @highlight-start */\n.a {}\n/* @highlight-end */\n',
+  });
+
+  const { files } = await collectDemo(join(root, 'index.tsx'), { root, repoRoot: root });
+
+  expect(files).toMatchObject([
+    {
+      source: "import './index.css';\nexport default 1;\n",
+      marks: [{ line: 1 }],
+      focus: { line: 1, count: 1 },
+    },
+    { source: '.a {}\n', marks: [{ line: 0 }] },
+  ]);
+});
+
+it('names the demo file with an invalid focus region', async () => {
+  const root = await createFixture({ 'index.tsx': '// @focus-start\nexport default 1;' });
+
+  await expect(collectDemo(join(root, 'index.tsx'), { root, repoRoot: root })).rejects.toThrow(
+    'index.tsx: Expected one @focus region',
+  );
+});
+
 it('uses the supplied entry and visits shared and circular imports once', async () => {
   const root = await createFixture({
     'index.tsx': 'export default null;',

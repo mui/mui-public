@@ -3,6 +3,7 @@ import path from 'node:path';
 import { ResolverFactory } from 'rolldown/experimental';
 import { Visitor } from 'rolldown/utils';
 import type { ESTree } from 'rolldown/utils';
+import { parseMarkers } from '../codeBlock/parseMarkers.js';
 import type { NormalizedConfig, VariantConfig } from '../docsConfig.js';
 import { parseProgram } from '../utils/parseProgram.js';
 import { stripLintComments } from '../utils/stripLintComments.js';
@@ -208,7 +209,13 @@ export async function collectDemo(
   }
 
   for (const file of output) {
-    file.source = stripLintComments(file.source);
+    try {
+      Object.assign(file, parseMarkers(stripLintComments(file.source)));
+    } catch (error) {
+      throw new Error(`${file.path}: ${error instanceof Error ? error.message : error}`, {
+        cause: error,
+      });
+    }
   }
 
   return {
