@@ -50,11 +50,11 @@ Added lines get the class `dk-added` and removed lines get `dk-removed`. Change 
 
 ### Highlight and focus lines
 
-Put a marker comment on its own line in fenced code. Docs Kit removes it from the displayed source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
+Put a marker comment on its own line, in demo files or fenced code. Docs Kit removes it from the displayed and copied source. `//`, `/* */`, `{/* */}` and `<!-- -->` all work.
 
 - `@highlight` highlights the next line. `@highlight-start` and `@highlight-end` highlight the lines between them.
 - `@highlight-text "open" 'close'` highlights every occurrence of either string in the next line.
-- `@focus` picks the next line as the collapsed preview. `@focus-start` and `@focus-end` pick the lines between them. A block can have one focus region.
+- `@focus` picks the next line as the collapsed preview. `@focus-start` and `@focus-end` pick the lines between them. A file can have one focus region.
 
 ```tsx
 export default function Example() {
@@ -72,7 +72,7 @@ export default function Example() {
 The renderer receives the region as `focus: { line, count }`, where `line` starts at 0. It is `undefined` without a marker. The site chooses its preview. This one shows the focused lines, or the first six, before and after highlighting:
 
 ```tsx
-const { line, count } = focus ?? { line: 0, count: 6 };
+const { line, count } = file.focus ?? { line: 0, count: 6 };
 
 <div style={expanded ? undefined : { overflow: 'hidden', height: `${count}lh` }}>
   <pre style={{ margin: 0, marginTop: expanded ? 0 : `${-line}lh` }}>…</pre>
