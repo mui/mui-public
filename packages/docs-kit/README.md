@@ -99,12 +99,15 @@ Add `.docs-kit/` to `.gitignore` and update your scripts in `package.json`.
 {
   "scripts": {
     "dev": "docs-kit generate --watch -- next dev",
-    "build": "docs-kit generate && next build"
+    "build": "docs-kit prepare && next build",
+    "docs:api": "docs-kit generate"
   }
 }
 ```
 
-For API data alone, run `pnpm exec docs-kit generate --mode types`.
+Commit the `reference/` folder. It holds the API data as YAML, one file per module, and `next build` uses it without reading types. The dev script updates it as types change. Set `referenceDir` to move it.
+
+In CI, run `docs-kit generate --check` to fail when the committed files are outdated.
 
 ## Use search data
 

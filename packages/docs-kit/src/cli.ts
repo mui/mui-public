@@ -17,20 +17,32 @@ const { values, positionals } = parseArgs({
   options: {
     mode: { type: 'string', default: 'docs' },
     watch: { type: 'boolean' },
+    check: { type: 'boolean' },
     help: { type: 'boolean' },
   },
 });
 
 const [command, ...argv] = separator < 0 ? [] : args.slice(separator + 1);
 const nextDev = command === 'next' && argv[0] === 'dev';
-const usage = 'docs-kit generate [--mode docs|types] [--watch] [-- next dev]';
+
+const usage = `docs-kit generate [--mode docs|types] [--watch] [-- next dev]
+docs-kit generate --check
+docs-kit prepare [--mode docs|types]`;
 
 if (values.help) {
   process.stdout.write(`${usage}\n`);
   process.exit(0);
 }
 
-if (positionals.length !== 1 || positionals[0] !== 'generate') {
+const [task] = positionals;
+
+if (positionals.length !== 1 || (task !== 'generate' && task !== 'prepare')) {
+  throw new Error(usage);
+}
+
+const isOneShot = values.check || task === 'prepare';
+
+if ((isOneShot && (values.watch || command)) || (values.check && task === 'prepare')) {
   throw new Error(usage);
 }
 
@@ -40,12 +52,25 @@ if (values.mode !== 'docs' && values.mode !== 'types') {
 
 const mode = values.mode;
 
-async function prepare() {
-  const { generateDocsData } = await import('./generation/generateDocsData.js');
+async function runTask() {
+  const { checkDocsData, generateDocsData, prepareDocsData } =
+    await import('./generation/generateDocsData.js');
 
   const { default: config }: { default: DocsConfig } = await import(
     pathToFileURL(path.resolve(CONFIG_FILE)).href
   );
+
+  if (task === 'prepare') {
+    await prepareDocsData(config, { mode });
+
+    return undefined;
+  }
+
+  if (values.check) {
+    await checkDocsData(config);
+
+    return undefined;
+  }
 
   return generateDocsData(config, {
     mode,
@@ -55,7 +80,7 @@ async function prepare() {
 
 async function run() {
   const pending = nextDev ? mkdtempSync(path.join(tmpdir(), 'docs-kit-')) : undefined;
-  let watcher = pending ? undefined : await prepare();
+  let watcher = pending ? undefined : await runTask();
 
   if (!command) {
     return;
@@ -77,7 +102,7 @@ async function run() {
     child.once('exit', stop);
 
     try {
-      watcher = await prepare();
+      watcher = await runTask();
     } catch (error) {
       child.kill();
       throw error;
