@@ -251,7 +251,7 @@ function formatSignature(signature: ModelCall, aliases: Aliases, view: TypeView)
   return `${generics}(${parameters}) => ${formatType(signature.returnValueType, aliases, undefined, view)}`;
 }
 
-function isLiteralUnion(type: ModelType): boolean {
+function isSimpleUnion(type: ModelType): boolean {
   if (type.kind !== 'union') {
     return false;
   }
@@ -264,10 +264,10 @@ function isLiteralUnion(type: ModelType): boolean {
     second.kind === 'intrinsic' &&
     second.intrinsic === 'undefined'
   ) {
-    return isLiteralUnion(first);
+    return isSimpleUnion(first);
   }
 
-  return type.types.every((member) => member.kind === 'literal');
+  return type.types.every((member) => member.kind === 'literal' || member.kind === 'intrinsic');
 }
 
 function displayName(type: ModelType, view: TypeView = 'summary', aliases?: Aliases) {
@@ -281,7 +281,7 @@ function displayName(type: ModelType, view: TypeView = 'summary', aliases?: Alia
 
   const typeName = 'typeName' in type ? type.typeName : undefined;
 
-  if (!typeName || view === 'summary' || !isLiteralUnion(type)) {
+  if (!typeName || view === 'summary' || !isSimpleUnion(type)) {
     return typeName;
   }
 
