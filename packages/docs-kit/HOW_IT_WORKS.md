@@ -81,6 +81,10 @@ getHeadingId: ({ title, depth, parents }) =>
   depth === 3 ? toSlug(`${parents.at(-1)} ${title}`) : undefined,
 ```
 
+`useSearch` calls the site's loader for `@mui/internal-docs-kit/search-index`. Once the data arrives, it loads ZBSearch and builds an index. Hooks using the same search data and visibility share that index.
+
+Results whose title or slug equals the query come first, then those that start with it, then those that contain it. Within each tier, better matches come first and equal ones follow the order of `pages`.
+
 ## Syntax highlighting
 
 Each page prehighlights the first two demos and first two code blocks by default.
