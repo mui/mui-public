@@ -4,6 +4,7 @@ import type { Root as MdastRoot } from 'mdast';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import type { Plugin } from 'unified';
 import { visit } from 'unist-util-visit';
+import { createHeadingSlugger } from './headingSlug.js';
 import { attributes, isMdxElement, readMetadata } from './readMetadata.js';
 import type { MdxElement } from './readMetadata.js';
 import { relativeImport } from '../utils/relativeImport.js';
@@ -99,6 +100,7 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
   return async (tree, file) => {
     const config = options ? normalizeConfig(options, root) : await loadConfig(root);
     const statements: string[] = [];
+    const headingSlug = createHeadingSlugger(config.getHeadingId);
     const tasks: Promise<void>[] = [];
     const modules = new Map<string, { id: string; resolve: () => string | Promise<string> }>();
     let demos = 0;
@@ -120,6 +122,12 @@ export const remarkDocs: Plugin<[Options?], MdastRoot> = function remarkDocs({
     addMetadata(tree, config, statements);
     visit(tree, (node) => {
       try {
+        if (node.type === 'heading') {
+          const { id } = headingSlug(node);
+          node.data ??= {};
+          node.data.hProperties = { ...node.data.hProperties, id };
+        }
+
         if (isMdxElement(node) && node.name === 'Demo') {
           const props = attributes(node);
           const { src, id, eager } = props;

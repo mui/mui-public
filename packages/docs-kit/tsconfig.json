@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "strict": true,
     "jsx": "react-jsx",
-    "types": ["node"],
+    "types": ["node", "@mdx-js/mdx"],
     "skipLibCheck": true,
     "noEmit": true
   },
