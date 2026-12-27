@@ -19,7 +19,7 @@
     "@octokit/rest": "^22.0.1",
     "@tanstack/react-query": "^5.108.8",
     "dayjs": "^1.11.23",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "etag": "^2.0.0",
     "iron-session": "^9.1.1",
     "jose": "^6.3.1",
