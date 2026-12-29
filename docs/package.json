@@ -33,7 +33,7 @@
   "devDependencies": {
     "@next/bundle-analyzer": "16.5.3",
     "@playwright/test": "1.66.1",
-    "@types/node": "22.20.8",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@wooorm/starry-night": "3.12.0",

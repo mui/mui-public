@@ -44,7 +44,7 @@
     "@next/eslint-plugin-next": "16.5.3",
     "@octokit/rest": "^22.0.1",
     "@tsconfig/node24": "^24.0.6",
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "@types/semver": "^7.8.0",
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",
@@ -72,6 +72,6 @@
   "packageManager": "pnpm@12.31.0",
   "engines": {
     "pnpm": "12.31.0",
-    "node": ">=22.24.0"
+    "node": ">=24.24.0"
   }
 }

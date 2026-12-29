@@ -26,7 +26,7 @@ services:
       - frontend-public.mui.com
     envVars:
       - key: NODE_VERSION
-        value: 22
+        value: 24
       - key: QR_CODE_SECRET
         generateValue: true
       # The canonical origin, https://frontend-public.mui.com, set on the production
