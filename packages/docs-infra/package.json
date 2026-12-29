@@ -152,7 +152,7 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "remark-stringify": "^11.0.0",
-    "remark-typography": "^0.8.11",
+    "remark-typography": "^0.9.0",
     "sucrase": "^3.35.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "uint8-to-base64": "^0.2.1",
@@ -169,7 +169,7 @@
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@typescript-eslint/utils": "8.76.0",
+    "@typescript-eslint/utils": "8.77.0",
     "eslint": "10.17.0",
     "estree-util-to-js": "2.0.0",
     "hast-util-to-html": "9.0.7",
@@ -178,7 +178,7 @@
     "react-dom": "^19.3.1",
     "rehype-parse": "9.0.1",
     "rehype-stringify": "10.0.1",
-    "webpack": "5.114.0"
+    "webpack": "5.114.4"
   },
   "peerDependencies": {
     "@types/react": "^19.0.0",

@@ -27,7 +27,7 @@
   "dependencies": {
     "@babel/runtime": "^8.1.8",
     "@pnpm/find-workspace-dir": "^1000.1.5",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "chalk": "^6.0.1",
     "env-ci": "^11.2.0",
     "es-toolkit": "^1.54.0",
@@ -54,7 +54,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/yargs": "17.0.35",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "publishConfig": {
