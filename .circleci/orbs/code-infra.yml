@@ -321,7 +321,7 @@ executors:
     parameters:
       node-version:
         type: string
-        default: '22.24.0'
+        default: '24.24.0'
     docker:
       - image: cimg/node:<< parameters.node-version >>
     environment:
