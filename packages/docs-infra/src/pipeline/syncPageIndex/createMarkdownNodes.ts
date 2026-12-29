@@ -105,9 +105,9 @@ export function heading(depth: 1 | 2 | 3 | 4 | 5 | 6, children: Child | Child[])
 
 /**
  * Create a code block node
- * @param {string} value - Code content
- * @param {string} lang - Language for syntax highlighting
- * @returns {Object} A code node
+ * @param value - Code content
+ * @param lang - Language for syntax highlighting
+ * @returns A code node
  */
 export function code(value: string, lang?: string): Code {
   return {
@@ -119,8 +119,8 @@ export function code(value: string, lang?: string): Code {
 
 /**
  * Create an inline code node
- * @param {string} value - Code content
- * @returns {Object} An inline code node
+ * @param value - Code content
+ * @returns An inline code node
  */
 export function inlineCode(value: string): InlineCode {
   return {
@@ -165,10 +165,10 @@ function tableRow(cells: (Child | Child[])[]): TableRow {
 
 /**
  * Creates a markdown table node (GFM)
- * @param {Array<string|Object>} headers - Array of header strings or nodes
- * @param {Array<Array<string|Object>>} rows - Array of row data, each row is an array of cell content
- * @param {Array<string>} [alignment] - Optional array of alignments ('left', 'center', 'right') for each column
- * @returns {Object} A table node
+ * @param headers - Array of header strings or nodes
+ * @param rows - Array of row data, each row is an array of cell content
+ * @param [alignment] - Optional array of alignments ('left', 'center', 'right') for each column
+ * @returns A table node
  */
 export function table(
   headers: (Child | Child[])[],

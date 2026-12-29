@@ -46,7 +46,7 @@ jobs:
       mode: ${{ needs.request.outputs.mode }}
       # Repository-specific configuration passed to the reusable workflow.
       debug: true # Set to true temporarily to log full Claude output, including tool results.
-      node-version: 22.23.3
+      node-version: 22.23.5
       setup-command: |
         pnpm install --frozen-lockfile
         pnpm release:build
