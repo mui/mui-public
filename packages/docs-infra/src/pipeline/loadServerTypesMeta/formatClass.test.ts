@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatClassData } from './formatClass';
+import { formatClassData, isPublicClass } from './formatClass';
 import type { TypeRewriteContext } from './rewriteTypes';
 
 /** Default rewrite context for testing - empty map and empty export names */
@@ -9,6 +9,26 @@ const defaultRewriteContext: TypeRewriteContext = {
 };
 
 describe('formatClass', () => {
+  describe('isPublicClass', () => {
+    it('should accept value class exports', () => {
+      expect(
+        isPublicClass({
+          type: { kind: 'class' },
+          isValue: true,
+        } as any),
+      ).toBe(true);
+    });
+
+    it('should reject type-only class exports (isValue: false)', () => {
+      expect(
+        isPublicClass({
+          type: { kind: 'class' },
+          isValue: false,
+        } as any),
+      ).toBe(false);
+    });
+  });
+
   describe('formatClassData', () => {
     it('should apply descriptionReplacements to class description', async () => {
       const result = await formatClassData(

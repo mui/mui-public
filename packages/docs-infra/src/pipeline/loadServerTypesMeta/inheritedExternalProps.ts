@@ -90,7 +90,7 @@ export function augmentComponentsWithInheritedProps(
   const propNames = new Set(Array.from(resolvedConfig.values()).flatMap((entry) => entry.props));
 
   for (const exportNode of exports) {
-    if (!isComponentType(exportNode.type)) {
+    if (exportNode.isValue === false || !isComponentType(exportNode.type)) {
       continue;
     }
 

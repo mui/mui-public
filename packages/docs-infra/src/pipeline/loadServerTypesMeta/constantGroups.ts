@@ -224,7 +224,7 @@ export function matchConstantGroups(exports: tae.ExportNode[]): {
 
   const componentsByFlatName = new Map<string, string[]>();
   for (const node of exports) {
-    if (isComponentType(node.type)) {
+    if (node.isValue !== false && isComponentType(node.type)) {
       const flatName = node.name.replaceAll('.', '');
       const names = componentsByFlatName.get(flatName);
       if (names) {

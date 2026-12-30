@@ -205,5 +205,11 @@ export function isPublicFunction(
   // Functions that start with 'use' are hooks, not regular functions
   const isHook = exportNode.name.startsWith('use');
 
-  return isFunctionType(exportNode.type) && !isHook && !hasIgnoreTag && isPublic;
+  return (
+    exportNode.isValue !== false &&
+    isFunctionType(exportNode.type) &&
+    !isHook &&
+    !hasIgnoreTag &&
+    isPublic
+  );
 }

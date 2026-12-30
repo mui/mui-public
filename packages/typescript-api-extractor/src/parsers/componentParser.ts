@@ -66,7 +66,7 @@ function isComponentExportName(name: string): boolean {
  * undefined when the export is not a component.
  */
 function getComponentFunctions(node: ExportNode): FunctionNode[] | undefined {
-  if (!isComponentExportName(node.name)) {
+  if (node.isValue === false || !isComponentExportName(node.name)) {
     return undefined;
   }
 

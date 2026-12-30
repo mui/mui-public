@@ -8,6 +8,7 @@ import {
   isObjectType,
   isAnonymousObjectType,
   isArrayType,
+  isClassType,
   isFunctionType,
   isLiteralType,
   isTemplateLiteralType,
@@ -710,12 +711,101 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     return `typeof ${type.expressionName}`;
   }
 
-  // Export-level nodes reach the page through formatClass/formatComponent/formatEnum, so
+  if (isClassType(type)) {
+    const classType = type as tae.ClassNode;
+    if (!expandObjects && classType.typeName?.name) {
+      return printOwnTypeName(classType.typeName);
+    }
+
+    const instanceName = classType.typeName?.name ?? selfName ?? 'object';
+    const classTypeParams = classType.typeParameters?.length
+      ? `<${classType.typeParameters.map((tp) => tp.name).join(', ')}>`
+      : '';
+    const classTypeArgs = classTypeParams;
+    const classPreserve = preserveTypeParameters || (classType.typeParameters?.length ?? 0) > 0;
+    const hasConstructSignatures = classType.constructSignatures.length > 0;
+    const members: string[] = [];
+
+    for (const sig of classType.constructSignatures) {
+      const params = sig.parameters
+        .map((p) => {
+          const paramType = formatType(p.type, {
+            exportNames,
+            typeNameMap,
+            externalTypesCollector,
+            preserveTypeParameters: classPreserve,
+          });
+          return `${p.name}${p.optional ? '?' : ''}: ${paramType}`;
+        })
+        .join(', ');
+      members.push(`new ${classTypeParams}(${params}): ${instanceName}${classTypeArgs}`);
+    }
+
+    for (const prop of classType.properties) {
+      if (prop.isStatic !== hasConstructSignatures) {
+        continue;
+      }
+      const readonlyPrefix = prop.readonly ? 'readonly ' : '';
+      const optionalSuffix = prop.optional ? '?' : '';
+      const propType = formatType(prop.type, {
+        exportNames,
+        typeNameMap,
+        externalTypesCollector,
+        preserveTypeParameters: classPreserve,
+      });
+      members.push(`${readonlyPrefix}${prop.name}${optionalSuffix}: ${propType}`);
+    }
+
+    for (const method of classType.methods) {
+      if (method.isStatic !== hasConstructSignatures) {
+        continue;
+      }
+      for (const sig of method.callSignatures) {
+        const genericPrefix = sig.typeParameters?.length
+          ? `<${sig.typeParameters
+              .map((tp) => {
+                let result = tp.name;
+                if (tp.constraint !== undefined) {
+                  result += ` extends ${formatType(tp.constraint, { exportNames, typeNameMap, externalTypesCollector, preserveTypeParameters: classPreserve })}`;
+                }
+                if (tp.defaultValue !== undefined) {
+                  result += ` = ${formatType(tp.defaultValue, { exportNames, typeNameMap, externalTypesCollector, preserveTypeParameters: classPreserve })}`;
+                }
+                return result;
+              })
+              .join(', ')}>`
+          : '';
+        const localPreserve = classPreserve || (sig.typeParameters?.length ?? 0) > 0;
+        const params = sig.parameters
+          .map((p) => {
+            const paramType = formatType(p.type, {
+              exportNames,
+              typeNameMap,
+              externalTypesCollector,
+              preserveTypeParameters: localPreserve,
+            });
+            return `${p.name}${p.optional ? '?' : ''}: ${paramType}`;
+          })
+          .join(', ');
+        const returnType = formatType(sig.returnValueType, {
+          exportNames,
+          typeNameMap,
+          externalTypesCollector,
+          preserveTypeParameters: localPreserve,
+        });
+        members.push(`${method.name}${genericPrefix}(${params}): ${returnType}`);
+      }
+    }
+
+    return members.length === 0 ? '{}' : `{ ${members.join('; ')} }`;
+  }
+
+  // Export-level nodes reach the page through formatComponent/formatEnum, so
   // they are the only kinds expected to fall through here. Asserting that keeps a node kind
   // the parser gains later from silently documenting itself as the word `unknown`, which is
   // how preserved `keyof` operators went unnoticed through a parser upgrade.
   // `void` keeps this an expression: a statement starting with `type` parses as a type alias.
-  void (type satisfies tae.ClassNode | tae.ComponentNode | tae.EnumNode);
+  void (type satisfies tae.ComponentNode | tae.EnumNode);
   return 'unknown';
 }
 

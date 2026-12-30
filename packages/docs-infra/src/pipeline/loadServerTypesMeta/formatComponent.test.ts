@@ -30,6 +30,7 @@ describe('formatComponent', () => {
       expect(
         isPublicComponent({
           type: { kind: 'function' },
+          isValue: true,
           isPublic: () => true,
         } as any),
       ).toBe(false);
@@ -41,6 +42,7 @@ describe('formatComponent', () => {
       expect(
         isPublicComponent({
           type: { kind: 'component' },
+          isValue: true,
           documentation: {
             tags: [{ name: 'ignore', value: undefined }],
           },
@@ -52,10 +54,29 @@ describe('formatComponent', () => {
       expect(
         isPublicComponent({
           type: { kind: 'component' },
+          isValue: true,
           documentation: {
             visibility: 'internal',
             tags: [],
           },
+        } as any),
+      ).toBe(false);
+    });
+
+    it('should accept value component exports', () => {
+      expect(
+        isPublicComponent({
+          type: { kind: 'component' },
+          isValue: true,
+        } as any),
+      ).toBe(true);
+    });
+
+    it('should reject type-only component exports (isValue: false)', () => {
+      expect(
+        isPublicComponent({
+          type: { kind: 'component' },
+          isValue: false,
         } as any),
       ).toBe(false);
     });

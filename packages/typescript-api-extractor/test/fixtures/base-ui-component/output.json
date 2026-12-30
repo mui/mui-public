@@ -5414,7 +5414,7 @@
 		{
 			"name": "ComponentRenderFn",
 			"type": {
-				"kind": "component",
+				"kind": "function",
 				"typeName": {
 					"name": "ComponentRenderFn",
 					"typeArguments": [
@@ -5434,7 +5434,80 @@
 						}
 					]
 				},
-				"props": []
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"name": "Props",
+									"kind": "typeParameter"
+								},
+								"name": "props",
+								"optional": false
+							},
+							{
+								"type": {
+									"name": "State",
+									"kind": "typeParameter"
+								},
+								"name": "state",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "external",
+							"typeName": {
+								"name": "ReactElement",
+								"namespaces": ["React"],
+								"typeArguments": [
+									{
+										"type": {
+											"kind": "intrinsic",
+											"intrinsic": "unknown"
+										},
+										"equalToDefault": true
+									},
+									{
+										"type": {
+											"kind": "union",
+											"types": [
+												{
+													"kind": "intrinsic",
+													"intrinsic": "string"
+												},
+												{
+													"kind": "external",
+													"typeName": {
+														"name": "JSXElementConstructor",
+														"namespaces": ["React"],
+														"typeArguments": [
+															{
+																"type": {
+																	"kind": "intrinsic",
+																	"intrinsic": "any"
+																},
+																"equalToDefault": false
+															}
+														]
+													},
+													"source": {
+														"kind": "package",
+														"name": "@types/react"
+													}
+												}
+											]
+										},
+										"equalToDefault": true
+									}
+								]
+							},
+							"source": {
+								"kind": "package",
+								"name": "@types/react"
+							}
+						}
+					}
+				]
 			},
 			"isValue": false,
 			"isType": true,

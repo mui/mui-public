@@ -13,9 +13,13 @@ import { isComponentType } from './typeGuards';
 export function dropTypeOnlyDuplicates(exports: tae.ExportNode[]): tae.ExportNode[] {
   const names = new Set(exports.map((node) => node.name));
   const reexportNames = new Map<string, string>();
+  const componentReexportNames = new Set<string>();
   for (const node of exports) {
     if (node.reexportedFrom && node.name.includes('.')) {
       reexportNames.set(node.reexportedFrom, node.name);
+      if (isComponentType(node.type)) {
+        componentReexportNames.add(node.reexportedFrom);
+      }
     }
   }
 
@@ -26,7 +30,7 @@ export function dropTypeOnlyDuplicates(exports: tae.ExportNode[]): tae.ExportNod
       return true;
     }
     if (rest.length === 0) {
-      return !isComponentType(node.type);
+      return !isComponentType(node.type) && !componentReexportNames.has(head);
     }
     return !names.has([reexportName, ...rest].join('.'));
   });

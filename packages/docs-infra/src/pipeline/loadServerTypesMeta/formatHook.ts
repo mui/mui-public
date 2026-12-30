@@ -175,6 +175,7 @@ export function isPublicHook(
   const hasIgnoreTag = exportNode.documentation?.tags?.some((tag) => tag.name === 'ignore');
 
   return (
+    exportNode.isValue !== false &&
     isFunctionType(exportNode.type) &&
     exportNode.name.startsWith('use') &&
     !hasIgnoreTag &&

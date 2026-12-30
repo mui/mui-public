@@ -125,7 +125,9 @@ export function isPublicComponent(
 
   const hasIgnoreTag = exportNode.documentation?.tags?.some((tag) => tag.name === 'ignore');
 
-  return isComponentType(exportNode.type) && !hasIgnoreTag && isPublic;
+  return (
+    exportNode.isValue !== false && isComponentType(exportNode.type) && !hasIgnoreTag && isPublic
+  );
 }
 
 function sortObjectByKeys<T>(obj: Record<string, T>, order: string[]): Record<string, T> {

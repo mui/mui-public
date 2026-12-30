@@ -253,5 +253,5 @@ export function isPublicClass(exportNode: tae.ExportNode): boolean {
 
   const hasIgnoreTag = exportNode.documentation?.tags?.some((tag) => tag.name === 'ignore');
 
-  return isClassType(exportNode.type) && !hasIgnoreTag && isPublic;
+  return exportNode.isValue !== false && isClassType(exportNode.type) && !hasIgnoreTag && isPublic;
 }

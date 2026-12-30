@@ -20,10 +20,12 @@ const defaultRewriteContext: TypeRewriteContext = {
 function createMockExportNode(partial: {
   name: string;
   type: { kind: string; [key: string]: unknown };
+  isValue?: boolean;
   isPublic?: () => boolean;
   documentation?: { [key: string]: unknown };
 }): tae.ExportNode {
   return {
+    isValue: true,
     isPublic: () => true,
     ...partial,
   } as unknown as tae.ExportNode;
@@ -87,6 +89,26 @@ describe('formatHook', () => {
           visibility: 'internal',
           tags: [],
         },
+      });
+
+      expect(isPublicHook(mockExport)).toBe(false);
+    });
+
+    it('should accept value hook exports', () => {
+      const mockExport = createMockExportNode({
+        name: 'useButton',
+        type: { kind: 'function', callSignatures: [] },
+        isValue: true,
+      });
+
+      expect(isPublicHook(mockExport)).toBe(true);
+    });
+
+    it('should reject type-only hook exports (isValue: false)', () => {
+      const mockExport = createMockExportNode({
+        name: 'useButton',
+        type: { kind: 'function', callSignatures: [] },
+        isValue: false,
       });
 
       expect(isPublicHook(mockExport)).toBe(false);

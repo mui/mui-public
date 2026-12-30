@@ -22,9 +22,14 @@ const parserContext = {
 } as ParserContext;
 
 const valueSpaces: DeclarationSpaces = { isValue: true, isType: false, isNamespace: false };
+const typeOnlySpaces: DeclarationSpaces = { isValue: false, isType: true, isNamespace: false };
 
 function createValueExport(name: string, type: AnyType): ExportNode {
   return new ExportNode(name, type, undefined, valueSpaces);
+}
+
+function createTypeOnlyExport(name: string, type: AnyType): ExportNode {
+  return new ExportNode(name, type, undefined, typeOnlySpaces);
 }
 
 it('keeps typeOperatorOutput optional on the public parser context', () => {
@@ -75,6 +80,16 @@ it('classifies component exports separately from export transformation', () => {
   expect(
     isComponentExport(createValueExport('Button', createFunctionNode(new IntrinsicNode('string')))),
   ).toBe(false);
+  expect(isComponentExport(createTypeOnlyExport('Button', createFunctionNode()))).toBe(false);
+});
+
+it('does not convert type-only component aliases (isValue=false) into ComponentNode', () => {
+  const fnNode = createFunctionNode(undefined, 'ComponentRenderFn', ['className']);
+  const exportNode = createTypeOnlyExport('ComponentRenderFn', fnNode);
+
+  const transformed = applyExportTransforms([exportNode], parserContext)[0]!;
+
+  expect(transformed.type).toBeInstanceOf(FunctionNode);
 });
 
 it('classifies a union of component-like functions as a component export', () => {

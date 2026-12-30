@@ -20,10 +20,12 @@ const defaultRewriteContext: TypeRewriteContext = {
 function createMockExportNode(partial: {
   name: string;
   type: { kind: string; [key: string]: unknown };
+  isValue?: boolean;
   isPublic?: () => boolean;
   documentation?: { [key: string]: unknown };
 }): tae.ExportNode {
   return {
+    isValue: true,
     isPublic: () => true,
     ...partial,
   } as unknown as tae.ExportNode;
@@ -94,6 +96,16 @@ describe('formatFunction', () => {
           visibility: 'internal',
           tags: [],
         },
+      });
+
+      expect(isPublicFunction(mockExport)).toBe(false);
+    });
+
+    it('should reject type-only function exports (isValue: false)', () => {
+      const mockExport = createMockExportNode({
+        name: 'Func',
+        type: { kind: 'function', callSignatures: [] },
+        isValue: false,
       });
 
       expect(isPublicFunction(mockExport)).toBe(false);
