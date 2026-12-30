@@ -714,7 +714,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
   if (isClassType(type)) {
     const classType = type as tae.ClassNode;
     if (!expandObjects && classType.typeName?.name) {
-      return printOwnTypeName(classType.typeName);
+      return `typeof ${printOwnTypeName(classType.typeName)}`;
     }
 
     const instanceName = classType.typeName?.name ?? selfName ?? 'object';
@@ -728,14 +728,14 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
 
     for (const sig of classType.constructSignatures) {
       const params = sig.parameters
-        .map((p) => {
-          const paramType = formatType(p.type, {
+        .map((param) => {
+          const paramType = formatType(param.type, {
             exportNames,
             typeNameMap,
             externalTypesCollector,
             preserveTypeParameters: classPreserve,
           });
-          return `${p.name}${p.optional ? '?' : ''}: ${paramType}`;
+          return `${param.name}${param.optional ? '?' : ''}: ${paramType}`;
         })
         .join(', ');
       members.push(`new ${classTypeParams}(${params}): ${instanceName}${classTypeArgs}`);
@@ -777,14 +777,14 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
           : '';
         const localPreserve = classPreserve || (sig.typeParameters?.length ?? 0) > 0;
         const params = sig.parameters
-          .map((p) => {
-            const paramType = formatType(p.type, {
+          .map((param) => {
+            const paramType = formatType(param.type, {
               exportNames,
               typeNameMap,
               externalTypesCollector,
               preserveTypeParameters: localPreserve,
             });
-            return `${p.name}${p.optional ? '?' : ''}: ${paramType}`;
+            return `${param.name}${param.optional ? '?' : ''}: ${paramType}`;
           })
           .join(', ');
         const returnType = formatType(sig.returnValueType, {

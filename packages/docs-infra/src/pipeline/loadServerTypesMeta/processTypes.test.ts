@@ -120,6 +120,9 @@ describe('processTypes', () => {
         export type MyComponent = (props: { label: string }) => ReactElement;
         export type MyClassCtor = typeof InternalClass;
         export type GenericClassCtor = typeof GenericClass;
+        export interface ClassCtorConfig {
+          ctor: typeof InternalClass;
+        }
         export type { InternalClass, GenericClass };
 
         export function realFunc(x: number): string {
@@ -162,12 +165,14 @@ describe('processTypes', () => {
       'InternalClass',
       'GenericClass',
     ];
-    for (const name of typeOnlyNames) {
-      const node = variant.exports.find((exp) => exp.name === name);
-      expect(node, `expected export ${name}`).toBeDefined();
-      const raw = await formatRawData(node!, node!.name, {}, emptyRewriteContext);
-      expect(raw.formattedCode, `formattedCode for ${name}`).not.toContain('= unknown');
-    }
+    await Promise.all(
+      typeOnlyNames.map(async (name) => {
+        const node = variant.exports.find((exp) => exp.name === name);
+        expect(node, `expected export ${name}`).toBeDefined();
+        const raw = await formatRawData(node!, node!.name, {}, emptyRewriteContext);
+        expect(raw.formattedCode, `formattedCode for ${name}`).not.toContain('= unknown');
+      }),
+    );
 
     const myComponentNode = variant.exports.find((exp) => exp.name === 'MyComponent')!;
     const myComponentRaw = await formatRawData(
@@ -207,8 +212,17 @@ describe('processTypes', () => {
       {},
       emptyRewriteContext,
     );
-    expect(genericClassRaw.formattedCode).toBe(
-      'type GenericClass = {\n  new <T>(value: T): GenericClass<T>;\n  readonly version: string;\n  create<U>(value: U): GenericClass<U>;\n};',
+    expect(genericClassRaw.formattedCode).toBe('type GenericClass<T> = { value: T };');
+
+    const classCtorConfigNode = variant.exports.find((exp) => exp.name === 'ClassCtorConfig')!;
+    const classCtorConfigRaw = await formatRawData(
+      classCtorConfigNode,
+      classCtorConfigNode.name,
+      {},
+      emptyRewriteContext,
+    );
+    expect(classCtorConfigRaw.formattedCode).toBe(
+      'type ClassCtorConfig = { ctor: typeof InternalClass };',
     );
   });
 });
