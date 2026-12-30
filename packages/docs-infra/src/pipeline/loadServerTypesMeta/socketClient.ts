@@ -229,6 +229,12 @@ export async function hasExistingWorker(): Promise<boolean> {
 export class SocketClient {
   private socket: Socket | null = null;
 
+  private connectingSocket: Socket | null = null;
+
+  private connectPromise: Promise<void> | null = null;
+
+  private connectGeneration = 0;
+
   private messageId = 0;
 
   private pendingRequests = new Map<
@@ -236,64 +242,136 @@ export class SocketClient {
     {
       resolve: (response: WorkerResponse) => void;
       reject: (error: Error) => void;
+      timeout: ReturnType<typeof setTimeout>;
     }
   >();
 
   private buffer = '';
+
+  private rejectPendingRequests(error: Error): void {
+    this.pendingRequests.forEach(({ reject, timeout }) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    this.pendingRequests.clear();
+  }
 
   /**
    * Connect to the worker socket, retrying while the server starts or named-pipe
    * instances are temporarily busy.
    */
   async connect(timeoutMs: number = 30_000, retryDelay: number = 50): Promise<void> {
+    if (this.connectPromise) {
+      return this.connectPromise;
+    }
+    if (this.socket) {
+      this.close();
+    }
+    const generation = this.connectGeneration;
     const socketPath = getSocketPath();
     const startTime = Date.now();
 
-    while (true) {
-      try {
+    const connectAttempt = (async () => {
+      while (true) {
+        if (this.connectGeneration !== generation) {
+          throw new Error('Socket client closed');
+        }
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await this.attemptConnect(socketPath, generation);
+          return;
+        } catch (error) {
+          if (this.connectGeneration !== generation) {
+            throw new Error('Socket client closed');
+          }
+          if (Date.now() - startTime >= timeoutMs) {
+            throw error;
+          }
+        }
+
         // eslint-disable-next-line no-await-in-loop
-        await this.attemptConnect(socketPath);
-        return;
-      } catch (error) {
-        if (Date.now() - startTime >= timeoutMs) {
-          throw error;
+        await sleep(retryDelay);
+        if (this.connectGeneration !== generation) {
+          throw new Error('Socket client closed');
         }
       }
+    })().finally(() => {
+      if (this.connectPromise === connectAttempt) {
+        this.connectPromise = null;
+      }
+    });
 
-      // eslint-disable-next-line no-await-in-loop
-      await sleep(retryDelay);
-    }
+    this.connectPromise = connectAttempt;
+    return connectAttempt;
   }
 
   /**
    * Attempt to connect to the socket
    */
-  private attemptConnect(socketPath: string): Promise<void> {
+  private attemptConnect(socketPath: string, generation: number): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.socket = connect(socketPath);
-      // Decoding each chunk separately corrupts characters split across chunks.
-      this.socket.setEncoding('utf8');
+      if (this.connectGeneration !== generation) {
+        reject(new Error('Socket client closed'));
+        return;
+      }
 
-      this.socket.on('connect', () => {
-        // Remove error listener after successful connection
-        this.socket?.removeAllListeners('error');
+      const socket = connect(socketPath);
+      this.connectingSocket = socket;
+      // Decoding each chunk separately corrupts characters split across chunks.
+      socket.setEncoding('utf8');
+
+      const clearConnectingSocket = () => {
+        if (this.connectingSocket === socket) {
+          this.connectingSocket = null;
+        }
+      };
+
+      const handleConnectError = (error: Error) => {
+        clearConnectingSocket();
+        // Clean up and reject
+        socket.destroy();
+        reject(error);
+      };
+
+      socket.on('connect', () => {
+        clearConnectingSocket();
+        if (this.connectGeneration !== generation) {
+          socket.destroy();
+          reject(new Error('Socket client closed'));
+          return;
+        }
+        this.socket = socket;
+        // Replace connection error listener with a post-connect error handler
+        socket.off('error', handleConnectError);
+        socket.on('error', (error) => {
+          socket.destroy();
+          if (this.socket === socket) {
+            this.socket = null;
+            this.buffer = '';
+            this.rejectPendingRequests(error);
+          }
+        });
         resolve();
       });
 
-      this.socket.on('error', (error) => {
-        // Clean up and reject
-        this.socket?.destroy();
-        this.socket = null;
-        reject(error);
+      socket.on('error', handleConnectError);
+
+      socket.on('data', (data: string) => {
+        if (this.socket === socket) {
+          this.handleData(data);
+        }
       });
 
-      this.socket.on('data', (data: string) => {
-        this.handleData(data);
-      });
+      const handleDisconnect = () => {
+        if (this.socket === socket) {
+          this.socket = null;
+          this.buffer = '';
+          this.rejectPendingRequests(new Error('Worker socket closed'));
+        }
+      };
 
-      this.socket.on('end', () => {
-        this.socket = null;
-      });
+      socket.on('end', handleDisconnect);
+      socket.on('close', handleDisconnect);
     });
   }
 
@@ -324,6 +402,7 @@ export class SocketClient {
         const pending = this.pendingRequests.get(message.id);
 
         if (pending) {
+          clearTimeout(pending.timeout);
           this.pendingRequests.delete(message.id);
 
           if (message.type === 'success') {
@@ -349,19 +428,16 @@ export class SocketClient {
     const id = `req-${this.messageId}`;
     this.messageId += 1;
 
+    const message = {
+      id,
+      type: 'process-types',
+      data: request,
+    };
+    const serialized = `${JSON.stringify(message)}\n`;
+
     return new Promise((resolve, reject) => {
-      this.pendingRequests.set(id, { resolve, reject });
-
-      const message = {
-        id,
-        type: 'process-types',
-        data: request,
-      };
-
-      this.socket!.write(`${JSON.stringify(message)}\n`);
-
       // Timeout after 5 minutes
-      setTimeout(
+      const timeout = setTimeout(
         () => {
           if (this.pendingRequests.has(id)) {
             this.pendingRequests.delete(id);
@@ -370,6 +446,16 @@ export class SocketClient {
         },
         5 * 60 * 1000,
       );
+
+      this.pendingRequests.set(id, { resolve, reject, timeout });
+
+      try {
+        this.socket!.write(serialized);
+      } catch (error) {
+        clearTimeout(timeout);
+        this.pendingRequests.delete(id);
+        reject(error);
+      }
     });
   }
 
@@ -377,6 +463,15 @@ export class SocketClient {
    * Close the connection
    */
   close(): void {
+    this.connectGeneration += 1;
+    this.connectPromise = null;
+    this.rejectPendingRequests(new Error('Socket client closed'));
+    this.buffer = '';
+    if (this.connectingSocket) {
+      const connecting = this.connectingSocket;
+      this.connectingSocket = null;
+      connecting.destroy(new Error('Socket client closed'));
+    }
     if (this.socket) {
       this.socket.end();
       this.socket = null;
