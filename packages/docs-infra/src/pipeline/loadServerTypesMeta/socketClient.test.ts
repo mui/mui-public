@@ -604,11 +604,10 @@ describe('SocketClient', () => {
         relativePath: '',
       });
       const timer = setTimeoutSpy.mock.results[0].value;
-      const pendingExpectation = expect(pending).rejects.toThrow('Socket client closed');
-
-      await client.connect(500);
-
-      await pendingExpectation;
+      await Promise.all([
+        expect(pending).rejects.toThrow('Socket client closed'),
+        client.connect(500),
+      ]);
       expect(clearTimeoutSpy).toHaveBeenCalledWith(timer);
 
       const response = await client.sendRequest({
