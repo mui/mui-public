@@ -265,6 +265,15 @@ export async function measureIteration(
   options: CaseOptions | undefined,
   driver: Pick<InteractionContext, 'cdp'>,
 ): Promise<MeasuredIteration> {
+  // Faster teardown can start the next mount earlier in the frame and make its time to paint
+  // look longer. Align render-only mounts before starting the clock or observing paints.
+  // Interactions control their own timing and may schedule work for the next frame.
+  if (!interaction) {
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+  }
+
   // Per-iteration switch for the harness's React render/paint recording. Starts paused when
   // `reactRecordingPaused` is set; the interaction callback drives it from there.
   const recording = createReactRecordingControls(!(options?.reactRecordingPaused ?? false));
