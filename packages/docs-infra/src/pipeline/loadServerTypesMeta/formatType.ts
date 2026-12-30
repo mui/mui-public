@@ -744,7 +744,15 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
             return `${param.name}${param.optional ? '?' : ''}: ${paramType}`;
           })
           .join(', ');
-        members.push(`new ${classTypeParams}(${params}): ${instanceName}${classTypeArgs}`);
+        const sigLine = `new ${classTypeParams}(${params}): ${instanceName}${classTypeArgs}`;
+        if (withPropertyComments && sig.documentation) {
+          const comment = formatPropertyComment(sig.documentation);
+          if (comment) {
+            members.push(`${comment}\n${sigLine}`);
+            continue;
+          }
+        }
+        members.push(sigLine);
       }
     }
 
@@ -758,16 +766,26 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
         exportNames,
         typeNameMap,
         externalTypesCollector,
+        withPropertyComments,
         preserveTypeParameters: classPreserve,
       });
-      members.push(`${readonlyPrefix}${prop.name}${optionalSuffix}: ${propType}`);
+      const propLine = `${readonlyPrefix}${prop.name}${optionalSuffix}: ${propType}`;
+      if (withPropertyComments && prop.documentation) {
+        const comment = formatPropertyComment(prop.documentation);
+        if (comment) {
+          members.push(`${comment}\n${propLine}`);
+          continue;
+        }
+      }
+      members.push(propLine);
     }
 
     for (const method of classType.methods) {
       if (method.isStatic !== includeStaticMembers) {
         continue;
       }
-      for (const sig of method.callSignatures) {
+      for (let sigIndex = 0; sigIndex < method.callSignatures.length; sigIndex += 1) {
+        const sig = method.callSignatures[sigIndex];
         const genericPrefix = sig.typeParameters?.length
           ? `<${sig.typeParameters
               .map((tp) => {
@@ -800,11 +818,24 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
           externalTypesCollector,
           preserveTypeParameters: localPreserve,
         });
-        members.push(`${method.name}${genericPrefix}(${params}): ${returnType}`);
+        const methodLine = `${method.name}${genericPrefix}(${params}): ${returnType}`;
+        if (sigIndex === 0 && withPropertyComments && method.documentation) {
+          const comment = formatPropertyComment(method.documentation);
+          if (comment) {
+            members.push(`${comment}\n${methodLine}`);
+            continue;
+          }
+        }
+        members.push(methodLine);
       }
     }
 
-    return members.length === 0 ? '{}' : `{ ${members.join('; ')} }`;
+    if (members.length === 0) {
+      return '{}';
+    }
+    const hasComments = withPropertyComments && members.some((m) => m.includes('/**'));
+    const separator = hasComments ? ';\n' : '; ';
+    return `{ ${members.join(separator)} }`;
   }
 
   // Export-level nodes reach the page through formatComponent/formatEnum, so

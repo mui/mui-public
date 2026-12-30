@@ -115,15 +115,35 @@ describe('processTypes', () => {
           }
         }
 
+        class DocumentedClass {
+          /** Current version. */
+          static readonly version: string = '1.0';
+          /** Creates a default instance. */
+          static create(): DocumentedClass {
+            return new DocumentedClass('default');
+          }
+          /** Display label. */
+          label: string;
+          /** Initializes the instance. */
+          constructor(label: string) {
+            this.label = label;
+          }
+          /** Resets the label. */
+          reset(): void {
+            this.label = '';
+          }
+        }
+
         export type MyFunc = (x: number) => string;
         export type useMyHook = (x: number) => boolean;
         export type MyComponent = (props: { label: string }) => ReactElement;
         export type MyClassCtor = typeof InternalClass;
         export type GenericClassCtor = typeof GenericClass;
+        export type DocumentedClassCtor = typeof DocumentedClass;
         export interface ClassCtorConfig {
           ctor: typeof InternalClass;
         }
-        export type { InternalClass, GenericClass };
+        export type { InternalClass, GenericClass, DocumentedClass };
         export type { ReexportedClass as RenamedClass } from './reexport';
         export * as Dialog from './dialog';
 
@@ -261,5 +281,29 @@ describe('processTypes', () => {
       emptyRewriteContext,
     );
     expect(dialogHandleRaw.formattedCode).toBe('type DialogHandle = { id: string };');
+
+    const documentedClassNode = variant.exports.find((exp) => exp.name === 'DocumentedClass')!;
+    const documentedClassRaw = await formatRawData(
+      documentedClassNode,
+      documentedClassNode.name,
+      {},
+      emptyRewriteContext,
+    );
+    expect(documentedClassRaw.formattedCode).toBe(
+      'type DocumentedClass = {\n  /** Display label. */\n  label: string;\n  /** Resets the label. */\n  reset(): void;\n};',
+    );
+
+    const documentedClassCtorNode = variant.exports.find(
+      (exp) => exp.name === 'DocumentedClassCtor',
+    )!;
+    const documentedClassCtorRaw = await formatRawData(
+      documentedClassCtorNode,
+      documentedClassCtorNode.name,
+      {},
+      emptyRewriteContext,
+    );
+    expect(documentedClassCtorRaw.formattedCode).toBe(
+      'type DocumentedClassCtor = {\n  /** Initializes the instance. */\n  new (label: string): DocumentedClass;\n  /** Current version. */\n  readonly version: string;\n  /** Creates a default instance. */\n  create(): DocumentedClass;\n};',
+    );
   });
 });
