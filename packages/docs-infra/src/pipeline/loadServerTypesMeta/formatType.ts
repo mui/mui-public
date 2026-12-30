@@ -972,7 +972,6 @@ function mergeObjectUnionCommonProperties(
     externalTypesCollector,
     withPropertyComments,
     preserveTypeParameters,
-    classAsInstance = false,
   } = options;
 
   // Need at least 2 members for merging to make sense

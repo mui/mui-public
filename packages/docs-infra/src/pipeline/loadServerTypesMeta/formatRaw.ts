@@ -297,10 +297,18 @@ async function generateFormattedCode(
 
   // For non-typeAlias types (interfaces, etc.), use formatType
   const classNode = isClassType(exportNode.type) ? (exportNode.type as tae.ClassNode) : undefined;
+  const className = classNode?.typeName?.name;
+  // Distinguish `export type { Foo }` (including renamed re-exports and namespaced exports
+  // like `Dialog.Handle`) from `export type FooCtor = typeof Foo`. Note: a local renamed
+  // type-only export without `from` (`export type { Foo as Bar }`) does not set
+  // `reexportedFrom`, so it is indistinguishable from `typeof Foo` without changing ExportNode.
   const isClassInstance =
     classNode !== undefined &&
     exportNode.isValue === false &&
-    classNode.typeName?.name === exportNode.name;
+    className !== undefined &&
+    (className === exportNode.name ||
+      className === exportNode.name.split('.').pop() ||
+      exportNode.reexportedFrom === className);
   const typeParams =
     isClassInstance && classNode.typeParameters?.length
       ? `<${classNode.typeParameters.map((tp) => tp.name).join(', ')}>`

@@ -124,6 +124,8 @@ describe('processTypes', () => {
           ctor: typeof InternalClass;
         }
         export type { InternalClass, GenericClass };
+        export type { ReexportedClass as RenamedClass } from './reexport';
+        export * as Dialog from './dialog';
 
         export function realFunc(x: number): string {
           return String(x);
@@ -144,6 +146,21 @@ describe('processTypes', () => {
         export function ReexportedComponent(props: { title: string }): ReactElement {
           return {};
         }
+        export class ReexportedClass {
+          label: string;
+          constructor(label: string) {
+            this.label = label;
+          }
+        }
+      `,
+      'dialog.ts': `
+        class Handle {
+          id: string;
+          constructor(id: string) {
+            this.id = id;
+          }
+        }
+        export type { Handle };
       `,
     });
 
@@ -226,5 +243,23 @@ describe('processTypes', () => {
     expect(classCtorConfigRaw.formattedCode).toBe(
       'type ClassCtorConfig = { ctor: typeof InternalClass };',
     );
+
+    const renamedClassNode = variant.exports.find((exp) => exp.name === 'RenamedClass')!;
+    const renamedClassRaw = await formatRawData(
+      renamedClassNode,
+      renamedClassNode.name,
+      {},
+      emptyRewriteContext,
+    );
+    expect(renamedClassRaw.formattedCode).toBe('type RenamedClass = { label: string };');
+
+    const dialogHandleNode = variant.exports.find((exp) => exp.name === 'Dialog.Handle')!;
+    const dialogHandleRaw = await formatRawData(
+      dialogHandleNode,
+      dialogHandleNode.name,
+      {},
+      emptyRewriteContext,
+    );
+    expect(dialogHandleRaw.formattedCode).toBe('type DialogHandle = { id: string };');
   });
 });
