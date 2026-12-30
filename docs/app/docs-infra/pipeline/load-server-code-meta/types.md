@@ -31,20 +31,6 @@ LoadCodeMeta function that takes a URL and returns Promise<Code>
 type ReturnValue = LoadCodeMeta;
 ```
 
-### DirectoryReader
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| path      | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<DirectoryEntry[]>;
-```
-
 ### loadServerCodeMeta
 
 Default loadServerCodeMeta function that resolves variant paths from demo files.
@@ -160,6 +146,12 @@ type CreateLoadCodeMetaOptions = {};
 
 ```typescript
 type DirectoryEntry = { name: string; isFile: boolean; isDirectory: boolean };
+```
+
+### DirectoryReader
+
+```typescript
+type DirectoryReader = (path: string) => Promise<DirectoryEntry[]>;
 ```
 
 ### ResolveModulePathOptions

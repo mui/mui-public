@@ -58,22 +58,6 @@ the page index paths from the imports.
 type ReturnValue = Promise<Sitemap>;
 ```
 
-### LoadServerSitemap
-
-Function type for loading sitemap data from a sitemap index file URL
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| url       | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<Sitemap>;
-```
-
 ## Additional Types
 
 ### CreateLoadServerSitemapOptions
@@ -88,6 +72,14 @@ type CreateLoadServerSitemapOptions = {
    */
   rootContext?: string;
 };
+```
+
+### LoadServerSitemap
+
+Function type for loading sitemap data from a sitemap index file URL
+
+```typescript
+type LoadServerSitemap = (url: string) => Promise<Sitemap>;
 ```
 
 ## External Type Links

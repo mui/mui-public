@@ -20,26 +20,6 @@ its parser/loaders).
 | source\*   | `(() => Promise<{ default: StreamSource<P, O> }>)` | -       | Dynamic import of the client source module - its `default` export is the&#xA;`StreamSource`. Imported once, lazily, on the first chunk that needs&#xA;to load; the resolved promise is shared across descendants. |
 | children\* | `React.ReactNode`                                  | -       | -                                                                                                                                                                                                                 |
 
-### PreloadFn
-
-Memoize a preload by key: the first call with a given `key` runs `factory`
-and caches its promise; later calls with the same key return that promise. So
-many instances that need the same helper share one dynamic `import()` (and
-one round of any work the factory does) instead of each kicking off their own.
-
-**Parameters:**
-
-| Parameter | Type                 | Default | Description |
-| :-------- | :------------------- | :------ | :---------- |
-| key       | `string`             | -       | -           |
-| factory   | `(() => Promise<T>)` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<T>;
-```
-
 ### PreloadProvider
 
 Scopes a cross-instance preload cache (typically at a layout). Descendants
@@ -126,6 +106,17 @@ directly (the browser's module cache still dedups identical `import()`s).
 
 ```typescript
 type PreloadContext = React.Context<PreloadFn | undefined>;
+```
+
+### PreloadFn
+
+Memoize a preload by key: the first call with a given `key` runs `factory`
+and caches its promise; later calls with the same key return that promise. So
+many instances that need the same helper share one dynamic `import()` (and
+one round of any work the factory does) instead of each kicking off their own.
+
+```typescript
+type PreloadFn = <T>(key: string, factory: () => Promise<T>) => Promise<T>;
 ```
 
 ## Export Groups

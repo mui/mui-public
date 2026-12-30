@@ -106,53 +106,6 @@ renders a streamed list of them.
 type ReturnValue = React.ComponentType<ChunkComponentProps<{}, P, O>>;
 ```
 
-### IsInitial
-
-Decide whether the preloaded value is enough to render the initial state.
-
-**Parameters:**
-
-| Parameter | Type             | Default | Description |
-| :-------- | :--------------- | :------ | :---------- |
-| preloaded | `P \| undefined` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = boolean;
-```
-
-### IsLoaded
-
-Decide whether the preloaded value is enough to render the full content.
-
-**Parameters:**
-
-| Parameter | Type             | Default | Description |
-| :-------- | :--------------- | :------ | :---------- |
-| preloaded | `P \| undefined` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = boolean;
-```
-
-### LazyComponentImport
-
-A dynamic import of a component, in the standard `() => import('./X')` shape.
-The imported module's `default` export is the component. The component may be
-authored as a server OR client component: on the client it is only ever
-rendered when the consumer routed to the client path, and a server-only
-component should resolve (via a conditional export) to a client stub that
-throws if rendered - so importing it is harmless, only execution is guarded.
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<{ default: React.ComponentType<T> }>;
-```
-
 ### LazyContent
 
 Lazily import a component and render it once its chunk has loaded, reporting
@@ -665,6 +618,35 @@ type CreateChunkConfig<T extends {} = {}, P = unknown, O = unknown> = {
    */
   revalidateOnIdle?: boolean;
 };
+```
+
+### IsInitial
+
+Decide whether the preloaded value is enough to render the initial state.
+
+```typescript
+type IsInitial<P = unknown> = (preloaded?: P) => boolean;
+```
+
+### IsLoaded
+
+Decide whether the preloaded value is enough to render the full content.
+
+```typescript
+type IsLoaded<P = unknown> = (preloaded?: P) => boolean;
+```
+
+### LazyComponentImport
+
+A dynamic import of a component, in the standard `() => import('./X')` shape.
+The imported module's `default` export is the component. The component may be
+authored as a server OR client component: on the client it is only ever
+rendered when the consumer routed to the client path, and a server-only
+component should resolve (via a conditional export) to a client stub that
+throws if rendered - so importing it is harmless, only execution is guarded.
+
+```typescript
+type LazyComponentImport<T> = () => Promise<{ default: React.ComponentType<T> }>;
 ```
 
 ### LazyContentProps

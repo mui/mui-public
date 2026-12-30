@@ -62,55 +62,6 @@ never reaches the path that renders precomputed content.
 | variants                | `string[]`                                     | -         | Static variant names that should be fetched at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | children                | `string`                                       | -         | Raw code string for simple use cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-### LoadCodeMeta
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| url       | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<Code>;
-```
-
-### LoadSource
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| url       | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<{
-  source: string;
-  extraFiles?: VariantExtraFiles;
-  extraDependencies?: string[];
-  externals?: Externals;
-  comments?: SourceComments;
-}>;
-```
-
-### LoadVariantMeta
-
-**Parameters:**
-
-| Parameter   | Type     | Default | Description |
-| :---------- | :------- | :------ | :---------- |
-| variantName | `string` | -       | -           |
-| url         | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<VariantCode>;
-```
-
 ### mergeComments
 
 Merges two `SourceComments` maps by concatenating entries per line.
@@ -153,77 +104,6 @@ preserve those entries alongside the markers they themselves emit.
 
 ```tsx
 type ReturnValue = SourceComments | undefined;
-```
-
-### ParseSource
-
-Parses source code into a HAST tree with syntax highlighting.
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| source    | `string` | -       | -           |
-| fileName  | `string` | -       | -           |
-| language? | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = HastRoot;
-```
-
-### SourceEnhancer
-
-Function that enhances a HAST root node, optionally using source comments for context.
-Enhancers run after parsing and before transforms are computed.
-
-**Parameters:**
-
-| Parameter | Type                          | Default | Description |
-| :-------- | :---------------------------- | :------ | :---------- |
-| root      | `HastRoot`                    | -       | -           |
-| comments  | `SourceComments \| undefined` | -       | -           |
-| fileName  | `string`                      | -       | -           |
-
-**Return Value:**
-
-The enhanced HAST root node (can be the same object, mutated)
-
-```tsx
-type ReturnValue = HastRoot | Promise<HastRoot>;
-```
-
-### TransformSource
-
-Function that transforms a source file into one or more derived sources.
-
-**Parameters:**
-
-| Parameter | Type             | Default | Description |
-| :-------- | :--------------- | :------ | :---------- |
-| source    | `string`         | -       | -           |
-| fileName  | `string`         | -       | -           |
-| comments? | `SourceComments` | -       | -           |
-
-**Return Value:**
-
-A record keyed by transform name. Each entry must contain the
-transformed `source` string, optionally a renamed `fileName`, and
-optionally a `comments` map (1-indexed). The runtime applies `comments`
-verbatim when present; when omitted, surviving lines' comments are
-shifted automatically based on which source lines survived the transform.
-
-Transformers that only **remove** lines should replace those lines with
-empty strings rather than dropping them — the empty lines collapse
-automatically at runtime and the auto-shift correctly maps the
-surviving lines' comments. Only transformers that **add lines** or
-completely replace the file need to return an explicit `comments` map.
-
-```tsx
-type ReturnValue = Promise<
-  Record<string, { source: string; fileName?: string; comments?: SourceComments }> | undefined
->;
 ```
 
 ### useCodeFallback
@@ -1134,6 +1014,12 @@ type HastRoot = {
 };
 ```
 
+### LoadCodeMeta
+
+```typescript
+type LoadCodeMeta = (url: string) => Promise<Code>;
+```
+
 ### LoadFallbackCodeOptions
 
 Options for loading fallback code with various configuration flags
@@ -1236,6 +1122,24 @@ type LoadFileOptions = {
 };
 ```
 
+### LoadSource
+
+```typescript
+type LoadSource = (url: string) => Promise<{
+  source: string;
+  extraFiles?: VariantExtraFiles;
+  extraDependencies?: string[];
+  externals?: Externals;
+  comments?: SourceComments;
+}>;
+```
+
+### LoadVariantMeta
+
+```typescript
+type LoadVariantMeta = (variantName: string, url: string) => Promise<VariantCode>;
+```
+
 ### LoadVariantOptions
 
 Options for the loadIsomorphicCodeVariant function, extending LoadFileOptions with required function dependencies
@@ -1286,6 +1190,14 @@ type LoadVariantOptions = {
 };
 ```
 
+### ParseSource
+
+Parses source code into a HAST tree with syntax highlighting.
+
+```typescript
+type ParseSource = (source: string, fileName: string, language?: string) => HastRoot;
+```
+
 ### SourceComments
 
 Comments extracted from source code, keyed by line number.
@@ -1293,6 +1205,19 @@ Each line number maps to an array of comment strings found on that line.
 
 ```typescript
 type SourceComments = { [key: number]: string[] };
+```
+
+### SourceEnhancer
+
+Function that enhances a HAST root node, optionally using source comments for context.
+Enhancers run after parsing and before transforms are computed.
+
+```typescript
+type SourceEnhancer = (
+  root: HastRoot,
+  comments: SourceComments | undefined,
+  fileName: string,
+) => HastRoot | Promise<HastRoot>;
 ```
 
 ### SourceEnhancers
@@ -1327,6 +1252,20 @@ type Transforms = {
     sourceProjection?: EditableSourceProjection;
   };
 };
+```
+
+### TransformSource
+
+Function that transforms a source file into one or more derived sources.
+
+```typescript
+type TransformSource = (
+  source: string,
+  fileName: string,
+  comments?: SourceComments,
+) => Promise<
+  Record<string, { source: string; fileName?: string; comments?: SourceComments }> | undefined
+>;
 ```
 
 ### VariantCode

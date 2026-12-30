@@ -55,20 +55,8 @@ It supports both static code blocks and interactive demos with component preview
 - Exports:
   - CodeHighlighter
     - Props: Content, ContentFrame, ContentLoading, children, code, collapseToEmpty, components, contentProps, controlled, defaultVariant, deferParsing, editActivation, enhanceAfter, fallbackCollapsed, fallbackUsesAllVariants, fallbackUsesExtraFiles, fileName, forceClient, globalsCode, highlightAfter, initialDisabled, initialExpanded, initialVariant, language, loadCodeMeta, loadPrecompute, loadSource, loadVariantMeta, name, precompute, slug, sourceEnhancers, sourceParser, sourceTransformers, url, urlPrefix, variant, variantType, variants
-  - LoadCodeMeta
-    - Parameters: url
-  - LoadSource
-    - Parameters: url
-  - LoadVariantMeta
-    - Parameters: variantName, url
   - mergeComments
     - Parameters: input, mine
-  - ParseSource
-    - Parameters: source, fileName, language
-  - SourceEnhancer
-    - Parameters: root, comments, fileName
-  - TransformSource
-    - Parameters: source, fileName, comments
   - useCodeFallback
     - Parameters: props
   - useContentFrame
@@ -227,11 +215,6 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
     - Props: awaitContent, content, data, defer, fallback, gate, holdGate, preload, ready, requireHoist, skipFallback
   - createCoordinatedLazy
     - Parameters: config
-  - IsInitial
-    - Parameters: preloaded
-  - IsLoaded
-    - Parameters: preloaded
-  - LazyComponentImport
   - LazyContent
     - Props: content, fallback, gate, props
   - LazyContentServer
@@ -246,7 +229,7 @@ The `CodeExternalsContext` is a simple React context that provides access to ext
   - useCoordinatedGate
   - useCoordinatedSwap
     - Parameters: options
-- Types: ChunkComponentProps, ChunkContentProps, ChunkLoadingProps, ChunkRenderDecision, ChunkRenderInputs, ChunkRenderMode, ChunkSwapConfig, CoordinatedContentContext, CoordinatedContentContextValue, CoordinatedFallbackContext, CoordinatedFallbackContextValue, CoordinatedGateContext, CoordinatedLazyProps, CreateChunkConfig, LazyContentProps, StreamSource, StreamUrlsResult, UseChunkResult, UseCoordinatedFallbackResult, UseCoordinatedSwapOptions, UseCoordinatedSwapResult
+- Types: ChunkComponentProps, ChunkContentProps, ChunkLoadingProps, ChunkRenderDecision, ChunkRenderInputs, ChunkRenderMode, ChunkSwapConfig, CoordinatedContentContext, CoordinatedContentContextValue, CoordinatedFallbackContext, CoordinatedFallbackContextValue, CoordinatedGateContext, CoordinatedLazyProps, CreateChunkConfig, IsInitial, IsLoaded, LazyComponentImport, LazyContentProps, StreamSource, StreamUrlsResult, UseChunkResult, UseCoordinatedFallbackResult, UseCoordinatedSwapOptions, UseCoordinatedSwapResult
 
 </details>
 
@@ -268,13 +251,11 @@ Layout-level providers for the [Coordinated Lazy](../../components/coordinated-l
 - Exports:
   - ChunkProvider
     - Props: children, source
-  - PreloadFn
-    - Parameters: key, factory
   - PreloadProvider
     - Props: children
   - useChunkContext
   - usePreload
-- Types: ChunkContext, ChunkContextValue, ChunkProviderProps, PreloadContext
+- Types: ChunkContext, ChunkContextValue, ChunkProviderProps, PreloadContext, PreloadFn
 
 </details>
 

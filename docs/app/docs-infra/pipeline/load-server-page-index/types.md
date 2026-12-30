@@ -92,22 +92,6 @@ This function uses process.cwd() as the root context for resolving relative path
 type ReturnValue = Promise<SitemapSectionData | null>;
 ```
 
-### LoadServerPageIndex
-
-Function type for loading page index data from a markdown file
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| filePath  | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<SitemapSectionData | null>;
-```
-
 ### pathSegmentToTitle
 
 Converts a path segment to a title
@@ -182,6 +166,14 @@ type CreateLoadServerPageIndexOptions = {
    */
   cacheDir?: string;
 };
+```
+
+### LoadServerPageIndex
+
+Function type for loading page index data from a markdown file
+
+```typescript
+type LoadServerPageIndex = (filePath: string) => Promise<SitemapSectionData | null>;
 ```
 
 ## External Type Links

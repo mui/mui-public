@@ -4,20 +4,6 @@
 
 ## API Reference
 
-### DirectoryReader
-
-**Parameters:**
-
-| Parameter | Type     | Default | Description |
-| :-------- | :------- | :------ | :---------- |
-| path      | `string` | -       | -           |
-
-**Return Value:**
-
-```tsx
-type ReturnValue = Promise<DirectoryEntry[]>;
-```
-
 ### externalsToPackages
 
 **Parameters:**
@@ -485,6 +471,12 @@ type ReturnValue = string;
 
 ```typescript
 type DirectoryEntry = { name: string; isFile: boolean; isDirectory: boolean };
+```
+
+### DirectoryReader
+
+```typescript
+type DirectoryReader = (path: string) => Promise<DirectoryEntry[]>;
 ```
 
 ### ExternalImport
