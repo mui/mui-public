@@ -47,6 +47,7 @@ export interface FormatTypeOptions {
   selfName?: string;
   withPropertyComments?: boolean;
   preserveTypeParameters?: boolean;
+  classAsInstance?: boolean;
 }
 
 /**
@@ -94,6 +95,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     selfName,
     withPropertyComments,
     preserveTypeParameters,
+    classAsInstance = false,
   } = options;
 
   /**
@@ -717,32 +719,37 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
       return `typeof ${printOwnTypeName(classType.typeName)}`;
     }
 
-    const instanceName = classType.typeName?.name ?? selfName ?? 'object';
+    const instanceName = classType.typeName
+      ? printOwnTypeName(classType.typeName)
+      : (selfName ?? 'object');
+    // ClassNode.typeParameters only stores TypeName[] (no constraint or defaultValue).
     const classTypeParams = classType.typeParameters?.length
       ? `<${classType.typeParameters.map((tp) => tp.name).join(', ')}>`
       : '';
     const classTypeArgs = classTypeParams;
     const classPreserve = preserveTypeParameters || (classType.typeParameters?.length ?? 0) > 0;
-    const hasConstructSignatures = classType.constructSignatures.length > 0;
+    const includeStaticMembers = !classAsInstance && classType.constructSignatures.length > 0;
     const members: string[] = [];
 
-    for (const sig of classType.constructSignatures) {
-      const params = sig.parameters
-        .map((param) => {
-          const paramType = formatType(param.type, {
-            exportNames,
-            typeNameMap,
-            externalTypesCollector,
-            preserveTypeParameters: classPreserve,
-          });
-          return `${param.name}${param.optional ? '?' : ''}: ${paramType}`;
-        })
-        .join(', ');
-      members.push(`new ${classTypeParams}(${params}): ${instanceName}${classTypeArgs}`);
+    if (!classAsInstance) {
+      for (const sig of classType.constructSignatures) {
+        const params = sig.parameters
+          .map((param) => {
+            const paramType = formatType(param.type, {
+              exportNames,
+              typeNameMap,
+              externalTypesCollector,
+              preserveTypeParameters: classPreserve,
+            });
+            return `${param.name}${param.optional ? '?' : ''}: ${paramType}`;
+          })
+          .join(', ');
+        members.push(`new ${classTypeParams}(${params}): ${instanceName}${classTypeArgs}`);
+      }
     }
 
     for (const prop of classType.properties) {
-      if (prop.isStatic !== hasConstructSignatures) {
+      if (prop.isStatic !== includeStaticMembers) {
         continue;
       }
       const readonlyPrefix = prop.readonly ? 'readonly ' : '';
@@ -757,7 +764,7 @@ export function formatType(type: tae.AnyType, options: FormatTypeOptions): strin
     }
 
     for (const method of classType.methods) {
-      if (method.isStatic !== hasConstructSignatures) {
+      if (method.isStatic !== includeStaticMembers) {
         continue;
       }
       for (const sig of method.callSignatures) {
@@ -965,6 +972,7 @@ function mergeObjectUnionCommonProperties(
     externalTypesCollector,
     withPropertyComments,
     preserveTypeParameters,
+    classAsInstance = false,
   } = options;
 
   // Need at least 2 members for merging to make sense

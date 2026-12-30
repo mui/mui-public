@@ -8,7 +8,7 @@ import {
 } from './format';
 import type { FormattedProperty, FormatInlineTypeOptions, DescriptionReplacement } from './format';
 import { formatType } from './formatType';
-import { isEnumType, isObjectType } from './typeGuards';
+import { isClassType, isEnumType, isObjectType } from './typeGuards';
 import { formatConstantGroupDeclaration } from './constantGroups';
 import type { ConstantGroupTarget } from './constantGroups';
 import { rewriteTypeStringsDeep } from './rewriteTypes';
@@ -296,7 +296,15 @@ async function generateFormattedCode(
   }
 
   // For non-typeAlias types (interfaces, etc.), use formatType
-  const typeParams = extractTypeParameters(exportNode.type, typeNameMap);
+  const classNode = isClassType(exportNode.type) ? (exportNode.type as tae.ClassNode) : undefined;
+  const isClassInstance =
+    classNode !== undefined &&
+    exportNode.isValue === false &&
+    classNode.typeName?.name === exportNode.name;
+  const typeParams =
+    isClassInstance && classNode.typeParameters?.length
+      ? `<${classNode.typeParameters.map((tp) => tp.name).join(', ')}>`
+      : extractTypeParameters(exportNode.type, typeNameMap);
   const fullTypeName = `${originalTypeName}${typeParams}`;
 
   return prettyFormat(
@@ -309,6 +317,7 @@ async function generateFormattedCode(
       selfName: originalTypeName,
       withPropertyComments: true,
       preserveTypeParameters: typeParams.length > 0,
+      classAsInstance: isClassInstance,
     }),
     fullTypeName,
   );

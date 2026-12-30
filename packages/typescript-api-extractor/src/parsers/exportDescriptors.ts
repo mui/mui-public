@@ -164,7 +164,7 @@ export function resolveExportDescriptors(
       }
 
       // The members of a namespace merged onto a type-only export are type-only too.
-      return withTypeOnlyExport(descriptors, reach === 'typeOnly', context.checker);
+      return withTypeOnlyExport(descriptors, reach === 'typeOnly');
     } catch (error) {
       if (!(error instanceof ParserError)) {
         throw new ParserError(error, context.parsedSymbolStack);
@@ -737,15 +737,10 @@ function withDeclarationSpaces(
 function withTypeOnlyExport(
   descriptors: ExportDescriptor[] | undefined,
   isTypeOnlyExport: boolean,
-  checker: ts.TypeChecker,
 ): ExportDescriptor[] | undefined {
   return isTypeOnlyExport
     ? descriptors?.map((descriptor) => ({
         ...descriptor,
-        getType:
-          (descriptor.symbol.flags & ts.SymbolFlags.Class) !== 0
-            ? () => checker.getDeclaredTypeOfSymbol(descriptor.symbol)
-            : descriptor.getType,
         declarationSpaces: { ...descriptor.declarationSpaces, isValue: false },
       }))
     : descriptors;

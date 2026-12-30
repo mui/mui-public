@@ -212,7 +212,9 @@ describe('processTypes', () => {
       {},
       emptyRewriteContext,
     );
-    expect(genericClassRaw.formattedCode).toBe('type GenericClass<T> = { value: T };');
+    expect(genericClassRaw.formattedCode).toBe(
+      'type GenericClass<T> = { value: T; map<R>(fn: (v: T) => R): R };',
+    );
 
     const classCtorConfigNode = variant.exports.find((exp) => exp.name === 'ClassCtorConfig')!;
     const classCtorConfigRaw = await formatRawData(
