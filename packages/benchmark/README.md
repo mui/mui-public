@@ -174,12 +174,15 @@ an invisible marker mounted alongside the component. The [Element Timing API](ht
 reports that timestamp at the end of the browser's rendering update. The measured interval includes
 the React commit, style calculation and layout. Content that loads asynchronously can appear later.
 
-Without an interaction callback, both Vitest's `benchmark()` and the CLI's `reactBenchmark()` wait
-for `requestAnimationFrame` before starting the timer and mounting. Otherwise a faster unmount in
-one iteration can start the next timer earlier in the frame, making the same paint look slower.
-The wait adds to the run's wall time but stays out of `bench:paint`. Cases with an interaction
-callback still mount immediately after setup so the interaction keeps its own timing.
-Compare paint results only between runs that schedule the mount the same way.
+When recording the mount, both Vitest's `benchmark()` and the CLI's `reactBenchmark()` wait for
+`requestAnimationFrame` before starting the timer and mounting. Otherwise a faster unmount in one
+iteration can start the next timer earlier in the frame, making the same paint look slower.
+The wait adds to the run's wall time but stays out of `bench:paint`.
+
+This also applies when an interaction callback waits for a named paint marker. If the callback
+immediately requests another animation frame, that work runs in a later frame. Cases that start
+with `reactRecordingPaused: true` mount immediately after setup and can resume recording when the
+interaction starts. Compare paint results only between runs that schedule the mount the same way.
 
 The harness owns the `bench:` namespace, so avoid it for your own metric names.
 

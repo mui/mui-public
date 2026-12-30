@@ -49,7 +49,8 @@ export interface CaseOptions {
   /**
    * Start each iteration with React render/paint recording paused. The interaction callback then
    * calls `resumeReactRecording()` at the point it cares about — useful to exclude the mount and
-   * measure only the renders/paint of a later interaction. Defaults to `false` (mount recorded).
+   * measure only the renders/paint of a later interaction. A paused case mounts immediately.
+   * Defaults to `false`, which records the mount starting on the next animation frame.
    */
   reactRecordingPaused?: boolean;
 }
@@ -265,18 +266,18 @@ export async function measureIteration(
   options: CaseOptions | undefined,
   driver: Pick<InteractionContext, 'cdp'>,
 ): Promise<MeasuredIteration> {
-  // Faster teardown can start the next mount earlier in the frame and make its time to paint
-  // look longer. Align render-only mounts before starting the clock or observing paints.
-  // Interactions control their own timing and may schedule work for the next frame.
-  if (!interaction) {
+  // Per-iteration switch for the harness's React render/paint recording. Starts paused when
+  // `reactRecordingPaused` is set; the interaction callback drives it from there.
+  const recording = createReactRecordingControls(!(options?.reactRecordingPaused ?? false));
+
+  // Faster teardown can start the next timer earlier in the frame and make its time to paint
+  // look longer. Align every recorded mount, including cases whose interaction callback
+  // just waits for the content to paint.
+  if (recording.active) {
     await new Promise((resolve) => {
       requestAnimationFrame(resolve);
     });
   }
-
-  // Per-iteration switch for the harness's React render/paint recording. Starts paused when
-  // `reactRecordingPaused` is set; the interaction callback drives it from there.
-  const recording = createReactRecordingControls(!(options?.reactRecordingPaused ?? false));
 
   const captures: RenderEvent[] = [];
   const timing = createElementTimingWaiter();
