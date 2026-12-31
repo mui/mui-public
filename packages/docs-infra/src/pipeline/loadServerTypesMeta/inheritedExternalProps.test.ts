@@ -5,7 +5,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
 import type { ComponentNode, ExportNode, ObjectNode } from '@mui/internal-typescript-api-extractor';
-import { augmentComponentsWithInheritedProps } from './inheritedExternalProps';
+import { selectInheritedProps } from './inheritedExternalProps';
 import type { InheritedExternalPropsConfig } from './inheritedExternalProps';
 import { formatType } from './formatType';
 import { PARSER_OPTIONS } from './constants';
@@ -110,6 +110,12 @@ export interface DecoyComponentProps extends DecoyProps<DecoyState> {
 
 export declare function Decoy(props: DecoyComponentProps): ReactElement;
 
+export interface WideProps extends StyledComponentProps<'div', RootState> {
+  ${Array.from({ length: 50 }, (_, index) => `prop${index}?: string;`).join('\n  ')}
+}
+
+export declare function Wide(props: WideProps): ReactElement;
+
 export interface PlainState {}
 
 /** Props inheriting className from React's SVG attributes, not from the configured type. */
@@ -129,15 +135,11 @@ let program: ts.Program;
 let entry: string;
 let exports: ExportNode[];
 
-function parseAndAugment(config: InheritedExternalPropsConfig | undefined): ExportNode[] {
-  const result = parseFromProgram(entry, program, PARSER_OPTIONS);
-  augmentComponentsWithInheritedProps(
-    result.exports,
-    program,
-    program.getSourceFile(entry)!,
-    config,
-  );
-  return result.exports;
+function parseWithInheritedProps(config: InheritedExternalPropsConfig | undefined): ExportNode[] {
+  return parseFromProgram(entry, program, {
+    ...PARSER_OPTIONS,
+    shouldIncludeExternalProperty: selectInheritedProps(config),
+  }).exports;
 }
 
 function findExport(name: string): ExportNode {
@@ -196,14 +198,14 @@ beforeAll(() => {
     rootDir: projectDir,
   });
 
-  exports = parseAndAugment(CONFIG);
+  exports = parseWithInheritedProps(CONFIG);
 });
 
 afterAll(() => {
   rmSync(projectDir, { recursive: true, force: true });
 });
 
-describe('augmentComponentsWithInheritedProps', () => {
+describe('selectInheritedProps', () => {
   it('adds the configured props to components inheriting them from an external type', () => {
     const component = findExport('Root').type as ComponentNode;
     const propNames = component.props.map((prop) => prop.name);
@@ -270,13 +272,18 @@ describe('augmentComponentsWithInheritedProps', () => {
     expect(component.props.map((prop) => prop.name)).toEqual(['points']);
   });
 
+  it('keeps every prop of a component with 50 props of its own', () => {
+    const component = findExport('Wide').type as ComponentNode;
+    expect(component.props).toHaveLength(52);
+  });
+
   it('matches by type name alone when no package is configured', () => {
     const component = findExport('Decoy').type as ComponentNode;
     expect(component.props.map((prop) => prop.name)).toContain('className');
   });
 
   it('only augments props declared in the configured package when `from` is set', () => {
-    const pinned = parseAndAugment({
+    const pinned = parseWithInheritedProps({
       StyledComponentProps: { from: '@acme/ui', props: ['className', 'render'] },
     });
 
@@ -289,7 +296,7 @@ describe('augmentComponentsWithInheritedProps', () => {
   });
 
   it('does nothing without configuration', () => {
-    const unconfigured = parseAndAugment(undefined);
+    const unconfigured = parseWithInheritedProps(undefined);
     const component = unconfigured.find((node) => node.name === 'Root')!.type as ComponentNode;
     expect(component.props.map((prop) => prop.name)).toEqual(['data']);
   });
