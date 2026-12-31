@@ -6,6 +6,14 @@ export { variantsFor } from './demo/resolveVariants.js';
 
 export { parsePage } from './mdx/parsePage.js';
 
+export {
+  mdxToMarkdown,
+  type MarkdownOptions,
+  type MarkdownSerializer,
+} from './mdx/mdxToMarkdown.js';
+
+export { preparePages, type PreparedPage } from './generation/preparePages.js';
+
 export { getTypesPath, referenceKey } from './reference/snapshotKeys.js';
 
 export {
