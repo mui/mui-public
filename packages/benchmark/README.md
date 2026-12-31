@@ -169,7 +169,22 @@ benchmark(
 
 ### Paint metrics
 
-By default, every benchmark captures a `bench:paint` metric — the time from iteration start until the browser actually paints the rendered output. This uses the [Element Timing API](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceElementTiming) via an invisible sentinel element that the benchmark harness renders automatically. The harness owns the `bench:` namespace, so avoid it for your own metric names.
+By default, `bench:paint` measures the time from just before a React mount to the `paintTime` of
+an invisible marker mounted alongside the component. The [Element Timing API](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceElementTiming)
+reports that timestamp at the end of the browser's rendering update. The measured interval includes
+the React commit, style calculation and layout. Content that loads asynchronously can appear later.
+
+When recording the mount, both Vitest's `benchmark()` and the CLI's `reactBenchmark()` wait for
+`requestAnimationFrame` before starting the timer and mounting. Otherwise a faster unmount in one
+iteration can start the next timer earlier in the frame, making the same paint look slower.
+The wait adds to the run's wall time but stays out of `bench:paint`.
+
+This also applies when an interaction callback waits for a named paint marker. If the callback
+immediately requests another animation frame, that work runs in a later frame. Cases that start
+with `reactRecordingPaused: true` mount immediately after setup and can resume recording when the
+interaction starts. Compare paint results only between runs that schedule the mount the same way.
+
+The harness owns the `bench:` namespace, so avoid it for your own metric names.
 
 You can track additional paint metrics by placing `<ElementTiming>` markers and awaiting them in an interaction callback. The component renders an invisible `<span>` that fires in the same paint frame as its surrounding content.
 
