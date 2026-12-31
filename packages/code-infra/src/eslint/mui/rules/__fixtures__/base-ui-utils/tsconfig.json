@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "lib": ["es2022"],
+    "types": [],
+    "strict": true
+  },
+  "files": ["project.d.ts"]
+}

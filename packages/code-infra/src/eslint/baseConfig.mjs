@@ -37,6 +37,7 @@ function includeIgnoreIfExists(filePath, description) {
  * @param {Object} [params]
  * @param {boolean} [params.enableReactCompiler] - Whether to enable React Compiler.
  * @param {boolean} [params.consistentTypeImports] - Whether to enforce consistent type imports. Defaults to `true`.
+ * @param {boolean} [params.baseUiUtils] - Whether to enable Base UI utility rules for package source. Defaults to `false`.
  * @param {boolean} [params.materialUi] - Whether to enable Material UI specific rules (mui/material-ui-*).
  * @param {boolean} [params.todoConditions] - Whether to report TODO comments whose condition is met, like `TODO [next@>=16]: …`. Defaults to `false`.
  * @param {string} [params.baseDirectory] - The base directory for the configuration.
@@ -47,6 +48,7 @@ export function createBaseConfig({
   enableReactCompiler = false,
   consistentTypeImports = true,
   materialUi = false,
+  baseUiUtils = false,
   todoConditions = false,
   markdown = true,
   baseDirectory = process.cwd(),
@@ -116,7 +118,13 @@ export function createBaseConfig({
         compatPlugin.configs['flat/recommended'],
         {
           name: 'core',
-          extends: createCoreConfig({ enableReactCompiler, consistentTypeImports, materialUi }),
+          extends: createCoreConfig({
+            enableReactCompiler,
+            consistentTypeImports,
+            materialUi,
+            baseUiUtils,
+            baseDirectory,
+          }),
         },
         // Lint rule to disallow usage of typescript namespaces.We've seen at least two problems with them:
         //   * Creates non-portable types in base ui. [1]
