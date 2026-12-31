@@ -638,12 +638,15 @@ it('writes out callbacks of a selected property only from its own package', () =
 it('names the parameters of external callbacks', () => {
   const filePath = '/virtual/button.ts';
 
+  const longType = `{ ${Array.from({ length: 30 }, (_, index) => `field${index}: string;`).join(' ')} }`;
+
   const program = createInMemoryProgram({
     [filePath]: `import type { BaseProps, Handlers } from './node_modules/base-ui/types';
       export interface ButtonProps {
         onPress?: BaseProps['onPress'];
         onReset?: Handlers['onReset'];
         onHover?: Handlers['onHover'];
+        onMove?: Handlers['onMove'];
       }`,
     '/virtual/node_modules/base-ui/types.d.ts': `
       type Details<Reason> = Reason extends string ? { reason: Reason } & {} : never;
@@ -652,6 +655,7 @@ it('names the parameters of external callbacks', () => {
       export type Handlers = {
         onReset?: (details: PressDetails) => void;
         onHover?: (details: { x: number }) => void;
+        onMove?: (details: ${longType}) => void;
       };`,
   });
 
@@ -664,5 +668,6 @@ it('names the parameters of external callbacks', () => {
     ['onPress', '((details: PressDetails) => void | undefined)'],
     ['onReset', '((details: PressDetails) => void | undefined)'],
     ['onHover', '((details: { x: number; }) => void | undefined)'],
+    ['onMove', `((details: ${longType}) => void | undefined)`],
   ]);
 });

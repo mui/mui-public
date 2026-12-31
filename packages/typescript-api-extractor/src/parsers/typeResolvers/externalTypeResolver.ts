@@ -119,7 +119,7 @@ export function resolveExternalType(
 
   const unnamedText =
     isNested && resolvedSymbolName && isInternalSymbolName(resolvedSymbolName)
-      ? checker.typeToString(type)
+      ? checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
       : undefined;
 
   // Each name is paired with the symbol it comes from, so the source always

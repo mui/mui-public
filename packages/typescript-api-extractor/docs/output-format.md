@@ -316,6 +316,9 @@ named after the package directory under `node_modules` that declares it, such as
 package alias of a built-in type, such as `type Locale = Intl.LocalesArgument`,
 has kind `package`.
 
+A nested external type without a name, such as `(details: { x: number }) => void`,
+uses its full text as the name.
+
 External types with the same name but a different `source` are distinct, so the
 DOM `Range` and a package's own `Range` stay separate members of a union.
 
