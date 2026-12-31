@@ -19,6 +19,7 @@ export interface DocumentMetadata extends LiteralRecord {
   description: string;
   keywords?: string | string[];
   audience?: string;
+  tags?: string[];
   explicit?: boolean;
 }
 
@@ -87,6 +88,19 @@ function stringList(value: LiteralValue): string[] | undefined {
     : undefined;
 }
 
+export function readReference(node: MdxElement) {
+  const { of, name, part, anchor, hideDescription, showAdditionalTypes } = attributes(node);
+
+  return {
+    of: stringValue(of),
+    name: stringValue(name),
+    part: stringValue(part),
+    anchor: stringValue(anchor),
+    hideDescription: typeof hideDescription === 'boolean' ? hideDescription : undefined,
+    showAdditionalTypes: stringList(showAdditionalTypes),
+  };
+}
+
 function isRecord(value: LiteralValue): value is LiteralRecord {
   return (
     typeof value === 'object' &&
@@ -109,6 +123,7 @@ function mergeMetadata(metadata: DocumentMetadata, value: LiteralValue) {
     subtitle: stringValue(subtitle) ?? metadata.subtitle,
     description: stringValue(description) ?? metadata.description,
     audience: isRecord(other) ? stringValue(other.audience) : undefined,
+    tags: isRecord(other) ? stringList(other.tags) : undefined,
     explicit: true,
   });
 

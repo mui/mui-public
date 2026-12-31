@@ -7,10 +7,19 @@ In a Next.js 16 App Router site with React 19, install `@mui/internal-docs-kit`,
 Create `docs-kit.config.mjs` beside `next.config.mjs`. With webpack, it can't use top-level `await`.
 
 ```js
+const navigation = {
+  Guides: [{ url: '/guide' }, { url: '/price', title: 'Pricing' }],
+};
+
 /** @satisfies {import('@mui/internal-docs-kit/node').DocsConfig} */
 const docsConfig = {
   // Append the site name to page titles inferred from MDX headings.
   titleSuffix: ' | Docs',
+
+  // Optional. Map navigation URLs to searchable MDX files.
+  pages: Object.values(navigation)
+    .flat()
+    .map((page) => ({ ...page, file: `src/app${page.url}/page.mdx` })),
 };
 
 export default docsConfig;

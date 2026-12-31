@@ -57,6 +57,15 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
    * Repeated IDs get a numeric suffix.
    */
   getHeadingId?: GetHeadingId;
+
+  /** Pages to index, in order. */
+  pages?: readonly {
+    /** MDX file relative to root. Omit it for a URL without an MDX page, such as /llms.txt. */
+    file?: string;
+    url: string;
+    /** Search title. Defaults to metadata.title, then the first H1, then the URL. */
+    title?: string;
+  }[];
 }
 
 export type NormalizedConfig = DocsConfig & ConfigDefaults & { configFile: string };
