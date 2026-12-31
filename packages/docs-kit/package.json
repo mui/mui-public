@@ -19,6 +19,7 @@
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
     "./remark": "./src/mdx/remark.ts",
+    "./rehype": "./src/mdx/rehype.ts",
     "./nextjs": "./src/nextjs.ts",
     "./search-index": "./src/search/searchIndex.ts",
     "./syntax.css": "./src/syntax.css"
@@ -42,6 +43,7 @@
     "@pierre/highlights": "0.7.0",
     "@stackblitz/sdk": "^1.11.1",
     "@types/estree": "^1.0.11",
+    "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "chokidar": "^6.0.1",
     "clipboard-copy": "^4.0.1",

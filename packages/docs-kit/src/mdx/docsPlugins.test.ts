@@ -4,6 +4,7 @@ import * as runtime from 'react/jsx-runtime';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { createFixture } from '../../test/createFixture.js';
 import remarkDocs from './remark.js';
+import rehypeTypeLinks from './rehype.js';
 
 it.each([
   {
@@ -55,6 +56,46 @@ it('rejects dynamic eager values at compile time', async () => {
       { remarkPlugins: [[remarkDocs, { config: {} }]] },
     ),
   ).rejects.toThrow('Demo eager must be a boolean literal');
+});
+
+it('imports references and replaces inline code with type links', async () => {
+  const page = await compile(
+    { path: '/site/page.mdx', value: '<Reference of="@site/ui" />\n\n`Button`' },
+    {
+      remarkPlugins: [[remarkDocs, { root: '/site', config: {} }]],
+      rehypePlugins: [[rehypeTypeLinks, { root: '/site' }]],
+    },
+  );
+
+  const output = String(page);
+
+  expect(output.slice(0, output.indexOf('export default function MDXContent')))
+    .toMatchInlineSnapshot(`
+    "import {Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs} from "react/jsx-runtime";
+    import __DocsTypeLink from "./docs-kit.config.mjs?links";
+    export const {metadata} = {
+      metadata: {}
+    };
+    import __docs0 from "./docs-kit.config.mjs?types=%40site%2Fui";
+    function _createMdxContent(props) {
+      const _components = {
+        p: "p",
+        ...props.components
+      }, {Reference} = _components;
+      if (!Reference) _missingMdxReference("Reference", true);
+      return _jsxs(_Fragment, {
+        children: [_jsx(Reference, {
+          of: "@site/ui",
+          data: __docs0 && __docs0.parts["default"]
+        }), "\\n", _jsx(_components.p, {
+          children: _jsx(__DocsTypeLink, {
+            children: "Button"
+          })
+        })]
+      });
+    }
+    "
+  `);
 });
 
 it('preserves explicit metadata and fills in the title from the page', async () => {
