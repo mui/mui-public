@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
-import { CONFIG_FILE } from './docsConfig.js';
+import { normalizeConfig } from './docsConfig.js';
 import type { DocsConfig } from './docsConfig.js';
 import { demoExtensions } from './demo/resolveDemoEntry.js';
 import { configVersion } from './utils/configVersion.js';
@@ -24,11 +25,13 @@ function addToMdxRule(rule: TurbopackRule, loader: Extract<TurbopackRule, { load
 
 export { withDeploymentConfig } from './deploymentConfig.js';
 
+const PACKAGE_NAME = '@mui/internal-docs-kit';
+
 export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
   const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
-  const docsRoot = path.resolve(root ?? '.');
-  const version = configVersion(path.join(docsRoot, CONFIG_FILE));
-  const options = { root: docsRoot, version };
+  const config = normalizeConfig(docsConfig, path.resolve(root ?? '.'));
+  const version = configVersion(config.configFile);
+  const options = { root: config.root, version };
 
   const configVersionLoader = {
     loader: fileURLToPath(new URL('./loaders/configVersionLoader.ts', import.meta.url)),
@@ -52,8 +55,19 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
     options,
   };
 
+  const searchLoader = {
+    loader: fileURLToPath(new URL('./loaders/searchLoader.ts', import.meta.url)),
+    options,
+  };
+
   const variants = /^\?variants(?:&eager)?$/;
   const demo = /^\?demo=[^&]+(?:&eager)?$/;
+
+  const searchIndex = fileURLToPath(new URL('./search/searchIndex.ts', import.meta.url));
+  const searchIndexGlob = `**/${path.basename(searchIndex)}`;
+  const existingSearchRules = rules[searchIndexGlob];
+  const searchIndexText = readFileSync(searchIndex, 'utf8').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const searchIndexSource = new RegExp(`^${searchIndexText}$`);
 
   const routeFiles = `*.{${demoExtensions.join(',')}}`;
   const existingRules = rules[routeFiles];
@@ -61,6 +75,8 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
 
   return {
     ...nextConfig,
+    // Otherwise the Pages Router loads the search index without its loader.
+    transpilePackages: [...(nextConfig.transpilePackages ?? []), PACKAGE_NAME],
     turbopack: {
       ...nextConfig.turbopack,
       rules: {
@@ -69,6 +85,10 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
           ...(existingRules ?? []),
           { condition: { query: variants }, loaders: [demoVariantsLoader], as: '*.js' },
           { condition: { query: demo }, loaders: [demoSourceLoader], as: '*.js' },
+        ],
+        [searchIndexGlob]: [
+          ...(existingSearchRules ?? []),
+          { condition: { content: searchIndexSource }, loaders: [searchLoader], as: '*.js' },
         ],
       },
     },
@@ -82,6 +102,7 @@ export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextCo
       webpack.module.rules.push(
         { test: demoFile, resourceQuery: variants, use: demoVariantsLoader },
         { test: demoFile, resourceQuery: demo, use: demoSourceLoader },
+        { test: searchIndex, use: searchLoader },
       );
 
       return webpack;
