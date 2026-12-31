@@ -22,6 +22,8 @@ function addToMdxRule(rule: TurbopackRule, loader: Extract<TurbopackRule, { load
   return isMdx ? { ...rule, loaders: [...(rule.loaders ?? []), loader] } : rule;
 }
 
+export { withDeploymentConfig } from './deploymentConfig.js';
+
 export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
   const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
   const docsRoot = path.resolve(root ?? '.');

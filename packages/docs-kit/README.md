@@ -37,6 +37,18 @@ export default withDocs(withMDX(nextConfig), docs);
 
 Keep your own plugins in the same arrays. For Turbopack, use package names or absolute paths with serializable options. For static export, add `output: 'export'` to `nextConfig`.
 
+### Add shared deployment settings
+
+MUI docs sites can add the Next.js and Netlify settings they share with `withDeploymentConfig`. Apply it first. Your own settings take precedence.
+
+```js
+import { withDeploymentConfig, withDocs } from '@mui/internal-docs-kit/nextjs';
+
+export default withDocs(withMDX(withDeploymentConfig(nextConfig)), docs);
+```
+
+It sets `DEPLOY_ENV` to `production`, `staging`, `pull-request` or `development`, and `SHOW_PRIVATE_PAGES` to `'false'` in production and staging. `process.env` has both as soon as the module is imported.
+
 ## Register MDX components
 
 Import `@mui/internal-docs-kit/syntax.css` in the root layout. Register your site's renderers in `src/mdx-components.tsx` or `mdx-components.tsx`.
