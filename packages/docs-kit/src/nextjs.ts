@@ -1,0 +1,88 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { NextConfig } from 'next';
+import { CONFIG_FILE } from './docsConfig.js';
+import type { DocsConfig } from './docsConfig.js';
+import { demoExtensions } from './demo/resolveDemoEntry.js';
+import { configVersion } from './utils/configVersion.js';
+
+type TurbopackRules = NonNullable<NonNullable<NextConfig['turbopack']>['rules']>;
+
+type TurbopackRule = Extract<TurbopackRules[string], unknown[]>[number];
+
+function addToMdxRule(rule: TurbopackRule, loader: Extract<TurbopackRule, { loader: string }>) {
+  if (typeof rule === 'string' || !('loaders' in rule)) {
+    return rule;
+  }
+
+  const isMdx = rule.loaders?.some(
+    (item) => typeof item !== 'string' && item.options?.remarkPlugins,
+  );
+
+  return isMdx ? { ...rule, loaders: [...(rule.loaders ?? []), loader] } : rule;
+}
+
+export function withDocs(nextConfig: NextConfig, docsConfig: DocsConfig): NextConfig {
+  const root = docsConfig.root ?? nextConfig.outputFileTracingRoot ?? nextConfig.turbopack?.root;
+  const docsRoot = path.resolve(root ?? '.');
+  const version = configVersion(path.join(docsRoot, CONFIG_FILE));
+  const options = { root: docsRoot, version };
+
+  const configVersionLoader = {
+    loader: fileURLToPath(new URL('./loaders/configVersionLoader.ts', import.meta.url)),
+    options: { version },
+  };
+
+  const rules = Object.fromEntries(
+    Object.entries(nextConfig.turbopack?.rules ?? {}).map(([glob, value]) => [
+      glob,
+      [value].flat().map((rule) => addToMdxRule(rule, configVersionLoader)),
+    ]),
+  );
+
+  const demoVariantsLoader = {
+    loader: fileURLToPath(new URL('./loaders/demoVariantsLoader.ts', import.meta.url)),
+    options,
+  };
+
+  const demoSourceLoader = {
+    loader: fileURLToPath(new URL('./loaders/demoSourceLoader.ts', import.meta.url)),
+    options,
+  };
+
+  const variants = /^\?variants(?:&eager)?$/;
+  const demo = /^\?demo=[^&]+(?:&eager)?$/;
+
+  const routeFiles = `*.{${demoExtensions.join(',')}}`;
+  const existingRules = rules[routeFiles];
+  const demoFile = new RegExp(`\\.(?:${demoExtensions.join('|')})$`);
+
+  return {
+    ...nextConfig,
+    turbopack: {
+      ...nextConfig.turbopack,
+      rules: {
+        ...rules,
+        [routeFiles]: [
+          ...(existingRules ?? []),
+          { condition: { query: variants }, loaders: [demoVariantsLoader], as: '*.js' },
+          { condition: { query: demo }, loaders: [demoSourceLoader], as: '*.js' },
+        ],
+      },
+    },
+    webpack(base, context) {
+      const webpack = nextConfig.webpack?.(base, context) ?? base;
+
+      if (webpack.cache?.type === 'filesystem') {
+        webpack.cache.version = `${webpack.cache.version}|${version}`;
+      }
+
+      webpack.module.rules.push(
+        { test: demoFile, resourceQuery: variants, use: demoVariantsLoader },
+        { test: demoFile, resourceQuery: demo, use: demoSourceLoader },
+      );
+
+      return webpack;
+    },
+  };
+}
