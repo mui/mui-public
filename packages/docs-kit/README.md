@@ -4,7 +4,7 @@ In a Next.js 16 App Router site with React 19, install `@mui/internal-docs-kit`,
 
 ## Configure the app
 
-Create `docs-kit.config.mjs` beside `next.config.mjs`. With webpack, it can't use top-level `await`.
+Create `docs-kit.config.mjs` beside `next.config.mjs`. With webpack, it can't use top-level `await`. Restart the dev server after changing it.
 
 ```js
 const navigation = {

@@ -70,6 +70,8 @@ When `<Reference of="…" />` is the only reference to a module, its `additional
 
 `types.formatExportName` changes display names. `types.propParameterTypes` maps callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
 
+Props inherited from an installed package are left out. To document some of them, list them by the type that declares them: `types.inheritedExternalProps: { ElementProps: { from: 'some-package', props: ['className'] } }`.
+
 ## Search data
 
 `await generateSearch(docsConfig)` from `@mui/internal-docs-kit/node` reads only the files listed in `pages`, relative to `root`. It returns a `SearchPage[]` in list order. Use `scope: 'pages'` to skip API references.
