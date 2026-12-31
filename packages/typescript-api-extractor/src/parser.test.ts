@@ -552,3 +552,117 @@ it('reports missing default export symbols through onWarning', () => {
     `Type extraction warning: Could not find the symbol of default export "1" at "${filePath}:1:16". Skipping this export.`,
   );
 });
+
+it('keeps the external properties that the caller selects', () => {
+  const filePath = '/virtual/button.ts';
+
+  const program = createInMemoryProgram({
+    [filePath]: `import type { BaseProps } from './node_modules/base-ui/types';
+      export interface ButtonState { pressed: boolean }
+      export interface ButtonProps extends BaseProps<ButtonState> { label: string }`,
+    '/virtual/node_modules/base-ui/types.d.ts': `interface DomProps { title?: string }
+      export type BaseProps<State> = DomProps & {
+        /** Class name, or a function of the state. */
+        className?: string | ((state: State) => string);
+        color?: string;
+      }`,
+  });
+
+  const requests: unknown[] = [];
+
+  const moduleDefinition = parseFromProgram(filePath, program, {
+    shouldIncludeExternalProperty: (data) => {
+      requests.push(data);
+
+      return data.name === 'className';
+    },
+  });
+
+  const props = moduleDefinition.exports.find((entry) => entry.name === 'ButtonProps')?.type;
+
+  expect(props?.kind === 'object' && props.properties.map((prop) => [prop.name, String(prop.type)]))
+    .toMatchInlineSnapshot(`
+    [
+      [
+        "label",
+        "string",
+      ],
+      [
+        "className",
+        "(string | (state: ButtonState) => string | undefined)",
+      ],
+    ]
+  `);
+  expect(requests).toContainEqual({
+    name: 'title',
+    typeName: 'DomProps',
+    packageName: 'base-ui',
+  });
+  expect(requests).toContainEqual({
+    name: 'className',
+    typeName: 'BaseProps',
+    packageName: 'base-ui',
+  });
+});
+
+it('writes out callbacks of a selected property only from its own package', () => {
+  const filePath = '/virtual/button.ts';
+
+  const program = createInMemoryProgram({
+    [filePath]: `import type { BaseProps, RenderFn } from './node_modules/base-ui/types';
+      export interface ButtonState { pressed: boolean }
+      export interface ButtonProps extends BaseProps<ButtonState> {
+        renderIcon: RenderFn<ButtonState>;
+      }`,
+    '/virtual/node_modules/base-ui/types.d.ts': `import type { Handler } from '../dom/index';
+      export type RenderFn<State> = (state: State) => string;
+      export type BaseProps<State> = { render: RenderFn<State>; onPress: Handler }`,
+    '/virtual/node_modules/dom/index.d.ts': `export type Handler = (event: string) => void;`,
+  });
+
+  const moduleDefinition = parseFromProgram(filePath, program, {
+    shouldIncludeExternalProperty: () => true,
+  });
+
+  const props = moduleDefinition.exports.find((entry) => entry.name === 'ButtonProps')?.type;
+
+  expect(
+    props?.kind === 'object' && props.properties.map(({ name, type }) => [name, type.kind]),
+  ).toEqual([
+    ['renderIcon', 'external'],
+    ['render', 'function'],
+    ['onPress', 'external'],
+  ]);
+});
+
+it('names the parameters of external callbacks', () => {
+  const filePath = '/virtual/button.ts';
+
+  const program = createInMemoryProgram({
+    [filePath]: `import type { BaseProps, Handlers } from './node_modules/base-ui/types';
+      export interface ButtonProps {
+        onPress?: BaseProps['onPress'];
+        onReset?: Handlers['onReset'];
+        onHover?: Handlers['onHover'];
+      }`,
+    '/virtual/node_modules/base-ui/types.d.ts': `
+      type Details<Reason> = Reason extends string ? { reason: Reason } & {} : never;
+      export type PressDetails = Details<'press'>;
+      export interface BaseProps { onPress?: (details: PressDetails) => void }
+      export type Handlers = {
+        onReset?: (details: PressDetails) => void;
+        onHover?: (details: { x: number }) => void;
+      };`,
+  });
+
+  const moduleDefinition = parseFromProgram(filePath, program);
+  const props = moduleDefinition.exports.find((entry) => entry.name === 'ButtonProps')?.type;
+
+  expect(
+    props?.kind === 'object' && props.properties.map((prop) => [prop.name, String(prop.type)]),
+  ).toEqual([
+    ['onPress', '((details: PressDetails) => void | undefined)'],
+    ['onReset', '((details: PressDetails) => void | undefined)'],
+    ['onHover', '((details: { x: number; }) => void | undefined)'],
+  ]);
+});

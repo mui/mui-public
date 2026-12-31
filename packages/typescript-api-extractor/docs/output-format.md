@@ -77,7 +77,7 @@ deliberately left out, so an empty `properties` list does not mean the type has
 none. That happens when `shouldResolveObject` declines to expand it, when it is
 a recursive reference to a type still being resolved, when it is the named
 operand of a preserved type operator, and when all its properties come from
-external declarations that `includeExternalTypes` excludes. The field is omitted
+external declarations that the parser options exclude. The field is omitted
 when `properties` lists every property, so an empty object without it, such as
 `{}` or an `Omit` that removes every key, has no properties.
 

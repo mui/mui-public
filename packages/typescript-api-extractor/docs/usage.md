@@ -92,6 +92,22 @@ considerably, since it pulls in the shape of everything reachable from
 const moduleInfo = parseFromProgram(file, program, { includeExternalTypes: true });
 ```
 
+### Including selected external properties
+
+Properties inherited from a package are left out by default. Use
+`shouldIncludeExternalProperty` to keep some of them, without the rest of the
+package's types. `typeName` is the interface or type alias that declares the
+property. Callbacks that the same package declares are written out.
+
+```typescript
+const moduleInfo = parseFromProgram(file, program, {
+  shouldIncludeExternalProperty: ({ name, typeName, packageName }) =>
+    packageName === '@base-ui/react' &&
+    typeName === 'BaseUIComponentProps' &&
+    ['className', 'render', 'style'].includes(name),
+});
+```
+
 ### Omitting resolved type operators
 
 Preserved `keyof` operators carry their checker-resolved result by default. Set

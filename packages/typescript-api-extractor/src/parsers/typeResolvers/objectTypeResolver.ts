@@ -1,7 +1,7 @@
 import ts from 'typescript';
 import { getDocumentationFromSymbol } from '../documentationParser';
 import type { ScopedParserContext } from '../../parserContext';
-import { isNodeModulesDeclaration } from '../sourceFileUtils';
+import { getNodeModulesPackageName, isNodeModulesDeclaration } from '../sourceFileUtils';
 import type { TypeName, IndexSignatureNode, AnyType } from '../../models';
 import { ObjectNode, IntrinsicNode, PropertyNode, UnionNode } from '../../models';
 import { ParserError } from '../../ParserError';
@@ -382,8 +382,7 @@ function buildObjectNodeFromType(
   context: ScopedParserContext,
   resolveValueType: ResolveTypeInContext,
 ): ObjectNode | undefined {
-  const { shouldInclude, shouldResolveObject, typeStack, includeExternalTypes, propertyDepth } =
-    context;
+  const { shouldInclude, shouldResolveObject, typeStack, propertyDepth } = context;
   const mappedNode =
     isObjectType(type) && type.objectFlags & ts.ObjectFlags.Mapped
       ? type.symbol?.declarations?.find(ts.isMappedTypeNode)
@@ -392,7 +391,7 @@ function buildObjectNodeFromType(
 
   const properties = type
     .getProperties()
-    .filter((property) => includeExternalTypes || !isPropertyExternal(property));
+    .filter((property) => !isPropertyExternal(property) || includesExternal(property, context));
 
   // Check for index signature even if there are no properties.
   const indexSignature = buildIndexSignatureNode(type, context, resolveValueType);
@@ -472,6 +471,7 @@ function buildObjectNodeFromType(
             // MethodSignature uses checker.getTypeOfSymbol fallback in the property builder.
             const propertySignature =
               declaration && ts.isPropertySignature(declaration) ? declaration : undefined;
+
             const propertyTypeNode = getPropertyTypeNode(property, context.checker);
             return buildPropertyNodeFromSymbol(
               property,
@@ -503,6 +503,37 @@ function buildObjectNodeFromType(
 
 function isPropertyExternal(property: ts.Symbol): boolean {
   return property.declarations?.every(isNodeModulesDeclaration) ?? false;
+}
+
+function getExternalPackage(property: ts.Symbol): string | undefined {
+  const [declaration] = property.declarations ?? [];
+
+  return declaration && isPropertyExternal(property)
+    ? getNodeModulesPackageName(declaration.getSourceFile())
+    : undefined;
+}
+
+function includesExternal(property: ts.Symbol, context: ScopedParserContext): boolean {
+  if (context.includeExternalTypes) {
+    return true;
+  }
+
+  const declaration = property.declarations?.[0];
+
+  if (!declaration) {
+    return false;
+  }
+
+  const owner = ts.findAncestor(
+    declaration,
+    (node) => ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node),
+  );
+
+  return context.shouldIncludeExternalProperty({
+    name: property.getName(),
+    typeName: owner?.name.text,
+    packageName: getNodeModulesPackageName(declaration.getSourceFile()),
+  });
 }
 
 function buildPropertyNodeFromSymbol(
@@ -553,10 +584,8 @@ function buildPropertyNodeFromSymbol(
                 context.typeParameterTypeNodeSubstitutions,
               )
             : undefined;
-        // A property's value type sits one property level below the object
-        // being described, which is what `shouldResolveObject` reads to tell
-        // the requested shape from the nested details of that shape.
-        const parsedType = context.runWithPropertyValueScope(() =>
+
+        const resolveValue = () =>
           mappedNode && mappedTemplateTypeNode && mappedSubstitutions
             ? resolveTemplateValueType(
                 type,
@@ -566,7 +595,14 @@ function buildPropertyNodeFromSymbol(
                 mappedSubstitutions,
                 getMappedPropertyKeyBinding(mappedNode, propertySymbol, checker),
               )
-            : resolvePropertyType(type, resolvedPropertyTypeNode, context),
+            : resolvePropertyType(type, resolvedPropertyTypeNode, context);
+
+        // A property's value type sits one property level below the object
+        // being described, which is what `shouldResolveObject` reads to tell
+        // the requested shape from the nested details of that shape.
+        const parsedType = context.runWithSelectedPackageScope(
+          getExternalPackage(propertySymbol) ?? context.selectedPackage,
+          () => context.runWithPropertyValueScope(resolveValue),
         );
 
         // Typechecker only gives the type "any" if it's present in a union.

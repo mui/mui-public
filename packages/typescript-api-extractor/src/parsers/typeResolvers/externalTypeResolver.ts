@@ -81,6 +81,14 @@ export function resolveExternalType(
     return undefined;
   }
 
+  if (!authoredExternalAlias && !typeName && isUnnamedFunction(type)) {
+    return undefined;
+  }
+
+  if (isSelectedCallback(type, session.context.selectedPackage)) {
+    return undefined;
+  }
+
   // Determine the best name to use for this external type.
   // When a type fully resolves to an external interface (e.g., `Event` from lib.dom.d.ts),
   // TypeScript provides no aliasSymbol - the type is just the resolved interface.
@@ -106,6 +114,14 @@ export function resolveExternalType(
   const namesResolvedInterface =
     resolvedIsExternalInterface && !type.aliasSymbol && !namesExternalAlias;
 
+  // An unnamed export is named after the export later. A nested type has only its shape.
+  const isNested = session.context.typeStack.length > 1;
+
+  const unnamedText =
+    isNested && resolvedSymbolName && isInternalSymbolName(resolvedSymbolName)
+      ? checker.typeToString(type)
+      : undefined;
+
   // Each name is paired with the symbol it comes from, so the source always
   // describes the declaration that supplied the name. A package alias of a
   // built-in type, such as `type Locale = Intl.LocalesArgument`, is attributed
@@ -116,7 +132,7 @@ export function resolveExternalType(
         [authoredExternalAlias?.name, authoredExternalAlias?.symbol],
         [typeName?.name, request.typeNameSymbol],
         [type.aliasSymbol?.getName?.(), type.aliasSymbol],
-        [resolvedSymbolName, resolvedSymbol],
+        [unnamedText ?? resolvedSymbolName, resolvedSymbol],
       ];
   const [externalTypeName, nameSymbol] = namings.find(([name]) => name) ?? [];
 
@@ -137,6 +153,30 @@ export function resolveExternalType(
   return new ExternalTypeNode(
     new TypeName(externalTypeName, typeName?.namespaces, typeName?.typeArguments),
     source,
+  );
+}
+
+function isSelectedCallback(type: ts.Type, selectedPackage: string | undefined): boolean {
+  if (selectedPackage === undefined || type.getCallSignatures().length === 0) {
+    return false;
+  }
+
+  const declaration = (type.aliasSymbol ?? type.getSymbol())?.declarations?.[0];
+
+  return (
+    declaration !== undefined &&
+    getNodeModulesPackageName(declaration.getSourceFile()) === selectedPackage
+  );
+}
+
+function isUnnamedFunction(type: ts.Type): boolean {
+  const name = type.getSymbol()?.getName();
+
+  return (
+    !type.aliasSymbol &&
+    name !== undefined &&
+    isInternalSymbolName(name) &&
+    type.getCallSignatures().length > 0
   );
 }
 
@@ -192,7 +232,14 @@ function getExternalTypeAlias(
   checker: ts.TypeChecker,
 ): { name: string; symbol: ts.Symbol } | undefined {
   let declaration = typeNode?.parent;
-  while (declaration && !ts.isTypeAliasDeclaration(declaration)) {
+
+  // The alias names its own body, not the values of its members or parameters.
+  while (
+    declaration &&
+    !ts.isTypeAliasDeclaration(declaration) &&
+    !ts.isTypeElement(declaration) &&
+    !ts.isParameter(declaration)
+  ) {
     declaration = declaration.parent;
   }
   if (!declaration || !ts.isTypeAliasDeclaration(declaration)) {
