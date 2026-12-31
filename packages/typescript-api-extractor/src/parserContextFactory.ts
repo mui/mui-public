@@ -47,6 +47,16 @@ export function createParserContext(
         context.propertyDepth -= 1;
       }
     },
+    runWithSelectedPackageScope: (packageName, callback) => {
+      const previous = context.selectedPackage;
+      context.selectedPackage = packageName;
+
+      try {
+        return callback();
+      } finally {
+        context.selectedPackage = previous;
+      }
+    },
     runWithTypeParameterSubstitutionScope: (
       typeParameterSubstitutions,
       callback,
@@ -80,6 +90,7 @@ function resolveParserOptions(parserOptions: ParserOptions) {
     shouldResolveObject: (data: ShouldResolveObjectData) =>
       parserOptions.shouldResolveObject?.(data) ??
       ((data.propertyDepth === 0 || data.propertyCount <= 50) && data.depth <= 10),
+    shouldIncludeExternalProperty: parserOptions.shouldIncludeExternalProperty ?? (() => false),
     includeExternalTypes: parserOptions.includeExternalTypes ?? false,
     typeOperatorOutput: parserOptions.typeOperatorOutput ?? 'resolved',
     onWarning:

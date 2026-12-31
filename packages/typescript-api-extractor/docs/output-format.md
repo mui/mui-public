@@ -77,7 +77,7 @@ deliberately left out, so an empty `properties` list does not mean the type has
 none. That happens when `shouldResolveObject` declines to expand it, when it is
 a recursive reference to a type still being resolved, when it is the named
 operand of a preserved type operator, and when all its properties come from
-external declarations that `includeExternalTypes` excludes. The field is omitted
+external declarations that the parser options exclude. The field is omitted
 when `properties` lists every property, so an empty object without it, such as
 `{}` or an `Omit` that removes every key, has no properties.
 
@@ -315,6 +315,9 @@ named after the package directory under `node_modules` that declares it, such as
 `@types/react`. The source follows the declaration that supplies the name, so a
 package alias of a built-in type, such as `type Locale = Intl.LocalesArgument`,
 has kind `package`.
+
+A nested external type without a name, such as `(details: { x: number }) => void`,
+uses its full text as the name.
 
 External types with the same name but a different `source` are distinct, so the
 DOM `Range` and a package's own `Range` stay separate members of a union.

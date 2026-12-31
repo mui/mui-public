@@ -11,5 +11,6 @@ import type { ParserOptions } from '@mui/internal-typescript-api-extractor';
 export const PARSER_OPTIONS: ParserOptions = {
   includeExternalTypes: false,
   shouldInclude: ({ depth }) => depth <= 15,
-  shouldResolveObject: ({ propertyCount, depth }) => propertyCount <= 50 && depth <= 15,
+  shouldResolveObject: ({ propertyCount, propertyDepth, depth }) =>
+    (propertyDepth === 0 || propertyCount <= 50) && depth <= 15,
 };
