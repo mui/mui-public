@@ -141,6 +141,13 @@ export interface ParserContext {
    * @returns Whether the object shape should be resolved.
    */
   shouldResolveObject: (data: ShouldResolveObjectData) => boolean;
+  /**
+   * Decides whether a property declared only in `node_modules` should be included.
+   *
+   * @param data - Property name and where it is declared.
+   * @returns Whether the property should be included.
+   */
+  shouldIncludeExternalProperty: (data: ExternalPropertyData) => boolean;
   /** Whether declarations from external libraries may be expanded. */
   includeExternalTypes: boolean;
   /** Controls whether preserved type operators include their checker-resolved result. */
@@ -203,6 +210,16 @@ export interface ShouldResolveObjectData {
   propertyDepth: number;
 }
 
+/** A property declared only in `node_modules`. */
+export interface ExternalPropertyData {
+  /** Name of the property. */
+  name: string;
+  /** Interface or type alias that declares the property. */
+  typeName?: string;
+  /** Package that declares the property, such as `@types/react`. */
+  packageName?: string;
+}
+
 /**
  * Options that specify how the parser should act
  */
@@ -222,6 +239,15 @@ export interface ParserOptions {
    * @default (propertyDepth === 0 || propertyCount <= 50) && depth <= 10
    */
   shouldResolveObject?: (data: ShouldResolveObjectData) => boolean | undefined;
+  /**
+   * Called for each property declared only in `node_modules`, unless
+   * `includeExternalTypes` is set. Use it to keep a few properties inherited from a package.
+   *
+   * @param data - Property name and where it is declared.
+   * @returns `true` to include the property.
+   * @default () => false
+   */
+  shouldIncludeExternalProperty?: (data: ExternalPropertyData) => boolean;
   /**
    * Control if external types and members should be included in the output.
    * @default false

@@ -10,6 +10,8 @@ import type { ParserContext, TypeOperatorOutputMode } from './parser';
 export interface ScopedParserContext extends ParserContext {
   /** Normalized type-operator output mode used by internal resolvers. */
   typeOperatorOutput: TypeOperatorOutputMode;
+  /** Package of the selected external property currently being resolved. */
+  selectedPackage?: string;
   /**
    * Runs parser work in a scoped diagnostic symbol context. The symbol is
    * visible to warning/error metadata only while the callback runs, and the
@@ -29,6 +31,11 @@ export interface ScopedParserContext extends ParserContext {
    * details of that shape.
    */
   runWithPropertyValueScope<T>(callback: () => T): T;
+  /**
+   * Runs resolver work for a property selected with `shouldIncludeExternalProperty`.
+   * Callbacks declared by its package are written out, because readers can't look them up.
+   */
+  runWithSelectedPackageScope<T>(packageName: string | undefined, callback: () => T): T;
   /**
    * Runs resolver work in a temporary type-parameter substitution scope for
    * mapped/instantiated type expansion. The previous substitution map is

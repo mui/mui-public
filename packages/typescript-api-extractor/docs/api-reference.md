@@ -57,6 +57,11 @@ interface ParserOptions {
     depth: number;
     propertyDepth: number;
   }) => boolean | undefined;
+  shouldIncludeExternalProperty?: (data: {
+    name: string;
+    typeName?: string;
+    packageName?: string;
+  }) => boolean;
   includeExternalTypes?: boolean;
   typeOperatorOutput?: 'resolved' | 'syntaxOnly';
   onWarning?: (warning: ParserWarning) => void;

@@ -60,16 +60,18 @@ export class TypeResolutionSession implements TypeResolutionSessionContract {
    * @returns The extracted model type.
    */
   resolve(type: ts.Type, typeNode: ts.TypeNode | undefined): AnyType {
-    const { resolvedTypeCache, typeStack, propertyDepth } = this.context;
+    const { resolvedTypeCache, typeStack, propertyDepth, selectedPackage = '' } = this.context;
 
     const typeId = getTypeId(type);
 
     // Build a cache key that incorporates the type identity and both depth
     // counters, because shouldResolveObject / shouldInclude are depth-sensitive:
     // the same type resolves to a different shape as an export's own type than
-    // it does nested under someone's property.
+    // it does nested under someone's property. Selected packages keep their callbacks.
     const cacheKey =
-      typeId !== undefined ? `${typeId}@${typeStack.length}:${propertyDepth}` : undefined;
+      typeId !== undefined
+        ? `${typeId}@${typeStack.length}:${propertyDepth}:${selectedPackage}`
+        : undefined;
 
     if (
       cacheKey !== undefined &&

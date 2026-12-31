@@ -5,7 +5,7 @@ import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
 import type { ExportNode, TypeName, AnyType } from '@mui/internal-typescript-api-extractor';
 import ts from 'typescript';
 import { createOptimizedProgram } from './createOptimizedProgram';
-import { augmentComponentsWithInheritedProps } from './inheritedExternalProps';
+import { selectInheritedProps } from './inheritedExternalProps';
 import type { InheritedExternalPropsConfig } from './inheritedExternalProps';
 import { findConstantNamespaces, foldConstantNamespaces } from './constantGroups';
 import { dropTypeOnlyDuplicates } from './dropTypeOnlyDuplicates';
@@ -377,7 +377,10 @@ export async function processTypes(request: WorkerRequest): Promise<WorkerRespon
 
           // Use parseFromProgram directly - it now handles namespace exports,
           // type aliases, and re-exports properly
-          const parsed = parseFromProgram(entrypoint, program, PARSER_OPTIONS);
+          const parsed = parseFromProgram(entrypoint, program, {
+            ...PARSER_OPTIONS,
+            shouldIncludeExternalProperty: selectInheritedProps(request.inheritedExternalProps),
+          });
 
           // Modules of constants exported as a namespace (`export * as ButtonDataAttributes`)
           // arrive flattened into one export per member; document each as a single group.
@@ -385,15 +388,6 @@ export async function processTypes(request: WorkerRequest): Promise<WorkerRespon
           const exports = foldConstantNamespaces(
             dropTypeOnlyDuplicates(parsed.exports),
             constantNamespaces,
-          );
-
-          // Re-add configured props that the parser dropped because they are
-          // inherited from an externally declared type in node_modules
-          augmentComponentsWithInheritedProps(
-            exports,
-            program,
-            sourceFile,
-            request.inheritedExternalProps,
           );
 
           // Extract namespaces from the exports (e.g., "Menu" from "Menu.Root")
