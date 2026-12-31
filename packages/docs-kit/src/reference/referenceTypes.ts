@@ -6,7 +6,8 @@ export interface ReferenceRow {
   optional?: boolean;
   description?: string;
   defaultValue?: string;
-  example?: string;
+  examples?: string[];
+  see?: string;
   readonly?: boolean;
   isStatic?: boolean;
 }
@@ -25,6 +26,7 @@ export interface AdditionalType {
   name: string;
   label: string;
   aliases: string[];
+  description?: string;
   code?: string;
   reExportOf?: string;
 }
@@ -118,9 +120,18 @@ export interface ReferenceReplacement {
   flags?: string;
 }
 
+export interface InheritedProps {
+  /** Package that declares the type. */
+  from: string;
+  props: readonly string[];
+}
+
 export interface ReferenceConfig {
   /** Map callback prop names and parameter names to type suffixes, e.g. { render: { state: 'State' } }. */
   propParameterTypes?: Record<string, Record<string, string>>;
+
+  /** Inherited props to document, by the type that declares them. Props from packages are otherwise left out. */
+  inheritedExternalProps?: Record<string, InheritedProps>;
 
   /** Convert an exported name to the name shown in API tables and type links. */
   formatExportName?: (name: string) => string;
