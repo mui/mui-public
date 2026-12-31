@@ -7,7 +7,7 @@ import { readMetadata } from './readMetadata.js';
 import type { MdxElement } from './readMetadata.js';
 import { loadConfig, normalizeConfig } from '../docsConfig.js';
 import type { DocsConfig, NormalizedConfig } from '../docsConfig.js';
-import { parseProgram } from '../modules/parseProgram.js';
+import { parseProgram } from '../utils/parseProgram.js';
 import { getCodeBlockProps } from '../codeBlock/getCodeBlockProps.js';
 import { highlightCode } from '../codeBlock/highlightCode.js';
 
