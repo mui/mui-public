@@ -28,6 +28,7 @@ export interface Repository {
       | boolean
       | {
           siteId?: string;
+          routeManifest?: string;
           formatDocPath?: (filePath: string) => string | null;
         };
   };
@@ -109,6 +110,7 @@ export const repositories = new Map<string, Repository>(
           benchmark: true,
           netlifyDocs: {
             siteId: 'material-ui-x',
+            routeManifest: '/x/preview-routes.json',
             formatDocPath: (filePath) => {
               if (
                 !filePath.startsWith('docs/data/') ||

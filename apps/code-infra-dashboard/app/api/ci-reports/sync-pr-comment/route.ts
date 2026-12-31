@@ -17,6 +17,8 @@ import { DASHBOARD_ORIGIN, repositories } from '@/constants';
 import { repoSchema } from '@/lib/ciReports/schemas';
 
 const syncPrCommentSchema = z.object({
+  /** Set by the post-deploy job: the PR comes from its verified `pull/<number>/head` ref. */
+  deployPreview: z.boolean().optional(),
   repo: repoSchema.optional(),
 });
 
@@ -60,7 +62,10 @@ export async function POST(request: NextRequest) {
 
   let pr;
   try {
-    pr = await findAssociatedPr(oidcResult, { targetRepo });
+    pr = await findAssociatedPr(oidcResult, {
+      targetRepo,
+      includePreviewRef: parsed.data.deployPreview,
+    });
   } catch (error) {
     console.error('PR lookup failed:', error);
     return NextResponse.json(
@@ -71,8 +76,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!pr) {
-    // No PR found for this branch — not an error, just nothing to do
+  if (!pr || pr.state !== 'open') {
+    // No open PR for this build — not an error, just nothing to do
     return NextResponse.json({ success: true, skipped: true });
   }
 
