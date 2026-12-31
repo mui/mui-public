@@ -36,7 +36,7 @@ it('server renders the first fence highlighted and the next as plain text', asyn
   const view = ReactDOM.renderToStaticMarkup(page.default({ components: { CodeBlock } }));
 
   expect(view).toMatchInlineSnapshot(`
-    "<h1>Guides</h1>
+    "<h1 id="guides">Guides</h1>
     <pre><span class="dk-function">formatPrice</span>(<span class="dk-number">250</span>);</pre>
     <pre>formatPrice(500);</pre>"
   `);
