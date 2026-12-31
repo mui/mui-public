@@ -10,13 +10,19 @@
     "directory": "packages/docs-kit"
   },
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
+    ".": "./src/index.ts",
+    "./highlight": "./src/codeBlock/highlightCode.ts",
     "./mdx": "./src/mdx.ts",
     "./node": "./src/node.ts",
-    "./remark": "./src/mdx/remark.ts"
+    "./remark": "./src/mdx/remark.ts",
+    "./syntax.css": "./src/syntax.css"
   },
   "scripts": {
-    "build": "code-infra build-new --bundle esm",
+    "build": "code-infra build-new --bundle esm --copy src/syntax.css",
     "typescript": "tsc --noEmit"
   },
   "publishConfig": {
@@ -27,6 +33,7 @@
     "node": ">=22.23.3"
   },
   "dependencies": {
+    "@pierre/highlights": "0.7.0",
     "@types/estree": "^1.0.11",
     "@types/mdast": "^4.0.4",
     "mdast-util-mdx": "^3.0.0",
@@ -42,7 +49,9 @@
     "@mdx-js/mdx": "3.1.1",
     "@types/node": "^22.20.8",
     "@types/react": "19.3.4",
-    "react": "^19.3.1"
+    "@types/react-dom": "19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "peerDependencies": {
     "react": "^19"
