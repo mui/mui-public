@@ -68,6 +68,8 @@ export interface DocsConfig extends Partial<ConfigDefaults> {
     url: string;
     /** Search title. Defaults to metadata.title, then the first H1, then the URL. */
     title?: string;
+    /** Search group, such as the navigation section that lists the page. */
+    group?: string;
   }[];
 }
 
