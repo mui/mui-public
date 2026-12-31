@@ -63,10 +63,10 @@ Applies to the whole repository.
 
 - **Avoid mocks. This is about _what_ you fake, not which tool you fake it with.** Dependency
   injection is still a mock: adding a `deps` parameter, or a hand-rolled interface that only tests
-  supply, does not satisfy this rule — it is worse, because it puts a test-only seam in production
-  code.
-- **Never fake internals.** A seam that exists only for tests couples them to the current shape of
-  the code and has to be rewritten on every refactor.
+  supply, does not satisfy this rule — it is worse, because it adds code to production that only
+  tests use.
+- **Never fake internals.** A parameter or hook that exists only for tests couples them to the
+  current shape of the code and has to be rewritten on every refactor.
 - **Fake only genuine externals** (network, database, clock), and only when there is no way to
   avoid it. Prefer extracting the logic into a pure function that takes data and needs no fake at
   all. Replacing a module that is itself the boundary to an external — the module whose whole job
