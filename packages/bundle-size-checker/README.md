@@ -19,12 +19,27 @@ bundle-size-checker [options]
 
 Options:
 
-- `--analyze`: Creates a report for each bundle (using rollup-plugin-visualizer)
+- `--analyze`: Creates a `treemap.html` (using rollup-plugin-visualizer) and a `modules.json` for each bundle, in its folder under `build/`. `modules.json` lists each module's size before minification and what imports it
 - `--debug`: Build with readable output (no name mangling or whitespace collapse, but still tree-shake)
 - `--verbose`: Show more detailed information during compilation
 - `--output`, `-o`: Path to output the size snapshot JSON file
 - `--filter`, `-F`: Filter entry points by glob pattern(s) applied to their IDs
 - `--concurrency`, `-c`: Number of workers to use for parallel processing
+- `--no-upload`: Only measure, even when the configuration enables uploads and PR comments. Needed in CI environments other than CircleCI
+
+#### Compare two snapshots
+
+```bash
+bundle-size-checker compare <base> <head>
+```
+
+Checks that the head snapshot is a saving over the base snapshot, prints the changes as Markdown and exits with code 1 when it isn't. It fails when:
+
+- No entry saves at least `--min-saving` gzipped bytes (default: `100`).
+- An entry grows by more than `--max-growth` times the largest saving (default: `0.1`).
+- An entry is in only one of the snapshots.
+
+Use `--json` to get every changed entry. Both snapshots have to come from the same configuration and `--filter`.
 
 ### Configuration
 
@@ -116,6 +131,3 @@ The library exports the following functions:
 
 - `defineConfig`: Helper for defining configuration with TypeScript support
 - `loadConfig`: Loads configuration from file
-- `calculateSizeDiff`: Calculates size differences between snapshots
-- `renderMarkdownReport`: Generates markdown reports from size comparisons
-- `fetchSnapshot`: Fetches size snapshots from S3

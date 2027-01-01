@@ -10,6 +10,7 @@ import { escapeFilename } from './strings.js';
  * @typedef {import('./types.js').ObjectEntry} ObjectEntry
  * @typedef {import('./types.js').CommandLineArgs} CommandLineArgs
  * @typedef {import('./types.js').SizeSnapshotEntry} SizeSnapshotEntry
+ * @typedef {import('./types.js').ModuleReportEntry} ModuleReportEntry
  */
 
 const gzipAsync = promisify(zlib.gzip);
@@ -46,6 +47,42 @@ function createReplacePlugin(replacements) {
         transformedCode = transformedCode.replaceAll(search, replace);
       }
       return transformedCode !== code ? transformedCode : null;
+    },
+  };
+}
+
+/**
+ * Creates a plugin that lists the modules of the output, largest first, and what imports them. Like
+ * the treemap, it's for relative comparison: the sizes are from before minification.
+ * @param {string} filename - Where to write the JSON list
+ * @returns {import('vite').Plugin}
+ */
+function createModulesReportPlugin(filename) {
+  /** @param {string} id */
+  const toRelative = (id) => (path.isAbsolute(id) ? path.relative(rootDir, id) : id);
+  return {
+    name: 'modules-report',
+    async generateBundle(_, output) {
+      /** @type {ModuleReportEntry[]} */
+      const modules = [];
+      for (const chunk of Object.values(output)) {
+        if (chunk.type !== 'chunk') {
+          continue;
+        }
+        for (const [id, { renderedLength }] of Object.entries(chunk.modules)) {
+          const info = this.getModuleInfo(id);
+          modules.push({
+            id: toRelative(id),
+            chunk: chunk.fileName,
+            renderedLength,
+            importers: [...(info?.importers ?? []), ...(info?.dynamicImporters ?? [])].map(
+              toRelative,
+            ),
+          });
+        }
+      }
+      modules.sort((a, b) => b.renderedLength - a.renderedLength);
+      await fs.writeFile(filename, JSON.stringify(modules, null, 2));
     },
   };
 }
@@ -129,6 +166,7 @@ async function createViteConfig(entry, args, replacements = {}) {
                   brotliSize: false,
                   template: 'treemap',
                 }),
+                createModulesReportPlugin(path.join(outDir, 'modules.json')),
               ]
             : []),
         ],

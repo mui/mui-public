@@ -12,11 +12,13 @@ import chalk from 'chalk';
 import { loadConfig } from './configLoader.js';
 import { uploadSnapshot } from './uploadSnapshot.js';
 import { syncPrComment } from './syncPrComment.js';
+import { compareSnapshots, formatComparison } from './compareSnapshots.js';
 
 /**
  * @typedef {import('./types.js').CommandLineArgs} CommandLineArgs
  * @typedef {import('./types.js').NormalizedBundleSizeCheckerConfig} NormalizedBundleSizeCheckerConfig
  * @typedef {import('./types.js').SizeSnapshotEntry} SizeSnapshotEntry
+ * @typedef {import('./types.js').CompareArgs} CompareArgs
  */
 
 /**
@@ -132,6 +134,10 @@ async function run(argv) {
     `Bundle size snapshot written to ${chalk.underline(pathToFileURL(snapshotDestPath))}`,
   );
 
+  if (argv.upload === false) {
+    return;
+  }
+
   // Upload the snapshot if upload configuration is provided and not null
   if (config && config.upload) {
     try {
@@ -182,6 +188,26 @@ async function run(argv) {
   }
 }
 
+/**
+ * Compares two snapshots and exits with code 1 when they fail the size check.
+ * @param {CompareArgs} argv - Command line arguments
+ */
+async function runCompare(argv) {
+  const { base, head, json } = argv;
+  const [baseSnapshot, headSnapshot] = await Promise.all(
+    [base, head].map(async (file) => JSON.parse(await fs.readFile(file, 'utf8'))),
+  );
+  const comparison = compareSnapshots(baseSnapshot, headSnapshot, {
+    minSaving: argv['min-saving'],
+    maxGrowth: argv['max-growth'],
+  });
+  // eslint-disable-next-line no-console
+  console.log(json ? JSON.stringify(comparison, null, 2) : formatComparison(comparison));
+  if (!comparison.passed) {
+    process.exitCode = 1;
+  }
+}
+
 yargs(process.argv.slice(2))
   .command(
     /** @type {import('yargs').CommandModule<{}, CommandLineArgs>} */ ({
@@ -191,7 +217,8 @@ yargs(process.argv.slice(2))
         return cmdYargs
           .option('analyze', {
             default: false,
-            describe: 'Creates a report for each bundle.',
+            describe:
+              'Creates a treemap.html and a modules.json for each bundle, in its folder under build/.',
             type: 'boolean',
           })
           .option('verbose', {
@@ -221,9 +248,50 @@ yargs(process.argv.slice(2))
             describe: 'Number of workers to use for parallel processing',
             type: 'number',
             default: DEFAULT_CONCURRENCY,
+          })
+          .option('upload', {
+            default: true,
+            describe:
+              'Upload the snapshot and sync the PR comment when the config enables them. Use --no-upload to only measure.',
+            type: 'boolean',
           });
       },
       handler: run,
+    }),
+  )
+  .command(
+    /** @type {import('yargs').CommandModule<{}, CompareArgs>} */ ({
+      command: 'compare <base> <head>',
+      describe: 'Checks that the head snapshot is a bundle size saving over the base snapshot',
+      builder: (cmdYargs) => {
+        return cmdYargs
+          .positional('base', {
+            describe: 'Snapshot before the change',
+            type: 'string',
+            demandOption: true,
+          })
+          .positional('head', {
+            describe: 'Snapshot after the change',
+            type: 'string',
+            demandOption: true,
+          })
+          .option('min-saving', {
+            default: 100,
+            describe: 'Gzipped bytes that at least one entry must save',
+            type: 'number',
+          })
+          .option('max-growth', {
+            default: 0.1,
+            describe: 'Largest growth allowed in any entry, as a share of the largest saving',
+            type: 'number',
+          })
+          .option('json', {
+            default: false,
+            describe: 'Print the comparison as JSON',
+            type: 'boolean',
+          });
+      },
+      handler: runCompare,
     }),
   )
   .help()
