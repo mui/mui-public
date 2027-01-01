@@ -20,6 +20,9 @@ interface ConfigDefaults {
   /** Base for demo and source file paths. Defaults to the parent of the docs root. */
   repoRoot: string;
 
+  /** Directory for generated files, relative to the docs root. Defaults to .docs-kit. */
+  generatedDir: string;
+
   /** Prehighlight the first N demos per page. Defaults to 2. A demo's eager prop overrides this. */
   prehighlightDemoCount: number;
 
@@ -59,6 +62,7 @@ export function normalizeConfig(options: DocsConfig, root = process.cwd()): Norm
     root,
     repoRoot: path.resolve(root, options.repoRoot ?? '..'),
     configFile: path.join(root, CONFIG_FILE),
+    generatedDir: path.resolve(root, options.generatedDir ?? '.docs-kit'),
   };
 }
 
