@@ -22,6 +22,7 @@ it('indexes only listed pages in order and uses their URLs for sections and type
       {
         "audience": undefined,
         "description": "",
+        "group": undefined,
         "keywords": undefined,
         "parts": [],
         "sections": [
@@ -44,6 +45,7 @@ it('indexes only listed pages in order and uses their URLs for sections and type
       {
         "audience": undefined,
         "description": "",
+        "group": undefined,
         "keywords": undefined,
         "parts": [],
         "sections": [],
