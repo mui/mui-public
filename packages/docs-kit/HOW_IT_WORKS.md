@@ -15,7 +15,38 @@ With `--watch -- next dev`, Next.js starts immediately and serves the committed 
 
 `docs-kit generate --check` extracts every module and lists the YAML files that differ, without changing them. Formatting is ignored.
 
+When an edit affects several modules, the one on the most recently opened page is extracted and written first. The rest are written together. Next.js refreshes the open page when any visited page changes, so one edit can refresh it twice. In development, a page records the date each time it renders on the server. The browser's back button shows a page without rendering it, so the first edit after going back can still start with another module. That edit refreshes the page, which records it.
+
 Extracted types are also saved in `.docs-kit/.cache/`. The next `generate` extracts only modules whose sources changed. A new file, an upgraded package or a changed setting extracts everything again.
+
+## Loader flow
+
+`withMDX` compiles the page. The Docs Kit plugins emit imports that Next.js tracks for Fast Refresh. `withDocs` registers loaders for those imports in Turbopack and webpack.
+
+```mermaid
+flowchart TD
+  Next["Next.js requests page.mdx"] --> MDX["@next/mdx compiles the page"]
+  MDX --> Remark["remarkDocs"]
+  Remark --> Rehype["rehypeTypeLinks"]
+  Remark -->|"Code fences"| Code["CodeBlock gets source<br/>and optional HTML"]
+  Remark -->|"?variants"| Variants["Resolve variant imports"]
+  Remark -->|"?types=module"| Types["Read the API snapshot"]
+  Rehype -->|"?links"| Links["Look up inline code<br/>in links.json"]
+
+  Variants -->|"Plain import"| Live["Compile the live component"]
+  Variants -->|"?demo=CssModules"| Source["collectDemo follows<br/>source imports"]
+  Live --> Demo["Demo gets live variants<br/>and their source files"]
+  Source --> Demo
+  Types --> Reference["Reference gets the<br/>selected part or null"]
+  Demo --> Render["Next.js renders the page<br/>with useMDXComponents"]
+  Reference --> Render
+  Links --> Render
+  Code --> Render
+```
+
+A `Reference` generates an import of `docs-kit.config.mjs?types=...` for its module. While the CLI generates the first snapshots, a pending snapshot yields `null` and a pending `links.json` leaves inline code unlinked. The links and types loaders track these files so the bundler can update the page when they appear.
+
+During development, editing a demo's index file updates the list of variants. Editing a variant updates its live component and displayed source through Fast Refresh.
 
 ## Demo variants
 
@@ -28,6 +59,14 @@ Docs Kit reads the module without executing it. The default export sets variant 
 `useDemo` exposes the live variant, its files and controls. Demos with the same ordered variant names share a saved preference. Pass an explicit list to share across subsets.
 
 Local files keep their paths. Shared files use their basename plus enough parent folders to avoid collisions. `_index.*` becomes `index.*` when available.
+
+## API references
+
+The types loader selects a snapshot by module specifier and looks up the requested `name` and `part`. A single top-level export needs neither. The resulting `ReferencePart` identifies a component, function, class or additional type through `data.kind`.
+
+When `<Reference of="…" />` is the only reference to a module, its `additionalTypes` also include the types the module exports on their own, such as `ButtonDataAttributes`. Otherwise, add `<Reference of="…" part="$additional" />` to show them.
+
+`types.formatExportName` changes display names. `types.propParameterTypes` maps callback parameters to nested component types. For example, `{ onChange: { event: 'ChangeEvent' } }` uses `Button.ChangeEvent` when the component exports it.
 
 ## Search data
 
