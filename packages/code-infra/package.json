@@ -17,6 +17,10 @@
       "types": "./build/babel-config.d.mts",
       "default": "./src/babel-config.mjs"
     },
+    "./babel-plugin-pure-calls": {
+      "types": "./build/babelPluginPureCalls.d.mts",
+      "default": "./src/babelPluginPureCalls.mjs"
+    },
     "./changelog": {
       "types": "./build/changelog/index.d.mts",
       "default": "./src/changelog/index.mjs"

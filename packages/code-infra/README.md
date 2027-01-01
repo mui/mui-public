@@ -107,6 +107,26 @@ Code-infra owns error minification: workspace Babel configs must not add
 `@mui/internal-babel-plugin-minify-errors` themselves. Support for workspace configs can be
 removed once MUI X has deleted its own.
 
+### Marking calls as pure
+
+Bundlers keep a top-level call they can't prove free of side effects, even when nothing uses its
+result. `@mui/internal-code-infra/babel-plugin-pure-calls` adds `/*#__PURE__*/` to the calls of
+functions you list, by the module they are imported from. Add it to the workspace `babel.config.mjs`:
+
+```js
+plugins: [
+  [
+    '@mui/internal-code-infra/babel-plugin-pure-calls',
+    { callees: { '@base-ui/utils/store': ['createSelector', 'createSelectorMemoized'] } },
+  ],
+],
+```
+
+- Only list functions that have no side effects when they're called. If such a call can throw, for
+  example on invalid arguments, an unused one no longer does in the bundled app.
+- Modules match by the exact specifier in the source. Calls through a namespace import, or through
+  a re-export from a module that isn't listed, aren't marked.
+
 ## Upcoming tsdown builds
 
 `code-infra build-new` is experimental. It compiles the `src` modules behind the package's
