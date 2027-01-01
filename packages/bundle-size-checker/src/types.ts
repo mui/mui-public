@@ -59,6 +59,16 @@ export interface CommandLineArgs {
   filter?: string[];
   concurrency?: number;
   debug?: boolean;
+  upload?: boolean;
+}
+
+// Compare command argument types
+export interface CompareArgs {
+  base: string;
+  head: string;
+  'min-saving': number;
+  'max-growth': number;
+  json: boolean;
 }
 
 // Diff command argument types
@@ -110,3 +120,30 @@ export interface ComparisonResult {
 }
 
 export type SizeSnapshot = Record<string, SizeSnapshotEntry>;
+
+export interface SavingLimits {
+  minSaving: number; // Gzipped bytes the best entry must save
+  maxGrowth: number; // Largest growth allowed in any other entry, as a share of the largest saving
+}
+
+export interface SnapshotChange {
+  id: string;
+  parsed: number; // Change in minified bytes
+  gzip: number; // Change in gzipped bytes
+  baseGzip: number;
+  headGzip: number;
+}
+
+export interface SnapshotComparison {
+  passed: boolean;
+  saving: number; // Largest gzipped saving of a single entry
+  changes: SnapshotChange[]; // Entries that changed, largest saving first
+  problems: string[]; // Why the comparison didn't pass
+}
+
+export interface ModuleReportEntry {
+  id: string; // Path relative to the working directory
+  chunk: string;
+  renderedLength: number; // Bytes after tree-shaking, before minification
+  importers: string[]; // Modules that import it statically or dynamically
+}
