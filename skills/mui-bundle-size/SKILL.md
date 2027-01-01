@@ -63,8 +63,12 @@ Prefer candidates that reach many entry points at low risk. What has worked, bes
 1. **Unused code that can't be dropped.** A module the component never uses stays in because
    something runs when it loads: a top-level call, a `static` class field, or several classes in one
    file. Move the unused part to its own file, or mark the call `/* #__PURE__ */` when it really has
-   no side effects (ESLint rejects the `@` form in some repositories). Annotate the calls, not only the function's declaration: esbuild doesn't apply
-   `@__NO_SIDE_EFFECTS__` across files.
+   no side effects (ESLint rejects the `@` form in some repositories). Annotate the calls, not only
+   the function's declaration: esbuild doesn't apply `@__NO_SIDE_EFFECTS__` across files. When calls
+   of the same function need it in many files, let the build add the annotation instead of writing
+   comments by hand: list the function in the `babel-plugin-pure-calls` plugin of
+   `@mui/internal-code-infra`. It also covers calls added later. If the installed version doesn't
+   have the plugin, report that as the follow-up.
 2. **Class methods.** Bundlers can't drop an unused method, but they can drop an unused function.
 3. **Dead code.** Branches for options, modes or browsers the package no longer supports. Prove it
    from every caller.
