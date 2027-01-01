@@ -1,7 +1,61 @@
-import { evaluate } from '@mdx-js/mdx';
+import { join } from 'node:path';
+import { compile, evaluate } from '@mdx-js/mdx';
 import * as runtime from 'react/jsx-runtime';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { createFixture } from '../../test/createFixture.js';
 import remarkDocs from './remark.js';
+
+it.each([
+  {
+    name: 'uses page order by default',
+    first: '',
+    second: '',
+    queries: ['?variants&eager', '?variants'],
+  },
+  {
+    name: 'counts opted-out demos toward the cutoff',
+    first: 'eager={false}',
+    second: '',
+    queries: ['?variants', '?variants'],
+  },
+  {
+    name: 'honors explicit eager on later demos',
+    first: '',
+    second: 'eager={true}',
+    queries: ['?variants&eager', '?variants&eager'],
+  },
+])('$name', async ({ first, second, queries }) => {
+  const root = await createFixture({
+    'hero/index.ts': 'export default {};',
+    'basic/index.js': 'export default {};',
+  });
+
+  const page = await compile(
+    {
+      path: join(root, 'page.mdx'),
+      value: `<Demo src="./hero" ${first} />\n\n<Demo src="./basic" ${second} />`,
+    },
+    {
+      remarkPlugins: [[remarkDocs, { root, config: { prehighlightDemoCount: 1 } }]],
+    },
+  );
+
+  const output = String(page);
+  expect(output.match(/^import __docs.*$/gm)).toEqual([
+    `import __docs0 from "./hero/index.ts${queries[0]}";`,
+    `import __docs1 from "./basic/index.js${queries[1]}";`,
+  ]);
+  expect(output).not.toContain('eager:');
+});
+
+it('rejects dynamic eager values at compile time', async () => {
+  await expect(
+    compile(
+      { path: 'page.mdx', value: '<Demo src="./hero" eager={enabled} />' },
+      { remarkPlugins: [[remarkDocs, { config: {} }]] },
+    ),
+  ).rejects.toThrow('Demo eager must be a boolean literal');
+});
 
 it('preserves explicit metadata and fills in the title from the page', async () => {
   const page = await evaluate(
@@ -10,4 +64,34 @@ it('preserves explicit metadata and fills in the title from the page', async () 
   );
 
   expect(page.metadata).toEqual({ title: 'Button', description: 'Details' });
+});
+
+it('supports top-level await in the config with Turbopack', async () => {
+  vi.stubEnv('TURBOPACK', '1');
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const root = await createFixture({
+    'docs-kit.config.mjs': "export default await Promise.resolve({ titleSuffix: ' | Docs' });",
+  });
+
+  const page = await evaluate('# Button', { ...runtime, remarkPlugins: [[remarkDocs, { root }]] });
+
+  expect(page.metadata).toEqual({ title: 'Button | Docs' });
+});
+
+it('compiles a page without a file path', async () => {
+  const page = await evaluate('# Button', {
+    ...runtime,
+    remarkPlugins: [[remarkDocs, { config: {} }]],
+  });
+
+  expect(page.metadata).toEqual({ title: 'Button' });
+});
+
+it('reports that a relative demo needs an MDX file path', async () => {
+  await expect(
+    compile('<Demo src="./hero" />', { remarkPlugins: [[remarkDocs, { config: {} }]] }),
+  ).rejects.toThrow('Demo needs an MDX file path to resolve its src');
 });
