@@ -1210,6 +1210,9 @@ importers:
 
   packages/docs-kit:
     dependencies:
+      '@mui/internal-typescript-api-extractor':
+        specifier: workspace:*
+        version: link:../typescript-api-extractor/build
       '@pierre/highlights':
         specifier: 0.7.0
         version: 0.7.0
