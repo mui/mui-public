@@ -90,7 +90,7 @@ For example, ask the agent to "Use mui-renovate-triage to review the open Renova
 
 ### Bundle size
 
-Use [mui-bundle-size](./skills/mui-bundle-size/SKILL.md) to find and make one bundle size saving in a repository that runs [`@mui/internal-bundle-size-checker`](./packages/bundle-size-checker/README.md). It measures before and after, and drops a change that saves less than 100 B gzipped or makes other entry points larger. For example, ask the agent to "Use mui-bundle-size to reduce the size of the Data Grid".
+Use [mui-bundle-size](./skills/mui-bundle-size/SKILL.md) to find and make one bundle size saving in a repository that runs [`@mui/internal-bundle-size-checker`](./packages/bundle-size-checker/README.md). It measures before and after, and drops a change that saves less than 100 B gzipped or makes another entry point grow by more than 10% of the largest saving. For example, ask the agent to "Use mui-bundle-size to reduce the size of the Data Grid".
 
 ## Agentic workflows
 
